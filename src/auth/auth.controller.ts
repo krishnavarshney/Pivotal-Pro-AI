@@ -34,7 +34,16 @@ export class AuthController {
   @UseGuards(AuthGuard('jwt'))
   @Get('profile')
   getProfile(@Request() req: ExpressRequest) {
-    Logger.log(`User profile requested: ${JSON.stringify(req.user)}`, 'AuthController');
+    const user: any = { ...req.user };
+    if (user.aiConfig) {
+      // Create a shallow copy of aiConfig with only active settings for logging
+      user.aiConfig = {
+        activeModelId: user.aiConfig.activeModelId,
+        activeProvider: user.aiConfig.activeProvider,
+        _info: 'Providers list hidden from logs'
+      };
+    }
+    Logger.log(`User profile requested: ${JSON.stringify(user)}`, 'AuthController');
     return req.user!;
   }
 

@@ -9,7 +9,7 @@ import { FilesModule } from './files/files.module';
 import { PagesModule } from './pages/pages.module';
 import { WidgetsModule } from './widgets/widgets.module';
 import * as redisStore from 'cache-manager-redis-store';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { DataSourcesModule } from './data-sources/data-sources.module';
 import { AiModule } from './ai/ai.module';
 import { StoriesModule } from './stories/stories.module';
@@ -21,17 +21,19 @@ import { AdminModule } from './admin/admin.module';
     AuthModule,
     PrismaModule,
     WorkspacesModule,
-    CacheModule.register({
-      store: redisStore,
-      host: 'localhost',
-      port: 6379, // Ensure this matches your Redis configuration
-      ttl: 300, // seconds
+    CacheModule.registerAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        store: redisStore,
+        host: configService.get('REDIS_HOST') || 'localhost',
+        port: configService.get('REDIS_PORT') || 6379,
+        ttl: 300,
+      }),
+      inject: [ConfigService],
     }),
     FilesModule,
     PagesModule,
     WidgetsModule,
-    DataSourcesModule,
-    AiModule,
     DataSourcesModule,
     AiModule,
     StoriesModule,

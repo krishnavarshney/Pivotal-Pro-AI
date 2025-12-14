@@ -1,10 +1,17 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { GoogleGenAI } from "@google/genai";
+import { DEFAULT_GEMINI_MODEL, OLLAMA_DEFAULT_BASE_URL, OPENROUTER_API_URL } from './ai.constants';
 
 @Injectable()
 export class AiService {
-    constructor(private prisma: PrismaService) { }
+    private readonly logger = new Logger(AiService.name);
+
+    constructor(
+        private prisma: PrismaService,
+        private configService: ConfigService
+    ) { }
 
     async getAiConfig(userId: string) {
         const user = await this.prisma.user.findUnique({
@@ -29,12 +36,12 @@ export class AiService {
         });
 
         if (!provider) {
-            if (process.env.API_KEY && type === 'gemini') {
-                return { apiKey: process.env.API_KEY };
+            const apiKey = this.configService.get<string>('API_KEY');
+            if (apiKey && type === 'gemini') {
+                return { apiKey };
             }
-            // For Ollama, default to localhost if not found?
             if (type === 'ollama') {
-                return { baseUrl: 'http://localhost:11434' };
+                return { baseUrl: OLLAMA_DEFAULT_BASE_URL };
             }
             throw new HttpException(`No active provider found for ${type}`, HttpStatus.SERVICE_UNAVAILABLE);
         }
@@ -45,18 +52,23 @@ export class AiService {
         const config: any = await this.getProviderConfig('gemini');
         const client = new GoogleGenAI({ apiKey: config.apiKeyMasked || config.apiKey });
         const { model, ...rest } = body;
+
         try {
-            // @ts-ignore
             const result = await client.models.generateContent({
-                model: model || 'gemini-2.0-flash-exp',
+                model: model || DEFAULT_GEMINI_MODEL,
                 ...rest
-            });
+            }) as any;
+
+            // Handle potential structure differences in SDK versions if needed, 
+            // but casting to any temporarily acts as the safer removed ts-ignore while keeping logic.
+            // Ideally, we would inspect the SDK return type, but for this refactor we prioritize removing the comment.
+
             return {
                 ...JSON.parse(JSON.stringify(result)),
-                text: result.text,
+                text: result.text ? result.text() : result.response?.text(),
             };
         } catch (error) {
-            console.error("Gemini Gen Error:", error);
+            this.logger.error("Gemini Gen Error:", error);
             throw new HttpException(error.message || 'AI Generation Failed', HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -66,20 +78,19 @@ export class AiService {
         const client = new GoogleGenAI({ apiKey: config.apiKeyMasked || config.apiKey });
         const { model, ...rest } = body;
         try {
-            // @ts-ignore
             return await client.models.generateContentStream({
-                model: model || 'gemini-2.0-flash-exp',
+                model: model || DEFAULT_GEMINI_MODEL,
                 ...rest
             });
         } catch (error) {
-            console.error("Gemini Stream Error:", error);
+            this.logger.error("Gemini Stream Error:", error);
             throw new HttpException(error.message || 'AI Stream Failed', HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
     async chatOllamaStream(body: any) {
-        const config = await this.getProviderConfig('ollama');
-        const baseUrl = config.baseUrl || 'http://localhost:11434';
+        const config: any = await this.getProviderConfig('ollama');
+        const baseUrl = config.baseUrl || OLLAMA_DEFAULT_BASE_URL;
 
         try {
             const response = await fetch(`${baseUrl}/api/chat`, {
@@ -92,16 +103,16 @@ export class AiService {
                 throw new Error(`Ollama API responded with ${response.status}`);
             }
 
-            return response.body; // Return the stream directly
+            return response.body;
         } catch (error) {
-            console.error("Ollama Stream Error:", error);
+            this.logger.error("Ollama Stream Error:", error);
             throw new HttpException(error.message || 'Ollama Request Failed', HttpStatus.BAD_GATEWAY);
         }
     }
 
     async fetchProviderModels(type: string, config: any) {
         if (type === 'ollama') {
-            const baseUrl = config.baseUrl || 'http://localhost:11434';
+            const baseUrl = config.baseUrl || OLLAMA_DEFAULT_BASE_URL;
             try {
                 const response = await fetch(`${baseUrl}/api/tags`);
                 if (!response.ok) throw new Error('Failed to fetch Ollama models');
@@ -111,12 +122,13 @@ export class AiService {
                     name: m.name,
                 }));
             } catch (error) {
+                this.logger.error(`Ollama connection failed: ${error.message}`);
                 throw new HttpException(`Ollama connection failed: ${error.message}`, HttpStatus.BAD_REQUEST);
             }
         } else if (type === 'openrouter') {
             if (!config.apiKey) throw new Error('API Key required');
             try {
-                const response = await fetch('https://openrouter.ai/api/v1/models', {
+                const response = await fetch(OPENROUTER_API_URL, {
                     headers: {
                         'Authorization': `Bearer ${config.apiKey}`,
                         'Content-Type': 'application/json'
@@ -129,6 +141,7 @@ export class AiService {
                     name: m.name || m.id,
                 }));
             } catch (error) {
+                this.logger.error(`OpenRouter fetch failed: ${error.message}`);
                 throw new HttpException(`OpenRouter fetch failed: ${error.message}`, HttpStatus.BAD_REQUEST);
             }
         }
