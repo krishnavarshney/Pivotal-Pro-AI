@@ -13,6 +13,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DataSourcesModule } from './data-sources/data-sources.module';
 import { AiModule } from './ai/ai.module';
 import { StoriesModule } from './stories/stories.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -31,7 +32,10 @@ import { StoriesModule } from './stories/stories.module';
     WidgetsModule,
     DataSourcesModule,
     AiModule,
+    DataSourcesModule,
+    AiModule,
     StoriesModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

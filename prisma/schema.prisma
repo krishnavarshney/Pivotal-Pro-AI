@@ -41,6 +41,8 @@ model User {
   pages         Page[]
   widgets       Widget[]
   aiConfig      Json      @default("{}")
+  tokenUsages   TokenUsage[]
+  adminAudits   AdminAudit[]
 }
 
 model Workspace {
@@ -172,4 +174,59 @@ model Template {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   definition Json
+}
+
+model Provider {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  type          String
+  apiKeyMasked  String?
+  baseUrl       String
+  enabled       Boolean  @default(true)
+  priority      Int      @default(0)
+  dailyBudget   Float?   // currency
+  config        Json     @default("{}") // Stores selected models, active model IDs, etc.
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  checks        ProviderCheck[]
+}
+
+model ProviderCheck {
+  id         Int      @id @default(autoincrement())
+  provider   Provider @relation(fields: [providerId], references: [id])
+  providerId Int
+  status     String   // OK / ERROR / DEGRADED
+  latencyMs  Int?
+  errorMsg   String?
+  checkedAt  DateTime @default(now())
+}
+
+model TokenUsage {
+  id         Int      @id @default(autoincrement())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  providerId Int
+  model      String
+  tokensIn   Int
+  tokensOut  Int
+  cost       Float
+  timestamp  DateTime @default(now())
+}
+
+model AdminAudit {
+  id         Int      @id @default(autoincrement())
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id])
+  action     String
+  resource   String
+  beforeJson String?
+  afterJson  String?
+  ip         String?
+  createdAt  DateTime @default(now())
+}
+
+model SystemConfig {
+  key        String   @id
+  value      Json
+  updatedAt  DateTime @updatedAt
 }
