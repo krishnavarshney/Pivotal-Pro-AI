@@ -77,6 +77,10 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     let periods = fillPeriods(found.map(([period]) => period), grain);
     if (!isComplete(grain, found, timed)) periods = periods.slice(0, periods.indexOf(found[found.length - 1][0]));
     if (!startsInTime(grain, found, timed)) periods = periods.slice(1);
+    // A day or less without rows is a day off or a gap, neither a 0 nor something to rise from
+    const short = !MONTHS[grain];
+    // Cutting the last one off can leave such a gap at the end
+    if (short) periods = _.dropRightWhile(periods, period => !groups.has(period));
     // Mostly empty periods mean the data is recorded less often than this
     if (periods.filter(period => groups.has(period)).length * 2 < periods.length) return null;
 
@@ -89,9 +93,8 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     for (let i = points.length - 1; i > 0; i--) {
         const [previous, current] = [points[i - 1], points[i]];
         if (previous.value === null || current.value === null) continue;
-        // A day or less without rows is a day off or a gap, not a 0 to rise from
-        // Averages would otherwise walk back to an earlier pair than sums compare
-        if (!MONTHS[grain] && !(groups.has(previous.period) && groups.has(points[points.length - 2].period))) return null;
+        // The last check keeps averages from walking back to an earlier pair than sums compare
+        if (short && ![current, previous, points[points.length - 2]].every(point => groups.has(point.period))) return null;
         return {
             grain, points,
             current: { period: current.period, value: current.value },
