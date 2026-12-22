@@ -139,6 +139,20 @@ describe('KPI trend', () => {
         expect(trend([on('2023-01-31', 0), on('2023-04-30', 5), on('2023-05-31', 0), on('2023-06-30', 5)])!.change).toBeNull();
     });
 
+    // An incomplete April makes the data long enough to be grouped by month
+    it('leaves out a first month that had already started', () => {
+        const data = [on('2023-01-20', 500), on('2023-02-01', 10), on('2023-02-28', 10), on('2023-03-02', 15), on('2023-03-31', 15), on('2023-04-25', 1)];
+        const result = trend(data)!;
+        expect(result.points.map(p => p.period)).toEqual(['2023-02', '2023-03']);
+        expect([result.current.value, result.previous.value]).toEqual([30, 20]);
+    });
+
+    it('has no trend when only one whole month follows a partial first one', () => {
+        // March and April have no rows, so their average is unknown, and May is not over
+        const data = [on('2023-01-20', 500), on('2023-02-01', 10), on('2023-02-28', 10), on('2023-05-02', 1)];
+        expect(trend(data, AggregationType.AVERAGE)).toBeNull();
+    });
+
     it('needs two periods', () => {
         expect(trend([on('2023-01-05', 1)])).toBeNull();
         expect(trend([on('', 1)])).toBeNull();
