@@ -19,7 +19,7 @@ const MiniatureLayout: FC<{ widgets: WidgetState[], layouts: { [key: string]: Wi
     if (!widgets || widgets.length === 0) {
         return (
             <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                Empty Page
+                Empty page
             </div>
         );
     }
@@ -59,8 +59,8 @@ const DashboardCard: FC<{
 
     const handleRename = () => {
         openInputModal({
-            title: "Rename Dashboard",
-            inputLabel: "New Dashboard Name",
+            title: "Rename page",
+            inputLabel: "New name",
             initialValue: page.name,
             onConfirm: (newName) => updatePage(page.id, { name: newName }),
         });
@@ -69,7 +69,7 @@ const DashboardCard: FC<{
     const handleDelete = () => {
         openConfirmationModal({
             title: `Delete "${page.name}"?`,
-            message: "This action cannot be undone and will permanently delete the dashboard.",
+            message: "The page and its widgets are removed.",
             onConfirm: () => removePage(page.id),
         });
     };
@@ -138,13 +138,14 @@ export const DashboardHomeView: FC = () => {
 
     return (
         <div className="h-full flex flex-col bg-background">
-            <ViewHeader icon={<Home size={24} />} title="Dashboards" showBackToDashboard={false}>
+            <ViewHeader icon={<Home size={24} />} title="All pages" showBackToDashboard={false}>
                 <Button onClick={handleNewPage}>
-                    <Plus size={16} /> Create New Page
+                    <Plus size={16} /> New page
                 </Button>
             </ViewHeader>
             <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                 <div className="space-y-8">
+                    {allPagesWithWorkspaces.length === 0 && <p className="text-muted-foreground">No pages yet. Make one to put your charts on.</p>}
                     {_.map(_.groupBy(allPagesWithWorkspaces, 'workspace.name'), (pages, workspaceName) => (
                         <div key={workspaceName}>
                             <h2 className="text-xl font-bold mb-4 font-display text-foreground">{workspaceName}</h2>

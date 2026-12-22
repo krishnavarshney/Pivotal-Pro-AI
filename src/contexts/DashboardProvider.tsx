@@ -5,7 +5,7 @@ import {
     WidgetState, Story, CrossFilterState, Template, Bookmark, Workspace,
     DashboardPage, Pill, DashboardContext, DashboardContextProps,
     AIConfig, AiChatMessage, ThemeConfig,
-    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState,
+    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState, SettingsTab,
     ChartType, DashboardComment, DashboardCommentMessage,
     ChatContext, PredictiveModelResult, ControlFilterState, DashboardMode,
     Insight, AiWidgetSuggestion, OnboardingState, TourName, UndoableState,
@@ -23,11 +23,13 @@ import { useDashboardWidgets } from '../hooks/dashboard/useDashboardWidgets';
 import { useDashboardExport } from '../hooks/dashboard/useDashboardExport';
 import { useDashboardAI } from '../hooks/dashboard/useDashboardAI';
 import { getAiConfig, saveAiConfig as saveAiConfigService } from '../services/aiService';
+import { isAiReady } from '../services/aiProvider';
 import { storyService } from '../services/storyService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
 import { useAutosave } from '../hooks/useAutosave';
 import { usePreference } from '../hooks/usePreference';
 import { extractTemplate, fillTemplate } from '../utils/templates';
+import { resolveTheme } from '../utils/theme';
 
 const EMPTY_STATE: UndoableState = {
     workspaces: [],
@@ -90,13 +92,15 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     // --- UI State ---
-    const [themeConfig, setThemeConfig] = usePreference<ThemeConfig>('pivotalProTheme', EMPTY_STATE.themeConfig);
+    const [savedTheme, setThemeConfig] = usePreference<ThemeConfig>('pivotalProTheme', EMPTY_STATE.themeConfig);
+    const themeConfig = useMemo(() => resolveTheme(savedTheme), [savedTheme]);
     const [chartLibrary, setChartLibrary] = usePreference<ChartLibrary>('pivotalProChartLibrary', 'echarts');
     const [dashboardDefaults, setDashboardDefaults] = usePreference<DashboardDefaults>('pivotalProDefaults', EMPTY_STATE.dashboardDefaults);
     const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: ContextMenuItem[] } | null>(null);
     const [currentView, setCurrentView] = useState<DashboardContextProps['currentView']>('dashboard');
     const [explorerState, setExplorerState] = useState<ExplorerState | null>(null);
     const [studioSourceId, setStudioSourceId] = useState<string | null>(null);
+    const [settingsTab, setSettingsTab] = useState<SettingsTab>('profile');
     const [toastNotifications, setToastNotifications] = useState<ToastNotification[]>([]);
     const [allNotifications, setAllNotifications] = useState<ToastNotification[]>([]);
     const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
@@ -143,10 +147,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             setToastNotifications([newToast]);
             setAllNotifications(prev => [newToast, ...prev]);
 
-            // Auto remove after 5 seconds
             setTimeout(() => {
                 setToastNotifications(prev => prev.filter(t => t.id !== newToast.id));
-            }, 5000);
+            }, options.duration ?? 5000);
         });
     }, []);
 
@@ -171,8 +174,13 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const setView = (view: DashboardContextProps['currentView'], options?: any) => {
         setCurrentView(view);
-        if (options?.sourceId) setStudioSourceId(options.sourceId);
+        if (options?.sourceId) {
+            setStudioSourceId(options.sourceId);
+            // Browse then opens with the source that was picked in Clean
+            dataContext.setActiveDataset(options.sourceId);
+        }
         if (options?.explorerState) setExplorerState(options.explorerState);
+        if (view === 'settings') setSettingsTab(options?.tab ?? 'profile');
     };
 
     // --- Helper Functions ---
@@ -224,12 +232,21 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setView('stories');
     };
 
+    /** Opens the editor on top of the current screen. Without any page, saving creates one. */
+    const openEditorWith = (widget: WidgetState) => {
+        // The editor lists the fields of the active dataset, so make it the one this widget uses
+        const { dataset } = getWidgetDataset(widget);
+        if (dataset) setActiveDataset(dataset.id);
+        modalManager.setEditingWidgetState({ ...widget, colorPalette: widget.colorPalette ?? dashboardDefaults.colorPalette, pageId: activePageId ?? pages[0]?.id });
+        modalManager.openWidgetEditorModal();
+    };
+
     const {
-        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, exploreInsight, inspectInsight, runAdvancedAnalysis,  getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromInsights, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
+        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, inspectInsight, runAdvancedAnalysis, getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
     } = useDashboardAI({
         activePage, workspaces, selectedWidgetIds, widgets, globalFilters, crossFilter, controlFilters, dataContext, aiConfig,
-        aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, setView, currentUser,
-        addGlobalFilter, setInsights, setLoadingState, addNewPage, saveWidget, setPredictiveModels, activePageId, dashboardDefaults,
+        aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, currentUser,
+        addGlobalFilter, setInsights, setLoadingState, addNewPage, setPredictiveModels, openEditorWith, dashboardDefaults,
     });
 
     const transferWidgetToPage = (pageId: string, suggestion: AiWidgetSuggestion) => {
@@ -396,13 +413,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const openWidgetEditorModal = (widgetId?: string | null) => {
         if (widgetId) {
             const widget = widgets.find(w => w.id === widgetId);
-            if (widget) {
-                // The editor lists the fields of the active dataset, so make it the one this widget uses
-                const { dataset } = getWidgetDataset(widget);
-                if (dataset) setActiveDataset(dataset.id);
-                modalManager.setEditingWidgetState(widget);
-                modalManager.openWidgetEditorModal();
-            }
+            if (widget) openEditorWith(widget);
         } else {
             // Always create new widget state to ensure fresh start
             openWidgetEditorForNewWidget();
@@ -431,13 +442,16 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const saveEditingWidget = () => {
         const widget = modalManager.editingWidgetState;
-        if (widget && saveWidget(widget, undefined, widget.pageId || activePageId)) modalManager.closeWidgetEditorModal();
+        if (!widget) return;
+        const pageId = widget.pageId || activePageId || addNewPage();
+        if (!saveWidget(widget, undefined, pageId)) return;
+        modalManager.closeWidgetEditorModal();
+        setActivePageId(pageId);
+        setView('dashboard');
     };
 
     const populateEditorFromAI = (suggestion: AiWidgetSuggestion) => {
-        const newWidget = createWidgetFromSuggestionObject(suggestion);
-        modalManager.setEditingWidgetState(newWidget);
-        modalManager.openWidgetEditorModal();
+        openEditorWith(createWidgetFromSuggestionObject(suggestion));
     };
 
     const openEditorWithAIPrompt = (prompt: string) => {
@@ -524,8 +538,8 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         },
         isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
-        aiConfig, aiChatHistory, insights, isGeneratingInsights: loadingState.isLoading && loadingState.message.includes('insights'),
-        themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, explorerState, studioSourceId,
+        aiConfig, isAiReady: isAiReady(aiConfig), aiChatHistory, insights,
+        themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, explorerState, studioSourceId, settingsTab,
         toastNotifications, allNotifications, unreadNotificationCount, isNotificationPanelOpen,
         loadingState, scrollToWidgetId, dashboardMode, isHelpModeActive,
 
@@ -539,7 +553,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setWidgetPerformance,
         saveAiConfig: handleSaveAiConfig, sendAiChatMessage, clearAiChatHistory: () => setAiChatHistory([]),
         createWidgetFromSuggestion: (suggestion) => { modalManager.closeChatModal(); populateEditorFromAI(suggestion); },
-        chatContext, setChatContext, setInsights, generateNewInsights, updateInsightStatus, exploreInsight,
+        chatContext, setChatContext, setInsights, generateNewInsights, updateInsightStatus,
         setThemeConfig, toggleThemeMode: () => setThemeConfig(t => ({...t, mode: t.mode === 'dark' ? 'light' : 'dark'})),
         setThemeName: (name: string) => setThemeConfig(t => ({...t, name})),
         setChartLibrary, setDashboardDefaults,
@@ -574,12 +588,12 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         runWidgetAnalysis,
         getWidgetAnalysisText,
         generateStoryFromPage,
-        generateStoryFromInsights,
         createPageFromTemplate,
         createTemplateFromPage,
         handleGenerateAiDashboard,
         addPredictiveModel,
         openWidgetEditorModal,
+        openEditorWith,
         openWidgetEditorForNewWidget,
         saveEditingWidget,
         populateEditorFromAI,

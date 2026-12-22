@@ -14,10 +14,10 @@ interface HelpBeacon {
 }
 
 const BEACONS: HelpBeacon[] = [
-    { id: 'sidebar', targetId: 'app-sidebar', title: 'Navigation', description: 'Access different modules like Data Studio, Stories, and Settings.', icon: <Layout />, position: 'right' },
-    { id: 'toolbar', targetId: 'dashboard-header', title: 'Toolbar', description: 'Filter data, change dates, and manage dashboard settings.', icon: <Settings />, position: 'bottom' },
+    { id: 'sidebar', targetId: 'app-sidebar', title: 'Navigation', description: 'Your pages, your data, and the tools to analyze and present them.', icon: <Layout />, position: 'right' },
+    { id: 'toolbar', targetId: 'dashboard-header', title: 'Toolbar', description: 'Filter the page, change its mode and export it.', icon: <Settings />, position: 'bottom' },
     { id: 'widgets', targetId: 'dashboard-grid', title: 'Widgets', description: 'Visualize your data. Drag to reorder, resize, or click to edit.', icon: <MousePointerClick />, position: 'top' },
-    { id: 'fab', targetId: 'floating-action-button', title: 'Quick Actions', description: 'Ask AI questions or create new widgets instantly.', icon: <Lightbulb />, position: 'left' },
+    { id: 'fab', targetId: 'floating-action-button', title: 'New widget', description: 'Add a chart, table or number to this page.', icon: <Lightbulb />, position: 'left' },
 ];
 
 export const HelpOverlay: React.FC = () => {

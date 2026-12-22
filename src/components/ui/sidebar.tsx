@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, forwardRef, SetStateAction, ReactNode, HTMLAttributes, ButtonHTMLAttributes } from "react";
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "./utils"
+import { useEscape } from "../../hooks/useLayer"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 
@@ -78,6 +79,7 @@ const SidebarCollapseButton = () => {
 export const Sidebar = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
     ({ className, children, ...props }, ref) => {
         const { isCollapsed, isMobile, isMobileOpen, setMobileOpen } = useSidebar();
+        useEscape(isMobile && isMobileOpen, () => setMobileOpen(false));
         const MotionDiv = motion.div as any;
         const SIDEBAR_WIDTH = "18rem";
         const SIDEBAR_COLLAPSED_WIDTH = "5rem";

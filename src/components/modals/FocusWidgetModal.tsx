@@ -1,5 +1,5 @@
-import React, { useState, useMemo, FC } from 'react';
-import { useEscape } from '../../hooks/useLayer';
+import React, { useState, useMemo, useRef, FC } from 'react';
+import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DataProcessor } from '../common/DataProcessor';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -195,12 +195,13 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 };
 
 const FocusInspectorPanel: React.FC<{ widget: WidgetState }> = ({ widget }) => {
-    const [activeTab, setActiveTab] = useState<'ai' | 'data' | 'properties' | 'export'>('ai');
+    const { isAiReady } = useDashboard();
+    const [activeTab, setActiveTab] = useState<'ai' | 'data' | 'properties' | 'export'>(isAiReady ? 'ai' : 'data');
     
     return (
         <div className="flex flex-col h-full">
             <header className="flex-shrink-0 border-b border-border/50 flex items-center">
-                <InspectorTabButton label="AI Summary" icon={<Sparkle size={18}/>} isActive={activeTab === 'ai'} onClick={() => setActiveTab('ai')} />
+                {isAiReady && <InspectorTabButton label="Summary" icon={<Sparkle size={18}/>} isActive={activeTab === 'ai'} onClick={() => setActiveTab('ai')} />}
                 <InspectorTabButton label="Data" icon={<Table size={18}/>} isActive={activeTab === 'data'} onClick={() => setActiveTab('data')} />
                 <InspectorTabButton label="Properties" icon={<Settings size={18}/>} isActive={activeTab === 'properties'} onClick={() => setActiveTab('properties')} />
                 <InspectorTabButton label="Export" icon={<Download size={18}/>} isActive={activeTab === 'export'} onClick={() => setActiveTab('export')} />
@@ -226,6 +227,29 @@ const FocusInspectorPanel: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     );
 };
 
+/** Its own component, so that focus moves in when the window opens and goes back when it closes. */
+const FocusOverlay: React.FC<{ label: string; onClose: () => void; children: React.ReactNode }> = ({ label, onClose, children }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    useFocusTrap(ref);
+    return (
+        <motion.div
+            ref={ref}
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            tabIndex={-1}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 md:p-8 focus:outline-none"
+            onClick={onClose}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
 export const FocusWidgetModal: React.FC = () => {
     const { focusedWidgetId, setFocusedWidgetId, activePage } = useDashboard();
     const widget = activePage?.widgets.find(w => w.id === focusedWidgetId);
@@ -235,14 +259,7 @@ export const FocusWidgetModal: React.FC = () => {
     return (
          <AnimatePresence>
             {widget && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 md:p-8"
-                    onClick={() => setFocusedWidgetId(null)}
-                >
+                <FocusOverlay key="focus" label={widget.title} onClose={() => setFocusedWidgetId(null)}>
                     <div className="w-full h-full flex flex-col md:flex-row gap-6" onClick={e => e.stopPropagation()}>
                         <motion.div
                             layoutId={`widget-container-${widget.id}`}
@@ -275,11 +292,12 @@ export const FocusWidgetModal: React.FC = () => {
                             size="icon"
                             className="absolute top-4 right-4 h-10 w-10 rounded-full bg-card/50 hover:bg-card"
                             onClick={() => setFocusedWidgetId(null)}
+                            aria-label="Close"
                         >
                             <X size={20} />
                         </Button>
                     </motion.div>
-                </motion.div>
+                </FocusOverlay>
             )}
         </AnimatePresence>
     );

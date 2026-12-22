@@ -69,7 +69,7 @@ const InitialStep: FC<{ onSelectFormula: () => void; onSelectGrouping: () => voi
 );
 
 const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula: string) => void; sourceId: string; onClose: () => void; }> = ({ onBack, onSave, sourceId, onClose }) => {
-    const { dataSources, aiConfig } = useDashboard();
+    const { dataSources, aiConfig, isAiReady } = useDashboard();
     const [fieldName, setFieldName] = useState('');
     const [formula, setFormula] = useState('');
     const [aiPrompt, setAiPrompt] = useState('');
@@ -148,8 +148,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
     };
 
     const handleGenerateFormula = async () => {
-        if (!aiConfig) { notificationService.error('AI is not configured.'); return; }
-        if (!aiPrompt.trim()) return;
+        if (!aiConfig || !aiPrompt.trim()) return;
         setIsGenerating(true);
         try {
             const generatedFormula = await aiService.getAiFormulaSuggestion(aiConfig, allFields, aiPrompt);
@@ -277,13 +276,15 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                             </div>
                         )}
                     </div>
-                    <div className="flex-shrink-0 space-y-2">
-                        <div className="flex items-center gap-2"><Sparkle className="text-primary"/><label className="text-sm font-semibold">Generate with AI</label></div>
-                        <div className="flex items-center gap-2">
-                            <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} placeholder="e.g., Profit Ratio" className={`${inputClasses} flex-grow`} onKeyDown={e => e.key === 'Enter' && handleGenerateFormula()}/>
-                            <Button onClick={handleGenerateFormula} disabled={isGenerating}>{isGenerating ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div> : 'Generate'}</Button>
+                    {isAiReady && (
+                        <div className="flex-shrink-0 space-y-2">
+                            <div className="flex items-center gap-2"><Sparkle className="text-primary"/><label className="text-sm font-semibold">Generate with AI</label></div>
+                            <div className="flex items-center gap-2">
+                                <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} placeholder="e.g., Profit Ratio" className={`${inputClasses} flex-grow`} onKeyDown={e => e.key === 'Enter' && handleGenerateFormula()}/>
+                                <Button onClick={handleGenerateFormula} disabled={isGenerating}>{isGenerating ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div> : 'Generate'}</Button>
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
                 <div className="flex flex-col overflow-hidden">
                     <div className="flex-shrink-0 border-b border-border flex">

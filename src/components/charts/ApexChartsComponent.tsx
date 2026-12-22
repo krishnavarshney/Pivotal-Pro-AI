@@ -5,6 +5,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { getPalette } from '../../utils/constants';
+import { chartSurface } from '../../utils/theme';
 import _ from 'lodash';
 
 interface ChartProps {
@@ -38,7 +39,8 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const { chartType, colorPalette, isStacked, chartSettings } = widget;
     const { labels, datasets } = data;
 
-    const chartColors = getPalette(colorPalette, themeConfig.mode === 'dark');
+    const { mode, colors } = chartSurface(themeConfig);
+    const chartColors = getPalette(colorPalette, mode === 'dark');
 
 
     // --- Intelligent Configuration ---
@@ -50,7 +52,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const options: ApexOptions = {
         chart: {
             background: 'transparent',
-            foreColor: themeConfig.mode === 'dark' ? '#e2e8f0' : '#334155',
+            foreColor: colors?.text ?? (mode === 'dark' ? '#e2e8f0' : '#334155'),
             stacked: shouldStack,
             events: {
                 click: (_event, _chart, config) => {
@@ -68,7 +70,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
         },
         colors: chartColors,
         grid: {
-            borderColor: themeConfig.mode === 'dark' ? 'rgba(113, 113, 122, 0.3)' : '#e5e7eb',
+            borderColor: colors?.line ?? (mode === 'dark' ? 'rgba(113, 113, 122, 0.3)' : '#e5e7eb'),
             strokeDashArray: 4
         },
         legend: {
@@ -90,7 +92,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             },
         },
         tooltip: {
-            theme: themeConfig.mode,
+            theme: mode,
             y: {
                 formatter: (val, { seriesIndex, dataPointIndex, w }) => {
                     const pill = widget.shelves.values[seriesIndex];
@@ -233,7 +235,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
                             },
                             fontSize: '2rem',
                             fontWeight: 'bold',
-                            color: themeConfig.mode === 'dark' ? '#e2e8f0' : '#334155',
+                            color: colors?.text ?? (mode === 'dark' ? '#e2e8f0' : '#334155'),
                         }
                     }
                 }

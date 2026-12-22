@@ -34,16 +34,6 @@ export const THEME_DEFINITIONS = [
     { id: 'pivotal-pro', name: 'Pivotal Pro' },
     { id: 'graphite', name: 'Graphite' },
     { id: 'executive', name: 'Executive' },
-    { id: 'bauhaus', name: 'Bauhaus' },
-    { id: 'neobrutalist', name: 'Neobrutalist' },
-    { id: 'evergreen', name: 'Evergreen' },
-    { id: 'synthwave', name: 'Synthwave' },
-    { id: 'playful', name: 'Playful' },
-    { id: 'terracotta', name: 'Terracotta' },
-    { id: 'amethyst', name: 'Amethyst' },
-    { id: 'sakura', name: 'Sakura' },
-    { id: 'geist-minimal', name: 'Geist Minimal' },
-    { id: 'industrial', name: 'Industrial' },
 ];
 
 
@@ -51,22 +41,14 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     {
         id: 'blank',
         name: 'Blank Canvas',
-        description: 'Start with a clean slate and build your dashboard from scratch.',
-        category: 'General',
+        description: 'An empty page to build yourself.',
         page: {},
-        requiredFields: [],
-        difficulty: 'Beginner',
-        rating: 4.5,
-        downloads: 10200,
-        tags: ["Blank", "Custom"],
-        includedWidgets: [],
-        setupTime: "1 min"
+        requiredFields: []
     },
     {
         id: 'sales_review',
         name: 'Weekly Sales Review',
-        description: 'Comprehensive sales performance tracking with KPIs, trends, and team metrics.',
-        category: 'Sales',
+        description: 'Total sales and profit, sales over time and by region, profit by category, and tables of customers and products.',
         requiredFields: [
             { id: 'date', displayName: 'Order Date', description: 'A date column for time series analysis.', required: true, type: FieldType.DATETIME },
             { id: 'sales', displayName: 'Sales Amount', description: 'The primary revenue or sales metric.', required: true, type: FieldType.MEASURE },
@@ -95,19 +77,12 @@ export const DASHBOARD_TEMPLATES: Template[] = [
                     { i: 'sr_w7', x: 0, y: 20, w: 24, h: 12 },
                 ]
             }
-        },
-        difficulty: 'Intermediate',
-        rating: 4.8,
-        downloads: 1247,
-        tags: ["Revenue", "Performance", "Weekly"],
-        includedWidgets: ["Revenue Trend", "Sales by Product", "Top Performers", "+4 more"],
-        setupTime: "5 min"
+        }
     },
     {
         id: 'marketing_perf',
         name: 'Marketing Campaign ROI',
-        description: 'Track campaign performance, customer acquisition costs, and conversion rates.',
-        category: 'Marketing',
+        description: 'Spend and revenue by campaign, conversions over time, impressions against clicks, and campaign and daily tables.',
         requiredFields: [
             { id: 'date', displayName: 'Date', description: 'A date field for tracking performance over time.', required: true, type: FieldType.DATETIME },
             { id: 'campaign', displayName: 'Campaign Name', description: 'The name of the marketing campaign.', required: true, type: FieldType.DIMENSION },
@@ -136,19 +111,12 @@ export const DASHBOARD_TEMPLATES: Template[] = [
                     { i: 'mp_w7', x: 12, y: 16, w: 12, h: 8 }
                 ]
             }
-        },
-        difficulty: 'Intermediate',
-        rating: 4.7,
-        downloads: 892,
-        tags: ["ROI", "Campaigns", "Attribution"],
-        includedWidgets: ["Campaign Performance", "Cost per Acquisition", "Attribution Model", "+4 more"],
-        setupTime: "10 min"
+        }
     },
     {
         id: 'finance_health',
         name: 'Financial Health Overview',
-        description: 'A summary of financial performance, including revenue, expenses, and profitability analysis.',
-        category: 'Finance',
+        description: 'Amounts by account, as a table and over time.',
         requiredFields: [
             { id: 'date', displayName: 'Date', description: 'A date column for monthly or quarterly analysis.', required: true, type: FieldType.DATETIME },
             { id: 'account', displayName: 'Account/Category', description: 'The financial account or category (e.g., Revenue, COGS).', required: true, type: FieldType.DIMENSION },
@@ -166,19 +134,12 @@ export const DASHBOARD_TEMPLATES: Template[] = [
                     { i: 'fh_w2', x: 8, y: 0, w: 16, h: 12 },
                 ]
             }
-        },
-        difficulty: 'Intermediate',
-        rating: 4.6,
-        downloads: 650,
-        tags: ["Finance", "P&L", "Expenses"],
-        includedWidgets: ["Financial Summary", "Income vs Expense"],
-        setupTime: "10 min"
+        }
     },
     {
         id: 'operations_kpi',
-        name: 'Operations KPI Dashboard',
-        description: 'Monitor key operational metrics like ticket volume, resolution time, and customer satisfaction.',
-        category: 'Operations',
+        name: 'Operations KPIs',
+        description: 'Ticket count and average satisfaction score, tickets over time, by priority and by agent, and a list of tickets.',
         requiredFields: [
             { id: 'ticket_id', displayName: 'Ticket ID', description: 'Unique identifier for each ticket.', required: true, type: FieldType.DIMENSION },
             { id: 'creation_date', displayName: 'Creation Date', description: 'The date a support ticket was created.', required: true, type: FieldType.DATETIME },
@@ -188,7 +149,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
             { id: 'csat_score', displayName: 'CSAT Score', description: 'Customer satisfaction score (1-5).', required: true, type: FieldType.MEASURE },
         ],
         page: {
-            name: 'Operations KPI Dashboard',
+            name: 'Operations KPIs',
             widgets: [
                 { id: 'ok_w1', title: 'Total Tickets', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'ok_p1', name: '{{ticket_id}}', simpleName: 'Ticket ID', type: FieldType.DIMENSION, aggregation: AggregationType.COUNT }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },
                 { id: 'ok_w2', title: 'Average CSAT', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'ok_p2', name: '{{csat_score}}', simpleName: 'CSAT Score', type: FieldType.MEASURE, aggregation: AggregationType.AVERAGE }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },
@@ -206,19 +167,12 @@ export const DASHBOARD_TEMPLATES: Template[] = [
                     { i: 'ok_w6', x: 12, y: 8, w: 12, h: 14 }
                 ]
             }
-        },
-        difficulty: 'Intermediate',
-        rating: 4.5,
-        downloads: 430,
-        tags: ["Operations", "Logistics", "KPI"],
-        includedWidgets: ["Ticket Volume", "Resolution Time", "Agent Performance", "CSAT Score"],
-        setupTime: "15 min"
+        }
     },
     {
         id: 'hr_analytics',
         name: 'HR Analytics',
-        description: 'Track key people metrics including headcount, diversity, turnover, and recruiting efforts.',
-        category: 'HR Analytics',
+        description: 'Headcount by department and gender, hires over time, average salary, and an employee list.',
         requiredFields: [
             { id: 'employee_id', displayName: 'Employee ID', description: 'Unique identifier for each employee.', required: true, type: FieldType.DIMENSION },
             { id: 'department', displayName: 'Department', description: 'The employee\'s department.', required: true, type: FieldType.DIMENSION },
@@ -227,7 +181,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
             { id: 'salary', displayName: 'Salary', description: 'The employee\'s annual salary.', required: true, type: FieldType.MEASURE },
         ],
         page: {
-            name: 'HR Analytics Dashboard',
+            name: 'HR Analytics',
             widgets: [
                 { id: 'hr_w1', title: 'Total Headcount', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'hr_p1', name: '{{employee_id}}', simpleName: 'Employee ID', type: FieldType.DIMENSION, aggregation: AggregationType.COUNT }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },
                 { id: 'hr_w2', title: 'Average Salary', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'hr_p2', name: '{{salary}}', simpleName: 'Salary', type: FieldType.MEASURE, aggregation: AggregationType.AVERAGE }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },
@@ -245,12 +199,6 @@ export const DASHBOARD_TEMPLATES: Template[] = [
                     { i: 'hr_w6', x: 12, y: 16, w: 12, h: 10 }
                 ]
             }
-        },
-        difficulty: 'Beginner',
-        rating: 4.7,
-        downloads: 512,
-        tags: ["HR", "People", "Headcount"],
-        includedWidgets: ["Headcount Overview", "Diversity Metrics", "Turnover Rate", "Recruiting Funnel"],
-        setupTime: "10 min"
+        }
     }
 ];

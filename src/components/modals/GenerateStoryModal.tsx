@@ -33,7 +33,7 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2"><Sparkle size={20}/> Generate Story with AI</DialogTitle>
-                    <DialogDescription>Let AI create a narrative from one of your dashboard pages.</DialogDescription>
+                    <DialogDescription>Let AI create a narrative from one of your pages.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">
                     <div>
@@ -46,7 +46,7 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
                         />
                     </div>
                     <div>
-                        <label className="text-sm font-medium">Source Dashboard Page</label>
+                        <label className="text-sm font-medium">Page</label>
                         <select
                             value={selectedPageId}
                             onChange={e => {

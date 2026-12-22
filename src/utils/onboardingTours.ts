@@ -4,8 +4,8 @@ export const TOURS: Record<string, OnboardingStep[]> = {
     dashboard: [
         {
             elementId: 'onboarding-sidebar',
-            title: 'Welcome to Pivotal Pro!',
-            content: 'This sidebar is your main navigation hub. You can access all major features like the Data Studio and Data Modeler from here.',
+            title: 'Your menu',
+            content: 'Your pages are at the top. Data holds your sources, with tabs to clean, join and browse them.',
             placement: 'right',
         },
         {
@@ -17,101 +17,101 @@ export const TOURS: Record<string, OnboardingStep[]> = {
         {
             elementId: 'onboarding-filters',
             title: 'Filter Your Data',
-            content: 'Add filters that apply to the entire page, or even ask our AI to create filters from natural language commands.',
+            content: 'Filters here apply to every widget on the page.',
             placement: 'bottom',
         },
     ],
     widgetEditor: [
         {
             elementId: 'onboarding-widget-editor-fields',
-            title: 'Data Fields & AI Prompt',
-            content: 'All the fields from your dataset are listed here. You can click to add them, drag them to shelves, or simply describe the chart you want in the AI prompt bar above.',
+            title: 'Fields',
+            content: 'All the fields from your dataset are listed here. Click a field to add it, or drag it to a shelf.',
             placement: 'right',
         },
         {
             elementId: 'onboarding-widget-editor-properties',
             title: 'Build Your Chart',
-            content: 'This is where you configure your visualization. Drag fields here or see them appear after using the AI prompt. Categories split the chart into groups. Numbers decide how big each group is.',
+            content: 'This is where you configure your visualization. Drag fields here. Categories split the chart into groups. Numbers decide how big each group is.',
             placement: 'right',
         },
         {
             elementId: 'onboarding-widget-editor-preview',
             title: 'Live Preview',
-            content: 'As you configure your widget, a live preview will appear here instantly. Click "Save Widget" when you\'re done.',
+            content: 'As you configure your widget, a live preview will appear here instantly. Click "Save widget" when you\'re done.',
             placement: 'left',
         },
     ],
     dataStudio: [
         {
             elementId: 'onboarding-datastudio-sidebar',
-            title: 'The Control Panel',
-            content: 'This sidebar is your main workspace. Manage sources, view final fields, and build your transformation pipeline step-by-step.',
+            title: 'Steps and fields',
+            content: 'Steps lists every change you made to this source, in order. Fields lists the result.',
             placement: 'right',
         },
         {
             elementId: 'onboarding-datastudio-actions',
-            title: 'Add Transformations',
-            content: 'Add calculated fields or group values manually. Or, use the power of AI to get smart suggestions for cleaning your data.',
+            title: 'Add a field',
+            content: 'Calculate a new field, or group values into categories.',
             placement: 'top',
         },
         {
             elementId: 'onboarding-datagrid',
-            title: 'Your Live Data Canvas',
-            content: "This is a live preview of your data. As you add transformation steps, you'll see the changes reflected here instantly.",
+            title: 'Your rows',
+            content: 'Every step you add changes the rows here right away.',
             placement: 'top',
         },
     ],
     dataModeler: [
         {
-            elementId: 'sidebar-content', // Generic ID for sidebar content area
-            title: 'Data Sources',
-            content: 'Add tables from your available data sources to the canvas to begin building relationships.',
+            elementId: 'data-modeler-sources',
+            title: 'Sources',
+            content: 'Add the sources you want to join to the canvas.',
             placement: 'right',
         },
         {
-            elementId: 'data-modeler-canvas', // Requires adding id="data-modeler-canvas" to the main element in DataModelerView
-            title: 'Visual Join Canvas',
-            content: 'Drag a field from one table and drop it onto a matching field in another table to create a join. This defines how your data is connected.',
+            elementId: 'data-modeler-canvas',
+            title: 'Join two sources',
+            content: 'Drag a field from one source onto the matching field of another.',
             placement: 'bottom',
         },
         {
-            elementId: 'data-modeler-inspector', // Requires adding id="data-modeler-inspector" to the aside element
-            title: 'Join Inspector',
-            content: 'Once a join is created, click the line connecting the tables to configure its properties, like changing the join type from Inner to Left.',
+            elementId: 'data-modeler-inspector',
+            title: 'Join details',
+            content: 'Click the line between two sources to change how they are joined.',
             placement: 'left',
         },
     ],
     stories: [
         {
-            elementId: 'story-view-header-actions', // Requires an ID on the header action group in DataStoryView
-            title: 'Create Your First Story',
-            content: 'Data Stories let you weave your charts into a compelling, slide-by-slide narrative. Create one manually or let AI generate one for you.',
+            elementId: 'story-view-header-actions',
+            title: 'New story',
+            content: 'Put your charts on slides, say what each one shows, and present them.',
             placement: 'bottom',
         },
     ],
     predictive: [
         {
-            elementId: 'predictive-step-1', // Requires ID on the first step's container
+            elementId: 'predictive-step-1',
             title: 'Select Model Type',
             content: 'Start by choosing the type of prediction you want to make, such as predicting a number (Regression) or a category (Classification).',
             placement: 'right',
         },
         {
-            elementId: 'predictive-step-2', // Requires ID on the second step's container
+            elementId: 'predictive-step-2',
             title: 'Select Target Variable',
             content: 'This is the specific field you want the model to predict.',
             placement: 'right',
         },
         {
-            elementId: 'predictive-step-3', // Requires ID on the third step's container
+            elementId: 'predictive-step-3',
             title: 'Select Feature Variables',
-            content: 'These are the input variables that you think might influence your target. The AI will determine which ones are most important.',
+            content: 'The fields that you think influence it.',
             placement: 'right',
         },
         {
-            elementId: 'predictive-run-button', // Requires ID on the run button
+            elementId: 'predictive-run-button',
             title: 'Run the Model',
-            content: 'Click here to let the AI build and analyze the model. Results, including performance metrics and a simulator, will appear on the right.',
+            content: 'The results appear on the right.',
             placement: 'top',
         },
     ]

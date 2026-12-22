@@ -19,7 +19,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 const MotionDiv = motion.div;
 
 const Step: FC<{ step: number; title: string; children: React.ReactNode; isComplete: boolean; isEnabled: boolean; }> = ({ step, title, children, isComplete, isEnabled }) => (
-    <div className={cn("relative pl-10 transition-opacity", !isEnabled && "pointer-events-none")}>
+    <div id={`predictive-step-${step}`} className={cn("relative pl-10 transition-opacity", !isEnabled && "pointer-events-none")}>
         <div className={cn("absolute left-0 top-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all", isComplete ? "bg-primary border-primary text-primary-foreground" : "bg-secondary border-border text-secondary-foreground")}>
             {isComplete ? <Check size={20}/> : step}
         </div>
@@ -343,7 +343,7 @@ export const PredictiveStudioView: FC = () => {
     
     return (
         <div className="h-full flex flex-col bg-background">
-            <ViewHeader icon={<Brain size={24} />} title="Predictive Studio" showBackToDashboard={true} />
+            <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
             <div className="flex-grow flex flex-col lg:flex-row min-h-0">
                 <aside className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
                     <Step step={1} title="Select Model Type" isComplete={!!modelType} isEnabled={true}>
@@ -398,6 +398,7 @@ export const PredictiveStudioView: FC = () => {
                     
                     <div className="pt-6 border-t border-border flex-grow flex flex-col justify-end">
                         <Button
+                            id="predictive-run-button"
                             onClick={handleRunModel}
                             disabled={!targetVariable || featureVariables.length === 0 || isLoading}
                             className="w-full text-lg h-12"
@@ -414,7 +415,7 @@ export const PredictiveStudioView: FC = () => {
                         <div className="flex-grow flex items-center justify-center text-center p-8">
                             <div>
                                 <Brain size={48} className="text-primary mx-auto mb-4" />
-                                <h2 className="text-xl font-bold font-display">Predictive Studio</h2>
+                                <h2 className="text-xl font-bold font-display">No model yet</h2>
                                 <p className="text-muted-foreground mt-2 max-w-sm">Configure your model on the left to get started. Once you run a model, the results will appear here.</p>
                             </div>
                         </div>

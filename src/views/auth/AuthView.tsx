@@ -96,7 +96,7 @@ export const AuthView: FC = () => {
                 </main>
             </div>
             <aside className="hidden lg:flex flex-col justify-center gap-10 bg-secondary p-16">
-                <p className="text-3xl font-semibold tracking-tight max-w-md text-balance">Drop in a spreadsheet. Get a dashboard you can explore.</p>
+                <p className="text-3xl font-semibold tracking-tight max-w-md text-balance">Drop in a spreadsheet. Get charts you can explore.</p>
                 <svg viewBox="0 0 400 180" className="w-full max-w-md text-primary" aria-hidden="true">
                     {[52, 78, 64, 96, 88, 120, 108, 146].map((height, i) => (
                         <rect key={i} x={i * 50} y={180 - height} width="34" height={height} rx="4" fill="currentColor" opacity={0.35 + i * 0.09} />

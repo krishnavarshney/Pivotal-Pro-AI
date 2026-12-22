@@ -1,11 +1,10 @@
 import React, { FC, useState, useRef, MouseEvent, KeyboardEvent } from 'react';
 import { 
-    Pencil, Search, Copy, MessageSquare, Sparkles, AlertCircle, Users, Aperture, Puzzle, 
-    BookOpen, Share2, Trash2, GripVertical, BarChart, Table, ChevronDown, MoreVertical 
+    Pencil, Share2, GripVertical, BarChart, Table, ChevronDown 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { WidgetState, ChartType, ContextMenuItem, DashboardComment } from '../../utils/types';
+import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
 import { cn } from '../ui/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { Popover } from '../ui/Popover';
@@ -16,6 +15,7 @@ import { generateTitle } from '../../utils/dataProcessing/widgetProcessor';
 import { CompactChartTypeSelector } from './CompactChartTypeSelector';
 import { SectionHeaderWidget } from './SectionHeaderWidget';
 import { FilterControlWidget } from './FilterControlWidget';
+import { WidgetMenu } from './WidgetMenu';
 
 const MotionDiv = motion.div;
 
@@ -44,16 +44,9 @@ const localChartIcons: Record<string, React.ReactElement> = {
 
 export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     const { 
-        openWidgetEditorModal, openDataLineageModal, 
-        handleWidgetAddToStory, 
-        runWidgetAnalysis, 
-        runAdvancedAnalysis, saveWidget, 
-        removeWidget, duplicateWidget, openWhatIfConfigModal, setFocusedWidgetId,
-        dashboardMode, addComment, setActiveCommentThread, activePage,
-        setChatContext, openChatModal
+        saveWidget, dashboardMode, addComment, setActiveCommentThread, activePage
     } = useDashboard();
 
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isChartTypePopoverOpen, setChartTypePopoverOpen] = useState(false);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
     const [tempTitle, setTempTitle] = useState(widget.title);
@@ -100,24 +93,6 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     if (widget.displayMode === 'section') {
         return <SectionHeaderWidget widget={widget} />;
     }
-
-    const menuItems: ContextMenuItem[] = [
-        { label: 'Edit', icon: <Pencil size={16}/>, onClick: () => openWidgetEditorModal(widget.id) },
-        { label: 'Focus', icon: <Search size={16}/>, onClick: () => setFocusedWidgetId(widget.id) },
-        { label: 'Duplicate', icon: <Copy size={16}/>, onClick: () => duplicateWidget(widget.id) },
-        { label: '---', onClick: () => {} },
-        { label: 'Discuss with AI', icon: <MessageSquare size={16}/>, onClick: () => { setChatContext({ widgetId: widget.id }); openChatModal(); } },
-        { label: 'AI Summary', icon: <Sparkles size={16}/>, onClick: () => runWidgetAnalysis(widget) },
-        { label: 'Anomaly Detection', icon: <AlertCircle size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'ANOMALY_DETECTION') },
-        { label: 'Key Influencers', icon: <Users size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'KEY_INFLUENCERS') },
-        { label: 'Clustering', icon: <Aperture size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'CLUSTERING') },
-        { label: 'What-If Analysis', icon: <Puzzle size={16}/>, onClick: () => openWhatIfConfigModal(widget.id) },
-        { label: '---', onClick: () => {} },
-        { label: 'Add to Story', icon: <BookOpen size={16}/>, onClick: () => handleWidgetAddToStory(widget.id) },
-        { label: 'Data Lineage', icon: <Share2 size={16}/>, onClick: () => openDataLineageModal(widget.id) },
-        { label: '---', onClick: () => {} },
-        { label: 'Delete', icon: <Trash2 size={16}/>, onClick: () => removeWidget(widget.id) },
-    ];
 
     return (
         <MotionDiv ref={widgetRef} layoutId={`widget-container-${widget.id}`} onClick={handleWidgetClick} className="glass-panel rounded-xl flex flex-col h-full w-full group/widget overflow-hidden relative">
@@ -183,23 +158,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                             </MotionDiv>
                         )}
                     </AnimatePresence>
-                    <Popover
-                        isOpen={isMenuOpen}
-                        onClose={() => setIsMenuOpen(false)}
-                        trigger={<button onClick={(e) => { e.stopPropagation(); setIsMenuOpen(true); }} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Open widget menu"><MoreVertical/></button>}
-                        contentClassName="w-48 p-1"
-                        align="right"
-                    >
-                         {({ close }) => (
-                            <div className="flex flex-col gap-1">
-                                {menuItems.map((item, index) => item.label === '---' ? <div key={index} className="h-px bg-border my-1" /> : (
-                                    <button key={index} onClick={() => { item.onClick(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent disabled:opacity-50" disabled={item.disabled}>
-                                        <span className="icon-hover-anim">{item.icon}</span> {item.label}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </Popover>
+                    <WidgetMenu widget={widget} />
                 </div>
             </header>
             <div className="flex-grow min-h-0 w-full">

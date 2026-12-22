@@ -12,14 +12,14 @@ export const LivePreviewPanel: FC = () => {
             <div className="w-full h-full flex items-center justify-center text-muted-foreground p-8">
                  <div className="text-center">
                     <Eye size={48} className="mx-auto mb-4 opacity-50" />
-                    <h3 className="text-lg font-semibold">Live Preview</h3>
-                    <p>Your widget preview will appear here as you build it.</p>
+                    <h3 className="text-lg font-semibold">Nothing to preview yet</h3>
+                    <p>Pick fields first. Your widget then shows here.</p>
                 </div>
             </div>
         );
     }
     return (
-        <div className="w-full h-full p-4 overflow-auto">
+        <div className="w-full h-full p-4 overflow-auto bg-card">
             <DataProcessor widget={editingWidgetState} />
         </div>
     );

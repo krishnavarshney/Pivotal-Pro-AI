@@ -58,7 +58,7 @@ export const useDashboardPages = (
         const id = newId();
         const page: DashboardPage = {
             id,
-            name: template.name || `New Page ${allPages.length + 1}`,
+            name: template.name || `New page ${allPages.length + 1}`,
             workspaceId: activeWorkspaceId,
             globalFilters: template.globalFilters || [],
             comments: [],

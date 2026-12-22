@@ -14,6 +14,8 @@ import { notificationService } from '../../services/notificationService';
 import { ModalManager } from '../../hooks/useModalManager';
 
 
+const NOT_CONNECTED = 'Connect AI in Settings first.';
+
 interface DashboardAIOptions {
     activePage: DashboardPage | undefined;
     workspaces: Workspace[];
@@ -30,22 +32,20 @@ interface DashboardAIOptions {
     deselectAllWidgets: () => void;
     /** Saves the story, then opens it. */
     createStory: (draft: Partial<Story>) => Promise<void>;
-    setView: (view: any, options?: any) => void;
     currentUser: User | null;
     addGlobalFilter: (pill: Omit<Pill, 'id'>) => void;
     setInsights: Dispatch<SetStateAction<Insight[]>>;
     setLoadingState: (state: { isLoading: boolean; message: string; }) => void;
     addNewPage: (template?: Partial<DashboardPage>) => string | null;
-    saveWidget: (widget: WidgetState) => string | null;
     setPredictiveModels: Dispatch<SetStateAction<PredictiveModelResult[]>>;
-    activePageId: string | null;
+    openEditorWith: (widget: WidgetState) => void;
     dashboardDefaults: DashboardDefaults;
 }
 
 export const useDashboardAI = ({
     activePage, workspaces, selectedWidgetIds, widgets, globalFilters, crossFilter, controlFilters, dataContext, aiConfig,
-    aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, setView, currentUser,
-    addGlobalFilter, setInsights, setLoadingState, addNewPage, saveWidget, setPredictiveModels, activePageId, dashboardDefaults,
+    aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, currentUser,
+    addGlobalFilter, setInsights, setLoadingState, addNewPage, setPredictiveModels, openEditorWith, dashboardDefaults,
 }: DashboardAIOptions) => {
     const { blendedFields, activeDataset } = dataContext;
 
@@ -81,7 +81,7 @@ export const useDashboardAI = ({
     };
 
     const sendAiChatMessage = async (message: string, context?: ChatContext) => {
-        if (!aiConfig) { notificationService.error("AI is not configured."); return; }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
 
         let fullContextMessage = message;
         if (context) {
@@ -137,10 +137,7 @@ export const useDashboardAI = ({
     };
 
     const handleNlpFilterQuery = async (query: string) => {
-        if (!aiConfig) {
-            notificationService.error('AI is not configured.');
-            return;
-        }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         setLoadingState({ isLoading: true, message: 'Parsing your request with AI...' });
         try {
             const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
@@ -188,8 +185,8 @@ export const useDashboardAI = ({
     };
 
     const generateNewInsights = async () => {
-        if (!aiConfig) return;
-        setLoadingState({ isLoading: true, message: 'Generating insights...' }); // Added loading state
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
+        setLoadingState({ isLoading: true, message: 'Looking for more findings...' });
         try {
             const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
             const simpleFields = allFields.map(f => ({ name: f.simpleName, type: f.type }));
@@ -200,10 +197,9 @@ export const useDashboardAI = ({
             const newInsights: Insight[] = proactiveResults.map(pi => ({
                 id: newId(),
                 // Handle both lowercase and capitalized field names from AI
-                title: pi.title || (pi as any).Title || 'Untitled Insight',
-                description: pi.summary || (pi as any).Summary || 'No description provided',
+                title: pi.title || (pi as any).Title || 'Untitled finding',
+                description: pi.summary || (pi as any).Summary || '',
                 type: (pi.type || (pi as any).Type || 'TREND') as InsightType,
-                confidence: pi.confidence || (pi as any).Confidence || 0,
                 status: InsightStatus.NEW,
                 dataSource: activeDataset?.name || 'Your data',
                 timestamp: new Date().toISOString(),
@@ -214,48 +210,54 @@ export const useDashboardAI = ({
                 ...prev.filter(i => i.status !== InsightStatus.NEW),
                 ...newInsights
             ]);
-            notificationService.success(`${newInsights.length} new insights generated!`);
+            notificationService.success(`AI added ${newInsights.length} finding${newInsights.length === 1 ? '' : 's'}.`);
 
         } catch (e) {
-            notificationService.error(`Failed to generate insights: ${(e as Error).message}`);
+            notificationService.error(`AI could not look for findings. ${(e as Error).message}`);
         } finally {
             setLoadingState({ isLoading: false, message: '' });
         }
     };
 
-    const updateInsightStatus = (id: string, status: InsightStatus) => {
-        setInsights(prev => prev.map(i => i.id === id ? { ...i, status } : i));
+    /** Findings made in the browser are only stored while they are saved or dismissed. The next look finds the others again. */
+    const updateInsightStatus = (insight: Insight, status: InsightStatus) => {
+        const updated = { ...insight, status };
+        setInsights(prev => {
+            if (insight.widget && status === InsightStatus.NEW) return prev.filter(i => i.id !== insight.id);
+            return prev.some(i => i.id === insight.id) ? prev.map(i => (i.id === insight.id ? updated : i)) : [...prev, updated];
+        });
     };
 
-    const exploreInsight = (prompt: string) => {
-        modalManager.setWidgetEditorAIPrompt(prompt);
-        modalManager.setEditingWidgetState({
-            id: 'new',
-            title: 'New AI Widget',
-            chartType: dashboardDefaults.chartType,
-            displayMode: dashboardDefaults.chartType === 'Table' ? 'table' : 'chart',
-            shelves: { columns: [], rows: [], values: [], filters: [] },
-            subtotalSettings: { rows: false, columns: false, grandTotal: true },
-            colorPalette: dashboardDefaults.colorPalette,
-            pageId: activePageId || '',
-            configuration: {},
-            layouts: {},
-        });
-        modalManager.openWidgetEditorModal();
+    const inspectInsight = async (insight: Insight) => {
+        if (insight.widget) return openEditorWith(insight.widget);
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
+        setLoadingState({ isLoading: true, message: 'Making a chart...' });
+        try {
+            const fields = [...blendedFields.dimensions, ...blendedFields.measures].map(f => ({ name: f.simpleName, type: f.type }));
+            const widget = createWidgetFromSuggestionObject(await aiService.getWidgetFromPrompt(aiConfig, insight.suggestedChartPrompt || insight.title, fields));
+            if (Object.values(widget.shelves).every(shelf => shelf.length === 0)) throw new Error('It named no field of this data.');
+            openEditorWith({ ...widget, id: 'new' });
+        } catch (error) {
+            notificationService.error(`AI could not make this chart. ${(error as Error).message}`);
+        } finally {
+            setLoadingState({ isLoading: false, message: '' });
+        }
     };
 
     const runAdvancedAnalysis = async (widgetId: string, analysisType: 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CLUSTERING') => {
-        if (!aiConfig || !activePage) return;
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
+        if (!activePage) return;
         const widget = activePage.widgets.find(w => w.id === widgetId);
         if (!widget) return;
         // Open modal in loading state immediately
-        modalManager.openAdvancedAnalysisModal(null, `AI Analysis: ${widget.title}`);
+        const title = `${{ ANOMALY_DETECTION: 'Unusual values', KEY_INFLUENCERS: 'What drives it', CLUSTERING: 'Groups' }[analysisType]}: ${widget.title}`;
+        modalManager.openAdvancedAnalysisModal(null, title);
 
         try {
             const data = readWidget(widget);
             if (data.type === 'chart' || data.type === 'kpi' || data.type === 'table') {
                 const result = await aiService.getAiAdvancedAnalysis(aiConfig, analysisType, widget, data);
-                modalManager.openAdvancedAnalysisModal(result, `AI Analysis: ${widget.title}`);
+                modalManager.openAdvancedAnalysisModal(result, title);
             } else {
                 modalManager.closeAdvancedAnalysisModal();
                 notificationService.info(`Analysis for widget type '${data.type}' is not supported.`);
@@ -267,10 +269,7 @@ export const useDashboardAI = ({
     };
 
     const getWidgetAnalysisText = async (widget: WidgetState, tone: StoryTone = 'Executive'): Promise<string | null> => {
-        if (!aiConfig) {
-            notificationService.error("AI not configured");
-            return null;
-        }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return null; }
         setLoadingState({ isLoading: true, message: `Analyzing "${widget.title}"...` });
         try {
             const data = readWidget(widget);
@@ -288,9 +287,9 @@ export const useDashboardAI = ({
     };
 
     const runWidgetAnalysis = async (widget: WidgetState, tone: StoryTone = 'Executive') => {
-        if (!aiConfig) { notificationService.error('AI is not configured.'); return; }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         // Open modal in loading state immediately
-        modalManager.openAdvancedAnalysisModal(null, `AI Analysis: ${widget.title}`);
+        modalManager.openAdvancedAnalysisModal(null, `Summary: ${widget.title}`);
 
         try {
             const data = readWidget(widget);
@@ -303,11 +302,11 @@ export const useDashboardAI = ({
             const analysisText = await aiService.getAiWidgetAnalysis(aiConfig, widget.title, widget.chartType, data as any, tone);
 
             const result: AdvancedAnalysisResult = {
-                title: `AI Analysis: ${widget.title}`,
+                title: `Summary: ${widget.title}`,
                 summary: analysisText.split('\n\n')[0] || 'Analysis complete.',
                 details: [{ heading: 'Key Observations', content: analysisText }]
             };
-            modalManager.openAdvancedAnalysisModal(result, `AI Analysis: ${widget.title}`);
+            modalManager.openAdvancedAnalysisModal(result, `Summary: ${widget.title}`);
 
         } catch (e) {
             modalManager.closeAdvancedAnalysisModal();
@@ -318,54 +317,8 @@ export const useDashboardAI = ({
     const createWidgetFromSuggestionObject = (suggestion: AiWidgetSuggestion, extraFields: Field[] = []): WidgetState =>
         widgetFromSuggestion(suggestion, [...blendedFields.dimensions, ...blendedFields.measures, ...extraFields], dashboardDefaults);
 
-    const generateStoryFromInsights = async (insights: Insight[]) => {
-        if (!aiConfig) return;
-        setLoadingState({ isLoading: true, message: 'Generating story from insights...' });
-        setView('insightHub');
-        try {
-            const storyPages: StoryPage[] = [];
-            const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
-
-            for (const insight of insights) {
-                const chatHistory: AiChatMessage[] = [{ id: '1', role: 'user', content: `Generate a visualization for: ${insight.suggestedChartPrompt}` }];
-                const { chartSuggestion } = await aiService.getChatResponse(aiConfig, chatHistory, allFields, dataContext.getSampleRows(5));
-
-                if (chartSuggestion) {
-                    const newWidget = createWidgetFromSuggestionObject(chartSuggestion);
-                    saveWidget(newWidget);
-                    storyPages.push({
-                        id: newId(),
-                        type: 'insight',
-                        title: insight.title,
-                        widgetId: newWidget.id,
-                        annotation: `**${insight.title}**\n\n${insight.description}`,
-                        presenterNotes: ''
-                    });
-                }
-            }
-
-            if (storyPages.length === 0) {
-                notificationService.info("Could not generate any visualizations from the insights.");
-                return;
-            }
-
-            await createStory({
-                title: "AI Generated Story from Insights",
-                description: `A story automatically generated on ${new Date().toLocaleDateString()} based on proactive data insights.`,
-                author: currentUser?.name || 'AI Assistant',
-                pages: storyPages
-            });
-            notificationService.success(`Successfully generated story!`);
-
-        } catch (e) {
-            notificationService.error(`Failed to generate story from insights: ${(e as Error).message}`);
-        } finally {
-            setLoadingState({ isLoading: false, message: '' });
-        }
-    };
-
     const generateStoryFromPage = async (pageId: string, title: string, tone: StoryTone) => {
-        if (!aiConfig) return;
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         const page = workspaces.flatMap(ws => ws.pages).find(p => p.id === pageId);
         if (!page || page.widgets.length === 0) {
             notificationService.info('Selected page has no widgets to create a story from.');
@@ -410,10 +363,7 @@ export const useDashboardAI = ({
 
     const handleGenerateAiDashboard = async () => {
         modalManager.closeAiInsightStarterModal();
-        if (!aiConfig) {
-            notificationService.error('AI is not configured.');
-            return;
-        }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         if (dataContext.dataSources.size === 0) {
             notificationService.error('Please add a data source first.');
             return;
@@ -429,7 +379,7 @@ export const useDashboardAI = ({
 
             const suggestion: AiDashboardSuggestion = await aiService.generateAiDashboard(aiConfig, simpleFields, dataSample);
 
-            setLoadingState({ isLoading: true, message: 'Building your new dashboard...' });
+            setLoadingState({ isLoading: true, message: 'Building your new page...' });
 
             const source = activeDataset?.sources[0];
             if (source && suggestion.calculatedFields?.length) {
@@ -459,9 +409,9 @@ export const useDashboardAI = ({
                 layouts: remappedLayouts,
             });
 
-            notificationService.success("Your new AI-generated dashboard is ready!");
+            notificationService.success("Your new page is ready.");
         } catch (e) {
-            notificationService.error(`AI dashboard generation failed: ${(e as Error).message}`);
+            notificationService.error(`The page could not be made. ${(e as Error).message}`);
         } finally {
             setLoadingState({ isLoading: false, message: '' });
         }
@@ -520,39 +470,15 @@ export const useDashboardAI = ({
         resolveNlpAmbiguity,
         generateNewInsights,
         updateInsightStatus,
-        exploreInsight,
         runAdvancedAnalysis,
         getWidgetAnalysisText,
         runWidgetAnalysis,
-        generateStoryFromInsights,
         generateStoryFromPage,
         handleGenerateAiDashboard,
         addPredictiveModel,
         discussSelectedWithAI,
         addSelectedToStory,
         createWidgetFromSuggestionObject,
-        inspectInsight: async (insight: Insight) => {
-            if (!aiConfig) {
-                notificationService.error('AI is not configured.');
-                return;
-            }
-            setLoadingState({ isLoading: true, message: 'Generating widget from insight...' });
-            try {
-                const suggestion = await aiService.getWidgetFromPrompt(aiConfig, insight.suggestedChartPrompt, [...blendedFields.dimensions, ...blendedFields.measures]);
-                if (suggestion) {
-                    const newWidget = createWidgetFromSuggestionObject(suggestion);
-                    saveWidget(newWidget);
-                    setView('dashboard');
-                    notificationService.success('Insight added to dashboard!');
-                } else {
-                    notificationService.error('Failed to generate widget from insight.');
-                }
-            } catch (error) {
-                console.error("Error inspecting insight:", error);
-                notificationService.error('An error occurred while inspecting the insight.');
-            } finally {
-                setLoadingState({ isLoading: false, message: '' });
-            }
-        }
+        inspectInsight,
     };
 };

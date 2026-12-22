@@ -475,6 +475,8 @@ export interface AIConfig {
     providers: {
         [key in AIProviderType]: AIProviderConfig;
     };
+    /** Providers the site has a key for. The server computes it. */
+    sharedProviders?: string[];
 }
 
 export type ChatContext = {
@@ -533,18 +535,19 @@ export interface Insight {
     title: string;
     description: string;
     type: InsightType;
-    confidence: number;
     status: InsightStatus;
     dataSource: string;
     timestamp: string; // ISO string
-    suggestedChartPrompt: string;
+    /** Set on findings from AI. The chart is made from this text. */
+    suggestedChartPrompt?: string;
+    /** Set on findings calculated in the browser. The chart is ready. */
+    widget?: WidgetState;
 }
 
 export interface ProactiveInsight {
     title: string;
     summary: string;
     type: InsightType;
-    confidence: number;
     involvedFields: string[];
     suggestedChartPrompt: string;
 }
@@ -699,15 +702,8 @@ export interface Template {
     id: string;
     name: string;
     description: string;
-    category: string;
     page: Partial<DashboardPage>;
     requiredFields: TemplateField[];
-    difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
-    rating: number; // from 1 to 5
-    downloads: number;
-    tags: string[];
-    includedWidgets: string[];
-    setupTime: string;
 }
 
 export interface WhatIfResult {
@@ -736,7 +732,7 @@ export type AdvancedAnalysisType = 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CL
 export interface SearchableItem {
     id: string;
     /** The category for grouping items in the command palette. */
-    category: 'Actions' | 'Navigation' | 'Dashboards' | 'Widgets' | 'Quick Settings';
+    category: 'Actions' | 'Navigation' | 'Pages' | 'Widgets' | 'Quick Settings';
     title: string;
     description?: string;
     context?: string;
@@ -757,7 +753,7 @@ export interface AuthContextProps {
 }
 
 
-// --- Predictive Studio Types ---
+// --- Predict Types ---
 export enum PredictiveModelType {
     LINEAR_REGRESSION = 'Linear Regression',
     LOGISTIC_REGRESSION = 'Logistic Regression (Binary)',
@@ -805,6 +801,8 @@ export interface PredictiveModelResult {
 
 export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub';
 
+export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
+
 export type DashboardMode = 'view' | 'comment' | 'edit';
 
 export type TourName = 'dashboard' | 'widgetEditor' | 'dataStudio' | 'dataModeler' | 'stories' | 'predictive';
@@ -835,7 +833,7 @@ export interface UploadProgress {
 }
 
 export interface DataContextProps {
-    /** As imported. Steps from the Data Studio are applied in `transformedSources`. */
+    /** As imported. Steps from Clean are applied in `transformedSources`. */
     dataSources: Map<string, DataSource>;
     transformedSources: Map<string, DataSource>;
     /** Linked sources form one dataset, every other source is its own. */
@@ -883,9 +881,9 @@ export interface DashboardContextProps extends DataContextProps {
     reload: () => Promise<void>;
     performanceTimings: Map<string, number>;
     aiConfig: AIConfig | null;
+    isAiReady: boolean;
     aiChatHistory: AiChatMessage[];
     insights: Insight[];
-    isGeneratingInsights: boolean;
     themeConfig: ThemeConfig;
     chartLibrary: ChartLibrary;
     dashboardDefaults: DashboardDefaults;
@@ -893,6 +891,7 @@ export interface DashboardContextProps extends DataContextProps {
     currentView: CurrentView;
     explorerState: ExplorerState | null;
     studioSourceId: string | null;
+    settingsTab: SettingsTab;
     toastNotifications: ToastNotification[];
     allNotifications: ToastNotification[];
     unreadNotificationCount: number;
@@ -934,8 +933,7 @@ export interface DashboardContextProps extends DataContextProps {
     setChatContext: Dispatch<SetStateAction<ChatContext>>;
     setInsights: Dispatch<SetStateAction<Insight[]>>;
     generateNewInsights: () => Promise<void>;
-    updateInsightStatus: (id: string, status: InsightStatus) => void;
-    exploreInsight: (prompt: string) => void;
+    updateInsightStatus: (insight: Insight, status: InsightStatus) => void;
     inspectInsight: (insight: Insight) => Promise<void>;
     setThemeConfig: Dispatch<SetStateAction<ThemeConfig>>;
     toggleThemeMode: () => void;
@@ -986,12 +984,12 @@ export interface DashboardContextProps extends DataContextProps {
     // FIX: Added 'runWidgetAnalysis' to the interface.
     runWidgetAnalysis: (widget: WidgetState, tone?: StoryTone) => Promise<void>;
     generateStoryFromPage: (pageId: string, title: string, tone: StoryTone) => Promise<void>;
-    generateStoryFromInsights: (insights: Insight[]) => Promise<void>;
     createPageFromTemplate: (template: Template, mappings: Map<string, string>) => void;
     createTemplateFromPage: (page: DashboardPage, templateDetails: Omit<Template, 'id' | 'page' | 'requiredFields'>) => void;
     handleGenerateAiDashboard: () => Promise<void>;
     addPredictiveModel: (model: PredictiveModelResult) => void;
     openWidgetEditorModal: (widgetId?: string | null) => void;
+    openEditorWith: (widget: WidgetState) => void;
     openWidgetEditorForNewWidget: (chartType?: ChartType) => void;
     saveEditingWidget: () => void;
     // FIX: Changed suggestion type to AiWidgetSuggestion.

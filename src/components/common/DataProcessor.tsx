@@ -13,6 +13,7 @@ import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, Table
 import { WidgetSkeleton } from '../ui/WidgetSkeleton';
 import { WidgetTable } from './WidgetTable';
 import { KpiCard } from './KpiCard';
+import { chartSurface } from '../../utils/theme';
 
 // Each library is large, and a dashboard uses one
 const CHARTS = {
@@ -137,8 +138,8 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 return {
                     type: 'nodata',
                     message: exists
-                        ? 'This widget uses fields from data sources that are not linked. Link them in the Data Modeler.'
-                        : `The data for this widget is gone: ${names.join(', ')}. Add the data source again or edit the widget.`,
+                        ? 'This widget uses fields from sources that are not joined. Open Data, then Join, to join them.'
+                        : `The data for this widget is gone: ${names.join(', ')}. Add the data again or edit the widget.`,
                 };
             }
             try {
@@ -238,7 +239,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         switch (data.type) {
             case 'nodata': return <Message>{data.message}</Message>;
             case 'kpi': return <KpiCard data={data} widget={widget} />;
-            case 'heatmap': return <HeatmapComponent data={data} theme={themeConfig.mode} />;
+            case 'heatmap': return <HeatmapComponent data={data} theme={chartSurface(themeConfig).mode} />;
             case 'table': return (
                 <WidgetTable
                     widget={widget} data={data} collapsedRows={activePage?.collapsedRows || NO_ROWS}
