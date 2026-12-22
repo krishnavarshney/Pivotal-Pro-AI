@@ -26,7 +26,7 @@ const addTable = async (page: Page, fields: string[]) => {
     for (const field of fields) await editor.getByLabel(`Select ${field}`, { exact: true }).click();
     await editor.getByRole('button', { name: 'Bar', exact: true }).click();
     await page.getByRole('button', { name: 'Table', exact: true }).last().click();
-    await editor.getByRole('button', { name: 'Save Widget' }).click();
+    await editor.getByRole('button', { name: 'Save widget' }).click();
 };
 const total = (page: Page, amount: string) => expect(page.locator('table tr').last()).toContainText(amount);
 
@@ -114,4 +114,34 @@ test('Escape closes one layer at a time and never drops unsaved work', async ({ 
     await page.keyboard.press('Escape');
     await question.getByRole('button', { name: 'Discard' }).click();
     await expect(editor).toHaveCount(0);
+});
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('make a widget in three steps and see it on the page', async ({ page }) => {
+        await signUp(page);
+        await upload(page, ORDERS);
+        await page.getByRole('button', { name: 'Open sidebar' }).click();
+        await open(page, 'New Page');
+        // The menu stays open after a choice, so tap beside it
+        await page.mouse.click(370, 400);
+        await page.getByRole('button', { name: 'Use this' }).first().click();
+        await page.getByText('Create a widget').click();
+
+        const editor = page.getByRole('dialog', { name: 'Create Widget' });
+        const step = (name: string) => expect(editor.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+        await step('Fields');
+        await editor.getByLabel('Select Region', { exact: true }).click();
+        await editor.getByLabel('Select Sales', { exact: true }).click();
+        await editor.getByRole('button', { name: 'Next: Chart' }).click();
+        await step('Chart');
+        await editor.getByRole('button', { name: 'Next: Preview' }).click();
+        await step('Preview');
+        await expect(editor.getByRole('figure')).toHaveAccessibleName(/Sales by Region/);
+        await editor.getByRole('button', { name: 'Save widget' }).click();
+
+        await expect(editor).toHaveCount(0);
+        await expect(page.getByRole('figure', { name: /Sales by Region/ })).toBeVisible();
+    });
 });
