@@ -208,6 +208,8 @@ const big = (count: number, search = true) => {
 };
 
 it('knows which numbers must not be added up', () => {
-    expect(['Price', 'unit_price', 'Conversion Rate', 'Profit ratio', 'Discount', 'percentComplete', 'Margin %', 'Customer Age', 'Review scores', 'Temperature', 'petal.length'].filter(name => !isRate(name))).toEqual([]);
-    expect(['Sales', 'Storage', 'Margin', 'Pages', 'Quantity', 'Packages', 'Operating cost'].filter(isRate)).toEqual([]);
+    expect(['Price', 'unit_price', 'Conversion Rate', 'Profit ratio', 'Discount', 'percentComplete', 'Margin %', 'Customer Age', 'Review scores', 'Temperature', 'petal.length',
+        'Profit Margin', 'gross_margin', 'Growth', 'Sales growth', 'Conversion', 'Unit Cost', 'unitCost', 'Cost per Click', 'Revenue Per User', 'Cost/Unit', 'Market Share', 'Utilisation', 'Utilization', 'Yield', 'Price Index', 'BMI', 'CTR', 'avgCPC', 'Occupancy', 'Rank'].filter(name => !isRate(name))).toEqual([]);
+    expect(['Sales', 'Storage', 'Pages', 'Quantity', 'Packages', 'Operating cost',
+        'Conversions', 'Units', 'Units Sold', 'Unit Sales', 'Shares', 'Profit', 'Cost', 'Discount Amount', 'Total Price', 'Conversion Value', 'Margin Amount', 'Tax/Fees', 'Person Hours', 'Percussion'].filter(isRate)).toEqual([]);
 });

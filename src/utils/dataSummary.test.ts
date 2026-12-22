@@ -79,6 +79,10 @@ describe('summarize', () => {
         expect(summarize({ ...fromRows([a]), data: [{ A: '1', B: 'a' }, { A: 1, B: 'a' }] }).notes).not.toContain('1 row is an exact copy of an earlier row.');
     });
 
+    it('does not call repeated values in a single column copies', async () => {
+        expect(summarize(await fromCsv('City\nA\nB\nA\n')).notes).toEqual([]);
+    });
+
     it('explains why ids and years are not numbers', async () => {
         const { notes } = summarize(await fromCsv('Order ID,Year,Sales\n1,2023,5\n2,2024,6\n'));
         expect(notes).toEqual(['Order ID and Year hold numbers but are used as categories, because they are ids or years.']);
@@ -118,14 +122,33 @@ describe('suggestPage', () => {
         expectSound(source);
     });
 
-    it('shows the ten largest of a category with many values', () => {
-        const source = fromRows(Array.from({ length: 60 }, (_v, i) => ({ City: `c${i % 30}`, Sales: i + 0.5 })));
+    it('lists a category with many values from the largest down, also after the data changes', () => {
+        const cities = (sales: (city: number) => number) => fromRows(Array.from({ length: 60 }, (_v, i) => ({ City: `c${i % 30}`, Sales: sales(i % 30) + 0.5 })));
+        const source = cities(i => i);
         const table = suggestPage(source).widgets.find(w => w.chartType === ChartType.TABLE)!;
-        expect(table.title).toBe('Sales by City, 10 largest');
-        const { rows } = draw(source, table);
-        expect(rows.map((row: any) => row.values['f.csv.City'])).toEqual(['c29', 'c28', 'c27', 'c26', 'c25', 'c24', 'c23', 'c22', 'c21', 'c20']);
-        expect(rows[0].values['f.csv.Sales']).toBe(89);
+        expect(table.title).toBe('Sales by City');
+        const names = (from: DataSource) => draw(from, table).rows.filter((row: any) => row.type === 'data').map((row: any) => row.values['f.csv.City']);
+        expect(names(source)).toHaveLength(30);
+        expect(names(source).slice(0, 3)).toEqual(['c29', 'c28', 'c27']);
+        expect(names(cities(i => 100 - i)).slice(0, 3)).toEqual(['c0', 'c1', 'c2']);
         expectSound(source);
+    });
+
+    it('finds the main number in names written as one word', () => {
+        expect(titles(fromRows([{ quantity: 1, unitPrice: 2.5, totalAmount: 3 }, { quantity: 2, unitPrice: 3.5, totalAmount: 7 }]))[0]).toBe('totalAmount');
+    });
+
+    it('never adds up margins or unit costs', () => {
+        const page = titles(fromRows([{ Shop: 'A', 'Profit Margin': 0.2, 'Unit Cost': 3 }, { Shop: 'B', 'Profit Margin': 0.3, 'Unit Cost': 4 }]));
+        expect(page.slice(0, 2)).toEqual(['Average Profit Margin', 'Average Unit Cost']);
+    });
+
+    it('never groups by a column that mixes two ways to write a date', async () => {
+        for (const text of ['25/12/2024,1\n12/25/2024,2\n01/02/2024,3', '01/02/2024,3\n25/12/2024,1\n12/25/2024,2']) {
+            const source = await fromCsv(`Due,Sales\n${text}\n`);
+            expect(titles(source)).toEqual(['Sales']);
+            expect(summarize(source).notes).toEqual(['Due is kept as text because some rows put the day first and others the month.']);
+        }
     });
 
     it('counts rows when there are no numbers', async () => {
@@ -140,7 +163,7 @@ describe('suggestPage', () => {
     it('counts rows for a table of many names without mixing up its two columns', () => {
         const source = fromRows(Array.from({ length: 41 }, (_v, i) => ({ Name: `n${i % 20}`, Note: 'same' })));
         const [, table] = suggestPage(source).widgets;
-        expect(table.title).toBe('Number of rows by Name, 10 largest');
+        expect(table.title).toBe('Number of rows by Name');
         expect(Object.values(draw(source, table).rows[0].values)).toEqual(['n0', 3]);
         expectSound(source);
     });

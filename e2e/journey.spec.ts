@@ -94,6 +94,15 @@ test('upload a file, read its summary, and create the page it suggests', async (
     await expect(grid.getByRole('heading')).toHaveText(['Sales', 'Sales by Day', 'Sales by Product', 'Sales by Region']);
     await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
     await expect(grid.getByRole('figure', { name: /Sales by Region/ })).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
+
+    // An empty page is filled, not left behind
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('Suggest charts from the data').click();
+    await page.getByRole('button', { name: 'Fill the open page' }).click();
+    await expect(grid.getByRole('heading')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'New page 2', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New page 3', exact: true })).toHaveCount(0);
 });
 
 test('one account never sees the data of another', async ({ page }) => {

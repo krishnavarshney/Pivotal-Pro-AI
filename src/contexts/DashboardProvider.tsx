@@ -217,7 +217,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
     
     const { 
-        updatePage, setGlobalFilters, addGlobalFilter, setLayouts, addNewPage, addPage, removePage, duplicatePage, renamePage 
+        updatePage, setGlobalFilters, addGlobalFilter, setLayouts, addNewPage, fillPage, addPage, removePage, duplicatePage, renamePage 
     } = useDashboardPages(workspaces, setWorkspaces, activeWorkspaceId, activePageId, setActivePageId, setView, setNewlyAddedPillId);
 
     const {
@@ -569,7 +569,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         saveStory,
         removeStory,
         undo, redo,
-        importInputRef, handleImportDashboard, resetDashboard, addNewPage,
+        importInputRef, handleImportDashboard, resetDashboard, addNewPage, fillPage,
         setUserTemplates, addBookmark, applyBookmark, removeBookmark,
         isRowCollapsed: path => collapsedRows.includes(path),
         toggleRowCollapse: path => { if(activePageId) updatePage(activePageId, { collapsedRows: collapsedRows.includes(path) ? collapsedRows.filter(p => p !== path) : [...collapsedRows, path] }); },
