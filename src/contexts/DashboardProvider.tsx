@@ -227,12 +227,21 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setView('stories');
     };
 
+    /** Opens the editor on top of the current screen. Without any page, saving creates one. */
+    const openEditorWith = (widget: WidgetState) => {
+        // The editor lists the fields of the active dataset, so make it the one this widget uses
+        const { dataset } = getWidgetDataset(widget);
+        if (dataset) setActiveDataset(dataset.id);
+        modalManager.setEditingWidgetState({ ...widget, colorPalette: widget.colorPalette ?? dashboardDefaults.colorPalette, pageId: activePageId ?? pages[0]?.id });
+        modalManager.openWidgetEditorModal();
+    };
+
     const {
-        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, exploreInsight, inspectInsight, runAdvancedAnalysis,  getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromInsights, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
+        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, inspectInsight, runAdvancedAnalysis, getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
     } = useDashboardAI({
         activePage, workspaces, selectedWidgetIds, widgets, globalFilters, crossFilter, controlFilters, dataContext, aiConfig,
-        aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, setView, currentUser,
-        addGlobalFilter, setInsights, setLoadingState, addNewPage, saveWidget, setPredictiveModels, activePageId, dashboardDefaults,
+        aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, currentUser,
+        addGlobalFilter, setInsights, setLoadingState, addNewPage, setPredictiveModels, openEditorWith, dashboardDefaults,
     });
 
     const transferWidgetToPage = (pageId: string, suggestion: AiWidgetSuggestion) => {
@@ -399,13 +408,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const openWidgetEditorModal = (widgetId?: string | null) => {
         if (widgetId) {
             const widget = widgets.find(w => w.id === widgetId);
-            if (widget) {
-                // The editor lists the fields of the active dataset, so make it the one this widget uses
-                const { dataset } = getWidgetDataset(widget);
-                if (dataset) setActiveDataset(dataset.id);
-                modalManager.setEditingWidgetState(widget);
-                modalManager.openWidgetEditorModal();
-            }
+            if (widget) openEditorWith(widget);
         } else {
             // Always create new widget state to ensure fresh start
             openWidgetEditorForNewWidget();
@@ -434,13 +437,15 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const saveEditingWidget = () => {
         const widget = modalManager.editingWidgetState;
-        if (widget && saveWidget(widget, undefined, widget.pageId || activePageId)) modalManager.closeWidgetEditorModal();
+        const pageId = widget && (widget.pageId || activePageId || addNewPage());
+        if (!pageId || !saveWidget(widget, undefined, pageId)) return;
+        modalManager.closeWidgetEditorModal();
+        setActivePageId(pageId);
+        setView('dashboard');
     };
 
     const populateEditorFromAI = (suggestion: AiWidgetSuggestion) => {
-        const newWidget = createWidgetFromSuggestionObject(suggestion);
-        modalManager.setEditingWidgetState(newWidget);
-        modalManager.openWidgetEditorModal();
+        openEditorWith(createWidgetFromSuggestionObject(suggestion));
     };
 
     const openEditorWithAIPrompt = (prompt: string) => {
@@ -527,7 +532,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         },
         isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
-        aiConfig, isAiReady: isAiReady(aiConfig), aiChatHistory, insights, isGeneratingInsights: loadingState.isLoading && loadingState.message.includes('insights'),
+        aiConfig, isAiReady: isAiReady(aiConfig), aiChatHistory, insights,
         themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, explorerState, studioSourceId, settingsTab,
         toastNotifications, allNotifications, unreadNotificationCount, isNotificationPanelOpen,
         loadingState, scrollToWidgetId, dashboardMode, isHelpModeActive,
@@ -542,7 +547,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setWidgetPerformance,
         saveAiConfig: handleSaveAiConfig, sendAiChatMessage, clearAiChatHistory: () => setAiChatHistory([]),
         createWidgetFromSuggestion: (suggestion) => { modalManager.closeChatModal(); populateEditorFromAI(suggestion); },
-        chatContext, setChatContext, setInsights, generateNewInsights, updateInsightStatus, exploreInsight,
+        chatContext, setChatContext, setInsights, generateNewInsights, updateInsightStatus,
         setThemeConfig, toggleThemeMode: () => setThemeConfig(t => ({...t, mode: t.mode === 'dark' ? 'light' : 'dark'})),
         setThemeName: (name: string) => setThemeConfig(t => ({...t, name})),
         setChartLibrary, setDashboardDefaults,
@@ -577,12 +582,12 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         runWidgetAnalysis,
         getWidgetAnalysisText,
         generateStoryFromPage,
-        generateStoryFromInsights,
         createPageFromTemplate,
         createTemplateFromPage,
         handleGenerateAiDashboard,
         addPredictiveModel,
         openWidgetEditorModal,
+        openEditorWith,
         openWidgetEditorForNewWidget,
         saveEditingWidget,
         populateEditorFromAI,
