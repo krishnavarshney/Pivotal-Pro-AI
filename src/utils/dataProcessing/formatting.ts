@@ -36,3 +36,21 @@ export const formatValue = (value: any, format?: ValueFormat & { maximumFraction
 
     return `${prefix}${numberPart}${suffix}`;
 };
+
+const UNITS = ['K', 'M', 'B', 'T'];
+
+/** A large number for a small card. A chosen number of decimals is kept as it is. */
+export const formatCompact = (value: any, format?: ValueFormat, aggregation?: AggregationType): string => {
+    const chosen = format?.decimalPlaces !== undefined && format.decimalPlaces !== null;
+    if (chosen || aggregation === AggregationType.PERCENT_OF_TOTAL || typeof value !== 'number' || !(Math.abs(value) >= 10_000) || !isFinite(value)) {
+        return formatValue(value, format, aggregation);
+    }
+    let unit = 0;
+    let scaled = value / 1000;
+    // 999,999 rounds to 1,000K, which reads better as 1M
+    while (Math.abs(scaled) >= 999.95 && unit < UNITS.length - 1) {
+        scaled /= 1000;
+        unit++;
+    }
+    return formatValue(scaled, { ...format, suffix: UNITS[unit] + (format?.suffix ?? ''), maximumFractionDigits: 1 });
+};

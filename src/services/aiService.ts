@@ -10,7 +10,7 @@ type ReadableData = Extract<ProcessedData, { type: 'chart' } | { type: 'kpi' } |
 /** The widget's numbers as text for a prompt. */
 const describeData = (data: ReadableData, limit: number): string => {
     if (data.type === 'kpi') {
-        return [data.primaryValue, data.secondaryValue].filter(kpi => kpi != null).map(kpi => `- ${kpi.label}: ${kpi.formatted}`).join('\n');
+        return `- ${data.primaryValue.label}: ${data.primaryValue.formatted}`;
     }
     if (data.type === 'chart') {
         return data.labels.slice(0, limit)
