@@ -222,6 +222,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         transformedSources,
         datasets,
         activeDataset,
+        activeSourceId: (activeDataset?.sources.find(s => s.id === activeDatasetId) ?? activeDataset?.sources[0])?.id ?? null,
         setActiveDataset,
         relationships,
         dataModelerLayout,

@@ -72,6 +72,11 @@ export const useDashboardPages = (
         return id;
     };
 
+    const fillPage = (id: string, contents: Pick<DashboardPage, 'widgets' | 'layouts'>) => {
+        updatePage(id, page => ({ ...page, ...copyContents(contents, id) }));
+        setView('dashboard');
+    };
+
     const removePage = (id: string) => {
         setWorkspaces(wss => wss.map(ws => ({ ...ws, pages: ws.pages.filter(p => p.id !== id) })));
         if (activePageId === id) {
@@ -100,6 +105,7 @@ export const useDashboardPages = (
         addGlobalFilter,
         setLayouts,
         addNewPage,
+        fillPage,
         addPage: () => setView('templates'),
         removePage,
         duplicatePage,

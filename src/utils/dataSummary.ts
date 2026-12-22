@@ -1,9 +1,9 @@
 import _ from 'lodash';
-import { AggregationType, ChartType, DashboardPage, DataSource, Field, FieldType, FilterCondition, Pill, WidgetLayout, WidgetState } from './types';
-import { accumulate, Accumulator, createAccumulator, resolveAggregate, toGroupValue } from './dataProcessing/aggregation';
+import { AggregationType, ChartType, DashboardPage, DataSource, Field, FieldType, Pill, WidgetLayout, WidgetState } from './types';
+import { accumulate, Accumulator, createAccumulator, toGroupValue } from './dataProcessing/aggregation';
 import { suggestGrain, toPeriod } from './dataProcessing/periods';
 import { generateTitle } from './dataProcessing/widgetProcessor';
-import { hasUnclearDates, isBlank, isIdentifier, isLabel, parseNumber } from './importData';
+import { findUnclearDate, isBlank, isIdentifier, isLabel, parseNumber } from './importData';
 import { isRate } from './insights';
 
 type Row = Record<string, any>;
@@ -30,6 +30,9 @@ const findStrayText = (rows: Row[], { name, simpleName, type }: Field): string |
     }
     return strays > 0 && strays * 5 <= filled ? example : null;
 };
+
+const findUnclear = (rows: Row[], { name, type }: Field) =>
+    type === FieldType.DIMENSION ? findUnclearDate(rows.map(row => row[name]).filter(value => !isBlank(value))) : null;
 
 const findRange = (rows: Row[], { name, simpleName }: Field) => {
     let from = '';
@@ -79,7 +82,8 @@ export const summarize = (source: DataSource): DataSummary => {
     // One note for each kind of problem, the ones that change the numbers first
     const notes: string[] = [];
     if (rows.length > 0) {
-        const repeats = countRepeats(rows, fields.map(field => field.name));
+        // In a single column, a value that comes back is ordinary
+        const repeats = fields.length > 1 ? countRepeats(rows, fields.map(field => field.name)) : 0;
         if (repeats > 0) notes.push(repeats === 1 ? '1 row is an exact copy of an earlier row.' : `${repeats.toLocaleString()} rows are exact copies of an earlier row.`);
 
         const texts = fields.flatMap(field => {
@@ -91,8 +95,14 @@ export const summarize = (source: DataSource): DataSummary => {
             notes.push(`${listNames(texts.map(t => t.name))} ${texts.length > 1 ? 'are' : 'is'} read as text because of values that are not numbers, such as "${_.truncate(texts[0].example, { length: 40 })}"${where}.`);
         }
 
-        const unclear = columns.filter(({ field, first }) => field.type === FieldType.DIMENSION && hasUnclearDates([first]) && hasUnclearDates(rows.map(row => row[field.name]).filter(value => !isBlank(value))));
-        if (unclear.length > 0) notes.push(`${listNames(unclear.map(c => c.field.simpleName))} ${unclear.length > 1 ? 'are' : 'is'} kept as text because the day and month cannot be told apart, as in ${unclear[0].first}.`);
+        const unclear = fields.flatMap(field => {
+            const found = findUnclear(rows, field);
+            return found ? [{ name: field.simpleName, ...found }] : [];
+        });
+        const [mixed, undecided] = _.partition(unclear, 'isMixed');
+        const keptAsText = (list: typeof unclear) => `${listNames(list.map(c => c.name))} ${list.length > 1 ? 'are' : 'is'} kept as text because`;
+        if (mixed.length > 0) notes.push(`${keptAsText(mixed)} some rows put the day first and others the month.`);
+        if (undecided.length > 0) notes.push(`${keptAsText(undecided)} the day and month cannot be told apart, as in ${undecided[0].example}.`);
 
         const [blank, filled] = _.partition(columns, column => column.empty === rows.length);
         if (blank.length > 0) notes.push(`${listNames(blank.map(c => c.field.simpleName))} ${blank.length > 1 ? 'are' : 'is'} completely empty.`);
@@ -120,29 +130,26 @@ export const summarize = (source: DataSource): DataSummary => {
 
 const MAIN_WORDS = ['sales', 'revenue', 'amount', 'total', 'value'];
 const MAX_BARS = 12;
-const TABLE_ROWS = 10;
 
 interface Group {
     field: Field;
-    /** How many different values it has. Above MAX_BARS only a list of the largest is readable. */
+    /** How many different values it has. Above MAX_BARS only a table is readable. */
     size: number;
     isUnique: boolean;
 }
 
 const readGroup = (rows: Row[], field: Field): Group[] => {
-    if (field.type !== FieldType.DIMENSION || isIdentifier(field.simpleName) || findStrayText(rows, field) !== null) return [];
+    if (field.type !== FieldType.DIMENSION || isIdentifier(field.simpleName) || findStrayText(rows, field) !== null || findUnclear(rows, field)) return [];
     const values = new Set<any>();
     let filled = 0;
-    let first: any;
     for (const row of rows) {
         const value = row[field.name];
         if (isBlank(value)) continue;
-        first ??= value;
         filled++;
         values.add(toGroupValue(value));
     }
     // Mostly empty, it would describe only a few of the rows
-    if (values.size < 2 || filled * 2 < rows.length || hasUnclearDates([first])) return [];
+    if (values.size < 2 || filled * 2 < rows.length) return [];
     return [{ field, size: values.size, isUnique: values.size === filled }];
 };
 
@@ -191,10 +198,10 @@ export const suggestPage = (source: DataSource): Pick<DashboardPage, 'name' | 'w
         const widget: WidgetState = {
             id: `w${kpis.length + charts.length + 1}`, title: '', chartType, displayMode: chartType === ChartType.TABLE ? 'table' : 'chart',
             shelves: { columns: [], rows: [], values: [], filters: [], ...shelves },
-            subtotalSettings: { rows: false, columns: false, grandTotal: chartType !== ChartType.TABLE },
+            subtotalSettings: { rows: false, columns: false, grandTotal: true },
             ...extra,
         };
-        list.push({ ...widget, title: generateTitle(widget) + widget.title });
+        list.push({ ...widget, title: generateTitle(widget) });
     };
 
     // --- What to measure ---
@@ -206,7 +213,7 @@ export const suggestPage = (source: DataSource): Pick<DashboardPage, 'name' | 'w
     const varied = ranged.filter(({ range }) => range.min < range.max);
     const numbers = (varied.length > 0 ? varied : ranged).map(({ field }) => field);
     const isTotal = (field: Field) => !isRate(field.simpleName);
-    const named = (word: string) => numbers.find(field => isTotal(field) && _.words(field.simpleName.toLowerCase()).includes(word));
+    const named = (word: string) => numbers.find(field => isTotal(field) && _.words(field.simpleName).some(own => own.toLowerCase() === word));
     const main: Field | undefined = MAIN_WORDS.map(named).find(Boolean) ?? numbers[0];
     const others = numbers.filter(field => field !== main);
     const second = others.find(isTotal) ?? others[0];
@@ -250,13 +257,8 @@ export const suggestPage = (source: DataSource): Pick<DashboardPage, 'name' | 'w
     } else if (many.length > 0 && fields.length > 1) {
         const { field } = _.minBy(many, 'size')!;
         const value = measure(main, field);
-        const totals = groupTotals(rows, field.name, main?.name ?? field.name);
-        const largest = _.orderBy([...totals], ([, total]) => resolveAggregate(total, value.aggregation) ?? -Infinity, 'desc').slice(0, TABLE_ROWS).map(([key]) => key);
-        const pill = toPill(field);
-        add(charts, ChartType.TABLE, {
-            rows: [pill], values: [value],
-            filters: [{ ...pill, id: `${pill.id}-largest`, filter: { condition: FilterCondition.IS_ONE_OF, values: largest } }],
-        }, { title: `, ${TABLE_ROWS} ${value.aggregation === AggregationType.AVERAGE ? 'highest' : 'largest'}`, sort: [{ fieldName: value.name, order: 'desc' }] });
+        // The whole list, so that the largest stay on top when the data changes
+        add(charts, ChartType.TABLE, { rows: [toPill(field)], values: [value] }, { sort: [{ fieldName: value.name, order: 'desc' }] });
     }
 
     return { name, widgets: [...kpis, ...charts], layouts: arrange(kpis, charts) };
@@ -264,7 +266,7 @@ export const suggestPage = (source: DataSource): Pick<DashboardPage, 'name' | 'w
 
 /** The numbers stand beside the first chart, the other charts below. Narrow screens put everything in one column. */
 const arrange = (kpis: WidgetState[], charts: WidgetState[]): DashboardPage['layouts'] => {
-    // Tall enough for a table to show its ten rows
+    // Tall enough for a table to show ten rows and the total
     const heightOf = (list: WidgetState[]) => (list.some(widget => widget.chartType === ChartType.TABLE) ? 14 : 8);
     const row = (list: WidgetState[], cols: number, y: number, h: number, left = 0): WidgetLayout[] =>
         list.map((widget, i) => ({ i: widget.id, x: left + (i * cols) / list.length, y, w: cols / list.length, h }));

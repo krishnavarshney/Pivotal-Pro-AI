@@ -839,6 +839,8 @@ export interface DataContextProps {
     /** Linked sources form one dataset, every other source is its own. */
     datasets: Dataset[];
     activeDataset: Dataset | undefined;
+    /** The source chosen last. In a joined dataset it need not be the first one. */
+    activeSourceId: string | null;
     setActiveDataset: (sourceId: string) => void;
     relationships: Relationship[];
     dataModelerLayout: DataModelerLayout;
@@ -956,6 +958,8 @@ export interface DashboardContextProps extends DataContextProps {
     setActivePageId: Dispatch<SetStateAction<string | null>>;
     addPage: () => void;
     addNewPage: (template?: Partial<DashboardPage>) => string | null;
+    /** Puts copies of these widgets on a page that has none. */
+    fillPage: (id: string, contents: Pick<DashboardPage, 'widgets' | 'layouts'>) => void;
     removePage: (id: string) => void;
     updatePage: (pageId: string, updates: Partial<DashboardPage> | ((page: DashboardPage) => DashboardPage)) => void;
     duplicatePage: (pageId: string) => void;

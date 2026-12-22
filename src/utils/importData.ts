@@ -65,9 +65,22 @@ export const dateReader = (values: unknown[]): ((value: any) => string) | null =
     };
 };
 
-/** True when every value looks like a date, and no row settles which number is the day. */
-export const hasUnclearDates = (values: unknown[]): boolean =>
-    values.length > 0 && values.every(value => typeof value === 'string' && SLASH_DATE.test(value.trim())) && dateReader(values) === null;
+/** Why a column of dates such as 03/04/2024 cannot be read: nothing settles which number is the day, or rows disagree. Null for any other column. */
+export const findUnclearDate = (values: unknown[]): { example: string; isMixed: boolean } | null => {
+    let isDayFirst = false;
+    let isMonthFirst = false;
+    let example = '';
+    for (const value of values) {
+        const match = typeof value === 'string' && SLASH_DATE.exec(value.trim());
+        if (!match) return null;
+        const [first, second] = [Number(match[1]) > 12, Number(match[2]) > 12];
+        if (first) isDayFirst = true;
+        if (second) isMonthFirst = true;
+        if (!example && !first && !second) example = value.trim();
+    }
+    if (values.length === 0 || isDayFirst !== isMonthFirst) return null;
+    return { example: example || String(values[0]).trim(), isMixed: isDayFirst };
+};
 
 /**
  * Gives every row the same columns and decides per column, not per cell, whether it is numeric.

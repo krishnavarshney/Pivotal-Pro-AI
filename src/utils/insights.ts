@@ -18,10 +18,19 @@ const MIN_ROWS = 20;
 
 const isSame = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 
-const RATE = /^(prices?|rates?|ratios?|percent(age)?s?|pct|discounts?|scores?|ratings?|ages?|temperatures?|average|avg|mean|median|length|width|height|latitude|longitude)$/i;
+const RATE = /^(rates?|ratios?|percent(age)?s?|pct|scores?|ratings?|ranks?|grades?|ages?|temperatures?|average|avg|mean|median|length|width|height|latitude|longitude|per|share|utili[sz]ation|occupancy|efficiency|accuracy|probability|retention|index|bmi|gpa|nps|csat|cp[acm]|ctr|cvr|roi|roas|aov|arpu|ap[ry])$/i;
+/** Rates on their own, but "Discount amount" or "Total price" is money that adds up. */
+const RATE_UNLESS_AMOUNT = /^(prices?|discounts?|margins?|growth|conversion|yields?)$/i;
+const AMOUNT = /^(amounts?|totals?|value|count)$/i;
+/** "Unit cost" and "Cost/unit" are for one. "Unit sales" and "Units" count many. */
+const FOR_ONE = /\bunit (cost|weight|profit|revenue|value)\b|\/ ?(unit|item|order|click|user|customer|person|hour|day|month|year|kg|km)\b/i;
 
 /** Numbers to average and never to add up. Read from the words of the field name. */
-export const isRate = (name: string): boolean => name.includes('%') || _.words(name).some(word => RATE.test(word));
+export const isRate = (name: string): boolean => {
+    const words = _.words(name);
+    return name.includes('%') || FOR_ONE.test(name) || FOR_ONE.test(words.join(' ')) || words.some(word => RATE.test(word))
+        || (words.some(word => RATE_UNLESS_AMOUNT.test(word)) && !words.some(word => AMOUNT.test(word)));
+};
 
 interface NumberColumn {
     field: Field;
