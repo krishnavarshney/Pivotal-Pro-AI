@@ -702,15 +702,8 @@ export interface Template {
     id: string;
     name: string;
     description: string;
-    category: string;
     page: Partial<DashboardPage>;
     requiredFields: TemplateField[];
-    difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
-    rating: number; // from 1 to 5
-    downloads: number;
-    tags: string[];
-    includedWidgets: string[];
-    setupTime: string;
 }
 
 export interface WhatIfResult {
