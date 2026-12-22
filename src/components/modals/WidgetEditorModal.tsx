@@ -1,4 +1,5 @@
-import React, { useState, FC, useEffect } from 'react';
+import React, { useState, FC, useEffect, useRef } from 'react';
+import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogOverlay } from '../ui/Dialog';
@@ -30,7 +31,7 @@ const DesktopLayout: FC = () => {
             <section id="onboarding-widget-editor-properties" className="w-[384px] flex-shrink-0 border-r border-border flex flex-col">
                 <ConfigurationPanel />
             </section>
-            <section id="onboarding-widget-editor-preview" className="flex-grow bg-background">
+            <section id="onboarding-widget-editor-preview" className="flex-grow min-w-0 bg-background">
                  <LivePreviewPanel />
             </section>
         </div>
@@ -82,7 +83,8 @@ const MobileLayout: FC<{
 
 
 export const WidgetEditorModal: FC = () => {
-    const { isWidgetEditorModalOpen, closeWidgetEditorModal, saveEditingWidget, editingWidgetState } = useDashboard();
+    const { isWidgetEditorModalOpen, closeWidgetEditorModal, saveEditingWidget, editingWidgetState, widgets, openConfirmationModal } = useDashboard();
+    const opened = useRef(editingWidgetState);
     const [mobilePanel, setMobilePanel] = useState<'fields' | 'config' | null>(null);
     const isMobile = useMediaQuery('(max-width: 1023px)');
     const [isReady, setIsReady] = useState(false);
@@ -97,6 +99,17 @@ export const WidgetEditorModal: FC = () => {
     }, [isWidgetEditorModalOpen]);
 
     if (!editingWidgetState) return null;
+
+    const close = () => {
+        const isSaved = widgets.some(w => w.id === editingWidgetState.id);
+        const hasFields = Object.values(editingWidgetState.shelves || {}).some(shelf => Array.isArray(shelf) && shelf.length > 0);
+        if (_.isEqual(editingWidgetState, opened.current) && (isSaved || !hasFields)) return closeWidgetEditorModal();
+        openConfirmationModal({
+            title: isSaved ? 'Discard your changes?' : 'Discard this widget?',
+            message: isSaved ? 'The widget goes back to how it was before you opened it.' : 'It has not been saved yet.',
+            confirmLabel: 'Discard', cancelLabel: 'Keep editing', onConfirm: closeWidgetEditorModal,
+        });
+    };
 
     const isSectionEditor = editingWidgetState.displayMode === 'section';
     
@@ -113,9 +126,9 @@ export const WidgetEditorModal: FC = () => {
         : "h-[90vh] flex flex-col p-0 gap-0";
 
     return (
-        <Dialog open={isWidgetEditorModalOpen} onOpenChange={closeWidgetEditorModal}>
+        <Dialog open={isWidgetEditorModalOpen} onOpenChange={close}>
             <DialogOverlay />
-            <DialogContent containerClassName={containerClassName} className={contentClassName} hideCloseButton>
+            <DialogContent containerClassName={containerClassName} className={contentClassName} hideCloseButton label={title}>
                 <header className="flex-shrink-0 grid grid-cols-3 items-center p-4 h-[65px] border-b border-border glass-header rounded-t-xl">
                     <div className="justify-self-start">
                         <h2 className="text-lg font-semibold text-foreground font-display">{title}</h2>
@@ -124,7 +137,7 @@ export const WidgetEditorModal: FC = () => {
                         {!isSectionEditor && <AiPromptBar />}
                     </div>
                     <div className="justify-self-end flex items-center gap-2">
-                        <Button variant="outline" onClick={closeWidgetEditorModal}>Cancel</Button>
+                        <Button variant="outline" onClick={close}>Cancel</Button>
                         <Button onClick={saveEditingWidget}>Save Widget</Button>
                     </div>
                 </header>

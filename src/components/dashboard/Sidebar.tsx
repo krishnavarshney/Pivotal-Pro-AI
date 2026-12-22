@@ -126,7 +126,7 @@ const NavItem: FC<{ icon: ReactNode; label: string; isActive?: boolean; disabled
 const SectionHeader: FC<{ children: ReactNode }> = ({ children }) => {
     const { isCollapsed } = useSidebar();
     if (isCollapsed) return <div className="h-4" />;
-    return <h2 className="text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider px-4 pt-4 pb-1">{children}</h2>;
+    return <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 pt-4 pb-1">{children}</h2>;
 };
 
 const SidebarInternalContent: FC = () => {

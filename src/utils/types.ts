@@ -100,11 +100,22 @@ export interface FilterConfig {
     values: any[];
 }
 
+export interface Confirmation {
+    title: string;
+    message: string;
+    onConfirm: () => void;
+    confirmLabel?: string;
+    cancelLabel?: string;
+}
+
 export interface ValueFormat {
     prefix?: string;
     suffix?: string;
     decimalPlaces?: number;
 }
+
+/** How dates are grouped. 'exact' keeps every date as it is. */
+export type DateGrain = 'exact' | 'minute' | 'hour' | 'day' | 'month' | 'quarter' | 'year';
 
 export interface Pill {
     id: string;
@@ -116,6 +127,8 @@ export interface Pill {
     formula?: string;
     formatting?: ValueFormat;
     filter?: FilterConfig;
+    /** Left out, charts pick one from the time the data covers and tables show every date. */
+    dateGrain?: DateGrain;
 }
 
 export enum ChartType {
@@ -421,7 +434,7 @@ export type ProcessedData =
     | { type: 'loading', message?: string }
     | { type: 'nodata', message: string }
     | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, secondaryValue?: { value: number | null, label: string, formatted: string } }
-    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number }
+    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string }
     | { type: 'sankey', nodes: { name: string }[], links: { source: string, target: string, value: number }[] }
     | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[] }
     | { type: 'heatmap', rowLabels: string[], colLabels: string[], data: (number | null)[][], valuePill: Pill };
@@ -1005,7 +1018,7 @@ export interface DashboardContextProps extends DataContextProps {
     isChatModalOpen: boolean;
     addFieldModalState: { isOpen: boolean; sourceId: string | null; initialStep?: 'formula' | 'grouping' };
     valueFormatModalState: { isOpen: boolean; pill: Pill | null; onSave: ((f: ValueFormat) => void) | null };
-    confirmationModalState: { isOpen: boolean; title: string; message: string; onConfirm: () => void } | null;
+    confirmationModalState: { isOpen: boolean } & Confirmation | null;
     inputModalState: { isOpen: boolean; title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string } | null;
     isParameterModalOpen: boolean;
     isAddControlModalOpen: boolean;
@@ -1043,7 +1056,7 @@ export interface DashboardContextProps extends DataContextProps {
     closeAddFieldModal: () => void;
     openValueFormatModal: (pill: Pill, onSave: (f: ValueFormat) => void) => void;
     closeValueFormatModal: () => void;
-    openConfirmationModal: (config: { title: string; message: string; onConfirm: () => void; }) => void;
+    openConfirmationModal: (config: Confirmation) => void;
     closeConfirmationModal: () => void;
     openInputModal: (config: { title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string; }) => void;
     closeInputModal: () => void;

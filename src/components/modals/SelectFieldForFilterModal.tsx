@@ -1,11 +1,12 @@
 import { useState, useMemo, memo, FC } from 'react';
+import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import { v4 as newId } from 'uuid';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Field, Pill, AggregationType, FieldType } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { inputClasses, cn } from '../ui/utils';
-import { Filter, Search, Type, Hash, Clock } from 'lucide-react';
+import { Filter, Search } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 
@@ -77,7 +78,7 @@ export const SelectFieldForFilterModal: FC<{ isOpen: boolean; onClose: () => voi
                          {filteredFields.map(field => (
                             <button key={field.name} onClick={() => handleSelectField(field)} className="w-full flex justify-between items-center p-3 rounded-lg hover:bg-accent border border-transparent hover:border-border transition-all text-left">
                                 <div className="flex items-center gap-2 truncate">
-                                    {field.type === FieldType.MEASURE ? <Hash className="text-green-500 flex-shrink-0" /> : field.type === FieldType.DATETIME ? <Clock className="text-purple-500 flex-shrink-0"/> : <Type className="text-blue-500 flex-shrink-0" />}
+                                    <FieldTypeIcon type={field.type} />
                                     <span className="font-medium text-sm truncate">{field.simpleName}</span>
                                 </div>
                                 <MicroVisualization field={field} />

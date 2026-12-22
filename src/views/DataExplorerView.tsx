@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'react';
+import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Field, FieldType, Pill } from '../utils/types';
-import { Search, Filter, Type, Hash, X, Check, Database, List, Clock, Info, Columns } from 'lucide-react';
+import { Search, Filter, X, Check, Database, List, Columns } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { inputClasses, cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
@@ -28,14 +29,6 @@ const SchemaField: FC<{
     isSelected: boolean;
     onSelect: () => void;
 }> = ({ field, isSelected, onSelect }) => {
-    const getIcon = () => {
-        switch (field.type) {
-            case FieldType.DIMENSION: return <Type size={16} className="text-blue-500 flex-shrink-0"/>;
-            case FieldType.MEASURE: return <Hash size={16} className="text-green-500 flex-shrink-0"/>;
-            case FieldType.DATETIME: return <Clock size={16} className="text-purple-500 flex-shrink-0"/>;
-            default: return <Info size={16} className="text-gray-500 flex-shrink-0"/>;
-        }
-    }
     return (
         <button
             onClick={onSelect}
@@ -46,7 +39,7 @@ const SchemaField: FC<{
                     : "hover:bg-accent hover:text-accent-foreground"
             )}
         >
-            <span className="icon-hover-anim relative z-10">{getIcon()}</span>
+            <span className="icon-hover-anim relative z-10"><FieldTypeIcon type={field.type} /></span>
             <span className="truncate flex-grow relative z-10">{getCleanName(field.simpleName)}</span>
             {isSelected && (
                 <motion.div 

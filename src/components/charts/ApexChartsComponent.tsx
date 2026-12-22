@@ -4,7 +4,7 @@ import { ApexOptions } from 'apexcharts';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
-import { COLOR_PALETTES } from '../../utils/constants';
+import { getPalette } from '../../utils/constants';
 import _ from 'lodash';
 
 interface ChartProps {
@@ -38,8 +38,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const { chartType, colorPalette, isStacked, chartSettings } = widget;
     const { labels, datasets } = data;
 
-    const paletteName = colorPalette as keyof typeof COLOR_PALETTES || 'Pivotal Pro';
-    const { colors: chartColors } = COLOR_PALETTES[paletteName];
+    const chartColors = getPalette(colorPalette, themeConfig.mode === 'dark');
 
 
     // --- Intelligent Configuration ---
@@ -110,7 +109,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     
     // --- Chart-Specific Options ---
     if (chartType === ChartType.LINE || chartType === ChartType.AREA) {
-        options.stroke = { curve: 'smooth', width: chartType === ChartType.LINE ? 3 : 2 };
+        options.stroke = { curve: 'straight', width: chartType === ChartType.LINE ? 3 : 2 };
         if (chartType === ChartType.LINE) {
             options.chart!.dropShadow = { enabled: true, color: '#000', top: 10, left: 3, blur: 6, opacity: 0.1 };
         }
@@ -196,7 +195,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
                 const type = i < valuesCount ? 'bar' : 'line';
                 return { name: ds.label, type, data: ds.data };
             });
-            options.stroke = { width: datasets.map((_, i) => (i < valuesCount ? 0 : 3)), curve: 'smooth' };
+            options.stroke = { width: datasets.map((_, i) => (i < valuesCount ? 0 : 3)), curve: 'straight' };
             options.yaxis = [
                 {
                     seriesName: datasets[0]?.label,

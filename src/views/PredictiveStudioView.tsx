@@ -19,11 +19,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 const MotionDiv = motion.div;
 
 const Step: FC<{ step: number; title: string; children: React.ReactNode; isComplete: boolean; isEnabled: boolean; }> = ({ step, title, children, isComplete, isEnabled }) => (
-    <div className={cn("relative pl-10 transition-opacity", !isEnabled && "opacity-50 pointer-events-none")}>
+    <div className={cn("relative pl-10 transition-opacity", !isEnabled && "pointer-events-none")}>
         <div className={cn("absolute left-0 top-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all", isComplete ? "bg-primary border-primary text-primary-foreground" : "bg-secondary border-border text-secondary-foreground")}>
             {isComplete ? <Check size={20}/> : step}
         </div>
-        <div className={cn("pl-4 pt-1 transition-all duration-300", isEnabled ? 'opacity-100' : 'opacity-60')}>
+        <div className="pl-4 pt-1">
             <h3 className="font-semibold text-foreground">{title}</h3>
             <div className="mt-2 text-sm">{children}</div>
         </div>
@@ -365,6 +365,7 @@ export const PredictiveStudioView: FC = () => {
                     <Step step={2} title="Select Target Variable" isComplete={!!targetVariable} isEnabled={!!modelType}>
                         <p className="text-muted-foreground mb-2">What do you want to predict?</p>
                         <select
+                            aria-label="Field to predict"
                             value={targetVariable?.name || ''}
                             onChange={e => {
                                 setTargetVariable(availableTargets.find(f => f.name === e.target.value) || null);

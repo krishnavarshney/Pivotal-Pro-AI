@@ -12,6 +12,10 @@
 
 **Predictions are real local models.** They used to be written by the AI, which invents numbers. Now they are calculated and tested on rows the model has not seen.
 
+**Charts group dates by period.** Plotting each date that has rows gave every gap the same width, so a trend looked faster or slower than it was. Charts now pick month, quarter and so on from the time covered, and empty periods stay on the axis. A sum or count of an empty period is 0, an average is a gap. Tables show every date until a period is chosen.
+
+**Green for controls, blue first for data.** A bar should never look like a button. The chart colours were checked for colour blindness in light and dark.
+
 **Render and Neon for free hosting.** Render deletes its own free databases after 30 days. Neon does not.
 
 **`xlsx` stays at 0.18.5.** The fixed version is only on SheetJS's own server, not on npm. Files are opened in the browser of the person who chose them.

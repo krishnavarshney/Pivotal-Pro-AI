@@ -3,7 +3,7 @@ import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Are
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
-import { COLOR_PALETTES } from '../../utils/constants';
+import { getPalette } from '../../utils/constants';
 import _ from 'lodash';
 
 interface ChartProps {
@@ -57,8 +57,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
     const { labels, datasets } = data;
     const [hiddenSeries, setHiddenSeries] = useState<string[]>([]);
 
-    const paletteName = colorPalette as keyof typeof COLOR_PALETTES || 'Pivotal Pro';
-    const { colors: chartColors } = COLOR_PALETTES[paletteName];
+    const chartColors = getPalette(colorPalette, themeConfig.mode === 'dark');
 
     const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
     const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;
@@ -163,7 +162,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         <Tooltip content={<CustomTooltip widget={widget} />} cursor={{ stroke: tooltipCursorFill, strokeWidth: 2 }}/>
                         <Legend payload={customizedLegendPayload} onClick={handleLegendClick} {...getLegendProps()} />
                         {datasets.map((ds, i) => (
-                            <Line key={ds.label} type="monotone" dataKey={ds.label} stroke={chartColors[i % chartColors.length]} strokeWidth={2} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
+                            <Line key={ds.label} type="linear" dataKey={ds.label} stroke={chartColors[i % chartColors.length]} strokeWidth={2} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
                         ))}
                     </LineChart>
                 );
@@ -178,7 +177,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         {datasets.map((ds, i) => {
                             const color = chartColors[i % chartColors.length];
                             return (
-                                <Area key={ds.label} type="monotone" dataKey={ds.label} stroke={color} fill={color} fillOpacity={0.3} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
+                                <Area key={ds.label} type="linear" dataKey={ds.label} stroke={color} fill={color} fillOpacity={0.3} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
                             )
                         })}
                     </AreaChart>

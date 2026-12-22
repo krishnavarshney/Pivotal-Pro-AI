@@ -16,9 +16,9 @@ const MotionDiv = motion.div;
 const insightTypeInfo: Record<InsightType, { icon: ReactNode; color: string; bg: string; border: string }> = {
     [InsightType.ANOMALY]: { icon: <AlertTriangle size={18} />, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
     [InsightType.TREND]: { icon: <TrendingUp size={18} />, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
-    [InsightType.CORRELATION]: { icon: <Zap size={18} />, color: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-200' },
+    [InsightType.CORRELATION]: { icon: <Zap size={18} />, color: 'text-teal-700', bg: 'bg-teal-50', border: 'border-teal-200' },
     [InsightType.OUTLIER]: { icon: <AlertTriangle size={18} />, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200' },
-    [InsightType.DISTRIBUTION]: { icon: <BarChart2 size={18} />, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200' },
+    [InsightType.DISTRIBUTION]: { icon: <BarChart2 size={18} />, color: 'text-sky-700', bg: 'bg-sky-50', border: 'border-sky-200' },
 };
 
 function formatTimeAgo(dateString: string) {

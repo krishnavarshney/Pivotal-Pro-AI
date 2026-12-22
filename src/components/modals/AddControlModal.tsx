@@ -85,14 +85,14 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
         <div className="space-y-4">
             <ControlCard 
                 icon={<TextT size={24} />} 
-                title="Filter by Dimension" 
+                title="Filter by category or date" 
                 description="Create a filter from a text, category, or date field."
                 onClick={() => { setControlType('dimension'); setStep('field'); }}
                 disabled={!hasDimensions && !hasDatetimes}
             />
             <ControlCard 
                 icon={<Hash size={24} />} 
-                title="Filter by Measure" 
+                title="Filter by number" 
                 description="Create a range slider for a numeric field."
                 onClick={() => { setControlType('measure'); setStep('field'); }}
                 disabled={!hasMeasures}

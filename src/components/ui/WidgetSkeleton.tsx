@@ -87,7 +87,7 @@ const LineSkeleton = () => (
 const PieSkeleton = () => (
     <div className="h-full flex items-center justify-center">
         <motion.div
-            className="w-40 h-40 rounded-full bg-gradient-to-br from-primary/20 via-purple-500/10 to-blue-500/20"
+            className="w-40 h-40 rounded-full bg-gradient-to-br from-primary/20 to-primary/5"
             animate={{ rotate: 360 }}
             transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
         >
@@ -166,7 +166,7 @@ export const WidgetSkeleton: FC<{ chartType?: ChartType }> = ({ chartType }) => 
                     transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
                 />
                 <motion.div
-                    className="absolute bottom-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl"
+                    className="absolute bottom-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl"
                     animate={{
                         x: [0, -100, 0],
                         y: [0, -50, 0],
@@ -219,7 +219,7 @@ export const WidgetSkeleton: FC<{ chartType?: ChartType }> = ({ chartType }) => 
                 {/* Progress bar */}
                 <div className="w-3/4 max-w-md h-1.5 bg-secondary rounded-full overflow-hidden mb-8">
                     <motion.div
-                        className="h-full bg-gradient-to-r from-primary via-purple-500 to-primary"
+                        className="h-full bg-gradient-to-r from-primary via-primary/50 to-primary"
                         style={{ backgroundSize: '200% 100%' }}
                         animate={{
                             x: ['-100%', '100%'],

@@ -1,6 +1,7 @@
 import { v4 as newId } from 'uuid';
+import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import React, { useState, useMemo, useEffect, useRef, FC, useCallback } from 'react';
-import { Calculator, Sparkle, Search, Type, Hash, Clock, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown } from 'lucide-react';
+import { Calculator, Sparkle, Search, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown } from 'lucide-react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
@@ -29,7 +30,7 @@ const FormulaEditorSyntaxHighlight: FC<{ formula: string, allFields: string[], a
             if (g3) { // Field
                 const fieldName = g4;
                 const isValid = allFields.includes(fieldName);
-                return isValid ? `<span class="text-purple-400">${g3}</span>` : `<span class="text-red-400 underline decoration-wavy">${g3}</span>`;
+                return isValid ? `<span class="text-sky-300">${g3}</span>` : `<span class="text-red-400 underline decoration-wavy">${g3}</span>`;
             }
             if (g5) return `<span class="text-sky-400">${g5}</span>`; // Function
             if (g6) return `<span class="text-teal-400">${g6}</span>`; // Number
@@ -243,14 +244,13 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                 setSuggestionPos(null);
                 setSuggestions([]);
             } else if (e.key === 'Escape') {
+                e.preventDefault();
                 setSuggestionPos(null);
                 setSuggestions([]);
             }
         }
     };
     
-    const getIcon = (type: FieldType) => type === FieldType.MEASURE ? <Hash className="text-green-500"/> : type === FieldType.DATETIME ? <Clock className="text-purple-500"/> : <Type className="text-blue-500"/>;
-
     const toggleCategory = (category: string) => {
         setOpenCategories(prev =>
             prev.includes(category) ? prev.filter(c => c !== category) : [...prev, category]
@@ -302,7 +302,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                                     {allFields.map(f => (
                                         <Tooltip key={f.name} content={`Double-click to insert [${f.simpleName}]`}>
                                             <button onDoubleClick={() => insertText(`[${f.simpleName}]`)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-left text-sm">
-                                                {getIcon(f.type)}
+                                                <FieldTypeIcon type={f.type} />
                                                 <span className="font-semibold">{f.simpleName}</span>
                                             </button>
                                         </Tooltip>

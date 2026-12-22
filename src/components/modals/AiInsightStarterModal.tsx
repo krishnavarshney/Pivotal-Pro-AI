@@ -31,7 +31,7 @@ export const AiInsightStarterModal: React.FC<{
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
-                    <Button onClick={onConfirm} className="ai-feature-style">
+                    <Button onClick={onConfirm}>
                         <Sparkle size={16} /> Generate Dashboard
                     </Button>
                 </DialogFooter>

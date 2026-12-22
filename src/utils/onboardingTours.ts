@@ -31,7 +31,7 @@ export const TOURS: Record<string, OnboardingStep[]> = {
         {
             elementId: 'onboarding-widget-editor-properties',
             title: 'Build Your Chart',
-            content: 'This is where you configure your visualization. Drag fields here or see them appear after using the AI prompt. Dimensions (blue/purple) define the "what" and "how", while Measures (green) define the "how much".',
+            content: 'This is where you configure your visualization. Drag fields here or see them appear after using the AI prompt. Categories split the chart into groups. Numbers decide how big each group is.',
             placement: 'right',
         },
         {

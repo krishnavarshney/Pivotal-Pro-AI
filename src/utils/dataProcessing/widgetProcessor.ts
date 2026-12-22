@@ -1,8 +1,9 @@
 import _ from 'lodash';
-import { AggregationType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
+import { AggregationType, DateGrain, FieldType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
 import { Accumulator, accumulate, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
-import { applyFilters } from './filtering';
+import { applyFilters, isInGroup } from './filtering';
 import { formatValue } from './formatting';
+import { fillPeriods, formatPeriod, suggestGrain, toPeriod } from './periods';
 
 type Row = Record<string, any>;
 
@@ -31,6 +32,33 @@ const accumulateRows = (rows: readonly Row[], pill: Pill): Accumulator => {
     const acc = createAccumulator();
     for (const row of rows) accumulate(acc, row[pill.name]);
     return acc;
+};
+
+const HAS_TIME_AXIS = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.DUAL_AXIS];
+
+/** The date fields of a widget and the period each one is grouped by. */
+const findGrains = (rows: Row[], { shelves }: WidgetState, chartType: ChartType): Map<string, DateGrain> => {
+    const grains = new Map<string, DateGrain>();
+    if (chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE) return grains;
+    for (const pill of [...(shelves.rows || []), ...(shelves.columns || [])]) {
+        if (pill.type !== FieldType.DATETIME) continue;
+        const chosen = pill.dateGrain ?? 'exact';
+        const grain = chosen === 'exact' && chartType !== ChartType.TABLE ? suggestGrain(rows.map(row => toGroupValue(row[pill.name]))) : chosen;
+        if (grain !== 'exact') grains.set(pill.name, grain);
+    }
+    return grains;
+};
+
+/** Replaces dates by their period. Only the fields the widget reads are copied. */
+const groupDates = (rows: Row[], { shelves }: WidgetState, grains: Map<string, DateGrain>): Row[] => {
+    if (grains.size === 0) return rows;
+    const names = _.uniq(Object.values(shelves).flatMap(shelf => (Array.isArray(shelf) ? shelf.map((pill: Pill) => pill.name) : [])));
+    return rows.map(row => {
+        const copy: Row = {};
+        for (const name of names) copy[name] = row[name];
+        grains.forEach((grain, name) => { copy[name] = toPeriod(toGroupValue(row[name]), grain); });
+        return copy;
+    });
 };
 
 const AGGREGATION_WORDS: Partial<Record<AggregationType, string>> = { [AggregationType.SUM]: '', [AggregationType.COUNT]: 'Number of ', [AggregationType.AVERAGE]: 'Average ' };
@@ -81,7 +109,7 @@ const accumulateCells = (rows: Row[], valuePills: Pill[], columns: PivotColumns 
     return { totals, cells };
 };
 
-const processTable = (rows: Row[], widget: WidgetState): ProcessedData => {
+const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, DateGrain>): ProcessedData => {
     const rowPills = widget.shelves.rows || [];
     const colPills = widget.shelves.columns || [];
     const isVertical = widget.tableSettings?.pivotMeasureLayout === 'vertical' && colPills.length > 0;
@@ -95,7 +123,7 @@ const processTable = (rows: Row[], widget: WidgetState): ProcessedData => {
     const showColumnTotals = isPivot && subtotals.columns !== false;
     const separator = isVertical ? ' - ' : '|';
     const totalKey = isVertical ? 'row_total' : 'grand_total';
-    const columnLabels = columns?.tuples.map(tuple => tuple.join(' - ')) ?? [];
+    const columnLabels = columns?.tuples.map(tuple => tuple.map((value, i) => (grains.has(colPills[i].name) ? formatPeriod(value) : value)).join(' - ')) ?? [];
     const columnKeys = columns?.tuples.map(tuple => tuple.join(separator)) ?? [];
     const cellKey = (pill: Pill, column: string) => `${pill.name}|${column}`;
 
@@ -294,14 +322,27 @@ const processTreemap = (rows: Row[], widget: WidgetState): ProcessedData => {
 };
 
 /** Bar, line, area, pie and the other charts that plot measures against dimensions. */
-const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, valuePills: Pill[]): ProcessedData => {
+const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, valuePills: Pill[], grains: Map<string, DateGrain>): ProcessedData => {
     const depth = widget.drillPath?.length ?? 0;
     const allPills = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])];
     // Each drill step has already filtered by one dimension, so plot the next one
-    const rowPills = depth > 0 ? allPills.slice(Math.min(depth, allPills.length - 1)) : widget.shelves.rows || [];
-    const colPills = depth > 0 ? [] : widget.shelves.columns || [];
+    const undrilled = allPills.filter(pill => !widget.drillPath?.some(level => level.fieldName === pill.name));
+    let rowPills = depth > 0 ? (undrilled.length > 0 ? undrilled : allPills.slice(-1)) : widget.shelves.rows || [];
+    let colPills = depth > 0 ? [] : widget.shelves.columns || [];
+    // Time belongs on the axis. As a series, every month would need a colour of its own.
+    if (HAS_TIME_AXIS.includes(chartType) && colPills.length === 1 && grains.has(colPills[0].name) && rowPills.length > 0 && !rowPills.some(pill => grains.has(pill.name))) {
+        [rowPills, colPills] = [colPills, rowPills];
+    }
     const { totals } = accumulateCells(rows, valuePills, null);
     const resolve = (acc: Accumulator | undefined, v: number) => resolveAggregate(acc, valuePills[v].aggregation, totals[v].sum);
+
+    /** A chart axis shows every period. Nothing happened in an empty one, so a sum or count of it is 0 and an average is unknown. */
+    const axisPills = rowPills.length > 0 ? rowPills : colPills;
+    const grain = rowPills.length <= 1 || colPills.length === 0 ? grains.get(axisPills[0]?.name) : undefined;
+    const hasDates = grain !== undefined;
+    const withGaps = (labels: any[]) => (grain && HAS_TIME_AXIS.includes(chartType) ? fillPeriods(labels, grain) : labels);
+    const EMPTY_IS_ZERO = [AggregationType.SUM, AggregationType.COUNT, AggregationType.PERCENT_OF_TOTAL];
+    const resolveCell = (acc: Accumulator | undefined, v: number) => (!acc && hasDates && EMPTY_IS_ZERO.includes(valuePills[v].aggregation) ? 0 : resolve(acc, v));
 
     if (rowPills.length === 0 && colPills.length === 0) {
         const data = valuePills.map((_pill, v) => resolve(totals[v], v));
@@ -323,16 +364,17 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
             if (!accs) line.set(c, (accs = valuePills.map(createAccumulator)));
             for (let v = 0; v < valuePills.length; v++) accumulate(accs[v], row[valuePills[v].name]);
         }
-        const labels = _.sortBy(Array.from(cells.keys()));
+        const labels = withGaps(_.sortBy(Array.from(cells.keys())));
+        const showColumn = (key: string) => (colPills.length === 1 && grains.has(colPills[0].name) ? formatPeriod(key) : key.replace(/ \| /g, ' - '));
         const datasets = valuePills.flatMap((pill, v) => _.sortBy(Array.from(colKeys)).map(col => {
-            const colLabel = col.replace(/ \| /g, ' - ');
+            const colLabel = showColumn(col);
             return {
                 label: valuePills.length > 1 ? `${pill.simpleName} - ${colLabel}` : colLabel,
-                data: labels.map(label => resolve(cells.get(label)!.get(col)?.[v], v)),
+                data: labels.map(label => resolveCell(cells.get(label)?.get(col)?.[v], v)),
                 valuePillName: pill.name,
             };
         }));
-        return { type: 'chart', labels, datasets, chartType };
+        return { type: 'chart', labels, datasets, chartType, hasDates, axisField: axisPills[0].name };
     }
 
     const dimension = (rowPills.length > 0 ? rowPills : colPills)[0];
@@ -344,19 +386,19 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
         if (!accs) groups.set(key, (accs = valuePills.map(createAccumulator)));
         for (let v = 0; v < valuePills.length; v++) accumulate(accs[v], row[valuePills[v].name]);
     }
-    let labels = _.sortBy(Array.from(groups.keys()));
+    let labels = withGaps(_.sortBy(Array.from(groups.keys())));
     const sort = widget.sort?.[0];
     if (sort) {
         const v = valuePills.findIndex(p => p.name === sort.fieldName || p.simpleName === sort.fieldName);
-        if (v >= 0) labels = _.orderBy(labels, [label => resolve(groups.get(label)![v], v)], [sort.order]);
+        if (v >= 0) labels = _.orderBy(labels, [label => resolveCell(groups.get(label)?.[v], v)], [sort.order]);
         else if (sort.fieldName === dimension.name && sort.order === 'desc') labels.reverse();
     }
     const datasets = valuePills.map((pill, v) => ({
         label: pill.simpleName,
-        data: labels.map(label => resolve(groups.get(label)![v], v)),
+        data: labels.map(label => resolveCell(groups.get(label)?.[v], v)),
         valuePillName: pill.name,
     }));
-    return { type: 'chart', labels, datasets, chartType };
+    return { type: 'chart', labels, datasets, chartType, hasDates, axisField: axisPills[0].name };
 };
 
 export const processWidgetData = (
@@ -378,13 +420,15 @@ export const processWidgetData = (
         ...(controlFilters ? Object.entries(controlFilters).filter(([id]) => id !== widget.id).map(([, pill]) => pill) : []),
     ].filter(pill => pill.name in data[0]);
     let rows: Row[] = applyFilters(data, [...pageFilters, ...(widget.shelves.filters || [])]);
-    for (const level of widget.drillPath ?? []) rows = rows.filter(row => toGroupValue(row[level.fieldName]) === level.value);
+    for (const level of widget.drillPath ?? []) rows = rows.filter(isInGroup(level.fieldName, level.value));
     if (rows.length === 0) return nodata('No data matches the current filters.');
+    const grains = findGrains(rows, widget, chartType);
+    rows = groupDates(rows, widget, grains);
 
     const values = widget.shelves.values || [];
     const first = values[0];
     switch (chartType) {
-        case ChartType.TABLE: return processTable(rows, widget);
+        case ChartType.TABLE: return processTable(rows, widget, grains);
         case ChartType.TREEMAP: return processTreemap(rows, widget);
         case ChartType.GAUGE: {
             if (!first) return nodata('Please add a measure to the Gauge chart.');
@@ -425,7 +469,7 @@ export const processWidgetData = (
             const valuePills = [...values, ...(widget.shelves.values2 || [])];
             if (valuePills.length === 0) return nodata('Add a number field to Values.');
             if (chartType === ChartType.BOXPLOT) return processBoxPlot(rows, widget, chartType);
-            return processSeries(rows, widget, chartType, valuePills);
+            return processSeries(rows, widget, chartType, valuePills, grains);
         }
     }
 };

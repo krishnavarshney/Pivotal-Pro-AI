@@ -80,7 +80,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                                 <Trash2 size={16} /> Clear Chat
                             </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}><X size={16}/></Button>
+                        <Button aria-label="Close" variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}><X size={16}/></Button>
                     </div>
                 </header>
 
@@ -133,7 +133,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                             className={`${textareaClasses} pr-12 min-h-[50px] max-h-[200px] resize-none py-3 shadow-sm border-border/60 focus:border-primary/50 focus:ring-primary/20 bg-background`}
                             rows={1}
                         />
-                        <Button
+                        <Button aria-label="Send"
                             size="icon"
                             className="absolute right-2 bottom-2 h-8 w-8 transition-all duration-200"
                             onClick={handleSend}

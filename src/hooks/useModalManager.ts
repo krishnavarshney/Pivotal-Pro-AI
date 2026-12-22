@@ -1,6 +1,6 @@
 import { v4 as newId } from 'uuid';
 import { useState, useMemo } from 'react';
-import { Pill, ValueFormat, Field, Template, DashboardPage, AdvancedAnalysisResult, DashboardComment, WidgetState, FieldType, AggregationType, Connector } from '../utils/types';
+import { Pill, ValueFormat, Field, Template, DashboardPage, AdvancedAnalysisResult, DashboardComment, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
 import _ from 'lodash';
 
 export const useModalManager = () => {
@@ -15,7 +15,7 @@ export const useModalManager = () => {
     const [isChatModalOpen, setChatModalOpen] = useState(false);
     const [addFieldModalState, setAddFieldModalState] = useState<{ isOpen: boolean; sourceId: string | null; initialStep?: 'formula' | 'grouping' }>({ isOpen: false, sourceId: null });
     const [valueFormatModalState, setValueFormatModalState] = useState<{ isOpen: boolean; pill: Pill | null; onSave: ((f: ValueFormat) => void) | null }>({ isOpen: false, pill: null, onSave: null });
-    const [confirmationModalState, setConfirmationModalState] = useState<{ isOpen: boolean; title: string; message: string; onConfirm: () => void } | null>(null);
+    const [confirmationModalState, setConfirmationModalState] = useState<({ isOpen: boolean } & Confirmation) | null>(null);
     const [inputModalState, setInputModalState] = useState<{ isOpen: boolean; title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void; inputType?: string; actionLabel?: string } | null>(null);
     const [isParameterModalOpen, setParameterModalOpen] = useState(false);
     const [isAddControlModalOpen, setAddControlModalOpen] = useState(false);
@@ -147,7 +147,7 @@ export const useModalManager = () => {
         openValueFormatModal: (pill: Pill, onSave: (f: ValueFormat) => void) => setValueFormatModalState({ isOpen: true, pill, onSave }),
         closeValueFormatModal: () => setValueFormatModalState({ isOpen: false, pill: null, onSave: null }),
 
-        openConfirmationModal: (config: { title: string; message: string; onConfirm: () => void }) => setConfirmationModalState({ ...config, isOpen: true }),
+        openConfirmationModal: (config: Confirmation) => setConfirmationModalState({ ...config, isOpen: true }),
         closeConfirmationModal: () => setConfirmationModalState(null),
 
         openInputModal: (config: { title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void; inputType?: string; actionLabel?: string }) => setInputModalState({ ...config, isOpen: true }),

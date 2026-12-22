@@ -59,7 +59,7 @@ const NotificationItem: FC<{ notification: ToastNotification }> = ({ notificatio
                         {notification.description}
                     </p>
                 )}
-                <p className="text-xs text-muted-foreground/70 mt-1.5">
+                <p className="text-xs text-muted-foreground mt-1.5">
                     {formatTimeAgo(notification.timestamp)}
                 </p>
             </div>

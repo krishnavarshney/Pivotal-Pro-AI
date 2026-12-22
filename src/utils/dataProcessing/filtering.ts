@@ -1,5 +1,6 @@
 import { Pill, FilterCondition, FilterConfig } from '../types';
 import { toGroupValue } from './aggregation';
+import { grainOf, toPeriod } from './periods';
 
 type Row = { [key: string]: any };
 const isBlank = (value: any) => value === undefined || value === null || value === '';
@@ -10,18 +11,28 @@ const isFilledIn = ({ condition, values }: FilterConfig) =>
 
 type Predicate = (value: any) => boolean;
 
+/** Matches exact values, and dates against the period they fall in: "2016-03-08" is one of ["2016-03"]. */
+const isOneOf = (values: any[]): Predicate => {
+    const set = new Set(values.map(toGroupValue));
+    const grains = [...new Set(values.map(grainOf))].filter(grain => grain !== null);
+    if (grains.length === 0) return value => set.has(value);
+    return value => set.has(value) || grains.some(grain => set.has(toPeriod(value, grain)));
+};
+
+export const isInGroup = (name: string, value: any): ((row: Row) => boolean) => {
+    const matches = isOneOf([value]);
+    return row => matches(toGroupValue(row[name]));
+};
+
 /** Builds the check once per filter, so the per-row work is a single function call. */
 const createPredicate = (condition: FilterCondition, values: any[]): Predicate | null => {
     const first = values[0];
     const text = String(first).toLowerCase();
     switch (condition) {
-        case FilterCondition.IS_ONE_OF: {
-            const set = new Set(values.map(toGroupValue));
-            return v => set.has(v);
-        }
+        case FilterCondition.IS_ONE_OF: return isOneOf(values);
         case FilterCondition.IS_NOT_ONE_OF: {
-            const set = new Set(values.map(toGroupValue));
-            return v => !set.has(v);
+            const matches = isOneOf(values);
+            return v => !matches(v);
         }
         case FilterCondition.EQUALS: return v => v == first;
         case FilterCondition.NOT_EQUALS: return v => v != first;

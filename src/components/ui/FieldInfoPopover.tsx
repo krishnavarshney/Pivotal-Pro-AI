@@ -1,6 +1,7 @@
 import { useMemo, FC, ReactNode } from 'react';
-import { Hash, Type as TextT, Clock } from 'lucide-react';
 import { Field, FieldType } from '../../utils/types';
+import { FIELD_TYPE_NAMES } from '../../utils/constants';
+import { FieldTypeIcon } from './FieldTypeIcon';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip } from 'recharts';
@@ -35,23 +36,14 @@ const FieldInfo: FC<{ field: Field }> = ({ field }) => {
 
     const completeness = stats.count / Math.max(1, stats.count + stats.missing);
     
-    const getIcon = () => {
-        switch (field.type) {
-            case FieldType.DIMENSION: return <TextT size={18} className="text-blue-500 flex-shrink-0"/>;
-            case FieldType.MEASURE: return <Hash size={18} className="text-green-500 flex-shrink-0"/>;
-            case FieldType.DATETIME: return <Clock size={18} className="text-purple-500 flex-shrink-0"/>;
-            default: return null;
-        }
-    };
-
     return (
         <div className="text-popover-foreground space-y-3 w-80">
             <div className="border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                    {getIcon()}
+                    <FieldTypeIcon type={field.type} size={18} />
                     <p className="font-bold text-base truncate" title={field.name}>{field.simpleName}</p>
                 </div>
-                <p className="text-xs text-muted-foreground capitalize mt-1 ml-7">{field.type} &middot; {field.name.split('.')[0]}</p>
+                <p className="text-xs text-muted-foreground mt-1 ml-7">{FIELD_TYPE_NAMES[field.type]} &middot; {field.name.split('.')[0]}</p>
             </div>
 
             <div className="space-y-4 text-sm">

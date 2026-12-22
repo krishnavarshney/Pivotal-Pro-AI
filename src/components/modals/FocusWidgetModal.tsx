@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, FC } from 'react';
+import React, { useState, useMemo, FC } from 'react';
+import { useEscape } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DataProcessor } from '../common/DataProcessor';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -229,15 +230,7 @@ export const FocusWidgetModal: React.FC = () => {
     const { focusedWidgetId, setFocusedWidgetId, activePage } = useDashboard();
     const widget = activePage?.widgets.find(w => w.id === focusedWidgetId);
 
-    useEffect(() => {
-        const handleEsc = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setFocusedWidgetId(null);
-            }
-        };
-        window.addEventListener('keydown', handleEsc);
-        return () => window.removeEventListener('keydown', handleEsc);
-    }, [setFocusedWidgetId]);
+    useEscape(Boolean(widget), () => setFocusedWidgetId(null));
 
     return (
          <AnimatePresence>

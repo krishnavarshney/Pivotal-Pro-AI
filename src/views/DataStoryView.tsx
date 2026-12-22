@@ -207,11 +207,11 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                 <h2 className="text-xl font-bold text-foreground font-display">{story.title}</h2>
                 <div className="flex items-center gap-2">
                     <span className="text-sm text-muted-foreground">{currentPageIndex + 1} / {story.pages.length}</span>
-                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => paginate(-1)} disabled={currentPageIndex === 0}><ArrowLeft size={16}/></Button>
-                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => paginate(1)} disabled={currentPageIndex === story.pages.length - 1}><ArrowRight size={16}/></Button>
-                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setShowNotes(s => !s)}><FileText size={16}/></Button>
-                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={toggleFullscreen}>{isFullscreen ? <Shrink size={16} /> : <Expand size={16} />}</Button>
-                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}><X size={16}/></Button>
+                    <Button variant="ghost" size="icon" aria-label="Previous slide" className="h-9 w-9" onClick={() => paginate(-1)} disabled={currentPageIndex === 0}><ArrowLeft size={16}/></Button>
+                    <Button variant="ghost" size="icon" aria-label="Next slide" className="h-9 w-9" onClick={() => paginate(1)} disabled={currentPageIndex === story.pages.length - 1}><ArrowRight size={16}/></Button>
+                    <Button variant="ghost" size="icon" aria-label="Notes" className="h-9 w-9" onClick={() => setShowNotes(s => !s)}><FileText size={16}/></Button>
+                    <Button variant="ghost" size="icon" aria-label="Full screen" className="h-9 w-9" onClick={toggleFullscreen}>{isFullscreen ? <Shrink size={16} /> : <Expand size={16} />}</Button>
+                    <Button variant="ghost" size="icon" aria-label="Close presentation" className="h-9 w-9" onClick={onClose}><X size={16}/></Button>
                 </div>
                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-border/20">
                     <motion.div
@@ -248,7 +248,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                     >
                         <header className="p-3 border-b border-border/50 flex items-center justify-between">
                             <h4 className="font-semibold text-sm flex items-center gap-2"><FileText /> Presenter Notes</h4>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowNotes(false)}><X size={14} /></Button>
+                            <Button variant="ghost" size="icon" aria-label="Close notes" className="h-7 w-7" onClick={() => setShowNotes(false)}><X size={14} /></Button>
                         </header>
                         <div className="p-4 overflow-y-auto">
                             <FormattedInsight text={currentPage.presenterNotes} />
@@ -376,7 +376,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                                 <MotionReorder.Item key={page.id} value={page} className="bg-card rounded-lg cursor-grab active:cursor-grabbing flex items-center group">
                                     <div className="p-3 text-muted-foreground"><span className="font-mono text-xs">{index+1}</span></div>
                                     <div className="flex-grow"><SlideThumbnail page={page} isSelected={selectedPageId === page.id} onSelect={() => setSelectedPageId(page.id)} /></div>
-                                    <div className="p-1"><Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => updateStory(s => ({...s, pages: s.pages.filter(p => p.id !== page.id)}))}><Trash size={14}/></Button></div>
+                                    <div className="p-1"><Button variant="ghost" size="icon" aria-label="Remove slide" className="h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => updateStory(s => ({...s, pages: s.pages.filter(p => p.id !== page.id)}))}><Trash size={14}/></Button></div>
                                 </MotionReorder.Item>
                             ))}
                         </MotionReorder.Group>
@@ -435,7 +435,7 @@ const EmptyState: FC = () => {
                     </div>
                 </motion.div>
                  <motion.div variants={itemVariants} className="mt-10 flex items-center justify-center gap-4">
-                    <Button size="lg" onClick={openGenerateStoryModal} className="ai-feature-style"><Sparkle size={18}/> Generate with AI</Button>
+                    <Button size="lg" onClick={openGenerateStoryModal}><Sparkle size={18}/> Generate with AI</Button>
                     <Button size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> Create New Story</Button>
                 </motion.div>
             </motion.div>
@@ -482,7 +482,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                                  <Button variant="default" size="sm" onClick={() => onPresent(story)}><Presentation size={14}/> Present</Button>
                                  <div>
                                      <Button variant="secondary" size="sm" onClick={() => onEdit(story)}><Pencil size={14}/> Edit</Button>
-                                     <Button variant="ghost" size="icon" className="h-8 w-8 ml-1" onClick={() => openConfirmationModal({title:"Delete Story?", message:`Are you sure you want to delete "${story.title}"?`, onConfirm:() => removeStory(story.id) })}><Trash size={14}/></Button>
+                                     <Button variant="ghost" size="icon" aria-label="Delete story" className="h-8 w-8 ml-1" onClick={() => openConfirmationModal({title:"Delete Story?", message:`Are you sure you want to delete "${story.title}"?`, onConfirm:() => removeStory(story.id) })}><Trash size={14}/></Button>
                                  </div>
                              </div>
                          </MotionDiv>

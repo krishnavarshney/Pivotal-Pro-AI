@@ -9,3 +9,6 @@
 - Changing `ENCRYPTION_KEY` makes stored AI keys unreadable. People then have to enter them again.
 - `gemini-flash-latest` is the default model so that a retired version does not break AI. It has not been tested with a real key.
 - Git history before the merge contains a `.env` with real-looking keys. Treat them as leaked.
+- A grouped date is text such as `2016-03` or `2016-Q1`. Filters and drill steps store that text, and `periods.ts` matches it against full dates.
+- Anything that opens on top of the page needs `useEscape` from `useLayer.ts`. A listener of its own closes two layers at once.
+- A new theme only needs the colours it changes. The `body` block at the top of `styles.css` fills in the rest.

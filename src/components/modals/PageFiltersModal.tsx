@@ -1,4 +1,5 @@
 import { v4 as newId } from 'uuid';
+import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import React, { useState, useEffect, useMemo } from 'react';
 import _ from 'lodash';
 import { useDistinctValues } from '../../hooks/useDistinctValues';
@@ -8,7 +9,7 @@ import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
 import { inputClasses, cn } from '../ui/utils';
 import { MultiValueInput } from '../ui/MultiValueInput';
-import { Filter as Funnel, Search as MagnifyingGlass, Type as TextT, Hash, Clock, X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
+import { Filter as Funnel, Search as MagnifyingGlass, X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const toNumber = (text: string) => (text === '' ? undefined : Number(text));
@@ -193,7 +194,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                             <div className="space-y-1 flex-grow overflow-y-auto">
                                 {availableFields.map(field => (
                                     <button key={field.name} onClick={() => handleAddField(field)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm text-left">
-                                        {field.type === FieldType.MEASURE ? <Hash className="text-green-500" /> : field.type === FieldType.DATETIME ? <Clock className="text-purple-500"/> : <TextT className="text-blue-500" />}
+                                        <FieldTypeIcon type={field.type} />
                                         <span className="font-medium">{field.simpleName}</span>
                                     </button>
                                 ))}

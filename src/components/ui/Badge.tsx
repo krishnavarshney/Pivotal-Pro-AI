@@ -7,9 +7,9 @@ const badgeVariants = {
         secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive: "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
-        dimension: "border-transparent bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
-        measure: "border-transparent bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200",
-        datetime: "border-transparent bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200",
+        dimension: "border-transparent bg-secondary text-secondary-foreground",
+        measure: "border-transparent bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-100",
+        datetime: "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100",
     }
 };
 

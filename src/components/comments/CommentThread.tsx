@@ -57,7 +57,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
             <div className="flex-grow overflow-y-auto p-4 space-y-4">
                 {comment.messages.map((msg) => (
                     <div key={msg.id} className="flex gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white text-xs font-bold shadow-lg flex-shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold shadow-lg flex-shrink-0">
                             {msg.author.charAt(0).toUpperCase()}
                         </div>
                         <div className="flex-grow">

@@ -130,6 +130,8 @@ export const ModalsContainer: FC = () => {
                 title={confirmationModalState?.title || ''}
                 message={confirmationModalState?.message || ''}
                 onConfirm={confirmationModalState?.onConfirm || (() => {})}
+                confirmLabel={confirmationModalState?.confirmLabel}
+                cancelLabel={confirmationModalState?.cancelLabel}
             />}
             {isParameterModalOpen && <ParameterModal isOpen={isParameterModalOpen} onClose={closeParameterModal} />}
             {inputModalState?.isOpen && <InputModal

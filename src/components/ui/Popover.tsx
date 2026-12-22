@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from './utils';
+import { useEscape } from '../../hooks/useLayer';
 
 
 export const Popover: React.FC<{
@@ -19,6 +20,7 @@ export const Popover: React.FC<{
     const popoverContentRef = React.useRef<HTMLDivElement>(null);
     const [style, setStyle] = React.useState<React.CSSProperties>({ visibility: 'hidden', position: 'fixed' });
     const MotionDiv = motion.div;
+    useEscape(isOpen, onClose);
 
     const updatePosition = React.useCallback(() => {
         if (!triggerRef.current || !popoverContentRef.current) return;

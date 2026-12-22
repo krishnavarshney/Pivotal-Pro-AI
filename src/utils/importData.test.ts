@@ -30,3 +30,9 @@ describe('import', () => {
         expect(toTable([{ a: 1 }, { b: 'x' }]).rows).toEqual([{ a: 1, b: null }, { a: null, b: 'x' }]);
     });
 });
+
+it('keeps ids, postcodes and years out of the numbers', async () => {
+    const { fields } = await readCsvText('Row ID,customerId,Postal Code,Year,Paid,Bid,Sales per year,Order ID total\n1,7,42420,2016,3,4,5,6\n');
+    expect(fields.dimensions.map(f => f.name)).toEqual(['Row ID', 'customerId', 'Postal Code', 'Year']);
+    expect(fields.measures.map(f => f.name)).toEqual(['Paid', 'Bid', 'Sales per year', 'Order ID total']);
+});

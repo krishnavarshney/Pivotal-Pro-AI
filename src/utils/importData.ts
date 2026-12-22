@@ -21,6 +21,18 @@ export const parseNumber = (text: string): number | null => {
     return plain.replace(/\D/g, '').length > 15 && Number.isInteger(value) ? null : value;
 };
 
+// "Row ID", "customerId", "Postal Code": whole numbers that name something, so adding them up means nothing
+const IS_LABEL = /(^|[^a-z])(id|ids|zip|zip ?code|post ?code|postal ?code|pin ?code|sku|ean|isbn)$|(^|[^a-z])(phone|mobile|order|invoice|account|customer)[ _-]?(no|number)\.?$|[ _-]code$/i;
+const ENDS_IN_ID = /[a-z](Id|ID)$/;
+const IS_YEAR = /(^|[ _-])year$/i;
+
+/** Whole numbers that are a name or a year belong with the categories. The type can be changed in Data Studio. */
+const isLabel = (name: string, values: any[]): boolean => {
+    const numbers = values.filter(value => value !== null);
+    if (!numbers.every(Number.isInteger)) return false;
+    return IS_LABEL.test(name) || ENDS_IN_ID.test(name) || (IS_YEAR.test(name) && numbers.every(value => value >= 1800 && value <= 2200));
+};
+
 const isBlank = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)?$/;
@@ -90,7 +102,8 @@ export const toTable = (source: Row[]): ImportedTable => {
             else if (typeof value === 'object') rows[i][name] = JSON.stringify(value);
             else rows[i][name] = value;
         });
-        fields[numeric ? 'measures' : 'dimensions'].push({ name, simpleName: name, type: numeric ? FieldType.MEASURE : readDate ? FieldType.DATETIME : FieldType.DIMENSION });
+        const isMeasure = numeric && !isLabel(name, rows.map(row => row[name]));
+        fields[isMeasure ? 'measures' : 'dimensions'].push({ name, simpleName: name, type: isMeasure ? FieldType.MEASURE : readDate ? FieldType.DATETIME : FieldType.DIMENSION });
     }
     return { rows, fields };
 };

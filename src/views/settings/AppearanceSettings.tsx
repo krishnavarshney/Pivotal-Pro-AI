@@ -10,7 +10,7 @@ import Slider from 'rc-slider';
 
 const THEME_CATEGORIES = {
   "Professional": [
-    { id: 'pivotal-pro', name: 'Pivotal Pro', colors: ['#4A47E5', '#00A8B5', '#F7B801', '#E54F6D', '#7A54C7'] },
+    { id: 'pivotal-pro', name: 'Pivotal Pro', colors: ['#0b6b50', '#2a6fbb', '#e0761b', '#b07f00', '#d6457a'] },
     { id: 'graphite', name: 'Graphite', colors: ['#475569', '#94a3b8', '#e2e8f0', '#0f172a', '#3b82f6'] },
     { id: 'executive', name: 'Executive', colors: ['#382d25', '#a1887f', '#d7ccc8', '#c89b78', '#5d4037'] },
   ],

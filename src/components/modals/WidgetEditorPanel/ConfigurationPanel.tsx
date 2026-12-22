@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import _ from 'lodash';
 import { Settings, Paintbrush, Sliders, Columns, List, Hash, Filter, Check, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
-import { WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings } from '../../../utils/types';
+import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings } from '../../../utils/types';
 import { inputClasses, labelClasses } from '../../ui/utils';
 import { ChartTypeSelector } from '../../ui/ChartTypeSelector';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
@@ -21,6 +21,8 @@ import { Label } from '../../ui/Label';
 
 // FIX: Add aliasing for motion component to fix TypeScript errors.
 const MotionDiv = motion.div as any;
+
+const DATE_GRAINS: DateGrain[] = ['year', 'quarter', 'month', 'day', 'hour'];
 
 const SectionSettingsPanel: React.FC = () => {
     const { editingWidgetState, updateEditingWidget } = useDashboard();
@@ -254,7 +256,7 @@ export const ConfigurationPanel: React.FC = () => {
             isCalculated: item.isCalculated, formula: item.formula,
         };
         const currentPills = localWidget.shelves[shelfId] || [];
-        if (item.type === FieldType.DIMENSION && shelfId !== 'filters' && shelfId !== 'category') {
+        if (item.type !== FieldType.MEASURE && shelfId !== 'filters' && shelfId !== 'category') {
              const columns = localWidget.shelves.columns || [];
              const rows = localWidget.shelves.rows || [];
              if ([...columns, ...rows].some(p => p.name === item.name)) return;
@@ -328,11 +330,11 @@ export const ConfigurationPanel: React.FC = () => {
     };
 
     const shelvesConfig = [
-        { id: 'category', title: 'Category (Dimension)', helpText: 'Use a dimension to color-code bubbles or scatter points.', condition: () => isBubbleOrScatter, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.DIMENSION },
-        { id: 'columns', title: isBubbleOrScatter ? 'X-Axis (Measure)' : 'Columns (X-axis / Groups)', helpText: 'Fields on this shelf create columns in a table or points along the X-axis of a chart.', condition: () => true, canDrop: (item: any) => isBubbleOrScatter ? (item.pill?.type || item.type) === FieldType.MEASURE : (item.pill?.type || item.type) === FieldType.DIMENSION },
-        { id: 'rows', title: isBubbleOrScatter ? 'Y-Axis (Measure)' : 'Rows (Y-axis / Breakdowns)', helpText: 'Fields on this shelf create rows in a table or points along the Y-axis of a chart.', condition: () => true, canDrop: (item: any) => isBubbleOrScatter ? (item.pill?.type || item.type) === FieldType.MEASURE : (item.pill?.type || item.type) === FieldType.DIMENSION },
-        { id: 'values', title: isBubbleChart ? 'Bubble Size (Measure)' : 'Values (Measures / Y1-axis)', helpText: 'Fields on this shelf determine the numeric values for your visualization, like bar height or line position.', condition: () => !isScatterChart, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
-        { id: 'values2', title: 'Values 2 (Y2-axis)', helpText: 'For Dual Axis charts, this creates a second Y-axis for comparing measures with different scales.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
+        { id: 'category', title: 'Colour by', helpText: 'Use a category to colour bubbles or scatter points.', condition: () => isBubbleOrScatter, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.DIMENSION },
+        { id: 'columns', title: isBubbleOrScatter ? 'X axis (number)' : 'Columns', helpText: 'Fields on this shelf create columns in a table or points along the X-axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
+        { id: 'rows', title: isBubbleOrScatter ? 'Y axis (number)' : 'Rows', helpText: 'Fields on this shelf create rows in a table or points along the Y-axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
+        { id: 'values', title: isBubbleChart ? 'Bubble size (number)' : 'Values (numbers)', helpText: 'Fields on this shelf determine the numeric values for your visualization, like bar height or line position.', condition: () => !isScatterChart, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
+        { id: 'values2', title: 'Second axis (numbers)', helpText: 'For Dual Axis charts, this creates a second Y-axis for comparing numbers with different scales.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
         { id: 'filters', title: 'Filters', helpText: 'Apply filters to this widget only. To filter the whole page, use Page Filters on the dashboard.', condition: () => true, canDrop: () => true },
     ].filter(shelf => !shelf.condition || shelf.condition());
 
@@ -368,8 +370,9 @@ export const ConfigurationPanel: React.FC = () => {
                         {activeTab === 'configuration' && (
                             <div className="space-y-4">
                                 {shelvesConfig.map(shelf => (
-                                    <Shelf
-                                        key={shelf.id} shelfId={shelf.id as any} title={shelf.title}
+                                    <div key={shelf.id}>
+                                        <Shelf
+                                        shelfId={shelf.id as any} title={shelf.title}
                                         helpText={shelf.helpText}
                                         icon={shelfIcons[shelf.id]}
                                         pills={localWidget.shelves[shelf.id as keyof typeof localWidget.shelves] || []}
@@ -385,6 +388,20 @@ export const ConfigurationPanel: React.FC = () => {
                                         }}
                                         canDrop={shelf.canDrop}
                                     />
+                                        {(shelf.id === 'rows' || shelf.id === 'columns') && !isBubbleOrScatter && (localWidget.shelves[shelf.id] || []).map((pill, index) => pill.type === FieldType.DATETIME && (
+                                            <label key={pill.id} className="mt-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                                                <span className="truncate">Group {pill.simpleName} by</span>
+                                                <select
+                                                    value={pill.dateGrain === 'exact' ? '' : pill.dateGrain ?? ''}
+                                                    onChange={e => handlePillUpdate(shelf.id as 'rows' | 'columns', index, { dateGrain: (e.target.value || undefined) as DateGrain | undefined })}
+                                                    className="h-9 w-36 flex-shrink-0 rounded-lg border border-input bg-background px-2 text-sm text-foreground"
+                                                >
+                                                    <option value="">{localWidget.displayMode === 'table' ? 'Every date' : 'Automatic'}</option>
+                                                    {DATE_GRAINS.map(grain => <option key={grain} value={grain}>{_.capitalize(grain)}</option>)}
+                                                </select>
+                                            </label>
+                                        ))}
+                                    </div>
                                 ))}
                             </div>
                         )}
@@ -441,8 +458,8 @@ export const ConfigurationPanel: React.FC = () => {
                                             <ToggleSwitch 
                                                 label={
                                                     <div className="flex items-center gap-2">
-                                                        Arrange Measures Vertically
-                                                        <HelpIcon helpText="When enabled, measures become top-level headers. When disabled, dimensions are top-level headers." />
+                                                        Group columns by number
+                                                        <HelpIcon helpText="On: each number gets its own block of columns. Off: each category does." />
                                                     </div>
                                                 }
                                                 enabled={localWidget.tableSettings?.pivotMeasureLayout === 'vertical'} 

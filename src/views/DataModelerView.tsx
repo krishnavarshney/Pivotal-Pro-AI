@@ -1,12 +1,13 @@
 import { v4 as newId } from 'uuid';
+import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import React, { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect, FC } from 'react';
 import _ from 'lodash';
 import { motion } from 'framer-motion';
 import { useDrag, useDrop } from 'react-dnd';
-import { Database, Link, Type, Hash, Share2, GitBranch, Trash2 } from 'lucide-react';
+import { Database, Link, Share2, GitBranch, Trash2 } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
-import { Relationship, DataSource, Field, FieldType, DND_ITEM_TYPE, RelationshipFieldDragItem } from '../utils/types';
+import { Relationship, DataSource, Field, DND_ITEM_TYPE, RelationshipFieldDragItem } from '../utils/types';
 import { Button } from '../components/ui/Button';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn } from '../components/ui/utils';
@@ -213,7 +214,7 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
                 <div className="flex items-center gap-2 truncate"><Database size={16} /> {source.name}</div>
                 <button onClick={() => onRemove(source.id)} className="p-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 opacity-0 group-hover/node:opacity-100 transition-opacity" aria-label={`Remove ${source.name} from canvas`}><span className="icon-hover-anim"><Trash2 size={14} /></span></button>
             </header>
-            <div className="flex-grow text-sm overflow-y-auto">
+            <div className="flex-grow text-sm overflow-y-auto" tabIndex={0} role="region" aria-label={`Fields of ${source.name}`}>
                 {allFields.map(field => (
                     <FieldRow key={field.name} source={source} field={field} onDrop={onFieldDrop} fieldRefs={fieldRefs} color={fieldColors.get(`${source.id}:${field.simpleName}`)} />
                 ))}
@@ -234,7 +235,7 @@ const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: Relation
     return (
         <div ref={combinedRef} style={{ backgroundColor: color }} className={`cursor-grab flex items-center justify-between p-2.5 border-b border-border last:border-b-0 ${isOver ? 'bg-primary/10' : ''} ${color ? 'text-primary-foreground font-semibold' : 'hover:bg-accent'}`}>
             <div className="flex items-center gap-2 truncate">
-                {field.type !== FieldType.MEASURE ? <Type size={14} className={color ? 'text-white/80' : 'text-blue-500'} /> : <Hash size={14} className={color ? 'text-white/80' : 'text-green-500'} />}
+                <FieldTypeIcon type={field.type} size={14} className={color ? 'text-white/80 dark:text-white/80' : undefined} />
                 <span className="truncate">{field.simpleName}</span>
             </div>
             <div className="w-5 h-5 flex items-center justify-center">
@@ -338,8 +339,8 @@ export const DataModelerView: FC = () => {
                  <HelpIcon helpText="Drag fields between tables to create joins. Click on a join line to edit its properties like join type (inner, left, etc.). This model defines how your data sources are connected for analysis." />
                  {isMobile ? (
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="icon" onClick={() => setSourcesOpen(true)}><Database size={16}/></Button>
-                        <Button variant="outline" size="icon" onClick={() => setInspectorOpen(true)} disabled={relationships.length === 0}><GitBranch size={16}/></Button>
+                        <Button variant="outline" size="icon" aria-label="Data sources" onClick={() => setSourcesOpen(true)}><Database size={16}/></Button>
+                        <Button variant="outline" size="icon" aria-label="Joins" onClick={() => setInspectorOpen(true)} disabled={relationships.length === 0}><GitBranch size={16}/></Button>
                     </div>
                 ) : (
                     <Button variant="secondary" onClick={() => setView('dashboard')}>Close</Button>

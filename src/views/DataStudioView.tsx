@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
+import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Transformation, TransformationType, Field, FieldType, ContextMenuItem, AiDataSuggestion, DataSource } from '../utils/types';
@@ -84,7 +85,7 @@ const TransformationCard: React.FC<{ transform: Transformation; onRemove: (id: s
 
 const AiSuggestionCard: React.FC<{ suggestion: AiDataSuggestion; onApply: () => void; }> = ({ suggestion, onApply }) => {
     return (
-    <div className="p-3 rounded-lg group text-left shadow-sm ai-feature-style relative">
+    <div className="p-3 rounded-lg group text-left border border-primary/20 bg-primary/5 relative">
          <div className="absolute -left-4 top-1/2 -mt-px w-4 h-px bg-border group-first:hidden" />
         <div className="flex items-start gap-3">
             <span className="flex-shrink-0 text-primary mt-0.5"><Lightbulb size={16} /></span>
@@ -151,7 +152,7 @@ const DataSourceManagerPanel: React.FC<{
                             <span className="font-semibold truncate">{source.name}</span>
                         </div>
                         <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => handleRemove(e, source)}>
+                            <Button variant="ghost" size="icon" aria-label={`Remove ${source.name}`} className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => handleRemove(e, source)}>
                                 <Trash size={14} />
                             </Button>
                         </div>
@@ -242,13 +243,13 @@ const StudioSidebar: React.FC<{
                             <div className="space-y-4 p-4">
                                 {filteredFields.dimensions.length > 0 && (
                                     <div>
-                                        <h4 className="font-semibold text-xs text-blue-500 uppercase tracking-wider mb-2 px-1">Dimensions</h4>
+                                        <h4 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Categories</h4>
                                         {filteredFields.dimensions.map(f => <FieldRow key={f.name} field={f} onContextMenu={(e) => openFieldContextMenu(e, f)} />)}
                                     </div>
                                 )}
                                 {filteredFields.measures.length > 0 && (
                                     <div>
-                                        <h4 className="font-semibold text-xs text-green-500 uppercase tracking-wider mb-2 px-1">Measures</h4>
+                                        <h4 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Numbers</h4>
                                         {filteredFields.measures.map(f => <FieldRow key={f.name} field={f} onContextMenu={(e) => openFieldContextMenu(e, f)} />)}
                                     </div>
                                 )}
@@ -273,7 +274,7 @@ const StudioSidebar: React.FC<{
                 </AnimatePresence>
             </div>
             <div id="onboarding-datastudio-actions" className="p-4 border-t border-border flex-shrink-0 space-y-2">
-                 <Button variant="outline" className="w-full ai-feature-style" onClick={handleGenerateSuggestions} disabled={!aiConfig || isGenerating || !source}>
+                 <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={!aiConfig || isGenerating || !source}>
                     <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI Suggestions'}
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
@@ -286,17 +287,9 @@ const StudioSidebar: React.FC<{
 };
 
 const FieldRow: React.FC<{field: Field, onContextMenu: (e: React.MouseEvent) => void}> = ({ field, onContextMenu }) => {
-    const getIcon = () => {
-        switch (field.type) {
-            case FieldType.MEASURE: return <Hash className="text-green-500"/>;
-            case FieldType.DATETIME: return <Clock className="text-purple-500"/>;
-            case FieldType.DIMENSION:
-            default: return <Type className="text-blue-500"/>;
-        }
-    };
     return (
         <div onContextMenu={onContextMenu} className="flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm cursor-pointer">
-            {getIcon()}
+            <FieldTypeIcon type={field.type} />
             <span className="font-medium text-foreground truncate">{field.simpleName}</span>
         </div>
     );
@@ -424,8 +417,8 @@ export const DataStudioView: React.FC = () => {
         ];
         
         const typeChangeItems: ContextMenuItem[] = [{ label: '---', onClick:()=>{} }];
-        if(field.type !== FieldType.MEASURE) typeChangeItems.push({ label: 'Change to Measure', icon: <Hash/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.MEASURE }) });
-        if(field.type !== FieldType.DIMENSION) typeChangeItems.push({ label: 'Change to Dimension', icon: <Type/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.DIMENSION }) });
+        if(field.type !== FieldType.MEASURE) typeChangeItems.push({ label: 'Treat as number', icon: <Hash/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.MEASURE }) });
+        if(field.type !== FieldType.DIMENSION) typeChangeItems.push({ label: 'Treat as category', icon: <Type/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.DIMENSION }) });
         if(field.type !== FieldType.DATETIME) typeChangeItems.push({ label: 'Convert to Date/Time', icon: <Clock/>, onClick: () => addTransformation(activeSource.id, TransformationType.CONVERT_TO_DATETIME, { fieldName: field.name }) });
         if(typeChangeItems.length > 1) items.push(...typeChangeItems);
         
@@ -464,7 +457,7 @@ export const DataStudioView: React.FC = () => {
                 <div className="flex-grow" />
                 <UndoRedoButtons />
                 {isMobile ? (
-                    <Button variant="outline" size="icon" onClick={() => setSidebarOpen(true)}><Settings size={16}/></Button>
+                    <Button variant="outline" size="icon" aria-label="Steps and fields" onClick={() => setSidebarOpen(true)}><Settings size={16}/></Button>
                 ) : (
                     <Button variant="secondary" onClick={() => setView('dashboard')}>Close & Save</Button>
                 )}

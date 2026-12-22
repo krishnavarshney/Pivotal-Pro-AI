@@ -9,8 +9,8 @@ export const LoadingOverlay: FC<{ message?: string }> = ({ message = 'Loading...
             <div className="absolute inset-0 overflow-hidden">
                 <div className="absolute -inset-[100%] opacity-30">
                     <div className="absolute top-0 -left-4 w-96 h-96 bg-primary rounded-full mix-blend-multiply filter blur-3xl animate-blob" />
-                    <div className="absolute top-0 -right-4 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000" />
-                    <div className="absolute -bottom-8 left-20 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000" />
+                    <div className="absolute top-0 -right-4 w-96 h-96 bg-primary rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000" />
+                    <div className="absolute -bottom-8 left-20 w-96 h-96 bg-primary rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000" />
                 </div>
             </div>
 
@@ -106,7 +106,7 @@ export const LoadingOverlay: FC<{ message?: string }> = ({ message = 'Loading...
                     {/* Progress bar */}
                     <div className="w-64 h-1 bg-secondary rounded-full overflow-hidden mt-2">
                         <motion.div
-                            className="h-full bg-gradient-to-r from-primary via-purple-500 to-primary bg-[length:200%_100%]"
+                            className="h-full bg-gradient-to-r from-primary via-primary/50 to-primary bg-[length:200%_100%]"
                             animate={{
                                 x: ['-100%', '100%'],
                                 backgroundPosition: ['0% 50%', '100% 50%'],

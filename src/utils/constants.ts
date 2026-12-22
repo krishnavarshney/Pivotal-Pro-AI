@@ -1,26 +1,33 @@
 import { Template, FieldType, ChartType, AggregationType } from './types';
 
-export const COLOR_PALETTES = {
+export const COLOR_PALETTES: Record<string, { colors: string[]; dark?: string[] }> = {
     'Pivotal Pro': {
-        colors: ['#4A47E5', '#00A8B5', '#F7B801', '#E54F6D', '#7A54C7', '#34D399', '#F97316'],
-        bgColors: ['rgba(74, 71, 229, 0.6)', 'rgba(0, 168, 181, 0.6)', 'rgba(247, 184, 1, 0.6)', 'rgba(229, 79, 109, 0.6)', 'rgba(122, 84, 199, 0.6)', 'rgba(52, 211, 153, 0.6)', 'rgba(249, 115, 22, 0.6)'],
+        colors: ['#2a6fbb', '#e0761b', '#00876a', '#b07f00', '#d6457a', '#1a93ab', '#c2452d'],
+        // The same hues, picked again for dark surfaces
+        dark: ['#4d94e0', '#d8701c', '#1fa57c', '#b58a14', '#d9527f', '#1a9bb5', '#d95f45'],
     },
     Vibrant: {
         colors: ['#ef4444', '#f59e0b', '#16a34a', '#3b82f6', '#8b5cf6', '#d946ef', '#14b8a6'],
-        bgColors: ['rgba(239, 68, 68, 0.6)', 'rgba(245, 158, 11, 0.6)', 'rgba(22, 163, 74, 0.6)', 'rgba(59, 130, 246, 0.6)', 'rgba(139, 92, 246, 0.6)', 'rgba(217, 70, 239, 0.6)', 'rgba(20, 184, 166, 0.6)'],
     },
     Ocean: {
         colors: ['#0369a1', '#06b6d4', '#059669', '#3b82f6', '#4338ca', '#0891b2', '#047857'],
-        bgColors: ['rgba(3, 105, 161, 0.6)', 'rgba(6, 182, 212, 0.6)', 'rgba(5, 150, 105, 0.6)', 'rgba(59, 130, 246, 0.6)', 'rgba(67, 56, 202, 0.6)', 'rgba(8, 145, 178, 0.6)', 'rgba(4, 120, 87, 0.6)'],
     },
     Forest: {
         colors: ['#166534', '#ca8a04', '#c2410c', '#15803d', '#a16207', '#9a3412', '#14532d'],
-        bgColors: ['rgba(22, 101, 52, 0.6)', 'rgba(202, 138, 4, 0.6)', 'rgba(194, 65, 12, 0.6)', 'rgba(21, 128, 61, 0.6)', 'rgba(161, 98, 7, 0.6)', 'rgba(154, 52, 18, 0.6)', 'rgba(20, 83, 45, 0.6)'],
     },
      Corporate: {
         colors: ['#334155', '#64748b', '#4338ca', '#7e22ce', '#312e81', '#4a044e', '#0f172a'],
-        bgColors: ['rgba(51, 65, 85, 0.6)', 'rgba(100, 116, 139, 0.6)', 'rgba(67, 56, 202, 0.6)', 'rgba(126, 34, 206, 0.6)', 'rgba(49, 46, 129, 0.6)', 'rgba(74, 4, 78, 0.6)', 'rgba(15, 23, 42, 0.6)'],
     },
+};
+
+export const getPalette = (name: string | undefined, isDark: boolean): string[] => {
+    const palette = COLOR_PALETTES[name ?? ''] ?? COLOR_PALETTES['Pivotal Pro'];
+    return (isDark && palette.dark) || palette.colors;
+};
+
+/** What the app calls each type of field. */
+export const FIELD_TYPE_NAMES: Record<FieldType, string> = {
+    [FieldType.DIMENSION]: 'Category', [FieldType.MEASURE]: 'Number', [FieldType.DATETIME]: 'Date',
 };
 
 export const THEME_DEFINITIONS = [

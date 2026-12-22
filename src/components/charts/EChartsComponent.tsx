@@ -6,8 +6,9 @@ import { BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, R
 import { DataZoomComponent, GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { COLOR_PALETTES } from '../../utils/constants';
+import { getPalette } from '../../utils/constants';
 import { formatValue } from '../../utils/dataProcessing/formatting';
+import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { ChartType, ProcessedData, WidgetState } from '../../utils/types';
 
 echarts.use([
@@ -24,11 +25,13 @@ interface ChartProps {
 
 const WITHOUT_AXES = [ChartType.PIE, ChartType.TREEMAP, ChartType.FUNNEL, ChartType.SANKEY, ChartType.GAUGE, ChartType.RADAR];
 const MAX_VISIBLE_LABELS = 20;
+/** A period needs less room than a name, and hiding part of the time is misleading. */
+const MAX_VISIBLE_PERIODS = 80;
 const SHORT_NUMBER = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 });
 
 /** A canvas cannot read CSS variables, so these repeat the light and dark theme. */
 const LIGHT = { text: '#334155', muted: '#4a5568', line: '#e2e8f0', panel: '#ffffff' };
-const DARK = { text: '#e2e8f0', muted: '#a0aec0', line: 'rgba(113, 113, 122, 0.3)', panel: '#1e293b' };
+const DARK = { text: '#e6ebea', muted: '#a3afad', line: 'rgba(140, 155, 152, 0.25)', panel: '#1c2426' };
 
 // Labels come from uploaded files, and tooltips are HTML
 const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
@@ -36,10 +39,9 @@ const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
 const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: boolean) => {
     const { chartType, chartSettings, shelves } = widget;
     const theme = isDark ? DARK : LIGHT;
-    const { colors } = COLOR_PALETTES[widget.colorPalette as keyof typeof COLOR_PALETTES] || COLOR_PALETTES['Pivotal Pro'];
     const base = {
-        color: colors,
-        animation: chartSettings?.animation !== false,
+        color: getPalette(widget.colorPalette, isDark),
+        animation: chartSettings?.animation !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         animationDuration: 300,
         textStyle: { color: theme.text, fontFamily: 'Inter, system-ui, sans-serif' },
         tooltip: { show: chartSettings?.showTooltip !== false, confine: true, backgroundColor: theme.panel, borderColor: theme.line, textStyle: { color: theme.text } },
@@ -48,12 +50,14 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: bool
         return { ...base, series: [{ type: 'sankey', data: data.nodes, links: data.links, emphasis: { focus: 'adjacency' }, label: { color: theme.text }, lineStyle: { color: 'gradient', curveness: 0.5 } }] };
     }
 
-    const { labels } = data;
+    const { hasDates } = data;
+    const labels = hasDates ? data.labels.map(formatPeriod) : data.labels;
+    const maxVisible = hasDates ? MAX_VISIBLE_PERIODS : MAX_VISIBLE_LABELS;
     // These show one measure
     const datasets = [ChartType.PIE, ChartType.FUNNEL, ChartType.GAUGE].includes(chartType) ? data.datasets.slice(0, 1) : data.datasets;
     const pills = [...(shelves.values || []), ...(shelves.values2 || [])];
     const isPoints = chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE;
-    const isHorizontal = chartType === ChartType.BAR && Boolean(shelves.rows?.length) && !shelves.columns?.length;
+    const isHorizontal = chartType === ChartType.BAR && Boolean(shelves.rows?.length) && !shelves.columns?.length && !data.hasDates;
     const hasAxes = !WITHOUT_AXES.includes(chartType);
     const isStacked = (widget.isStacked ?? chartType === ChartType.AREA) && datasets.length > 1;
     const showLabels = Boolean(chartSettings?.showLabels);
@@ -65,7 +69,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: bool
     const itemsWithLegend = chartType === ChartType.PIE || chartType === ChartType.FUNNEL;
     const hasLegend = chartSettings?.showLegend !== false && chartType !== ChartType.TREEMAP && chartType !== ChartType.GAUGE && (datasets.length > 1 || itemsWithLegend);
     const position = chartSettings?.legendPosition || 'bottom';
-    const hasZoom = hasAxes && !isPoints && labels.length > MAX_VISIBLE_LABELS;
+    const hasZoom = hasAxes && !isPoints && labels.length > maxVisible;
     // A line stays readable with many points, bars do not
     const isLine = chartType === ChartType.LINE || chartType === ChartType.AREA;
     const legend = {
@@ -86,7 +90,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: bool
         axisLabel: { ...axisText, formatter: (value: number) => (pillShelf?.[pillIndex]?.formatting ? formatValue(value, pillShelf[pillIndex].formatting) : SHORT_NUMBER.format(value)) },
         splitLine,
     });
-    const categoryAxis = { type: 'category', data: labels, axisLabel: { ...axisText, width: 140, overflow: 'truncate', rotate: !isHorizontal && labels.length > 6 ? 30 : 0 }, ...(isHorizontal && { inverse: true }) };
+    const categoryAxis = { type: 'category', data: labels, axisLabel: { ...axisText, width: 140, overflow: 'truncate', rotate: !isHorizontal && !hasDates && labels.length > 6 ? 30 : 0 }, ...(isHorizontal && { inverse: true }) };
 
     let axes = {};
     if (isPoints) {
@@ -103,7 +107,9 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: bool
     const series = datasets.map((ds, index) => {
         const format = formatFor(index);
         const common = { name: ds.label, emphasis: { focus: 'series' }, ...(isStacked && { stack: 'total' }), label: { show: showLabels, color: theme.text, formatter: (p: any) => format(p.value) } };
-        const line = { ...common, type: 'line', data: ds.data, smooth: 0.3, smoothMonotone: 'x', showSymbol: labels.length === 1 || showLabels, connectNulls: true, sampling: 'lttb' };
+        // A gap in time stays a gap, and dots keep the points between two gaps visible
+        const hasGaps = hasDates && ds.data.includes(null);
+        const line = { ...common, type: 'line', data: ds.data, showSymbol: labels.length === 1 || showLabels || hasGaps, connectNulls: !hasDates, sampling: 'lttb' };
         switch (chartType) {
             case ChartType.LINE: return line;
             case ChartType.AREA: return { ...line, areaStyle: { opacity: 0.3 }, ...(isStacked && { data: ds.data.map((v: any) => v ?? 0) }) };
@@ -168,7 +174,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: bool
         }),
         ...(hasZoom && {
             dataZoom: [{
-                type: 'slider', start: 0, end: isLine ? 100 : (MAX_VISIBLE_LABELS / labels.length) * 100, brushSelect: false, showDetail: false, borderColor: theme.line,
+                type: 'slider', ...(hasDates && !isLine ? { start: 100 - (maxVisible / labels.length) * 100, end: 100 } : { start: 0, end: isLine ? 100 : (maxVisible / labels.length) * 100 }), brushSelect: false, showDetail: false, borderColor: theme.line,
                 ...(isHorizontal ? { yAxisIndex: 0, right: legendSpace('right'), width: 16 } : { xAxisIndex: 0, bottom: 4 + legendSpace('bottom'), height: 16 }),
             }],
         }),

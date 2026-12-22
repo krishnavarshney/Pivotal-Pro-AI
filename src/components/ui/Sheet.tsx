@@ -1,8 +1,9 @@
-import { useContext, useEffect, createContext, FC, MouseEvent, ReactNode } from 'react';
+import { useContext, useRef, createContext, FC, MouseEvent, ReactNode } from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from './utils';
+import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 
 const SheetContext = createContext({
     open: false,
@@ -10,13 +11,7 @@ const SheetContext = createContext({
 });
 
 export const Sheet: FC<{ open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }> = ({ open, onOpenChange, children }) => {
-    useEffect(() => {
-        const handleEsc = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onOpenChange(false);
-        };
-        document.addEventListener('keydown', handleEsc);
-        return () => document.removeEventListener('keydown', handleEsc);
-    }, [onOpenChange]);
+    useEscape(open, () => onOpenChange(false));
 
     if (typeof document === 'undefined') return null;
 
@@ -67,18 +62,24 @@ const sheetVariants = {
 export const SheetContent: FC<{ children: ReactNode; className?: string; side?: 'top' | 'bottom' | 'left' | 'right' }> = ({ children, className, side = 'right' }) => {
     const { onOpenChange } = useContext(SheetContext);
     const variants = sheetVariants[side];
+    const contentRef = useRef<HTMLDivElement>(null);
+    useFocusTrap(contentRef);
     const MotionDiv = motion.div as any;
 
     return (
         <>
             <SheetOverlay />
              <MotionDiv
+                ref={contentRef}
+                tabIndex={-1}
+                role="dialog"
+                aria-modal="true"
                 initial={variants.initial}
                 animate={variants.animate}
                 exit={variants.exit}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 className={cn(
-                    "fixed z-50 flex h-full flex-col glass-panel text-card-foreground shadow-lg",
+                    "focus:outline-none fixed z-50 flex h-full flex-col glass-panel text-card-foreground shadow-lg",
                     variants.className,
                     className
                 )}

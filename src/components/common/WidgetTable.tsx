@@ -4,6 +4,7 @@ import { useDrag, useDrop } from 'react-dnd';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
 import { DND_ITEM_TYPE, HeaderCell, Pill, ProcessedData, SortConfig, TableRow, WidgetState } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
+import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { PATH_SEPARATOR } from '../../utils/dataProcessing/widgetProcessor';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow as UITableRow } from '../ui/Table';
 import { cn } from '../ui/utils';
@@ -72,12 +73,12 @@ const DraggableHeader: FC<{
                 className={cn(
                     'flex items-center px-4 py-2 h-full gap-2',
                     isSortable && 'hover:bg-accent',
-                    isDimension ? 'justify-start' : 'justify-center',
+                    isDimension ? 'justify-start' : header.isMeasureGroup ? 'justify-center' : 'justify-end',
                     header.isMeasureGroup && 'border-b-2 border-border',
                 )}
                 onClick={() => isSortable && onSort()}
             >
-                <GripVertical size={16} className="text-muted-foreground/30 group-hover/header:text-muted-foreground transition-colors flex-shrink-0 -ml-2" />
+                <GripVertical size={16} className="text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity flex-shrink-0 -ml-2" />
                 <span>{header.label}</span>
                 {sortState && (sortState.order === 'asc' ? <ArrowUp size={14} className="text-primary" /> : <ArrowDown size={14} className="text-primary" />)}
             </div>
@@ -200,6 +201,23 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, collapsed
     }, [widget.shelves]);
     const pillOf = (key: string) => pillsByName.get(key) ?? pillsByName.get(key.slice(0, key.indexOf('|')));
 
+    // Every number in a measure gets the same decimals, so that digits line up
+    const formats = useMemo(() => {
+        const decimals = new Map<Pill, number>();
+        for (const row of data.rows) {
+            for (const key in row.values) {
+                const value = row.values[key];
+                const pill = pillsByName.get(key) ?? pillsByName.get(key.slice(0, key.indexOf('|')));
+                if (!pill || typeof value !== 'number' || !isFinite(value) || decimals.get(pill) === 2) continue;
+                const needed = Math.round(value * 100) % 100 === 0 ? 0 : Math.round(value * 100) % 10 === 0 ? 1 : 2;
+                decimals.set(pill, Math.max(needed, decimals.get(pill) ?? 0));
+            }
+        }
+        return new Map([...decimals].map(([pill, decimalPlaces]) => [pill, { ...pill.formatting, decimalPlaces: pill.formatting?.decimalPlaces ?? decimalPlaces }]));
+    }, [data, pillsByName]);
+    const show = (value: any, pill: Pill | undefined) => formatValue(value, pill && (formats.get(pill) ?? pill.formatting), pill?.aggregation);
+    const showDimension = (value: any, pill: Pill | undefined) => (pill?.dateGrain && pill.dateGrain !== 'exact' ? formatPeriod(value) : String(value));
+
     const highlight = (value: any, pill: Pill | undefined): CSSProperties => {
         if (typeof value !== 'number' || !pill) return {};
         const rule = widget.conditionalFormatting?.find(r => r.measureField === pill.name && matches(value, r.condition, r.value));
@@ -274,7 +292,7 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, collapsed
                     const value = row.values[key];
                     const isEmpty = value === null || value === undefined;
                     const isOwnCell = isDimension && ownPill === key;
-                    let content = isEmpty ? (isSubtotal && isDimension ? '' : '-') : isDimension ? String(value) : formatValue(value, pill?.formatting, pill?.aggregation);
+                    let content = isEmpty ? (isSubtotal && isDimension ? '' : '-') : isDimension ? showDimension(value, rowPills.find(p => p.name === key)) : show(value, pill);
                     if (isSubtotal && isOwnCell) content += ' Total';
                     return (
                         <TableCell
@@ -304,7 +322,7 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, collapsed
     };
 
     return (
-        <div ref={containerRef} className="h-full overflow-auto" onScroll={handleScroll}>
+        <div ref={containerRef} className="h-full overflow-auto" onScroll={handleScroll} tabIndex={0} role="region" aria-label={widget.title}>
             {columnOrder.length > MAX_COLUMNS && (
                 <p className="sticky left-0 px-4 py-2 text-xs text-muted-foreground">
                     Showing the first {MAX_COLUMNS} of {columnOrder.length.toLocaleString()} columns. Filter the data or use a field with fewer values to see the rest.
@@ -330,7 +348,7 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, collapsed
                                             showGrid && 'border-r',
                                         )}
                                     >
-                                        {column < stickyCount ? row.values[key] ?? '' : formatValue(row.values[key], pill?.formatting, pill?.aggregation)}
+                                        {column < stickyCount ? row.values[key] ?? '' : show(row.values[key], pill)}
                                     </TableCell>
                                 );
                             })}

@@ -6,6 +6,8 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { AggregationType, ChartType, ContextMenuItem, FilterCondition, Pill, ProcessedData, TableRow, WidgetState } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
+import { describeChart } from '../../utils/describeChart';
+import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, TableCell } from '../ui/Table';
 import { WidgetSkeleton } from '../ui/WidgetSkeleton';
@@ -56,7 +58,7 @@ const HeatmapComponent: FC<{ data: ProcessedData, theme: 'light' | 'dark' }> = (
     };
 
     return (
-        <div className="overflow-auto h-full p-4">
+        <div className="overflow-auto h-full p-4" tabIndex={0} role="region" aria-label="Heatmap">
             <Table>
                 <TableHeader>
                     <UITableRow>
@@ -135,7 +137,7 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
                     <Fragment key={i}>
                         <ChevronRight size={12} />
                         <button onClick={() => onDrillUp(i)} className="px-2 py-1 rounded-md hover:bg-accent text-primary" title={`Drill up to ${name}`}>
-                            {name}: <span className="font-semibold text-foreground">{formatValue(level.value)}</span>
+                            {name}: <span className="font-semibold text-foreground">{formatPeriod(level.value)}</span>
                         </button>
                     </Fragment>
                 );
@@ -189,7 +191,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
     const readPoint = (index: number | null | undefined): { pill: Pill; value: any } | null => {
         if (index == null || data.type !== 'chart') return null;
         const isScatter = widget.chartType === ChartType.SCATTER || widget.chartType === ChartType.BUBBLE;
-        const pill = isScatter ? widget.shelves.category?.[0] : dimensions[drillDepth];
+        const pill = isScatter ? widget.shelves.category?.[0] : dimensions.find(p => p.name === data.axisField) ?? dimensions[drillDepth];
         const value = data.labels[index];
         return pill && value !== undefined ? { pill, value } : null;
     };
@@ -219,6 +221,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         const point = readPoint(index);
         if (!point) return;
         const { pill, value } = point;
+        const shown = data.type === 'chart' && data.hasDates ? formatPeriod(value) : value;
         const addFilter = (condition: FilterCondition) =>
             saveWidget({ ...widget, shelves: { ...widget.shelves, filters: [...(widget.shelves.filters || []), filterOn(pill, condition, value)] } });
         const items: ContextMenuItem[] = [
@@ -227,8 +230,8 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 onClick: () => saveWidget({ ...widget, drillPath: [...(widget.drillPath || []), { fieldName: pill.name, value }] }),
             },
             { label: '---', onClick: () => {} },
-            { label: `Keep Only "${value}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
-            { label: `Exclude "${value}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) },
+            { label: `Keep Only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
+            { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) },
         ];
         openContextMenu(event.clientX, event.clientY, items);
     });
@@ -276,7 +279,9 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 const Chart = CHARTS[chartLibrary] || CHARTS.echarts;
                 return (
                     <Suspense fallback={<WidgetSkeleton chartType={widget.chartType} />}>
-                        <Chart widget={widget} data={data as any} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
+                        <div role="figure" aria-label={describeChart(widget, data)} className="h-full w-full">
+                            <Chart widget={widget} data={data as any} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
+                        </div>
                     </Suspense>
                 );
             }

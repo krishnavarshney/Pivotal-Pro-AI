@@ -85,3 +85,33 @@ test('one account never sees the data of another', async ({ page }) => {
     await open(page, 'Data Sources');
     await expect(page.getByText('orders.csv').first()).toBeVisible();
 });
+
+test('Escape closes one layer at a time and never drops unsaved work', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('days.csv', 'Day,Region,Sales\n2023-01-05,East,1\n2023-04-02,West,4\n2023-12-31,East,8\n'));
+    await open(page, 'New Page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('Create a widget').click();
+    const editor = page.getByRole('dialog', { name: 'Create Widget' });
+    const question = page.getByRole('dialog', { name: 'Discard this widget?' });
+    await editor.getByLabel('Select Day', { exact: true }).click();
+    await editor.getByLabel('Select Sales', { exact: true }).click();
+    await expect(editor.getByRole('figure')).toHaveAccessibleName(/12 points/);
+    await editor.getByLabel('Group Day by').selectOption('quarter');
+    await expect(editor.getByRole('figure')).toHaveAccessibleName(/4 points/);
+
+    await editor.getByRole('button', { name: 'Bar', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Line', exact: true })).toHaveCount(0);
+    await expect(question).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(question).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    await expect(editor.getByText('SUM(Sales)')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await question.getByRole('button', { name: 'Discard' }).click();
+    await expect(editor).toHaveCount(0);
+});

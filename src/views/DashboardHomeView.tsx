@@ -18,7 +18,7 @@ const ResponsiveGridLayout = WidthProvider(Responsive);
 const MiniatureLayout: FC<{ widgets: WidgetState[], layouts: { [key: string]: WidgetLayout[] } }> = ({ widgets, layouts }) => {
     if (!widgets || widgets.length === 0) {
         return (
-            <div className="w-full h-full flex items-center justify-center text-muted-foreground/50 text-xs">
+            <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
                 Empty Page
             </div>
         );
@@ -85,7 +85,7 @@ const DashboardCard: FC<{
             <div className="absolute top-2 right-2 z-10">
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 group-hover:opacity-100">
+                        <Button variant="ghost" size="icon" aria-label="Page options" className="h-8 w-8">
                             <MoreVertical size={16} />
                         </Button>
                     </DropdownMenuTrigger>
