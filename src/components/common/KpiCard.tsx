@@ -16,7 +16,7 @@ const Sparkline: FC<{ points: Trend['points'] }> = ({ points }) => {
     const line = known.map((point, n) => `${n > 0 && known[n - 1].i === point.i - 1 ? 'L' : 'M'}${at(point)}`).join('');
     return (
         <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
-            className="hidden [@container(min-height:80px)]:block mt-1 h-5 w-full max-w-[12rem] mx-auto overflow-visible text-muted-foreground">
+            className="hidden [@container(min-height:80px)]:block mt-1 h-5 min-h-0 w-full max-w-[12rem] mx-auto overflow-visible text-muted-foreground">
             <path d={line} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             {/* A line of no length stays a round dot when the drawing is stretched */}
             <path d={`M${at(known[known.length - 1])}h0`} strokeWidth={5} vectorEffect="non-scaling-stroke" />
@@ -34,15 +34,17 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
         const rise = widget.kpiSettings?.riseIs ?? (isRiseGood(pill.simpleName) ? 'good' : 'bad');
         const tone = difference === 0 || rise === 'neutral' ? 'text-muted-foreground'
             : (difference > 0) === (rise === 'good') ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
+        // Wraps as one piece, so that a narrow card never cuts the period off
+        const when = <span className="whitespace-nowrap">in {formatPeriod(current.period)}</span>;
         const period = formatPeriod(current.period);
         const direction = difference > 0 ? 'Up' : 'Down';
         const size = change === null ? 0 : Math.abs(change) * 100;
         return (
-            <p className={`text-xs font-medium truncate ${tone}`} title={`${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`}>
-                {difference === 0 ? `No change in ${period}` : change === null ? `${direction} from 0 in ${period}` : (
+            <p className={`text-xs font-medium leading-tight ${tone}`} title={`${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`}>
+                {difference === 0 ? <>No change {when}</> : change === null ? <>{direction} from 0 {when}</> : (
                     <>
                         <span aria-hidden>{difference > 0 ? '▲' : '▼'}</span><span className="sr-only">{direction}</span>
-                        {' '}{size < 0.05 ? '<0.1%' : formatValue(size, { decimalPlaces: 1, suffix: '%' })} in {period}
+                        {' '}{size < 0.05 ? '<0.1%' : formatValue(size, { decimalPlaces: 1, suffix: '%' })} {when}
                     </>
                 )}
             </p>
@@ -50,8 +52,8 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
     };
 
     return (
-        <div className="h-full overflow-hidden flex items-center justify-center [container-type:size]">
-            <div className="text-center px-3 w-full">
+        <div className="h-full overflow-hidden flex items-center justify-center py-1 [container-type:size]">
+            <div className="flex flex-col max-h-full text-center px-2 w-full">
                 {/* Sized from the widget and the length of the number, so it always fits */}
                 <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive dark:text-red-400' : 'text-foreground'}`}
                     style={{ fontSize: `clamp(1rem, min(${150 / Math.max(5, compact.length)}cqw, 36cqh), 4rem)` }}>

@@ -47,12 +47,9 @@ const isComplete = (grain: DateGrain, periods: Found): boolean => {
     return reached >= Math.min(medianOf(offsets), (end.getTime() - start) / DAY - 1) - 2;
 };
 
-export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | null => {
-    if (value.aggregation === AggregationType.PERCENT_OF_TOTAL) return null;
-    const dates = rows.map(row => toGroupValue(row[dateField]));
-    const grain = suggestGrain(dates);
-    if (grain === 'exact') return null;
+const GRAINS: DateGrain[] = ['minute', 'hour', 'day', 'month', 'quarter', 'year'];
 
+const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill): Trend | null => {
     const groups = new Map<string, { acc: Accumulator; first: string; last: string }>();
     rows.forEach((row, i) => {
         const date = dates[i];
@@ -69,6 +66,8 @@ export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | 
     let periods = fillPeriods(found.map(([period]) => period), grain);
     if (!isComplete(grain, found)) periods = periods.slice(0, periods.indexOf(found[found.length - 1][0]));
     if (!startsInTime(grain, found)) periods = periods.slice(1);
+    // Mostly empty periods mean the data is recorded less often than this
+    if (periods.filter(period => groups.has(period)).length * 2 < periods.length) return null;
 
     const isSum = value.aggregation === AggregationType.SUM || value.aggregation === AggregationType.COUNT;
     const points = periods.map(period => {
@@ -79,6 +78,8 @@ export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | 
     for (let i = points.length - 1; i > 0; i--) {
         const [previous, current] = [points[i - 1], points[i]];
         if (previous.value === null || current.value === null) continue;
+        // A day or less without rows is a day off or a gap, not a 0 to rise from
+        if (!MONTHS[grain] && !groups.has(previous.period)) return null;
         return {
             grain, points,
             current: { period: current.period, value: current.value },
@@ -89,7 +90,20 @@ export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | 
     return null;
 };
 
-const BAD_WHEN_RISING = /^(costs?|expenses?|spend(ing)?|refund(s|ed)?|return(s|ed)?|churn(ed)?|defects?|errors?|delay(s|ed)?|complaints?)$/i;
+export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | null => {
+    if (value.aggregation === AggregationType.PERCENT_OF_TOTAL) return null;
+    const dates = rows.map(row => toGroupValue(row[dateField]));
+    const suggested = GRAINS.indexOf(suggestGrain(dates));
+    if (suggested < 0) return null;
+    // The length of the data suggests a period. How often it has rows may call for a longer one.
+    for (const grain of GRAINS.slice(suggested)) {
+        const trend = trendBy(grain, rows, dates, value);
+        if (trend) return trend;
+    }
+    return null;
+};
+
+const BAD_WHEN_RISING = /\b(costs?|expenses?|spend(ing)?|refund(s|ed)?|return(s|ed)?(?! on\b)|churn(ed)?|defects?|errors?|delay(s|ed)?|complaints?)\b/i;
 
 /** Read from the words of the field name. The widget can overrule it. */
-export const isRiseGood = (name: string): boolean => !_.words(name).some(word => BAD_WHEN_RISING.test(word));
+export const isRiseGood = (name: string): boolean => !BAD_WHEN_RISING.test(_.words(name).join(' '));

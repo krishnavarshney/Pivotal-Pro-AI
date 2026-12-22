@@ -132,7 +132,7 @@ describe('KPI trend', () => {
         const data = [on('2023-01-31', 10), on('2023-03-31', 20), on('2023-04-30', 30), on('2023-05-31', 40)];
         expect(trend(data)!.points.map(p => p.value)).toEqual([10, 0, 20, 30, 40]);
         expect(trend(data, AggregationType.AVERAGE)!.points.map(p => p.value)).toEqual([10, null, 20, 30, 40]);
-        expect(trend([data[0], data[3]], AggregationType.AVERAGE)).toBeNull();
+        expect(trend([data[0], data[3]], AggregationType.AVERAGE)!.grain).toBe('quarter');
     });
 
     it('has no percentage for a change from 0', () => {
@@ -153,6 +153,53 @@ describe('KPI trend', () => {
         expect(trend(data, AggregationType.AVERAGE)).toBeNull();
     });
 
+    /** Every date from the first to the last, 10 each. */
+    const each = (from: string, to: string, keep: (weekday: number, day: string) => boolean = () => true) => {
+        const data = [];
+        for (const time = new Date(from); time <= new Date(to); time.setUTCDate(time.getUTCDate() + 1)) {
+            const day = time.toISOString().slice(0, 10);
+            if (keep(time.getUTCDay(), day)) data.push(on(day, 10));
+        }
+        return data;
+    };
+    const compared = (data: ReturnType<typeof on>[]) => {
+        const result = trend(data);
+        return result && [result.grain, result.current.period, result.current.value, result.previous.period, result.previous.value];
+    };
+
+    it('compares months when there are only a few monthly rows', () => {
+        const monthly = [on('2023-01-01', 10), on('2023-02-01', 20), on('2023-03-01', 30), on('2023-04-01', 40)];
+        expect(compared(monthly.slice(0, 3))).toEqual(['month', '2023-03', 30, '2023-02', 20]);
+        expect(compared(monthly)).toEqual(['month', '2023-04', 40, '2023-03', 30]);
+    });
+
+    it('does not compare weekly rows day by day', () => {
+        const mondays = each('2023-01-02', '2023-02-27', weekday => weekday === 1);
+        expect(compared(mondays)).toEqual(['month', '2023-02', 40, '2023-01', 50]);
+    });
+
+    // There is no week period, so the step after days is months
+    it('does not compare a Monday with an empty Sunday', () => {
+        const weekdays = (to: string) => each('2023-01-02', to, weekday => weekday > 0 && weekday < 6);
+        expect(compared(weekdays('2023-03-06'))).toEqual(['month', '2023-02', 200, '2023-01', 220]);
+        expect(compared(weekdays('2023-01-16'))).toBeNull();
+    });
+
+    it('compares years for year-end figures', () => {
+        const yearEnd = [2018, 2019, 2020, 2021, 2022, 2023].map(year => on(`${year}-12-31`, year - 2000));
+        expect(compared(yearEnd)).toEqual(['year', '2023', 23, '2022', 22]);
+    });
+
+    it('still compares days when yesterday has rows', () => {
+        expect(compared(each('2023-01-01', '2023-03-13'))).toEqual(['day', '2023-03-13', 10, '2023-03-12', 10]);
+        expect(compared(each('2023-01-01', '2023-03-13', (_weekday, day) => day !== '2023-03-12'))![0]).toBe('month');
+    });
+
+    it('keeps an empty month inside monthly data as 0', () => {
+        const data = ['01', '02', '03', '05'].map(month => on(`2023-${month}-01`, 10));
+        expect(compared(data)).toEqual(['month', '2023-05', 10, '2023-04', 0]);
+    });
+
     it('needs two periods', () => {
         expect(trend([on('2023-01-05', 1)])).toBeNull();
         expect(trend([on('', 1)])).toBeNull();
@@ -170,7 +217,7 @@ describe('KPI trend', () => {
 
     it('knows when a rise is bad', () => {
         expect(['Cost', 'shipping_costs', 'TotalExpenses', 'Ad Spend', 'Returns', 'Churn Rate', 'Error count', 'Delay (days)'].filter(isRiseGood)).toEqual([]);
-        expect(['Sales', 'Profit', 'Customers', 'Returning visitors'].every(isRiseGood)).toBe(true);
+        expect(['Sales', 'Profit', 'Customers', 'Returning visitors', 'Return on Investment', 'return_on_assets'].every(isRiseGood)).toBe(true);
     });
 });
 
