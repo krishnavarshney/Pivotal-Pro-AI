@@ -44,3 +44,35 @@ it('opens a saved template with old keys, and fits it to the data it was made fr
     const saved = { id: 't', name: 'Mine', description: '', category: 'Custom', rating: 0, tags: ['Custom'], includedWidgets: ['Total'], ...extractTemplate(page) } as Template;
     expect(countFit(saved, [column])).toEqual({ fits: 1, total: 1 });
 });
+
+const sample = [
+    ...['Order ID', 'Customer Name', 'Region', 'Category', 'Product Name'].map(n => field(n, FieldType.DIMENSION)),
+    field('Order Date', FieldType.DATETIME), field('Sales', FieldType.MEASURE), field('Profit', FieldType.MEASURE),
+];
+const byName = (name: string) => DASHBOARD_TEMPLATES.find(t => t.name === name)!;
+
+it('does not count a shared word such as "ID" or "name" as a fit', () => {
+    expect(countFit(byName('HR Analytics'), sample)).toEqual({ fits: 0, total: 7 });
+    expect(countFit(byName('Operations KPI Dashboard'), sample)).toEqual({ fits: 0, total: 7 });
+    expect(countFit(byName('Weekly Sales Review'), sample)).toEqual({ fits: 7, total: 7 });
+    expect(suggestMappings(byName('HR Analytics'), sample).has('employee_id')).toBe(false);
+});
+
+it('matches a plain date or amount column', () => {
+    const plain = [field('Date', FieldType.DATETIME), field('Amount', FieldType.MEASURE)];
+    expect(suggestMappings(byName('HR Analytics'), plain, false).get('start_date')).toBe('orders.csv.Date');
+    expect(suggestMappings(byName('Financial Health Overview'), plain, false).get('amount')).toBe('orders.csv.Amount');
+    expect(suggestMappings(byName('Weekly Sales Review'), plain, false).has('sales')).toBe(false);
+});
+
+it('ignores the table name in the fields of a saved page', () => {
+    const saved = { requiredFields: [{ id: 'sales data.csv.Region', displayName: 'Region', type: FieldType.DIMENSION }] } as Template;
+    expect(suggestMappings(saved, [field('Sales Channel', FieldType.DIMENSION)]).size).toBe(0);
+});
+
+it('leaves section headers and filter controls out of the count', () => {
+    const page = byName('Weekly Sales Review').page;
+    const extra = [{ id: 'h', title: 'Heading', displayMode: 'section', shelves: {} }, { id: 'c', title: 'Region', chartType: ChartType.CONTROL, shelves: {} }];
+    const template = { ...byName('Weekly Sales Review'), page: { ...page, widgets: [...extra, page.widgets![0]] as DashboardPage['widgets'] } };
+    expect(countFit(template, [field('Weight', FieldType.MEASURE)])).toEqual({ fits: 0, total: 1 });
+});

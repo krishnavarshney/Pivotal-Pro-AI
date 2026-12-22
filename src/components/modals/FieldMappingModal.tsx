@@ -2,7 +2,7 @@ import { FC, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { FieldType, Template } from '../../utils/types';
-import { fillTemplate, suggestMappings } from '../../utils/templates';
+import { countCharts, suggestMappings } from '../../utils/templates';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
 import { inputClasses } from '../ui/utils';
@@ -13,8 +13,7 @@ export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; templ
     const [mappings, setMappings] = useState(() => (template ? suggestMappings(template, fields) : new Map<string, string>()));
     if (!template) return null;
 
-    const total = template.page.widgets?.length || 0;
-    const ready = fillTemplate(template.page, mappings, fields).widgets!.length;
+    const { fits, total } = countCharts(template, mappings, fields);
     const change = (id: string, name: string) => {
         const next = new Map(mappings);
         if (name) next.set(id, name);
@@ -48,9 +47,9 @@ export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; templ
                     ))}
                 </div>
                 <DialogFooter className="sm:items-center">
-                    <span className="text-sm text-muted-foreground mr-auto">{ready} of {total} charts</span>
+                    <span className="text-sm text-muted-foreground mr-auto">{fits} of {total} charts</span>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
-                    <Button disabled={ready === 0} onClick={() => { createPageFromTemplate(template, mappings); onClose(); }}>Create page</Button>
+                    <Button disabled={total > 0 && fits === 0} onClick={() => { createPageFromTemplate(template, mappings); onClose(); }}>Create page</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

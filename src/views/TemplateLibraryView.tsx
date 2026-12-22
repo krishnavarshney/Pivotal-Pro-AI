@@ -56,8 +56,11 @@ export const TemplateLibraryView: React.FC = () => {
     const cards = _.sortBy(
         allTemplates
             .filter(t => t.name.toLowerCase().includes(search) || t.description.toLowerCase().includes(search))
-            // A template without charts has nothing to fit
-            .map(template => ({ template, fit: fields.length && template.page.widgets?.length ? countFit(template, fields) : undefined })),
+            .map(template => {
+                // A template without charts has nothing to fit
+                const fit = fields.length ? countFit(template, fields) : undefined;
+                return { template, fit: fit?.total ? fit : undefined };
+            }),
         [c => c.template.id !== 'blank', c => (c.fit ? -c.fit.fits / c.fit.total : 0), c => c.template.name.toLowerCase()],
     );
 

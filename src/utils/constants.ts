@@ -48,7 +48,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     {
         id: 'sales_review',
         name: 'Weekly Sales Review',
-        description: 'Comprehensive sales performance tracking with KPIs, trends, and team metrics.',
+        description: 'Total sales and profit, sales over time and by region, profit by category, and tables of customers and products.',
         requiredFields: [
             { id: 'date', displayName: 'Order Date', description: 'A date column for time series analysis.', required: true, type: FieldType.DATETIME },
             { id: 'sales', displayName: 'Sales Amount', description: 'The primary revenue or sales metric.', required: true, type: FieldType.MEASURE },
@@ -82,7 +82,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     {
         id: 'marketing_perf',
         name: 'Marketing Campaign ROI',
-        description: 'Track campaign performance, customer acquisition costs, and conversion rates.',
+        description: 'Spend and revenue by campaign, conversions over time, impressions against clicks, and campaign and daily tables.',
         requiredFields: [
             { id: 'date', displayName: 'Date', description: 'A date field for tracking performance over time.', required: true, type: FieldType.DATETIME },
             { id: 'campaign', displayName: 'Campaign Name', description: 'The name of the marketing campaign.', required: true, type: FieldType.DIMENSION },
@@ -116,7 +116,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     {
         id: 'finance_health',
         name: 'Financial Health Overview',
-        description: 'A summary of financial performance, including revenue, expenses, and profitability analysis.',
+        description: 'Amounts by account, as a table and over time.',
         requiredFields: [
             { id: 'date', displayName: 'Date', description: 'A date column for monthly or quarterly analysis.', required: true, type: FieldType.DATETIME },
             { id: 'account', displayName: 'Account/Category', description: 'The financial account or category (e.g., Revenue, COGS).', required: true, type: FieldType.DIMENSION },
@@ -139,7 +139,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     {
         id: 'operations_kpi',
         name: 'Operations KPI Dashboard',
-        description: 'Monitor key operational metrics like ticket volume, resolution time, and customer satisfaction.',
+        description: 'Ticket count and average satisfaction score, tickets over time, by priority and by agent, and a list of tickets.',
         requiredFields: [
             { id: 'ticket_id', displayName: 'Ticket ID', description: 'Unique identifier for each ticket.', required: true, type: FieldType.DIMENSION },
             { id: 'creation_date', displayName: 'Creation Date', description: 'The date a support ticket was created.', required: true, type: FieldType.DATETIME },
@@ -172,7 +172,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     {
         id: 'hr_analytics',
         name: 'HR Analytics',
-        description: 'Track key people metrics including headcount, diversity, turnover, and recruiting efforts.',
+        description: 'Headcount by department and gender, hires over time, average salary, and an employee list.',
         requiredFields: [
             { id: 'employee_id', displayName: 'Employee ID', description: 'Unique identifier for each employee.', required: true, type: FieldType.DIMENSION },
             { id: 'department', displayName: 'Department', description: 'The employee\'s department.', required: true, type: FieldType.DIMENSION },
