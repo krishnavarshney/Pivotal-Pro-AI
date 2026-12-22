@@ -100,9 +100,9 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
     if (drillPath.length === 0) return null;
 
     return (
-        <div className="glass-panel rounded-b-none rounded-t-xl flex items-center gap-1 text-sm text-muted-foreground py-2 px-4 border-b flex-shrink-0">
+        <div className="flex items-center gap-1 text-sm text-muted-foreground py-2 px-4 flex-shrink-0">
             <button onClick={() => onDrillUp(-1)} className="p-1.5 rounded-md hover:bg-accent text-primary" title="Drill up to top level">
-                <span className="icon-hover-anim inline-block"><Home size={14} /></span>
+                <Home size={14} />
             </button>
             {drillPath.map((level, i) => {
                 const name = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])].find(p => p.name === level.fieldName)?.simpleName || level.fieldName;
@@ -235,7 +235,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
     const handleToggleRow = useStableCallback(toggleRowCollapse);
 
     const renderContent = () => {
-        if (rows.length === 0 && isDataSourcesLoading) return <WidgetSkeleton chartType={widget.chartType} />;
+        if (rows.length === 0 && isDataSourcesLoading) return <WidgetSkeleton />;
         switch (data.type) {
             case 'nodata': return <Message>{data.message}</Message>;
             case 'kpi': return <KpiCard data={data} widget={widget} />;
@@ -252,14 +252,14 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 if (data.type === 'sankey' && chartLibrary !== 'echarts') return <Message>Sankey charts need ECharts. Choose it in Settings, under Engine.</Message>;
                 const Chart = CHARTS[chartLibrary] || CHARTS.echarts;
                 return (
-                    <Suspense fallback={<WidgetSkeleton chartType={widget.chartType} />}>
+                    <Suspense fallback={<WidgetSkeleton />}>
                         <div role="figure" aria-label={describeChart(widget, data)} className="h-full w-full">
                             <Chart widget={widget} data={data as any} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
                         </div>
                     </Suspense>
                 );
             }
-            default: return <WidgetSkeleton chartType={widget.chartType} />;
+            default: return <WidgetSkeleton />;
         }
     };
 

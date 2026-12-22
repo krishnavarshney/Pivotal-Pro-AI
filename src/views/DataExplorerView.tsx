@@ -35,11 +35,11 @@ const SchemaField: FC<{
             className={cn(
                 "w-full text-left p-2.5 flex items-center gap-2.5 rounded-lg transition-all text-sm group relative overflow-hidden",
                 isSelected 
-                    ? "bg-primary/10 text-primary font-semibold shadow-sm ring-1 ring-primary/20" 
+                    ? "bg-primary/10 text-primary font-semibold" 
                     : "hover:bg-accent hover:text-accent-foreground"
             )}
         >
-            <span className="icon-hover-anim relative z-10"><FieldTypeIcon type={field.type} /></span>
+            <span className="relative z-10"><FieldTypeIcon type={field.type} /></span>
             <span className="truncate flex-grow relative z-10">{getCleanName(field.simpleName)}</span>
             {isSelected && (
                 <motion.div 
@@ -88,7 +88,7 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
         <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 space-y-5 bg-card/30 rounded-lg shadow-sm mt-2 backdrop-blur-sm"
+            className="p-4 space-y-5 mt-2"
         >
             <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Distribution</h4>
@@ -261,7 +261,7 @@ const SchemaPanel: FC<{
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
             <Button variant="secondary" className="w-full" onClick={() => setIsManaging(!isManaging)}>
-                {isManaging ? <><span className="icon-hover-anim"><Check size={16}/></span> Done</> : <><span className="icon-hover-anim"><Columns size={16}/></span> Manage Columns ({visibleColumns.length}/{fields.length})</>}
+                {isManaging ? <><Check size={16}/> Done</> : <><Columns size={16}/> Manage Columns ({visibleColumns.length}/{fields.length})</>}
             </Button>
         </div>
     </aside>
@@ -290,7 +290,7 @@ const FiltersPanel: FC<{
                     <div onClick={() => onEditFilter(pill)} className="p-3 rounded-lg bg-secondary/50 cursor-pointer hover:bg-secondary transition-all group">
                         <div className="flex items-start justify-between">
                             <p className="font-semibold text-sm text-foreground">{getCleanName(pill.simpleName)}</p>
-                            <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><span className="icon-hover-anim"><X size={12}/></span></button>
+                            <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><X size={12}/></button>
                         </div>
                         <div className="flex items-center gap-2 mt-2">
                             <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-background">{pill.filter?.condition}</Badge>
@@ -314,7 +314,7 @@ const FiltersPanel: FC<{
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
             <Button variant="secondary" className="w-full" onClick={onAddFilter}>
-                <span className="icon-hover-anim"><Filter size={16}/></span> Add Filter
+                <Filter size={16}/> Add Filter
             </Button>
         </div>
     </aside>

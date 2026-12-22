@@ -8,14 +8,13 @@ import {
     ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState, SettingsTab,
     ChartType, DashboardComment, DashboardCommentMessage,
     ChatContext, PredictiveModelResult, ControlFilterState, DashboardMode,
-    Insight, AiWidgetSuggestion, OnboardingState, TourName, UndoableState,
+    Insight, AiWidgetSuggestion, UndoableState,
 } from '../utils/types';
 import { notificationService, registerShowToast } from '../services/notificationService';
 import { useAuth } from './AuthProvider';
 import { useHistoryState } from '../hooks/useHistoryState';
 import { useModalManager } from '../hooks/useModalManager';
 import { useData } from './DataContext';
-import { TOURS } from '../utils/onboardingTours';
 
 import { useDashboardWorkspaces } from '../hooks/dashboard/useDashboardWorkspaces';
 import { useDashboardPages } from '../hooks/dashboard/useDashboardPages';
@@ -154,14 +153,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         });
     }, []);
 
-
-    // --- Onboarding State ---
-    const [onboardingState, setOnboardingState] = usePreference<OnboardingState>('pivotalProOnboarding', {
-        isTourActive: false,
-        currentTour: null,
-        currentStep: 0,
-        completedTours: []
-    });
 
     // --- Derived State ---
     const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId);
@@ -344,38 +335,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         deselectAllWidgets();
     };
 
-    // --- Onboarding ---
-    const startOnboardingTour = (tourName: TourName, step?: number) => {
-        setOnboardingState(prev => ({ ...prev, currentTour: tourName, currentStep: step || 0, isTourActive: true }));
-    };
-    const advanceOnboardingStep = (direction: 'next' | 'back') => {
-        setOnboardingState(prev => {
-            if (!prev.currentTour) return prev;
-            const tour = TOURS[prev.currentTour];
-            // FIX: Ensure TOURS[prev.currentTour] exists before accessing steps
-            if (!tour) return prev;
-            
-            if (direction === 'next') {
-                if (prev.currentStep < tour.length - 1) {
-                    return { ...prev, currentStep: prev.currentStep + 1 };
-                } else {
-                    return { 
-                        ...prev, 
-                        isTourActive: false, 
-                        currentTour: null, 
-                        completedTours: [...prev.completedTours, prev.currentTour] 
-                    };
-                }
-            } else {
-                if (prev.currentStep > 0) {
-                    return { ...prev, currentStep: prev.currentStep - 1 };
-                }
-                return prev;
-            }
-        });
-    };
-    const exitOnboarding = () => setOnboardingState(prev => ({ ...prev, isTourActive: false, currentTour: null }));
-
     // --- Comments ---
     const addComment = (widgetId: string, position: { x: number; y: number }) => {
         if (!activePageId) return;
@@ -546,10 +505,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         workspaces, activePageId, activePage, pages, widgets, layouts, globalFilters, stories, editingStory,
         userTemplates, crossFilter, controlFilters, canUndo, canRedo, predictiveModels,
         newlyAddedPillId, selectedWidgetIds,
-        onboardingState,
-        startOnboardingTour,
-        advanceOnboardingStep,
-        exitOnboarding,
         setWidgetPerformance,
         saveAiConfig: handleSaveAiConfig, sendAiChatMessage, clearAiChatHistory: () => setAiChatHistory([]),
         createWidgetFromSuggestion: (suggestion) => { modalManager.closeChatModal(); populateEditorFromAI(suggestion); },

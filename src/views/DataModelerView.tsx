@@ -50,7 +50,7 @@ const ModelerSidebar: FC<{
     onAddSource: (id: string) => void;
 }> = ({ allSources, canvasSourceIds, onAddSource }) => {
     return (
-        <aside id="data-modeler-sources" className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
+        <aside className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
             <ModelerSidebarContent allSources={allSources} canvasSourceIds={canvasSourceIds} onAddSource={onAddSource} />
         </aside>
     );
@@ -65,7 +65,7 @@ const JoinInspector: FC<{
 }> = ({ relationship, sources, onUpdate, onRemove }) => {
     if (!relationship) {
         return (
-            <div id="data-modeler-inspector" className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col items-center justify-center p-6 text-center h-full">
+            <div className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col items-center justify-center p-6 text-center h-full">
                 <GitBranch size={48} strokeWidth={1} className="text-muted-foreground mb-4" />
                 <h3 className="font-semibold text-foreground">Join details</h3>
                 <p className="text-sm text-muted-foreground mt-1">Select a join line on the canvas to see and change it.</p>
@@ -79,7 +79,7 @@ const JoinInspector: FC<{
     if (!sourceA || !sourceB) return <div>Error: Source not found for relationship.</div>;
 
     return (
-        <aside id="data-modeler-inspector" className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col">
+        <aside className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col">
              <div className="p-4 border-b border-border flex-shrink-0">
                 <h3 className="text-base font-bold text-foreground">Join details</h3>
              </div>
@@ -105,7 +105,7 @@ const JoinInspector: FC<{
                     <select
                         value={relationship.type}
                         onChange={e => onUpdate(relationship.id, { type: e.target.value as any })}
-                        className="block w-full rounded-lg border-border bg-background py-2 px-3 text-sm text-foreground placeholder-muted-foreground shadow-sm transition duration-150 ease-in-out focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="block w-full rounded-lg border-border bg-background py-2 px-3 text-sm text-foreground placeholder-muted-foreground transition duration-150 ease-in-out focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                         <option value="inner">Inner Join</option>
                         <option value="left">Left Join</option>
@@ -209,10 +209,10 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
     const allFields = [...source.fields.dimensions, ...source.fields.measures];
 
     return (
-        <MotionDiv ref={combinedRef} style={{ top: layout.y, left: layout.x, width: layout.width, height: layout.height, opacity: isDragging ? 0.7 : 1 }} className={cn("absolute bg-card rounded-lg shadow-xl border border-border flex flex-col group/node", isOverNode && canDropNode && "ring-2 ring-primary ring-offset-4 ring-offset-background transition-all duration-200")}>
+        <MotionDiv ref={combinedRef} style={{ top: layout.y, left: layout.x, width: layout.width, height: layout.height, opacity: isDragging ? 0.7 : 1 }} className={cn("absolute bg-card rounded-lg border border-border flex flex-col group/node", isOverNode && canDropNode && "ring-2 ring-primary ring-offset-4 ring-offset-background transition-all duration-200")}>
             <header className="p-2.5 font-bold text-sm bg-secondary text-foreground rounded-t-lg cursor-move flex items-center justify-between flex-shrink-0">
                 <div className="flex items-center gap-2 truncate"><Database size={16} /> {source.name}</div>
-                <button onClick={() => onRemove(source.id)} className="p-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 opacity-0 group-hover/node:opacity-100 transition-opacity" aria-label={`Remove ${source.name} from canvas`}><span className="icon-hover-anim"><Trash2 size={14} /></span></button>
+                <button onClick={() => onRemove(source.id)} className="p-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 opacity-0 group-hover/node:opacity-100 transition-opacity" aria-label={`Remove ${source.name} from canvas`}><Trash2 size={14} /></button>
             </header>
             <div className="flex-grow text-sm overflow-y-auto" tabIndex={0} role="region" aria-label={`Fields of ${source.name}`}>
                 {allFields.map(field => (
@@ -353,10 +353,10 @@ export const DataModelerView: FC = () => {
                         </SheetContent>
                     </Sheet>
                 )}
-                <div id="data-modeler-canvas" ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
+                <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
-                            <div className="text-center p-8 bg-card rounded-lg shadow-xl">
+                            <div className="text-center p-8 bg-card rounded-lg">
                                  <Share2 size={48} className="mx-auto text-primary" strokeWidth={1} />
                                 <h2 className="mt-4 text-xl font-bold font-display text-foreground">No sources on the canvas</h2>
                                 <p className="mt-2 max-w-sm mx-auto text-muted-foreground">Add two sources from the Sources list, then drag a field onto the matching field of the other.</p>

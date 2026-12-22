@@ -97,7 +97,7 @@ export const TemplatePreviewModal: React.FC<{
                 </header>
                 <main className="flex-grow flex flex-col md:flex-row min-h-0">
                     <div className="md:w-2/3 p-4 md:p-6 bg-secondary/30 flex items-center justify-center h-80 md:h-auto flex-shrink-0">
-                        <div className="w-full h-full bg-background p-2 rounded-lg border border-border shadow-inner">
+                        <div className="w-full h-full bg-background p-2 rounded-lg border border-border">
                              <TemplateLayoutPreview template={template} />
                         </div>
                     </div>

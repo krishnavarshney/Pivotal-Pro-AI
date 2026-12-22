@@ -79,7 +79,7 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
                         />
                     )}
                 </AnimatePresence>
-                <span className="icon-hover-anim inline-block w-5 h-5 flex-shrink-0">
+                <span className="inline-block w-5 h-5 flex-shrink-0">
                     <FileText size={16} />
                 </span>
                 {!isCollapsed && (

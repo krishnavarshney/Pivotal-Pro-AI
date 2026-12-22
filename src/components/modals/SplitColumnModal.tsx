@@ -31,7 +31,7 @@ export const SplitColumnModal: FC<{ isOpen: boolean; onClose: () => void; field:
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><span className="icon-hover-anim inline-block"><Columns size={20}/></span> Split Column: {field.simpleName}</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Columns size={20}/> Split Column: {field.simpleName}</DialogTitle>
                     <DialogDescription>Split this column into multiple new columns based on a delimiter.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">

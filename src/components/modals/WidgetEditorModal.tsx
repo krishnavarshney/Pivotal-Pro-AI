@@ -142,7 +142,7 @@ export const WidgetEditorModal: FC = () => {
             <DialogContent containerClassName={containerClassName} className={contentClassName} hideCloseButton label={title}>
                 {isMobile ? (
                     <>
-                        <header className="flex-shrink-0 flex items-center justify-between gap-2 py-1 pl-4 pr-1 border-b border-border glass-header">
+                        <header className="flex-shrink-0 flex items-center justify-between gap-2 py-1 pl-4 pr-1 border-b border-border bg-background">
                             <h2 className="truncate text-lg font-semibold text-foreground font-display">{title}</h2>
                             <Button variant="ghost" size="icon" className="h-11 w-11 flex-shrink-0" onClick={close} aria-label="Close"><X size={20} /></Button>
                         </header>
@@ -150,7 +150,7 @@ export const WidgetEditorModal: FC = () => {
                     </>
                 ) : (
                     <>
-                        <header className={cn("flex-shrink-0 items-center p-4 h-[65px] border-b border-border glass-header rounded-t-xl", showAiBar ? "grid grid-cols-3" : "flex justify-between gap-4")}>
+                        <header className={cn("flex-shrink-0 items-center p-4 h-[65px] border-b border-border bg-background rounded-t-xl", showAiBar ? "grid grid-cols-3" : "flex justify-between gap-4")}>
                             <h2 className="justify-self-start text-lg font-semibold text-foreground font-display">{title}</h2>
                             {showAiBar && <div className="justify-self-center w-full"><AiPromptBar /></div>}
                             <div className="justify-self-end flex items-center gap-2">

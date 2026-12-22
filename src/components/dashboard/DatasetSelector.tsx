@@ -22,7 +22,7 @@ export const DatasetSelector: FC = () => {
                 <button
                     onClick={() => setOpen(!open)}
                     aria-label={`Dataset: ${activeDataset.name}`}
-                    className="flex items-center gap-2 px-3 py-2 bg-card border border-border rounded-lg hover:border-primary/50 transition-colors group min-w-[180px] max-w-[280px]"
+                    className="flex items-center gap-2 h-9 px-3 rounded-lg hover:bg-accent transition-colors max-w-[280px]"
                 >
                     {iconOf(activeDataset)}
                     <span className="text-sm font-medium text-foreground truncate flex-1 text-left">{activeDataset.name}</span>

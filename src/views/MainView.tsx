@@ -53,9 +53,9 @@ export const MainView: FC = () => {
     }
 
     return (
-        <div className="flex h-screen bg-transparent p-4 gap-4">
+        <div className="flex h-screen bg-background">
             <AppSidebar />
-            <main className="flex-1 relative overflow-hidden rounded-xl">
+            <main className="flex-1 min-w-0 relative overflow-hidden">
                 <div key={`${currentView}-${activePage?.id || 'no-page'}`} className="absolute inset-0">
                     <ErrorBoundary><Suspense fallback={<Spinner />}><View /></Suspense></ErrorBoundary>
                 </div>

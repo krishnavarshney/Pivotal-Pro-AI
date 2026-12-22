@@ -40,7 +40,7 @@ export const CompactChartTypeSelector: FC<{
                         className={`flex flex-col items-center justify-center p-2 rounded-lg transition-colors text-foreground ${currentType === type ? 'bg-primary/10 text-primary' : 'hover:bg-accent'}`}
                         title={type}
                     >
-                        <span className="icon-hover-anim">{chartIcons[type]}</span>
+                        {chartIcons[type]}
                         <span className="text-xs mt-1">{type}</span>
                     </button>
                 ))

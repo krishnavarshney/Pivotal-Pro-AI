@@ -6,7 +6,7 @@ import { Tooltip } from '../ui/Tooltip';
 import { Popover } from '../ui/Popover';
 import { cn } from '../ui/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sidebar, SidebarHeader, SidebarContent, useSidebar, SidebarFooter } from '../ui/sidebar.tsx';
+import { Sidebar, SidebarHeader, SidebarContent, SidebarCollapseButton, useSidebar, SidebarFooter } from '../ui/sidebar.tsx';
 import { PageMenuItem } from './SidebarPanels';
 import { DATA_VIEWS } from '../common/DataHeader';
 import { ThemeSwitcher } from './ThemeSwitcher';
@@ -29,7 +29,7 @@ const WorkspaceSwitcher: FC = () => {
 
     if (isCollapsed) {
         return (
-            <div className="w-full py-2">
+            <div className="w-full">
                 <Tooltip content={user?.name || 'Profile'} placement="right" align="center">
                     <div className="w-10 h-10 mx-auto bg-secondary rounded-lg flex items-center justify-center font-bold text-secondary-foreground">
                         {user?.initials || 'P'}
@@ -61,12 +61,12 @@ const WorkspaceSwitcher: FC = () => {
                         <p className="text-sm font-semibold">{user?.name}</p>
                         <p className="text-xs text-muted-foreground">{user?.email}</p>
                     </div>
-                    <button onClick={() => { setView('settings'); close(); setMobileOpen(false); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><span className="icon-hover-anim"><Settings size={16} /></span> Settings</button>
+                    <button onClick={() => { setView('settings'); close(); setMobileOpen(false); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><Settings size={16} /> Settings</button>
                     <div className="p-2">
                         <ThemeSwitcher />
                     </div>
                     <div className="h-px bg-border my-1" />
-                    <button onClick={() => { logout(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><span className="icon-hover-anim"><LogOut size={16} /></span> Sign Out</button>
+                    <button onClick={() => { logout(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign Out</button>
                 </div>
             )}
         </Popover>
@@ -101,7 +101,7 @@ const NavItem: FC<{ icon: ReactNode; label: string; isActive?: boolean; disabled
                     />
                 )}
             </AnimatePresence>
-            <span className="icon-hover-anim inline-block w-5 h-5 flex-shrink-0">
+            <span className="inline-block w-5 h-5 flex-shrink-0">
                 {icon}
             </span>
             <AnimatePresence>
@@ -181,8 +181,9 @@ const SidebarInternalContent: FC = () => {
 
     return (
         <>
-            <SidebarHeader className="p-3">
-                <WorkspaceSwitcher />
+            <SidebarHeader className={cn("p-3 gap-2", isCollapsed && "flex-col")}>
+                <div className="flex-1 min-w-0"><WorkspaceSwitcher /></div>
+                <SidebarCollapseButton />
             </SidebarHeader>
             
             <SidebarContent className="p-2">
@@ -220,7 +221,7 @@ const SidebarInternalContent: FC = () => {
 
 export const AppSidebar: FC = () => {
     return (
-        <Sidebar id="onboarding-sidebar">
+        <Sidebar id="app-sidebar">
             <SidebarInternalContent />
         </Sidebar>
     );

@@ -263,7 +263,7 @@ export const FocusWidgetModal: React.FC = () => {
                     <div className="w-full h-full flex flex-col md:flex-row gap-6" onClick={e => e.stopPropagation()}>
                         <motion.div
                             layoutId={`widget-container-${widget.id}`}
-                            className="flex-[3] min-w-0 glass-panel rounded-xl flex flex-col h-full overflow-hidden"
+                            className="flex-[3] min-w-0 bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden"
                             transition={{ type: 'spring', stiffness: 200, damping: 25 }}
                         >
                             <div id={`focus-widget-panel-${widget.id}`} className="flex flex-col h-full">
@@ -280,7 +280,7 @@ export const FocusWidgetModal: React.FC = () => {
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0, transition: { delay: 0.2 } }}
                             exit={{ opacity: 0, x: 20 }}
-                            className="flex-1 max-w-sm w-full md:w-auto glass-panel rounded-xl flex flex-col h-full overflow-hidden"
+                            className="flex-1 max-w-sm w-full md:w-auto bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden"
                         >
                             <FocusInspectorPanel widget={widget} />
                         </motion.div>

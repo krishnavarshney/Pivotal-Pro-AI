@@ -8,7 +8,6 @@ import { LoadingOverlay } from './components/ui/LoadingOverlay';
 import { ContextMenu } from './components/ui/ContextMenu';
 import { useAuth } from './contexts/AuthProvider';
 import { AuthView } from './views/auth/AuthView';
-import { OnboardingManager } from './components/common/OnboardingManager';
 import { UploadProgressModal } from './components/ui/UploadProgressModal';
 import { useData } from './contexts/DataContext';
 import { customThemeVars } from './utils/theme';
@@ -21,7 +20,6 @@ const UIManagers: FC = () => {
         <>
             <CustomDragLayer />
             <ToastContainer />
-            <OnboardingManager />
             {loadingState.isLoading && <LoadingOverlay message={loadingState.message} />}
             {contextMenu && <ContextMenu {...contextMenu} onClose={closeContextMenu} />}
             <UploadProgressModal 

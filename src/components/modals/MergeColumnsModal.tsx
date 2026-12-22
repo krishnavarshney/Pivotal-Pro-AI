@@ -34,7 +34,7 @@ export const MergeColumnsModal: FC<{ isOpen: boolean; onClose: () => void; onCon
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><span className="icon-hover-anim inline-block"><ArrowLeftRight size={20}/></span> Merge Columns</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><ArrowLeftRight size={20}/> Merge Columns</DialogTitle>
                     <DialogDescription>Combine multiple columns into a single new column.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">

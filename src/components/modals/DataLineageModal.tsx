@@ -7,7 +7,7 @@ import { Database, Filter as Funnel, GitBranch, Puzzle as PuzzlePiece, Share2 as
 import { WidgetState, Transformation } from '../../utils/types';
 
 const LineageNode: FC<{ icon: ReactNode; title: string; children: ReactNode; }> = ({ icon, title, children }) => (
-    <div className="bg-card rounded-lg border shadow-sm">
+    <div className="bg-card rounded-lg border">
         <div className="p-3 border-b flex items-center gap-3 bg-secondary/50 rounded-t-lg">
             <span className="text-primary">{icon}</span>
             <h3 className="font-semibold text-foreground">{title}</h3>

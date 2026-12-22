@@ -28,7 +28,7 @@ export const DashboardModeSwitcher: FC = () => {
                 <Tooltip content="Page mode" placement="bottom">
                     <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} className="h-9 w-9 p-0" aria-label="Change page mode">
                         <span className="relative">
-                            <span className="icon-hover-anim">{activeMode.icon}</span>
+                            {activeMode.icon}
                             {isSpecialModeActive && <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
                         </span>
                     </Button>
@@ -58,7 +58,7 @@ export const DashboardModeSwitcher: FC = () => {
                                 <p className="text-xs text-muted-foreground">Display helpful tooltips.</p>
                             </div>
                         </div>
-                        <Checkbox checked={isHelpModeActive} onCheckedChange={toggleHelpMode} />
+                        <Checkbox checked={isHelpModeActive} onCheckedChange={() => { toggleHelpMode(); close(); }} />
                     </label>
                 </div>
             )}

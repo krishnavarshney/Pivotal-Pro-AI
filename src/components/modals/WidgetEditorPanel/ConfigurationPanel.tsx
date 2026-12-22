@@ -62,16 +62,16 @@ const SectionSettingsPanel: React.FC = () => {
                     <div>
                         <label className={labelClasses}>Font Weight</label>
                         <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg mt-1">
-                            <button onClick={() => handleSettingsChange({ fontWeight: 'normal' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.fontWeight !== 'bold' ? 'bg-background shadow-sm' : ''}`}>Normal</button>
-                            <button onClick={() => handleSettingsChange({ fontWeight: 'bold' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.fontWeight === 'bold' ? 'bg-background shadow-sm' : ''}`}>Bold</button>
+                            <button onClick={() => handleSettingsChange({ fontWeight: 'normal' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.fontWeight !== 'bold' ? 'bg-background' : ''}`}>Normal</button>
+                            <button onClick={() => handleSettingsChange({ fontWeight: 'bold' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.fontWeight === 'bold' ? 'bg-background' : ''}`}>Bold</button>
                         </div>
                     </div>
                     <div>
                         <label className={labelClasses}>Text Align</label>
                         <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg mt-1">
-                            <button onClick={() => handleSettingsChange({ textAlign: 'left' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'left' ? 'bg-background shadow-sm' : ''}`}>Left</button>
-                            <button onClick={() => handleSettingsChange({ textAlign: 'center' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'center' ? 'bg-background shadow-sm' : ''}`}>Center</button>
-                            <button onClick={() => handleSettingsChange({ textAlign: 'right' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'right' ? 'bg-background shadow-sm' : ''}`}>Right</button>
+                            <button onClick={() => handleSettingsChange({ textAlign: 'left' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'left' ? 'bg-background' : ''}`}>Left</button>
+                            <button onClick={() => handleSettingsChange({ textAlign: 'center' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'center' ? 'bg-background' : ''}`}>Center</button>
+                            <button onClick={() => handleSettingsChange({ textAlign: 'right' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'right' ? 'bg-background' : ''}`}>Right</button>
                         </div>
                     </div>
                     <div>

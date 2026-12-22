@@ -42,7 +42,7 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <span className="icon-hover-anim inline-block"><SlidersHorizontal size={20} /></span> Parameters
+                        <SlidersHorizontal size={20} /> Parameters
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto space-y-4">
@@ -54,8 +54,8 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                                     <span className="text-xs text-muted-foreground">Type: {p.type}, Current: {String(p.currentValue)}</span>
                                 </div>
                                 <div className="flex items-center">
-                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditName(p)}><span className="icon-hover-anim inline-block"><Pencil size={16} /></span></Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => removeParameter(p.id)}><span className="icon-hover-anim inline-block"><Trash2 size={16} /></span></Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditName(p)}><Pencil size={16} /></Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => removeParameter(p.id)}><Trash2 size={16} /></Button>
                                 </div>
                             </div>
                         ))}

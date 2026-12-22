@@ -33,8 +33,8 @@ export const ActionsPopover: FC = () => {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             trigger={
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open page actions menu" className="h-7 w-7">
-                    <span className="icon-hover-anim"><MoreVertical /></span>
+                <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open page actions menu" className="h-9 w-9">
+                    <MoreVertical size={16} />
                 </Button>
             }
             contentClassName="w-60 p-2"
@@ -52,7 +52,7 @@ export const ActionsPopover: FC = () => {
                                     (action as any).isDestructive && "text-destructive hover:bg-destructive/10"
                                 )}
                             >
-                                <span className="icon-hover-anim">{action.icon}</span> {action.label}
+                                {action.icon} {action.label}
                             </button>
                         )
                     ))}

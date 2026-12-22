@@ -16,7 +16,7 @@ export const ThemeSwitcher: React.FC = () => {
                         variant={themeConfig.mode === 'light' ? 'outline' : 'ghost'}
                         size="icon"
                         onClick={() => setThemeConfig(t => ({...t, mode: 'light'}))}
-                        className={`h-7 w-7 ${themeConfig.mode === 'light' ? 'bg-background shadow-sm' : ''}`}
+                        className={`h-7 w-7 ${themeConfig.mode === 'light' ? 'bg-background' : ''}`}
                     >
                         <Sun size={14} />
                     </Button>
@@ -26,7 +26,7 @@ export const ThemeSwitcher: React.FC = () => {
                         variant={themeConfig.mode === 'dark' ? 'outline' : 'ghost'}
                         size="icon"
                         onClick={() => setThemeConfig(t => ({...t, mode: 'dark'}))}
-                        className={`h-7 w-7 ${themeConfig.mode === 'dark' ? 'bg-background shadow-sm' : ''}`}
+                        className={`h-7 w-7 ${themeConfig.mode === 'dark' ? 'bg-background' : ''}`}
                     >
                         <Moon size={14} />
                     </Button>

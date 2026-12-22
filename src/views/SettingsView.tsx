@@ -57,7 +57,7 @@ export const SettingsView: FC = () => {
                                         : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                                 )}
                             >
-                                <span className="icon-hover-anim">{tab.icon}</span>
+                                {tab.icon}
                                 <span className="hidden md:inline">{tab.label}</span>
                             </button>
                         ))}

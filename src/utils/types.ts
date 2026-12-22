@@ -805,25 +805,6 @@ export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine
 
 export type DashboardMode = 'view' | 'comment' | 'edit';
 
-export type TourName = 'dashboard' | 'widgetEditor' | 'dataStudio' | 'dataModeler' | 'stories' | 'predictive';
-
-export interface OnboardingStep {
-    elementId: string;
-    title: string;
-    content: string;
-    placement: 'top' | 'bottom' | 'left' | 'right';
-    preAction?: (actions: { startOnboardingTour: (tour: TourName, step?: number) => void }) => void;
-}
-
-export interface OnboardingState {
-    isTourActive: boolean;
-    currentTour: TourName | null;
-    currentStep: number;
-    completedTours: TourName[];
-}
-
-
-
 export interface UploadProgress {
     fileName: string;
     progress: number; // 0-100
@@ -917,12 +898,8 @@ export interface DashboardContextProps extends DataContextProps {
     predictiveModels: PredictiveModelResult[];
     newlyAddedPillId: string | null;
     selectedWidgetIds: string[];
-    onboardingState: OnboardingState;
 
     // Callbacks & Setters
-    startOnboardingTour: (tour: TourName, step?: number) => void;
-    advanceOnboardingStep: (direction: 'next' | 'back') => void;
-    exitOnboarding: () => void;
     setWidgetPerformance: (widgetId: string, duration: number) => void;
     saveAiConfig: (config: AIConfig) => Promise<void>;
     sendAiChatMessage: (message: string, context?: ChatContext) => Promise<void>;

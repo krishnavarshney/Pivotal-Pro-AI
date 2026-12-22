@@ -98,10 +98,10 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
                     <DialogTitle className="flex items-center gap-2">
                         {onBack && (
                             <Button variant="ghost" size="icon" className="h-8 w-8 -ml-2 mr-2" onClick={onBack}>
-                                <span className="icon-hover-anim inline-block"><ArrowLeft size={16} /></span>
+                                <ArrowLeft size={16} />
                             </Button>
                         )}
-                        <span className="icon-hover-anim inline-block"><Filter size={20} /></span> Configure Filter: {pill.simpleName}
+                        <Filter size={20} /> Configure Filter: {pill.simpleName}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6">{renderFilterInput()}</div>

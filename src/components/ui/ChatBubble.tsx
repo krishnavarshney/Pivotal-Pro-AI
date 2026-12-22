@@ -70,11 +70,7 @@ export const ChatBubble: FC<{ message: AiChatMessage }> = ({ message }) => {
              <div className="max-w-xl flex flex-col w-full">
                 <div className={`p-4 rounded-xl text-sm ${isUser ? 'bg-primary text-primary-foreground' : 'bg-card border'}`}>
                     {isThinking ? (
-                        <div className="flex items-center gap-2">
-                             <div className="w-2 h-2 bg-current rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-                             <div className="w-2 h-2 bg-current rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-                             <div className="w-2 h-2 bg-current rounded-full animate-bounce"></div>
-                        </div>
+                        <p role="status" className="text-muted-foreground">Thinking...</p>
                     ) : (
                         <>
                             <div className={`

@@ -64,7 +64,7 @@ export const SectionHeaderWidget: FC<{ widget: WidgetState }> = ({ widget }) => 
                              }}>
                                 {widget.title}
                             </h3>
-                            <span className="icon-hover-anim"><Pencil size={16} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" /></span>
+                            <Pencil size={16} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" />
                         </div>
                     )}
                 </div>

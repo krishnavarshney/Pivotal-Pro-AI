@@ -17,10 +17,10 @@ export const DashboardHeader: FC = () => {
     const { isMobile } = useSidebar();
     
     return (
-        <div className="flex-shrink-0 flex items-center justify-between h-[65px] gap-3 px-4 border-b border-border">
+        <div className="flex-shrink-0 flex items-center justify-between h-[65px] gap-3 px-4 sm:px-6 border-b border-border/50">
             {/* Left: Page Name + Dataset Selector */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
-                {isMobile && <SidebarTrigger className="flex-shrink-0" />}
+                {isMobile && <SidebarTrigger className="flex-shrink-0 -ml-2" />}
                 <EditablePageName />
                 <div className="hidden lg:block flex-shrink-0">
                     <DatasetSelector />
@@ -31,40 +31,36 @@ export const DashboardHeader: FC = () => {
             <div className="hidden md:flex flex-shrink-0">
                 <button 
                     onClick={openCommandPalette}
-                    className="h-9 px-3 flex items-center gap-3 bg-card rounded-lg text-sm text-muted-foreground hover:text-foreground border border-border hover:border-primary/50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:shadow-sm group"
+                    className="h-9 px-3 flex items-center gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <Search size={16} className="group-hover:text-primary transition-colors flex-shrink-0" />
+                    <Search size={16} className="flex-shrink-0" />
                     <span className="truncate">Search</span>
-                    <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium opacity-100 flex-shrink-0">
+                    <kbd className="pointer-events-none select-none font-sans text-xs flex-shrink-0">
                         ⌘K
                     </kbd>
                 </button>
             </div>
             
             {/* Right: Action Buttons */}
-            <div className="flex items-center justify-end gap-2 flex-shrink-0">
-                 <div className="hidden lg:flex items-center gap-1 p-1 border border-border rounded-lg bg-card">
+            <div className="flex items-center justify-end gap-1 flex-shrink-0">
+                 <div className="hidden lg:flex items-center gap-1 mr-3">
                     <Tooltip content="Undo">
-                        <Button variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-7 w-7">
+                        <Button variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-9 w-9">
                             <Undo2 size={16}/>
                         </Button>
                     </Tooltip>
                     <Tooltip content="Redo">
-                        <Button variant="ghost" size="icon" onClick={redo} disabled={!canRedo} aria-label="Redo" className="h-7 w-7">
+                        <Button variant="ghost" size="icon" onClick={redo} disabled={!canRedo} aria-label="Redo" className="h-9 w-9">
                             <Redo2 size={16}/>
                         </Button>
                     </Tooltip>
                 </div>
 
-                <div className="flex items-center gap-1 p-1 border border-border rounded-lg bg-card">
-                    <DashboardModeSwitcher />
-                    <div className="max-sm:hidden"><BookmarkMenu /></div>
-                    <ActionsPopover />
-                </div>
-                
+                <DashboardModeSwitcher />
+                <div className="max-sm:hidden"><BookmarkMenu /></div>
+                <ActionsPopover />
                 <div className="max-sm:hidden"><NotificationBell /></div>
-                
-                <UserMenu />
+                <div className="ml-2"><UserMenu /></div>
             </div>
         </div>
     );

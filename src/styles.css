@@ -2,11 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --transition-speed: 0.2s;
-  --border-width: 1px;
-}
-
 /* A theme that leaves one of these out would show text or buttons without a colour */
 body {
   --card-foreground: var(--foreground);
@@ -62,7 +57,6 @@ body[data-theme="pivotal-pro"] {
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.06);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.08);
-  --glow-color: var(--primary);
 }
 body.dark[data-theme="pivotal-pro"] {
   --background-values: 195 16% 7%; --background: hsl(var(--background-values));
@@ -113,7 +107,6 @@ body[data-theme="graphite"] {
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Inter', sans-serif;
   --font-mono: 'Roboto Mono', monospace;
-  --glow-color: var(--primary);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
@@ -160,7 +153,6 @@ body[data-theme="executive"] {
   --font-sans: 'Lato', sans-serif;
   --font-display: 'Playfair Display', serif;
   --font-mono: 'Space Mono', monospace;
-  --glow-color: var(--primary);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.05);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.06);
@@ -208,55 +200,6 @@ html, body {
         linear-gradient(to bottom, var(--border) 1px, transparent 1px);
 }
 
-
-.empty-state-container {
-    background:
-    radial-gradient(ellipse 80% 50% at 50% -20%,color-mix(in srgb, var(--primary) 30%, transparent), transparent),
-    radial-gradient(ellipse 80% 50% at 50% 120%,hsl(217 91% 60% / 0.3), transparent);
-}
-
-.dark .empty-state-container {
-     background:
-    radial-gradient(ellipse 80% 50% at 50% -20%,color-mix(in srgb, var(--primary) 20%, transparent), transparent),
-    radial-gradient(ellipse 80% 50% at 50% 120%,color-mix(in srgb, var(--primary) 20%, transparent), transparent);
-}
-
-.text-gradient-aurora {
-    background: linear-gradient(to right, var(--primary), oklch(from var(--primary) calc(l + 0.1) c h));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: text-aurora 5s linear infinite;
-}
-
-.bg-aurora {
-  background-image:
-    radial-gradient(
-      ellipse at top left,
-      color-mix(in srgb, var(--primary) 20%, transparent),
-      transparent 50%
-    ),
-    radial-gradient(
-      ellipse at top right,
-      hsl(217 91% 60% / 0.2),
-      transparent 50%
-    ),
-    radial-gradient(
-      at bottom left,
-      hsl(142 76% 36% / 0.2),
-      transparent 50%
-    ),
-     radial-gradient(
-      at bottom right,
-      hsl(317 90% 65% / 0.2),
-      transparent 50%
-    );
-  background-size: 200% 200%;
-}
-.dark .bg-aurora {
-    mix-blend-mode: color-dodge;
-    opacity: 0.8;
-}
-
 /* --- Scrollbar --- */
 ::-webkit-scrollbar {
   width: 8px;
@@ -274,93 +217,6 @@ html, body {
   background: var(--muted-foreground);
 }
 
-/* --- Glassmorphism --- */
-.glass-panel {
-    background: var(--card);
-    border: var(--border-width) solid var(--border);
-}
-.glass-header {
-    background: var(--background);
-}
-
-/* --- Ripple Effect on Buttons --- */
-.ripple {
-  position: absolute;
-  border-radius: 50%;
-  transform: scale(0);
-  animation: ripple-effect 0.6s linear;
-  background-color: var(--primary);
-  opacity: 0.3;
-}
-button {
-    position: relative;
-    overflow: hidden;
-    transform: translate3d(0, 0, 0);
-}
-button:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-button:active:not(:disabled) {
-    transform: translateY(0px);
-    box-shadow: var(--shadow-sm);
-}
-
-/* --- Icon Hover Animation --- */
-.icon-hover-anim {
-    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-*:hover > .icon-hover-anim {
-    transform: scale(1.15) rotate(-5deg);
-}
-
-/* --- Onboarding Styles --- */
-.onboarding-spotlight {
-    position: absolute;
-    border-radius: 1.5rem;
-    box-shadow: 0 0 0 9999px rgba(0,0,0,0.6);
-    z-index: 5;
-    pointer-events: none;
-}
-.onboarding-popover-arrow {
-  position: absolute;
-  width: 0;
-  height: 0;
-  border-style: solid;
-}
-.onboarding-popover-arrow[data-placement="bottom"] {
-  border-width: 0 8px 8px 8px;
-  border-color: transparent transparent var(--popover) transparent;
-  top: -8px;
-}
-.onboarding-popover-arrow[data-placement="top"] {
-  border-width: 8px 8px 0 8px;
-  border-color: var(--popover) transparent transparent transparent;
-  bottom: -8px;
-}
-.onboarding-popover-arrow[data-placement="right"] {
-  border-width: 8px 8px 8px 0;
-  border-color: transparent var(--popover) transparent transparent;
-  left: -8px;
-}
-.onboarding-popover-arrow[data-placement="left"] {
-  border-width: 8px 0 8px 8px;
-  border-color: transparent transparent transparent var(--popover);
-  right: -8px;
-}
-
-/* --- Command Palette --- */
-.command-palette-container {
-    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--background) 80%, transparent), color-mix(in srgb, var(--background) 100%, transparent) 70%);
-}
-.command-palette-preview {
-    background: radial-gradient(ellipse at 80% 20%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 70%);
-}
-.command-palette-item--active {
-    box-shadow: 0 0 15px -3px color-mix(in srgb, var(--primary) 30%, transparent);
-}
-
 /* --- Typing Cursor for AI Chat --- */
 .typing-cursor p:last-child::after {
     content: '▋';
@@ -370,40 +226,6 @@ button:active:not(:disabled) {
 
 @keyframes blink {
     50% { opacity: 0; }
-}
-
-.command-palette-container .star {
-  position: absolute;
-  background-color: var(--primary-foreground);
-  border-radius: 50%;
-  animation: twinkle 5s infinite ease-in-out;
-}
-@keyframes twinkle {
-  0%, 100% { opacity: 0.3; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.2); }
-}
-
-@keyframes rise {
-  0% {
-    transform: translateY(20px) scale(0.5);
-    opacity: 0;
-  }
-  10%, 90% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    transform: translateY(-150px) scale(0.5) translateX(30px);
-    opacity: 0;
-  }
-}
-
-.auth-star {
-  position: absolute;
-  border-radius: 50%;
-  background-color: white;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--primary) 80%, transparent));
-  animation: rise 20s infinite ease-in-out;
 }
 
 .presenter-background {

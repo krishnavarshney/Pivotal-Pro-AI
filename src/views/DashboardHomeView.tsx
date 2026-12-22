@@ -3,15 +3,10 @@ import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { Home, MoreVertical, Edit, Copy, Trash2, LayoutGrid, FileText, Plus } from 'lucide-react';
-// FIX: Add aliasing for motion component to fix TypeScript errors.
-import { motion } from 'framer-motion';
 import { DashboardPage, WidgetState, Workspace, WidgetLayout } from '../utils/types';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 import { Button } from '../components/ui/Button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/DropdownMenu';
-
-// FIX: Add aliasing for motion component to fix TypeScript errors.
-const MotionDiv = motion.div as any;
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -75,13 +70,7 @@ const DashboardCard: FC<{
     };
 
     return (
-        <MotionDiv
-            layout
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="group relative bg-card rounded-xl border border-border shadow-sm transition-all duration-300 hover:border-primary hover:shadow-lg hover:-translate-y-1 flex flex-col"
-        >
+        <div className="group relative bg-card rounded-xl border border-border transition-colors hover:border-primary flex flex-col">
             <div className="absolute top-2 right-2 z-10">
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -102,7 +91,7 @@ const DashboardCard: FC<{
             
             <button onClick={handleNavigate} className="flex-grow flex flex-col text-left">
                 <div className="h-48 bg-secondary/30 flex items-center justify-center p-2 border-b border-border">
-                    <div className="w-full h-full bg-background p-1 rounded-sm border border-border/50 shadow-inner">
+                    <div className="w-full h-full bg-background p-1 rounded-sm border border-border/50">
                         <MiniatureLayout widgets={page.widgets} layouts={page.layouts} />
                     </div>
                 </div>
@@ -120,7 +109,7 @@ const DashboardCard: FC<{
                     </div>
                 </div>
             </button>
-        </MotionDiv>
+        </div>
     );
 };
 

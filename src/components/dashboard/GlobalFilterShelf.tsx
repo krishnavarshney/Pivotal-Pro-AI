@@ -29,11 +29,11 @@ export const GlobalFilterShelf: FC = () => {
     };
     
     return (
-        <div id="onboarding-filters" className="glass-panel rounded-lg px-3 py-2 border border-border">
-            <div className="flex items-center gap-4 flex-wrap">
+        <div className="px-4 sm:px-6 pt-2">
+            <div className="flex items-center gap-x-4 flex-wrap">
                 <div className="flex items-center gap-2 flex-shrink-0">
-                     <Button variant="outline" size="sm" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
-                        <span className="icon-hover-anim"><Filter size={14} /></span> Page Filters
+                     <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
+                        <Filter size={14} /> Page Filters
                     </Button>
                     <HelpIcon helpText="Page Filters apply to all widgets on this page. Cross-filters are temporary filters created by clicking on data points within a widget." />
                 </div>
@@ -71,8 +71,8 @@ export const GlobalFilterShelf: FC = () => {
                                     onMovePill={() => {}}
                                     onContextMenu={() => {}}
                                 />
-                                 <div className="absolute -top-2 -left-2 p-1 bg-primary text-primary-foreground rounded-full animate-border-glow">
-                                    <span className="icon-hover-anim"><Aperture size={12} strokeWidth={3}/></span>
+                                 <div className="absolute -top-2 -left-2 p-1 bg-primary text-primary-foreground rounded-full">
+                                    <Aperture size={12} strokeWidth={3}/>
                                 </div>
                             </div>
                          </MotionDiv>

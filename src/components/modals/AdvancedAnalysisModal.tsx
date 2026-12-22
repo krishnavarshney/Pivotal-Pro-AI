@@ -39,12 +39,8 @@ export const AdvancedAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; r
                          <DialogTitle>{title || "Loading..."}</DialogTitle>
                     </DialogHeader>
                     <div className="flex flex-col items-center gap-4">
-                        <div className="relative w-16 h-16">
-                            <div className="absolute inset-0 border-4 border-primary/20 rounded-full"></div>
-                            <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-                            <Sparkle className="absolute inset-0 m-auto text-primary animate-pulse" size={24} />
-                        </div>
-                        <p className="text-lg font-medium text-foreground animate-pulse">{title || "Analyzing Data..."}</p>
+                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
+                        <p className="text-lg font-medium text-foreground">{title || "Analyzing Data..."}</p>
                         <p className="text-sm text-muted-foreground text-center px-8">
                             Based on the dataset size, this might take a few seconds.
                         </p>
@@ -84,7 +80,7 @@ export const AdvancedAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; r
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-3 text-2xl">
                         <span className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                             <span className="icon-hover-anim inline-block"><Sparkle size={22} className="text-primary"/></span>
+                             <Sparkle size={22} className="text-primary"/>
                         </span>
                         {title}
                     </DialogTitle>
@@ -111,7 +107,7 @@ export const AdvancedAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; r
                                     className="p-4 bg-card rounded-xl border border-border flex items-start gap-4"
                                 >
                                     <div className="flex-shrink-0 mt-1">
-                                        <span className="icon-hover-anim inline-block">{getDetailIcon(detail.heading)}</span>
+                                        {getDetailIcon(detail.heading)}
                                     </div>
                                     <div className="flex-grow">
                                         <h5 className="font-semibold mb-1 text-foreground">{detail.heading}</h5>

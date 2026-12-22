@@ -63,19 +63,19 @@ export const DashboardView: React.FC = () => {
     }
 
     return (
-        <div className="h-full w-full flex flex-col bg-transparent p-4 gap-4 relative">
-            
-            {/* New Overlays */}
+        <div className="h-full w-full flex flex-col relative">
             <HelpOverlay />
             <CommentOverlay />
 
-            <div className="flex-grow flex flex-col gap-4 min-w-0 min-h-0">
-                <DashboardHeader />
-                <GlobalFilterShelf />
+            <div className="flex-grow flex flex-col min-w-0 min-h-0">
+                <div id="dashboard-header" className="flex-shrink-0">
+                    <DashboardHeader />
+                    <GlobalFilterShelf />
+                </div>
                 <div id="dashboard-grid" className={cn(
-                    "flex-grow overflow-auto rounded-xl relative", // Added relative for overlay positioning
+                    "flex-grow overflow-auto relative px-1.5 sm:px-3.5 pb-4", // The grid adds 10px of its own, so widgets line up with the header
                     dashboardMode === 'comment' && 'cursor-crosshair',
-                    dashboardMode === 'edit' && "bg-grid border-2 border-dashed border-border/50 p-2"
+                    dashboardMode === 'edit' && "bg-grid"
                 )}>
                     <ResponsiveGridLayout
                         layouts={layouts}

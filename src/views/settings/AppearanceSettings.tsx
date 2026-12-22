@@ -24,7 +24,7 @@ const ThemeOptionCard: React.FC<{ name: string; isSelected: boolean; onClick: ()
         onClick={onClick}
         className={cn(
             "block w-full text-left p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            isSelected ? 'border-primary bg-primary/10 shadow-lg' : 'border-border bg-card hover:border-primary/50'
+            isSelected ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/50'
         )}
     >
         {isSelected && <CheckCircle size={20} className="absolute top-3 right-3 text-primary" />}
@@ -53,11 +53,11 @@ export const AppearanceSettings: React.FC = () => {
             <Section title="Color Mode" description="Choose between light and dark appearances for the application.">
                 <div className="flex items-center justify-between p-2 bg-secondary rounded-lg">
                     <label className="text-sm font-medium text-foreground">Interface Mode</label>
-                    <div className="flex items-center bg-background rounded-lg p-1 shadow-inner">
-                        <button onClick={() => themeConfig.mode !== 'light' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'light' ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground'}`}>
+                    <div className="flex items-center bg-background rounded-lg p-1">
+                        <button onClick={() => themeConfig.mode !== 'light' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'light' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
                             <Sun /> Light
                         </button>
-                        <button onClick={() => themeConfig.mode !== 'dark' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'dark' ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground'}`}>
+                        <button onClick={() => themeConfig.mode !== 'dark' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'dark' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
                             <Moon /> Dark
                         </button>
                     </div>

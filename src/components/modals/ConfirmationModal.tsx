@@ -28,7 +28,7 @@ export const ConfirmationModal: FC<{ isOpen: boolean; onClose: () => void; title
             <DialogContent className="max-w-md">
                 <DialogHeader className="text-left">
                     <DialogTitle className="flex items-center gap-2">
-                        <span className="icon-hover-anim inline-block"><AlertCircle size={24} className="text-destructive"/></span> 
+                        <AlertCircle size={24} className="text-destructive"/> 
                         {title}
                     </DialogTitle>
                 </DialogHeader>

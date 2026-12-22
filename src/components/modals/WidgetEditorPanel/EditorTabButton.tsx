@@ -19,7 +19,7 @@ export const EditorTabButton: FC<EditorTabButtonProps> = ({ tabId, activeTab, se
         <button
             onClick={() => setActiveTab(tabId)}
             className={cn(
-                "flex-1 flex justify-center items-center gap-2 p-3 font-semibold text-sm transition-colors relative",
+                "flex-1 flex justify-center items-center gap-1.5 px-1 py-3 font-semibold text-sm transition-colors relative",
                 activeTab === tabId ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
             )}
         >

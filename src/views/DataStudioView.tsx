@@ -4,10 +4,9 @@ import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Transformation, TransformationType, Field, FieldType, ContextMenuItem, AiDataSuggestion, DataSource } from '../utils/types';
 import { Button } from '../components/ui/Button';
-import { Tooltip } from '../components/ui/Tooltip';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn, inputClasses } from '../components/ui/utils';
-import { X, Calculator, Braces, List, Undo2, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, Redo2, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
+import { X, Calculator, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
 import * as aiService from '../services/aiService';
@@ -58,7 +57,7 @@ const TransformationCard: React.FC<{ transform: Transformation; onRemove: (id: s
     const icon = getTransformIcon(transform.type);
     
     return (
-        <div className="p-3 bg-card rounded-lg group text-left shadow-sm border border-border relative">
+        <div className="p-3 bg-card rounded-lg group text-left border border-border relative">
             <div className={`absolute -left-4 top-1/2 -mt-px w-4 h-px bg-border group-first:hidden ${isReordering ? 'opacity-50' : ''}`} />
             <div className={`absolute -left-4 bottom-0 h-1/2 w-px bg-border group-last:hidden ${isReordering ? 'opacity-50' : ''}`} />
             <div className={`absolute -left-4 top-0 h-1/2 w-px bg-border group-first:hidden ${isReordering ? 'opacity-50' : ''}`} />
@@ -99,7 +98,7 @@ const AiSuggestionCard: React.FC<{ suggestion: AiDataSuggestion; onApply: () => 
 )};
 
 const AiSuggestionSkeleton: React.FC = () => (
-    <div className="p-3 rounded-lg shadow-sm border border-border/50 bg-card animate-pulse">
+    <div className="p-3 rounded-lg border border-border/50 bg-card animate-pulse">
         <div className="flex items-start gap-3">
             <div className="w-4 h-4 rounded-full bg-muted mt-0.5"></div>
             <div className="flex-grow space-y-2">
@@ -157,14 +156,12 @@ const StudioSidebar: React.FC<{
     );
 
     return (
-        <div id="onboarding-datastudio-sidebar" className="bg-card rounded-xl border border-border flex flex-col overflow-hidden">
-            <div className="p-4 border-b border-border flex-shrink-0">
-                <div className="flex border-b border-border -mx-4 -mt-4 mb-4">
-                    <TabButton tabId="steps"><List/> Steps</TabButton>
-                    <TabButton tabId="fields"><ColumnsIcon/> Fields</TabButton>
-                </div>
-                {activeTab === 'fields' && <input type="text" placeholder="Search fields..." value={fieldSearch} onChange={e => setFieldSearch(e.target.value)} className={`${inputClasses} h-9`} />}
+        <div className="h-full lg:border-r border-border flex flex-col overflow-hidden">
+            <div className="flex border-b border-border flex-shrink-0">
+                <TabButton tabId="steps"><List/> Steps</TabButton>
+                <TabButton tabId="fields"><ColumnsIcon/> Fields</TabButton>
             </div>
+            {activeTab === 'fields' && <div className="px-4 pt-4 flex-shrink-0"><input type="text" placeholder="Search fields..." value={fieldSearch} onChange={e => setFieldSearch(e.target.value)} className={`${inputClasses} h-9`} /></div>}
             <div className="flex-grow overflow-y-auto space-y-2">
                 <AnimatePresence mode="wait">
                     <MotionDiv key={activeTab} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="h-full">
@@ -202,7 +199,7 @@ const StudioSidebar: React.FC<{
                     </MotionDiv>
                 </AnimatePresence>
             </div>
-            <div id="onboarding-datastudio-actions" className="p-4 border-t border-border flex-shrink-0 space-y-2">
+            <div className="p-4 border-t border-border flex-shrink-0 space-y-2">
                 {isAiReady && (
                     <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={isGenerating}>
                         <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI Suggestions'}
@@ -238,13 +235,13 @@ const DataGrid: React.FC<{
     const ROW_HEIGHT = 36;
     const onScroll = (e: React.UIEvent<HTMLDivElement>) => setScrollTop(e.currentTarget.scrollTop);
     
-    const itemsToRender = useMemo(() => containerRef.current ? Math.ceil(containerRef.current.clientHeight / ROW_HEIGHT) + 5 : 20, [containerRef.current?.clientHeight]);
+    const itemsToRender = useMemo(() => containerRef.current ? Math.ceil(containerRef.current.clientHeight / ROW_HEIGHT) + 5 : Math.ceil(window.innerHeight / ROW_HEIGHT), [containerRef.current?.clientHeight]);
     const startIndex = Math.floor(scrollTop / ROW_HEIGHT);
     const visibleRows = useMemo(() => data.slice(startIndex, Math.min(data.length, startIndex + itemsToRender)), [data, startIndex, itemsToRender]);
     const paddingTop = startIndex * ROW_HEIGHT;
     
     return (
-        <div id="onboarding-datagrid" className="bg-card rounded-xl border border-border flex flex-col overflow-hidden">
+        <div className="flex flex-col overflow-hidden">
             <div className="flex-grow overflow-auto" onScroll={onScroll} ref={containerRef}>
                 <div style={{ height: data.length * ROW_HEIGHT }}>
                     <table className="min-w-full text-sm text-left border-collapse" style={{ paddingTop }}>
@@ -280,16 +277,6 @@ const DataGrid: React.FC<{
         </div>
     );
 }
-
-const UndoRedoButtons: React.FC = () => {
-    const { undo, redo, canUndo, canRedo } = useDashboard();
-    return (
-        <div className="flex items-center gap-2">
-            <Tooltip content={`Undo (${canUndo ? 'Enabled' : 'Disabled'})`}><Button variant="outline" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo"><Undo2 size={16}/></Button></Tooltip>
-            <Tooltip content={`Redo (${canRedo ? 'Enabled' : 'Disabled'})`}><Button variant="outline" size="icon" onClick={redo} disabled={!canRedo} aria-label="Redo"><Redo2 size={16}/></Button></Tooltip>
-        </div>
-    );
-};
 
 export const DataStudioView: React.FC = () => {
     const { 
@@ -387,11 +374,10 @@ export const DataStudioView: React.FC = () => {
                 >
                     {Array.from(dataSources.values(), source => <option key={source.id} value={source.id}>{source.name}</option>)}
                 </select>
-                <UndoRedoButtons />
                 <Button variant="outline" onClick={openParameterModal} aria-label="Parameters" className="max-sm:w-10 max-sm:px-0"><SlidersHorizontal size={16} /><span className="max-sm:hidden">Parameters</span></Button>
                 {isMobile && <Button variant="outline" size="icon" aria-label="Steps and fields" onClick={() => setSidebarOpen(true)}><List size={16}/></Button>}
             </DataHeader>
-            <div className="flex-grow p-4 md:p-6 grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6 min-h-0">
+            <div className="flex-grow grid grid-cols-1 lg:grid-cols-[420px_1fr] min-h-0">
                 {isMobile ? (
                     <Sheet open={isSidebarOpen} onOpenChange={setSidebarOpen}>
                         <SheetContent side="left" className="w-[420px] max-w-[95vw] p-0 flex flex-col">{sidebar}</SheetContent>

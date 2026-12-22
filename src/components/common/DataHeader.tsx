@@ -29,7 +29,7 @@ export const DataHeader: FC<{ children?: ReactNode }> = ({ children }) => {
     }, []);
 
     return (
-        <header className="flex-shrink-0 min-h-[65px] flex flex-wrap items-center gap-x-6 gap-y-2 glass-header px-4 sm:px-6 py-2 border-b border-border/50 z-10">
+        <header className="flex-shrink-0 min-h-[65px] flex flex-wrap items-center gap-x-6 gap-y-2 bg-background px-4 sm:px-6 py-2 border-b border-border/50 z-10">
             <div className="flex items-center gap-3">
                 <SidebarTrigger />
                 <Database size={24} className="text-primary" />

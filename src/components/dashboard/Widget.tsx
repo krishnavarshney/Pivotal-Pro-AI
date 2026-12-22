@@ -95,8 +95,8 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     }
 
     return (
-        <MotionDiv ref={widgetRef} layoutId={`widget-container-${widget.id}`} onClick={handleWidgetClick} className="glass-panel rounded-xl flex flex-col h-full w-full group/widget overflow-hidden relative">
-             <header className={cn("drag-handle flex items-center p-3 h-[52px] border-b border-border/50 flex-shrink-0 gap-1", dashboardMode === 'edit' && 'cursor-move')}>
+        <MotionDiv ref={widgetRef} layoutId={`widget-container-${widget.id}`} onClick={handleWidgetClick} className="bg-card border border-border rounded-xl flex flex-col h-full w-full group/widget overflow-hidden relative">
+             <header className={cn("drag-handle flex items-center p-3 h-[52px] flex-shrink-0 gap-1", dashboardMode === 'edit' && 'cursor-move')}>
                 {dashboardMode === 'edit' && <GripVertical size={16} className="flex-shrink-0 text-muted-foreground" aria-label="Drag to move" />}
                 
                 <div className="flex-grow flex items-center gap-1 group/title truncate nodrag" onClick={(e) => { e.stopPropagation(); if (!isEditingTitle) setIsEditingTitle(true); }}>
@@ -116,7 +116,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                             <h3 className="font-semibold text-foreground text-sm truncate">
                                 {widget.title}
                             </h3>
-                            <span className="icon-hover-anim"><Pencil size={14} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" /></span>
+                            <Pencil size={14} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" />
                         </div>
                     )}
                 </div>
@@ -124,13 +124,13 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                 <div className="absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-card nodrag opacity-0 focus-within:opacity-100 group-hover/widget:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                      <div className="p-0.5 bg-secondary rounded-lg flex items-center">
                         <Tooltip content="Chart View">
-                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('chart'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'chart' ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:bg-background/50')} aria-label="Switch to Chart View">
-                                <span className="icon-hover-anim"><BarChart size={16} /></span>
+                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('chart'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'chart' ? 'bg-background text-primary' : 'text-muted-foreground hover:bg-background/50')} aria-label="Switch to Chart View">
+                                <BarChart size={16} />
                             </button>
                         </Tooltip>
                          <Tooltip content="Table View">
-                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('table'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'table' ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:bg-background/50')} aria-label="Switch to Table View">
-                                <span className="icon-hover-anim"><Table size={16} /></span>
+                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('table'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'table' ? 'bg-background text-primary' : 'text-muted-foreground hover:bg-background/50')} aria-label="Switch to Table View">
+                                <Table size={16} />
                             </button>
                         </Tooltip>
                     </div>
@@ -142,7 +142,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                                     onClose={() => setChartTypePopoverOpen(false)}
                                     trigger={
                                         <button onClick={(e) => { e.stopPropagation(); setChartTypePopoverOpen(true); }} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1" aria-label="Change chart type">
-                                            <span className="icon-hover-anim">{localChartIcons[widget.chartType]}</span>
+                                            {localChartIcons[widget.chartType]}
                                             <ChevronDown size={12} />
                                         </button>
                                     }
@@ -175,7 +175,6 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                         initial={{ scale: 0, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0, opacity: 0 }}
-                        whileHover={{ scale: 1.2, zIndex: 11, boxShadow: '0 0 10px var(--primary)' }}
                         onClick={(e: MouseEvent) => {
                             e.stopPropagation();
                             setActiveCommentThread(comment);

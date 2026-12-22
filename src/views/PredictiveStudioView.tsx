@@ -19,7 +19,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 const MotionDiv = motion.div;
 
 const Step: FC<{ step: number; title: string; children: React.ReactNode; isComplete: boolean; isEnabled: boolean; }> = ({ step, title, children, isComplete, isEnabled }) => (
-    <div id={`predictive-step-${step}`} className={cn("relative pl-10 transition-opacity", !isEnabled && "pointer-events-none")}>
+    <div className={cn("relative pl-10 transition-opacity", !isEnabled && "pointer-events-none")}>
         <div className={cn("absolute left-0 top-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all", isComplete ? "bg-primary border-primary text-primary-foreground" : "bg-secondary border-border text-secondary-foreground")}>
             {isComplete ? <Check size={20}/> : step}
         </div>
@@ -398,7 +398,6 @@ export const PredictiveStudioView: FC = () => {
                     
                     <div className="pt-6 border-t border-border flex-grow flex flex-col justify-end">
                         <Button
-                            id="predictive-run-button"
                             onClick={handleRunModel}
                             disabled={!targetVariable || featureVariables.length === 0 || isLoading}
                             className="w-full text-lg h-12"

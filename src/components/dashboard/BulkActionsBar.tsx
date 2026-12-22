@@ -22,12 +22,12 @@ export const BulkActionsBar: FC = () => {
     return (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
             <motion.div
-                initial={{ y: 100, opacity: 0 }}
+                initial={{ y: 16, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 100, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+                exit={{ y: 16, opacity: 0 }}
+                transition={{ duration: 0.2 }}
             >
-                <div className="glass-panel rounded-xl p-2 flex items-center gap-2 shadow-lg border border-border">
+                <div className="bg-card rounded-xl p-2 flex items-center gap-2 shadow-lg border border-border">
                     <div className="px-3">
                         <span className="font-bold text-foreground">{count}</span>
                         <span className="text-muted-foreground"> item{count > 1 ? 's' : ''} selected</span>

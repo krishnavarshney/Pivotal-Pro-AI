@@ -480,8 +480,8 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
             <div className="p-4 md:p-6 border-b border-border flex-shrink-0 space-y-4">
                 <input type="text" placeholder="New Field Name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
                  <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg">
-                    <button onClick={() => setActiveTab('mapping')} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'mapping' ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}`}>By Value Mapping</button>
-                    <button onClick={() => setActiveTab('rules')} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'rules' ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}`}>By Rules</button>
+                    <button onClick={() => setActiveTab('mapping')} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'mapping' ? 'bg-background text-primary' : 'text-muted-foreground hover:text-foreground'}`}>By Value Mapping</button>
+                    <button onClick={() => setActiveTab('rules')} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'rules' ? 'bg-background text-primary' : 'text-muted-foreground hover:text-foreground'}`}>By Rules</button>
                 </div>
             </div>
             <div className="flex-grow min-h-0 overflow-hidden">

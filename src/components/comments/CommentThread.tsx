@@ -27,7 +27,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            className="absolute z-50 w-80 bg-background/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            className="absolute z-50 w-80 bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col"
             style={{
                 top: comment.position.y,
                 left: comment.position.x + 40, // Offset to the right of the pin
@@ -36,10 +36,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
         >
             {/* Header */}
             <div className="flex items-center justify-between p-3 border-b border-border/50 bg-muted/30">
-                <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                    <span className="text-xs font-semibold text-muted-foreground">Active Thread</span>
-                </div>
+                <span className="text-xs font-semibold text-muted-foreground">Comment</span>
                 <div className="flex items-center gap-1">
                     <button onClick={onResolve} className="p-1.5 hover:bg-green-500/10 hover:text-green-500 rounded-md transition-colors" title="Resolve">
                         <Check size={14} />
@@ -57,7 +54,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
             <div className="flex-grow overflow-y-auto p-4 space-y-4">
                 {comment.messages.map((msg) => (
                     <div key={msg.id} className="flex gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold shadow-lg flex-shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold flex-shrink-0">
                             {msg.author.charAt(0).toUpperCase()}
                         </div>
                         <div className="flex-grow">

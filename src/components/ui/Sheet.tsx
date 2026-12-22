@@ -79,7 +79,7 @@ export const SheetContent: FC<{ children: ReactNode; className?: string; side?: 
                 exit={variants.exit}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 className={cn(
-                    "focus:outline-none fixed z-50 flex h-full flex-col glass-panel text-card-foreground shadow-lg",
+                    "focus:outline-none fixed z-50 flex h-full flex-col bg-card border border-border text-card-foreground shadow-lg",
                     variants.className,
                     className
                 )}
@@ -87,7 +87,7 @@ export const SheetContent: FC<{ children: ReactNode; className?: string; side?: 
              >
                 {children}
                  <button onClick={() => onOpenChange(false)} className="absolute right-4 top-4 rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none p-1">
-                    <span className="icon-hover-anim inline-block"><X className="h-4 w-4" /></span>
+                    <X className="h-4 w-4" />
                     <span className="sr-only">Close</span>
                 </button>
             </MotionDiv>

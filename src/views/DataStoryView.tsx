@@ -244,7 +244,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                         animate={{ y: "0%" }}
                         exit={{ y: "100%" }}
                         transition={{ duration: 0.3, ease: 'easeInOut' }}
-                        className="absolute bottom-0 left-0 right-0 h-1/3 bg-card/80 backdrop-blur-md border-t border-border/50 shadow-2xl flex flex-col"
+                        className="absolute bottom-0 left-0 right-0 h-1/3 bg-card border-t border-border/50 shadow-2xl flex flex-col"
                     >
                         <header className="p-3 border-b border-border/50 flex items-center justify-between">
                             <h4 className="font-semibold text-sm flex items-center gap-2"><FileText /> Presenter Notes</h4>
@@ -328,13 +328,13 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
         switch (selectedPage.type) {
             case 'title':
             case 'text':
-                return <div className="w-full h-full flex items-center justify-center p-8 bg-card rounded-lg border shadow-inner"><FormattedInsight text={`# ${selectedPage.title || ''}\n## ${selectedPage.subtitle || ''}\n${selectedPage.annotation || ''}`} /></div>;
+                return <div className="w-full h-full flex items-center justify-center p-8 bg-card rounded-lg border"><FormattedInsight text={`# ${selectedPage.title || ''}\n## ${selectedPage.subtitle || ''}\n${selectedPage.annotation || ''}`} /></div>;
             case 'insight':
                 const widget = allWidgets.find(w => w.id === selectedPage.widgetId);
-                return <div className="w-full h-full bg-card rounded-lg border shadow-inner overflow-hidden">{widget ? <DataProcessor widget={widget} /> : <div className="flex items-center justify-center h-full text-muted-foreground">Select a widget</div>}</div>;
+                return <div className="w-full h-full bg-card rounded-lg border overflow-hidden">{widget ? <DataProcessor widget={widget} /> : <div className="flex items-center justify-center h-full text-muted-foreground">Select a widget</div>}</div>;
             case 'layout':
                 const layoutWidgets = (selectedPage.widgetIds || []).map(id => allWidgets.find(w => w.id === id)).filter((w): w is WidgetState => !!w);
-                return <div className="w-full h-full bg-card rounded-lg border shadow-inner overflow-hidden p-2"><ResponsiveGridLayout layouts={selectedPage.layoutConfig} breakpoints={{ lg: 1200 }} cols={{ lg: 24 }} rowHeight={15} isDraggable={false} isResizable={false} className="layout h-full bg-grid">{layoutWidgets.map(w => <div key={w.id}><DataProcessor widget={w} /></div>)}</ResponsiveGridLayout></div>;
+                return <div className="w-full h-full bg-card rounded-lg border overflow-hidden p-2"><ResponsiveGridLayout layouts={selectedPage.layoutConfig} breakpoints={{ lg: 1200 }} cols={{ lg: 24 }} rowHeight={15} isDraggable={false} isResizable={false} className="layout h-full bg-grid">{layoutWidgets.map(w => <div key={w.id}><DataProcessor widget={w} /></div>)}</ResponsiveGridLayout></div>;
         }
     };
     
@@ -349,7 +349,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                 {selectedPage.type === 'insight' && (
                      <div className="space-y-2">
                         {isAiReady && <Button size="sm" variant="outline" onClick={handleGenerateAnnotation} className="w-full"><Sparkle size={14}/> Generate Annotation with AI</Button>}
-                        <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg"><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'left'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout !== 'right' ? 'bg-background shadow-sm' : ''}`}>Left</button><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'right'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout === 'right' ? 'bg-background shadow-sm' : ''}`}>Right</button></div>
+                        <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg"><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'left'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout !== 'right' ? 'bg-background' : ''}`}>Left</button><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'right'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout === 'right' ? 'bg-background' : ''}`}>Right</button></div>
                     </div>
                 )}
                 {selectedPage.type === 'layout' && <Button size="sm" variant="outline" className="w-full"><Plus /> Add Widget to Layout</Button>}
@@ -436,7 +436,7 @@ const EmptyState: FC = () => {
                 </motion.div>
                  <motion.div variants={itemVariants} className="mt-10 flex items-center justify-center gap-4">
                     {isAiReady && <Button size="lg" onClick={openGenerateStoryModal}><Sparkle size={18}/> Generate with AI</Button>}
-                    <Button id="story-view-header-actions" size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> New story</Button>
+                    <Button size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> New story</Button>
                 </motion.div>
             </motion.div>
         </div>
@@ -467,12 +467,12 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
         <div className="h-full flex flex-col">
             <ViewHeader icon={<BookOpen size={24} />} title="Stories" showBackToDashboard={true}>
                 {isAiReady && <Button variant="outline" onClick={openGenerateStoryModal}><Sparkle size={16}/> Generate with AI</Button>}
-                <Button id="story-view-header-actions" onClick={handleNewStory}><Plus size={16} /> New story</Button>
+                <Button onClick={handleNewStory}><Plus size={16} /> New story</Button>
             </ViewHeader>
             <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {stories.map(story => (
-                         <MotionDiv key={story.id} layout initial={{opacity:0, scale:0.9}} animate={{opacity:1, scale:1}} className="bg-card rounded-xl border shadow-sm flex flex-col group transition-shadow hover:shadow-lg">
+                         <div key={story.id} className="bg-card rounded-xl border flex flex-col">
                              <div className="p-4 flex-grow">
                                  <h3 className="font-bold text-lg text-foreground">{story.title}</h3>
                                  <p className="text-sm text-muted-foreground mt-1">{story.description}</p>
@@ -485,7 +485,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                                      <Button variant="ghost" size="icon" aria-label="Delete story" className="h-8 w-8 ml-1" onClick={() => openConfirmationModal({title:"Delete Story?", message:`Are you sure you want to delete "${story.title}"?`, onConfirm:() => removeStory(story.id) })}><Trash size={14}/></Button>
                                  </div>
                              </div>
-                         </MotionDiv>
+                         </div>
                     ))}
                 </div>
             </div>

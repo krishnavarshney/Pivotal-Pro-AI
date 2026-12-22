@@ -64,8 +64,8 @@ export const CommentOverlay: React.FC = () => {
                     initial={{ scale: 0, y: -20 }}
                     animate={{ scale: 1, y: 0 }}
                     className={cn(
-                        "absolute w-8 h-8 -ml-4 -mt-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-xs font-bold transition-transform hover:scale-110 comment-pin",
-                        activeCommentThread?.id === comment.id ? "bg-primary text-primary-foreground z-50 scale-110 ring-4 ring-primary/20" : "bg-muted text-muted-foreground hover:bg-primary/20"
+                        "absolute w-8 h-8 -ml-4 -mt-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-xs font-bold comment-pin",
+                        activeCommentThread?.id === comment.id ? "bg-primary text-primary-foreground z-50 ring-4 ring-primary/20" : "bg-muted text-muted-foreground hover:bg-primary/20"
                     )}
                     style={{ left: comment.position.x, top: comment.position.y }}
                     onClick={(e) => {
@@ -103,7 +103,7 @@ export const CommentOverlay: React.FC = () => {
                     e.stopPropagation();
                     setDashboardMode('view');
                 }}
-                className="absolute top-6 right-6 px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full text-white font-medium text-sm transition-colors z-50 flex items-center gap-2 pointer-events-auto"
+                className="absolute top-6 right-6 px-4 py-2 bg-foreground hover:bg-foreground/90 rounded-full text-background font-medium text-sm transition-colors z-50 shadow-lg flex items-center gap-2 pointer-events-auto"
             >
                 <X size={16} /> Exit Comment Mode
             </button>

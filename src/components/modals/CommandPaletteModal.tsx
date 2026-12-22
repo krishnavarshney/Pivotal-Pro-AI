@@ -10,7 +10,6 @@ import { SearchableItem } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
 import { cn } from '../ui/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AnimatedStars } from '../../views/auth/AnimatedStars';
 import { COLOR_PALETTES, THEME_DEFINITIONS } from '../../utils/constants';
 
 interface ItemGroup {
@@ -236,14 +235,13 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                 containerClassName="w-[95%] max-w-4xl max-h-[70vh] h-full top-[15vh] translate-y-0"
                 className="p-0 overflow-hidden shadow-2xl"
             >
-                <div className="command-palette-container w-full h-full flex relative">
-                    <AnimatedStars />
-                    <div className="w-full h-full flex z-10">
-                        <div className="w-full md:w-1/2 flex flex-col border-r border-border/20">
-                            <div className="flex items-center gap-3 p-4 border-b border-border/20 flex-shrink-0">
+                <div className="w-full h-full flex">
+                    <div className="w-full h-full flex">
+                        <div className="w-full md:w-1/2 flex flex-col border-r border-border/50">
+                            <div className="flex items-center gap-3 p-4 border-b border-border/50 flex-shrink-0">
                                 <Search size={20} className="text-muted-foreground"/>
                                 <input ref={inputRef} type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Type a command or search..." className="w-full bg-transparent focus:outline-none text-base placeholder:text-muted-foreground"/>
-                                <Kbd>esc</Kbd>
+                                <span className="max-md:hidden"><Kbd>esc</Kbd></span>
                             </div>
                             <div className="flex-grow overflow-y-auto">
                                 <AnimatePresence mode="wait">
@@ -273,7 +271,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                                                                 ref={isSelected ? activeItemRef : null}
                                                                 key={item.id}
                                                                 onClick={() => { item.action(); onClose(); }}
-                                                                className={cn('w-full flex justify-between items-center text-left p-3 rounded-lg transition-colors duration-100 relative', isSelected && 'bg-primary/10 command-palette-item--active')}
+                                                                className={cn('w-full flex justify-between items-center text-left p-3 rounded-lg transition-colors duration-100 relative', isSelected && 'bg-primary/10')}
                                                             >
                                                                 <div className="flex items-center gap-3 truncate">
                                                                     <div className={cn("flex-shrink-0", isSelected ? 'text-primary' : 'text-muted-foreground')}>{item.icon}</div>
@@ -293,7 +291,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                                 </AnimatePresence>
                             </div>
                         </div>
-                         <div className="hidden md:block w-1/2 command-palette-preview">
+                         <div className="hidden md:block w-1/2">
                             <CommandPalettePreview item={flatFilteredItems[activeIndex] || null} />
                         </div>
                     </div>
