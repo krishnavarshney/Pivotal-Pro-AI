@@ -25,7 +25,7 @@ export const grainOf = (period: unknown): DateGrain | null => {
     return (Object.keys(LENGTHS) as (keyof typeof LENGTHS)[]).find(grain => LENGTHS[grain] === period.length) ?? null;
 };
 
-const toTime = (period: string): number => {
+export const toTime = (period: string): number => {
     const quarter = /^(\d{4})-Q(\d)$/.exec(period);
     if (quarter) return Date.UTC(Number(quarter[1]), (Number(quarter[2]) - 1) * 3);
     const [year, month = 1, day = 1, hour = 0, minute = 0] = period.split(/[- :]/).map(Number);

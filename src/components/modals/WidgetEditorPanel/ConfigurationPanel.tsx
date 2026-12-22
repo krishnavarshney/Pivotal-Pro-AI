@@ -119,7 +119,8 @@ export const ConfigurationPanel: React.FC = () => {
         openFilterConfigModal,
         openValueFormatModal,
         openContextMenu,
-        blendedFields
+        blendedFields,
+        getWidgetDataset
     } = useDashboard();
     
     const [activeTab, setActiveTab] = useState<'configuration' | 'formatting' | 'settings'>('configuration');
@@ -320,6 +321,9 @@ export const ConfigurationPanel: React.FC = () => {
     const isBubbleOrScatter = isBubbleChart || isScatterChart;
     const isDualAxis = localWidget.chartType === ChartType.DUAL_AXIS;
 
+    const handleKpiSettings = (update: WidgetState['kpiSettings']) => handleUpdate(w => ({ ...w, kpiSettings: { ...w.kpiSettings, ...update } }));
+    const dateFields = (getWidgetDataset(localWidget).dataset?.fields ?? blendedFields).dimensions.filter(f => f.type === FieldType.DATETIME);
+
     const shelfIcons: Record<string, React.ReactNode> = {
         category: <List size={16} />,
         columns: <Columns size={16} />,
@@ -493,6 +497,28 @@ export const ConfigurationPanel: React.FC = () => {
                             <div className="space-y-4">
                                 <ToggleSwitch label="Enable Cross-Filtering" enabled={!!localWidget.isCrossFilterSource} onChange={val => handleUpdate({ isCrossFilterSource: val })} />
                                 
+                                {localWidget.chartType === ChartType.KPI && localWidget.displayMode === 'chart' && (
+                                    <>
+                                        <label className={`${labelClasses} block`}>
+                                            Compare over
+                                            <select value={localWidget.kpiSettings?.dateField ?? ''} onChange={e => handleKpiSettings({ dateField: e.target.value || undefined })} className={`${inputClasses} mt-1`}>
+                                                <option value="">Automatic</option>
+                                                <option value="none">None</option>
+                                                {dateFields.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
+                                            </select>
+                                        </label>
+                                        <label className={`${labelClasses} block`}>
+                                            A rise is
+                                            <select value={localWidget.kpiSettings?.riseIs ?? ''} onChange={e => handleKpiSettings({ riseIs: (e.target.value || undefined) as NonNullable<WidgetState['kpiSettings']>['riseIs'] })} className={`${inputClasses} mt-1`}>
+                                                <option value="">Automatic</option>
+                                                <option value="good">Good</option>
+                                                <option value="bad">Bad</option>
+                                                <option value="neutral">Neutral</option>
+                                            </select>
+                                        </label>
+                                    </>
+                                )}
+
                                 { [ChartType.BAR, ChartType.LINE, ChartType.AREA].includes(localWidget.chartType) && (
                                     <>
                                         <h4 className="text-base font-semibold text-foreground pt-4 border-t border-border">Chart Settings</h4>

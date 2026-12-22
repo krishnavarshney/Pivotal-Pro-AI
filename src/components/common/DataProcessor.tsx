@@ -4,7 +4,7 @@ import { v4 as newId } from 'uuid';
 import { Check, ChevronRight, Filter, FilterX, Home, ZoomIn, ZoomOut } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
-import { AggregationType, ChartType, ContextMenuItem, FilterCondition, Pill, ProcessedData, TableRow, WidgetState } from '../../utils/types';
+import { AggregationType, ChartType, ContextMenuItem, FieldType, FilterCondition, Pill, ProcessedData, TableRow, WidgetState } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { describeChart } from '../../utils/describeChart';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
@@ -12,6 +12,7 @@ import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, TableCell } from '../ui/Table';
 import { WidgetSkeleton } from '../ui/WidgetSkeleton';
 import { WidgetTable } from './WidgetTable';
+import { KpiCard } from './KpiCard';
 
 // Each library is large, and a dashboard uses one
 const CHARTS = {
@@ -21,7 +22,7 @@ const CHARTS = {
 };
 
 /** The parts of the widget that change its numbers. Moving a column or renaming the title must not recompute them. */
-const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings'];
+const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings', 'kpiSettings'];
 
 const Message: FC<{ children: string }> = ({ children }) => (
     <div className="flex items-center justify-center h-full text-muted-foreground text-center text-sm p-4">{children}</div>
@@ -93,35 +94,6 @@ const HeatmapComponent: FC<{ data: ProcessedData, theme: 'light' | 'dark' }> = (
     );
 };
 
-const KpiCard: FC<{ data: ProcessedData }> = ({ data }) => {
-    if (data.type !== 'kpi') return null;
-    const { primaryValue, secondaryValue } = data;
-    
-    let comparisonElement = null;
-    if (secondaryValue && secondaryValue.value !== null && primaryValue.value !== null) {
-        const diff = primaryValue.value - secondaryValue.value;
-        const percentChange = secondaryValue.value !== 0 ? (diff / Math.abs(secondaryValue.value)) * 100 : 0;
-        const isPositive = diff >= 0;
-
-        comparisonElement = (
-            <div className={`text-sm font-medium truncate ${isPositive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                {isPositive ? '▲' : '▼'} {formatValue(Math.abs(percentChange), {decimalPlaces: 1, suffix: '%'})} vs {secondaryValue.label}
-            </div>
-        )
-    }
-
-    return (
-        <div className="h-full overflow-hidden flex items-center justify-center [container-type:size]">
-            <div className="text-center px-4 max-w-full">
-                <p className="text-sm text-muted-foreground truncate">{primaryValue.label}</p>
-                {/* Sized from the widget and the length of the number, so it always fits */}
-                <p className="font-semibold text-foreground tracking-tight tabular-nums leading-tight" style={{ fontSize: `clamp(1rem, min(${150 / Math.max(5, primaryValue.formatted.length)}cqw, 45cqh), 4rem)` }}>{primaryValue.formatted}</p>
-                {comparisonElement}
-            </div>
-        </div>
-    );
-}
-
 const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) => void }> = ({ widget, onDrillUp }) => {
     const drillPath = widget.drillPath || [];
     if (drillPath.length === 0) return null;
@@ -152,7 +124,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage,
     } = useDashboard();
 
-    const { rows, missing } = getWidgetDataset(widget);
+    const { dataset, rows, missing } = getWidgetDataset(widget);
     const missingFields = missing.join('|');
     const resultHash = JSON.stringify(_.pick(widget, RESULT_KEYS));
 
@@ -170,7 +142,8 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 };
             }
             try {
-                return processWidgetData(rows, widget, globalFilters, crossFilter, parameters, controlFilters);
+                const dateFields = dataset?.fields.dimensions.filter(f => f.type === FieldType.DATETIME).map(f => f.name);
+                return processWidgetData(rows, widget, globalFilters, crossFilter, parameters, controlFilters, dateFields);
             } catch (error) {
                 console.error(`Widget "${widget.title}" failed:`, error);
                 return { type: 'nodata', message: 'This widget could not be calculated. Check its fields and filters.' };
@@ -264,7 +237,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         if (rows.length === 0 && isDataSourcesLoading) return <WidgetSkeleton chartType={widget.chartType} />;
         switch (data.type) {
             case 'nodata': return <Message>{data.message}</Message>;
-            case 'kpi': return <KpiCard data={data} />;
+            case 'kpi': return <KpiCard data={data} widget={widget} />;
             case 'heatmap': return <HeatmapComponent data={data} theme={themeConfig.mode} />;
             case 'table': return (
                 <WidgetTable

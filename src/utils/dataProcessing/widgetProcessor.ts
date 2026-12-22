@@ -4,6 +4,7 @@ import { Accumulator, accumulate, createAccumulator, resolveAggregate, toGroupVa
 import { applyFilters, isInGroup } from './filtering';
 import { formatValue } from './formatting';
 import { fillPeriods, formatPeriod, suggestGrain, toPeriod } from './periods';
+import { findTrend } from './trend';
 
 type Row = Record<string, any>;
 
@@ -407,7 +408,8 @@ export const processWidgetData = (
     globalFilters: Pill[],
     crossFilter: CrossFilterState,
     _parameters: Parameter[],
-    controlFilters?: ControlFilterState
+    controlFilters?: ControlFilterState,
+    dateFields: string[] = []
 ): ProcessedData => {
     if (!widget.shelves) return nodata('Widget is not configured properly.');
     if (data.length === 0) return nodata('No data available.');
@@ -422,6 +424,7 @@ export const processWidgetData = (
     let rows: Row[] = applyFilters(data, [...pageFilters, ...(widget.shelves.filters || [])]);
     for (const level of widget.drillPath ?? []) rows = rows.filter(isInGroup(level.fieldName, level.value));
     if (rows.length === 0) return nodata('No data matches the current filters.');
+    const filtered = rows;
     const grains = findGrains(rows, widget, chartType);
     rows = groupDates(rows, widget, grains);
 
@@ -441,7 +444,9 @@ export const processWidgetData = (
             const acc = accumulateRows(rows, first);
             const value = resolveAggregate(acc, first.aggregation, acc.sum);
             const label = `${first.aggregation}(${first.simpleName})`;
-            return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) } };
+            const dateField = widget.kpiSettings?.dateField ?? dateFields.find(name => name in filtered[0]);
+            const trend = dateField && dateField !== 'none' ? findTrend(filtered, dateField, first) : null;
+            return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) }, ...(trend && { trend }) };
         }
         case ChartType.SCATTER:
         case ChartType.BUBBLE:

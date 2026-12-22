@@ -1,3 +1,4 @@
+import type { Trend } from './dataProcessing/trend';
 import { createContext, ReactNode, RefObject, Dispatch, SetStateAction } from 'react';
 import type { Layout } from 'react-grid-layout';
 import type { Dataset } from './dataProcessing/blending';
@@ -229,9 +230,9 @@ export interface WidgetState {
     chartSettings?: ChartSettings;
     drillPath?: { fieldName: string; value: any }[];
     kpiSettings?: {
-        primaryValueIndex: number;
-        secondaryValueIndex?: number;
-        comparisonMode: 'value' | 'percentage';
+        /** A field name, 'none' for no comparison, or unset to use the first date field */
+        dateField?: string;
+        riseIs?: 'good' | 'bad' | 'neutral';
     };
     mapSettings?: {
         geoField: string | null;
@@ -433,7 +434,7 @@ export interface TableRow {
 export type ProcessedData =
     | { type: 'loading', message?: string }
     | { type: 'nodata', message: string }
-    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, secondaryValue?: { value: number | null, label: string, formatted: string } }
+    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend }
     | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string }
     | { type: 'sankey', nodes: { name: string }[], links: { source: string, target: string, value: number }[] }
     | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[] }

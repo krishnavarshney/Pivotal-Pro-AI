@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { AggregationType, ChartType, DataSource, DateGrain, FieldType, FilterCondition, Pill, Relationship, WidgetState } from '../types';
 import { buildDatasets } from './blending';
 import { applyFilters } from './filtering';
+import { formatCompact } from './formatting';
 import { fillPeriods } from './periods';
 import { applyTransformsToData } from './transformations';
+import { findTrend, isRiseGood } from './trend';
 import { processWidgetData } from './widgetProcessor';
 
 const rows = [
@@ -99,4 +101,69 @@ describe('dates', () => {
         const filter = { ...date(), filter: { condition: FilterCondition.IS_NOT_ONE_OF, values: ['2023-Q1'] } };
         expect(applyFilters(days, [filter]).map(row => row.sales)).toEqual([4, 8]);
     });
+});
+
+describe('KPI trend', () => {
+    const on = (day: string, sales: number | null) => ({ day, sales });
+    const trend = (data: ReturnType<typeof on>[], aggregation = AggregationType.SUM) => findTrend(data, 'day', pill('sales', aggregation));
+    // Over three months of data, so it is grouped by month
+    const twoMonths = [on('2022-10-31', 10), on('2023-01-10', 100), on('2023-01-31', 100), on('2023-02-03', 100), on('2023-02-28', 50)];
+
+    // Ends on the last day of February, which is earlier in the month than other months end
+    it('compares the last two months', () => {
+        expect(trend(twoMonths)).toMatchObject({
+            grain: 'month', current: { period: '2023-02', value: 150 }, previous: { period: '2023-01', value: 200 }, change: -0.25,
+        });
+        expect(trend(twoMonths, AggregationType.PERCENT_OF_TOTAL)).toBeNull();
+    });
+
+    it('leaves out a last month that is not over yet', () => {
+        const result = trend([...twoMonths, on('2023-03-30', 300), on('2023-04-05', 1)])!;
+        expect(result.points.at(-1)).toEqual({ period: '2023-03', value: 300 });
+        expect(result.current).toEqual({ period: '2023-03', value: 300 });
+    });
+
+    it('counts months dated on their first day', () => {
+        const result = trend(['01', '02', '03', '04', '05'].map((month, i) => on(`2023-${month}-01`, [10, 20, 30, 40, 60][i])))!;
+        expect([result.current.period, result.change]).toEqual(['2023-05', 0.5]);
+    });
+
+    it('counts an empty month as 0 for a sum and unknown for an average', () => {
+        const data = [on('2023-01-31', 10), on('2023-03-31', 20), on('2023-04-30', 30), on('2023-05-31', 40)];
+        expect(trend(data)!.points.map(p => p.value)).toEqual([10, 0, 20, 30, 40]);
+        expect(trend(data, AggregationType.AVERAGE)!.points.map(p => p.value)).toEqual([10, null, 20, 30, 40]);
+        expect(trend([data[0], data[3]], AggregationType.AVERAGE)).toBeNull();
+    });
+
+    it('has no percentage for a change from 0', () => {
+        expect(trend([on('2023-01-31', 0), on('2023-04-30', 5), on('2023-05-31', 0), on('2023-06-30', 5)])!.change).toBeNull();
+    });
+
+    it('needs two periods', () => {
+        expect(trend([on('2023-01-05', 1)])).toBeNull();
+        expect(trend([on('', 1)])).toBeNull();
+    });
+
+    it('reaches the KPI after filters, from the chosen or the first date field', () => {
+        const kpi = (kpiSettings?: WidgetState['kpiSettings'], dateFields = ['other', 'day'], filters: Pill[] = []) =>
+            processWidgetData(twoMonths, { ...widget(ChartType.KPI, { values: [pill('sales')], filters }), kpiSettings }, [], null, [], undefined, dateFields) as any;
+        expect(kpi().trend.change).toBe(-0.25);
+        expect(kpi({ dateField: 'day' }, []).trend.change).toBe(-0.25);
+        expect(kpi({ dateField: 'none' }).trend).toBeUndefined();
+        const onlyFifty = { ...pill('sales'), filter: { condition: FilterCondition.IS_ONE_OF, values: [50] } };
+        expect(kpi(undefined, ['day'], [onlyFifty]).trend).toBeUndefined();
+    });
+
+    it('knows when a rise is bad', () => {
+        expect(['Cost', 'shipping_costs', 'TotalExpenses', 'Ad Spend', 'Returns', 'Churn Rate', 'Error count', 'Delay (days)'].filter(isRiseGood)).toEqual([]);
+        expect(['Sales', 'Profit', 'Customers', 'Returning visitors'].every(isRiseGood)).toBe(true);
+    });
+});
+
+it('shortens large numbers and keeps the chosen format', () => {
+    expect([15_900, 1_200_000, 3_400_000_000, 999_999, -15_900, 9_999.5].map(v => formatCompact(v))).toEqual(['15.9K', '1.2M', '3.4B', '1M', '-15.9K', '9,999.5']);
+    expect(formatCompact(20_000, { prefix: '$', suffix: ' net' })).toBe('$20K net');
+    expect(formatCompact(15_900, { decimalPlaces: 0 })).toBe('15,900');
+    expect(formatCompact(0.5, undefined, AggregationType.PERCENT_OF_TOTAL)).toBe('50.00%');
+    expect(formatCompact(null)).toBe('-');
 });
