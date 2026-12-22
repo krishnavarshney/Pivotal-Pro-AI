@@ -43,8 +43,6 @@ interface Candidate {
     isRate: boolean;
     /** How striking it is. Only compared within one check. */
     effect: number;
-    /** Something that happens all the time. It comes after what does not. */
-    isUsual?: boolean;
 }
 
 /** Two decimals would turn 0.081 and 0.1 into a change that does not match its percentage, and -0.0002 into 0. */
@@ -201,7 +199,8 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
         const isKnown = ({ period, value }: typeof points[number]) => value !== null && rowsByPeriod.has(period);
         const steps = points.slice(1, last).flatMap((point, i) => (isKnown(point) && isKnown(points[i]) ? Math.abs(point.value! - points[i].value!) : []));
         const asBig = steps.filter(step => step >= Math.abs(difference) || isSame(step, Math.abs(difference))).length;
-        const isUsual = steps.length >= 3 && asBig * 4 >= steps.length;
+        // What happens every other time is no news
+        if (steps.length >= 3 && asBig * 4 >= steps.length) return [];
 
         const when = (period: string) => `${grain === 'hour' || grain === 'minute' ? 'at' : grain === 'day' ? 'on' : 'in'} ${formatPeriod(period)}`;
         const crosses = current.value * previous.value < 0;
@@ -211,11 +210,11 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
             : `${label} ${verb} from ${show(previous.value)} to ${show(current.value)}`;
         const isBad = difference > 0 !== isRiseGood(field.simpleName);
         return [{
-            isRate: rate, isUsual,
+            isRate: rate,
             effect: Math.abs(change) * (isBad ? 1.5 : 1),
             finding: {
                 id: `change|${field.name}|${verb}|${current.period}`, type: InsightType.TREND, title,
-                description: `${label} went from ${show(previous.value)} ${when(previous.period)} to ${show(current.value)} ${when(current.period)}.${driver}${isUsual ? ` Changes this big are common here: ${asBig} of ${steps.length} earlier ones from ${grain} to ${grain}.` : ''}`,
+                description: `${label} went from ${show(previous.value)} ${when(previous.period)} to ${show(current.value)} ${when(current.period)}.${driver}`,
                 widget: toWidget(ChartType.LINE, { rows: [{ ...toPill(date), dateGrain: grain }], values: [pill] }),
             },
         }];
@@ -350,7 +349,7 @@ const findRelations = (allNumbers: NumberColumn[]) => {
 /** The best finding of each check comes before the second of another. Averages come after totals. */
 const rank = (checks: [weight: number, found: Candidate[]][]): LocalInsight[] =>
     _.orderBy(checks.flatMap(([weight, found]) =>
-        _.orderBy(found, ['isUsual', 'isRate', 'effect'], ['asc', 'asc', 'desc']).map(({ finding, isRate: rate, isUsual }, i) => ({ finding, score: weight - i * 1.5 - (rate ? 1 : 0) - (isUsual ? 2.5 : 0) }))), 'score', 'desc')
+        _.orderBy(found, ['isRate', 'effect'], ['asc', 'desc']).map(({ finding, isRate: rate }, i) => ({ finding, score: weight - i * 1.5 - (rate ? 1 : 0) }))), 'score', 'desc')
         .slice(0, MAX_FINDINGS).map(({ finding }) => finding);
 
 /** What a person would want to know about this data first. Every number in a sentence is counted from all the rows. */
