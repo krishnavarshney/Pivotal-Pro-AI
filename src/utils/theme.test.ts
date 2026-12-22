@@ -35,7 +35,6 @@ describe('customThemeVars', () => {
         ['only dark text', { foreground: '#0f172a' }],
         ['only a dark background', { background: '#0f172a' }],
         ['only a dark card', { card: '#334155' }],
-        ['white page, dark card', { background: '#ffffff', card: '#0f172a' }],
     ])('keeps text readable: %s', (_, custom) => {
         const v = customThemeVars(custom);
         const pairs = [
@@ -44,12 +43,19 @@ describe('customThemeVars', () => {
             ['muted-foreground', 'background'], ['accent-foreground', 'accent'], ['primary-foreground', 'primary'],
             ['primary', 'background'], ['destructive', 'background'], ['destructive', 'card'], ['destructive-foreground', 'destructive'],
         ];
-        // With a white page and a dark card no one red reads on both, so the card wins
-        for (const [text, surface] of pairs.filter(([t, s]) => !(t === 'destructive' && s === 'background' && contrast(v['--card'], v['--background']) > 4.5))) {
+        for (const [text, surface] of pairs) {
             expect(contrast(v[`--${text}`], v[`--${surface}`]), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
         }
         expect(v['--border']).toBeDefined();
         expect(v['--input']).toBeDefined();
+    });
+
+    // No one red reads on both white and a dark card, and figures sit on the card
+    it('with a white page and a dark card, keeps text and the red readable on the card', () => {
+        const v = customThemeVars({ background: '#ffffff', card: '#0f172a' });
+        expect(contrast(v['--card-foreground'], v['--card'])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(v['--destructive'], v['--card'])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(v['--destructive-foreground'], v['--destructive'])).toBeGreaterThanOrEqual(4.5);
     });
 
     it('keeps a chosen accent and gives it readable text', () => {
@@ -78,5 +84,7 @@ describe('chartSurface', () => {
         expect(seen).toBe(expected);
         expect(contrast(colors!.text, colors!.panel)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(colors!.muted, colors!.panel)).toBeGreaterThanOrEqual(4.5);
+        // Gridlines stay quiet
+        expect(contrast(colors!.line, colors!.panel)).toBeLessThan(2);
     });
 });

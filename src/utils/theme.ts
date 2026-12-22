@@ -53,12 +53,11 @@ export const customThemeVars = ({ primary, accent, background, card, foreground,
         set(mix(text, page, 0.72), '--muted-foreground');
         set(mix(text, page, 0.15), '--border');
         set(mix(text, page, 0.25), '--input');
-    }
-    if (page) {
+
         // The base red can vanish on a chosen page. Where neither red reads, the sign still says it is a loss.
         // A page and card at opposite ends cannot both be served, and figures sit on the card.
-        const onCard = DANGER.filter(c => contrast(c, vars['--card']) >= 4.5);
-        const danger = onCard.find(c => contrast(c, page) >= 4.5) || onCard[0] || vars['--card-foreground'];
+        const onCard = [...DANGER, cardText, text].filter(c => contrast(c, surface) >= 4.5);
+        const danger = onCard.find(c => contrast(c, page) >= 4.5) || onCard[0] || cardText;
         set(danger, '--destructive');
         set(textOn(danger), '--destructive-foreground');
     }
@@ -81,6 +80,7 @@ export const chartSurface = ({ name, mode, custom }: ThemeConfig) => {
     const muted = contrast(vars['--muted-foreground'], panel) >= 4.5 ? vars['--muted-foreground'] : text;
     return {
         mode: textOn(panel) === '#ffffff' ? 'dark' as const : 'light' as const,
-        colors: { text, muted, line: vars['--border'], panel },
+        // The page's border colour glares on a card at the other end, so gridlines get their own
+        colors: { text, muted, line: mix(text, panel, 0.15), panel },
     };
 };

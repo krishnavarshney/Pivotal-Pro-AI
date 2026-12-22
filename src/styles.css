@@ -79,8 +79,8 @@ body.dark[data-theme="pivotal-pro"] {
   --muted-foreground-values: 170 7% 66%; --muted-foreground: hsl(var(--muted-foreground-values));
   --accent-values: 190 12% 17%; --accent: hsl(var(--accent-values));
   --accent-foreground-values: 165 12% 93%; --accent-foreground: hsl(var(--accent-foreground-values));
-  --destructive-values: 0 62% 45%; --destructive: hsl(var(--destructive-values));
-  --destructive-foreground-values: 210 40% 98%; --destructive-foreground: hsl(var(--destructive-foreground-values));
+  --destructive-values: 0 91% 71%; --destructive: hsl(var(--destructive-values));
+  --destructive-foreground-values: 0 60% 8%; --destructive-foreground: hsl(var(--destructive-foreground-values));
   --border-values: 190 11% 20%; --border: hsl(var(--border-values));
   --input-values: 190 11% 26%; --input: hsl(var(--input-values));
   --ring-values: 160 52% 52%; --ring: hsl(var(--ring-values));
@@ -134,6 +134,8 @@ body.dark[data-theme="graphite"] {
   --muted-foreground-values: 0 0% 63.9%; --muted-foreground: hsl(var(--muted-foreground-values));
   --accent-values: 0 0% 14.9%; --accent: hsl(var(--accent-values));
   --accent-foreground-values: 0 0% 98%; --accent-foreground: hsl(var(--accent-foreground-values));
+  --destructive-values: 0 91% 71%; --destructive: hsl(var(--destructive-values));
+  --destructive-foreground-values: 0 60% 8%; --destructive-foreground: hsl(var(--destructive-foreground-values));
   --border-values: 0 0% 14.9%; --border: hsl(var(--border-values));
   --input-values: 0 0% 14.9%; --input: hsl(var(--input-values));
   --ring-values: 0 0% 98%; --ring: hsl(var(--ring-values));
@@ -172,6 +174,8 @@ body.dark[data-theme="executive"] {
   --primary-values: 40 96% 77%; --primary: hsl(var(--primary-values));
   --primary-foreground-values: 35 80% 10%; --primary-foreground: hsl(var(--primary-foreground-values));
   --secondary-values: 220 15% 15%; --secondary: hsl(var(--secondary-values));
+  --destructive-values: 0 91% 71%; --destructive: hsl(var(--destructive-values));
+  --destructive-foreground-values: 0 60% 8%; --destructive-foreground: hsl(var(--destructive-foreground-values));
   --border-values: 220 15% 20%; --border: hsl(var(--border-values));
   --input-values: 220 15% 15%; --input: hsl(var(--input-values));
   --ring-values: 40 96% 77%; --ring: hsl(var(--ring-values));
