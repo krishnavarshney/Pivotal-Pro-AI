@@ -74,16 +74,14 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     });
 
     const found = _.sortBy(Array.from(groups), ([period]) => period);
-    let periods = fillPeriods(found.map(([period]) => period), grain);
-    if (!isComplete(grain, found, timed)) periods = periods.slice(0, periods.indexOf(found[found.length - 1][0]));
-    if (!startsInTime(grain, found, timed)) periods = periods.slice(1);
+    const complete = fillPeriods(found.map(([period]) => period), grain)
+        .slice(startsInTime(grain, found, timed) ? 0 : 1, isComplete(grain, found, timed) ? undefined : -1);
+    // Mostly empty periods, also when they are the last, mean the data is recorded less often than this
+    if (complete.filter(period => groups.has(period)).length * 2 < complete.length) return null;
+
     // A day or less without rows is a day off or a gap, neither a 0 nor something to rise from
     const short = !MONTHS[grain];
-    // Cutting the last one off can leave such a gap at the end
-    if (short) periods = _.dropRightWhile(periods, period => !groups.has(period));
-    // Mostly empty periods mean the data is recorded less often than this
-    if (periods.filter(period => groups.has(period)).length * 2 < periods.length) return null;
-
+    const periods = short ? _.dropRightWhile(complete, period => !groups.has(period)) : complete;
     const isSum = value.aggregation === AggregationType.SUM || value.aggregation === AggregationType.COUNT;
     const points = periods.map(period => {
         const group = groups.get(period);
@@ -92,9 +90,9 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
 
     for (let i = points.length - 1; i > 0; i--) {
         const [previous, current] = [points[i - 1], points[i]];
+        // Before the values, so that averages stop at the same gap as sums
+        if (short && !groups.has(previous.period)) return null;
         if (previous.value === null || current.value === null) continue;
-        // The last check keeps averages from walking back to an earlier pair than sums compare
-        if (short && ![current, previous, points[points.length - 2]].every(point => groups.has(point.period))) return null;
         return {
             grain, points,
             current: { period: current.period, value: current.value },
