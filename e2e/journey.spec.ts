@@ -132,6 +132,10 @@ test.describe('on a phone', () => {
         const editor = page.getByRole('dialog', { name: 'Create Widget' });
         const step = (name: string) => expect(editor.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
         await step('Fields');
+        await editor.getByRole('tab', { name: 'Fields' }).press('ArrowRight');
+        await step('Chart');
+        await page.keyboard.press('ArrowLeft');
+        await step('Fields');
         await editor.getByLabel('Select Region', { exact: true }).click();
         await editor.getByLabel('Select Sales', { exact: true }).click();
         await editor.getByRole('button', { name: 'Next: Chart' }).click();
@@ -139,6 +143,8 @@ test.describe('on a phone', () => {
         await editor.getByRole('button', { name: 'Next: Preview' }).click();
         await step('Preview');
         await expect(editor.getByRole('figure')).toHaveAccessibleName(/Sales by Region/);
+        await editor.getByRole('button', { name: 'Close', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Discard this widget?' }).getByRole('button', { name: 'Keep editing' }).click();
         await editor.getByRole('button', { name: 'Save widget' }).click();
 
         await expect(editor).toHaveCount(0);
