@@ -113,7 +113,7 @@ describe('suggestPage', () => {
     });
 
     it('chooses the main number by name, and averages rates', async () => {
-        const source = await fromCsv('City,Discount,Tax Rate Total,Net Revenue\nA,0.1,2,5\nB,0.3,4,6\n');
+        const source = await fromCsv('City,Discount,Total Tax Rate,Net Revenue\nA,0.1,2,5\nB,0.3,4,6\n');
         const [main, second] = suggestPage(source).widgets;
         expect(main.title).toBe('Net Revenue');
         expect(second.title).toBe('Average Discount');
@@ -148,6 +148,14 @@ describe('suggestPage', () => {
             const source = await fromCsv(`Due,Sales\n${text}\n`);
             expect(titles(source)).toEqual(['Sales']);
             expect(summarize(source).notes).toEqual(['Due is kept as text because some rows put the day first and others the month.']);
+        }
+    });
+
+    it('names a date that does not exist, not two ways to write one', async () => {
+        for (const dates of [['25/12/2024', '13/25/2024'], ['01/02/2024', '13/25/2024']]) {
+            const source = await fromCsv(`Due,Sales\n${dates[0]},1\n${dates[1]},2\n`);
+            expect(titles(source)).toEqual(['Sales']);
+            expect(summarize(source).notes).toEqual(['Due is kept as text because of values that are not dates, such as 13/25/2024.']);
         }
     });
 

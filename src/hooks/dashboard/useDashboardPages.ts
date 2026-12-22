@@ -73,7 +73,8 @@ export const useDashboardPages = (
     };
 
     const fillPage = (id: string, contents: Pick<DashboardPage, 'widgets' | 'layouts'>) => {
-        updatePage(id, page => ({ ...page, ...copyContents(contents, id) }));
+        // Never replaces widgets that are already there
+        updatePage(id, page => (page.widgets.length > 0 ? page : { ...page, ...copyContents(contents, id) }));
         setView('dashboard');
     };
 

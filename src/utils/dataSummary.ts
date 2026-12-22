@@ -99,9 +99,10 @@ export const summarize = (source: DataSource): DataSummary => {
             const found = findUnclear(rows, field);
             return found ? [{ name: field.simpleName, ...found }] : [];
         });
-        const [mixed, undecided] = _.partition(unclear, 'isMixed');
+        const [mixed, invalid, undecided] = ['mixed', 'invalid', 'undecided'].map(reason => unclear.filter(c => c.reason === reason));
         const keptAsText = (list: typeof unclear) => `${listNames(list.map(c => c.name))} ${list.length > 1 ? 'are' : 'is'} kept as text because`;
         if (mixed.length > 0) notes.push(`${keptAsText(mixed)} some rows put the day first and others the month.`);
+        if (invalid.length > 0) notes.push(`${keptAsText(invalid)} of values that are not dates, such as ${invalid[0].example}.`);
         if (undecided.length > 0) notes.push(`${keptAsText(undecided)} the day and month cannot be told apart, as in ${undecided[0].example}.`);
 
         const [blank, filled] = _.partition(columns, column => column.empty === rows.length);

@@ -122,6 +122,12 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setControlFilters({});
     }, [activePageId]);
 
+    // A cross filter goes with the widget that set it
+    useEffect(() => {
+        const isThere = workspaces.some(ws => ws.pages?.some(page => page.widgets.some(w => w.id === crossFilter?.sourceWidgetId)));
+        if (crossFilter && !isThere) setCrossFilter(null);
+    }, [workspaces, crossFilter]);
+
     // Fetch stories when workspace changes
     useEffect(() => {
         if (activeWorkspaceId) {
