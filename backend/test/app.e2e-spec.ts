@@ -360,7 +360,20 @@ describe('API', () => {
           type: 'anthropic',
           apiKeyMasked: 'encrypted-site-key',
           baseUrl: '',
+          config: { models: ['claude'] },
         },
+      });
+      // Neither of these can answer a request
+      await prisma.provider.createMany({
+        data: [
+          { name: 'No models', config: { models: [] } },
+          { name: 'Off', config: { models: ['cheap'] }, enabled: false },
+        ].map((other) => ({
+          ...other,
+          type: 'openai',
+          apiKeyMasked: 'encrypted-site-key',
+          baseUrl: '',
+        })),
       });
       process.env.GEMINI_API_KEY = 'env-site-key';
       try {
@@ -377,9 +390,14 @@ describe('API', () => {
           where: { name: 'mallory' },
         });
         expect(user.aiConfig).not.toHaveProperty('sharedProviders');
+        const refused = await generate(alice).expect(400);
+        expect(refused.body.message).toMatch(/No AI key/);
+        expect(fetchMock).not.toHaveBeenCalled();
       } finally {
         process.env.GEMINI_API_KEY = '';
-        await prisma.provider.delete({ where: { id: row.id } });
+        await prisma.provider.deleteMany({
+          where: { OR: [{ id: row.id }, { name: { in: ['No models', 'Off'] } }] },
+        });
       }
     });
 
