@@ -249,13 +249,14 @@ export const useDashboardAI = ({
         const widget = activePage.widgets.find(w => w.id === widgetId);
         if (!widget) return;
         // Open modal in loading state immediately
-        modalManager.openAdvancedAnalysisModal(null, `AI Analysis: ${widget.title}`);
+        const title = `${{ ANOMALY_DETECTION: 'Unusual values', KEY_INFLUENCERS: 'What drives it', CLUSTERING: 'Groups' }[analysisType]}: ${widget.title}`;
+        modalManager.openAdvancedAnalysisModal(null, title);
 
         try {
             const data = readWidget(widget);
             if (data.type === 'chart' || data.type === 'kpi' || data.type === 'table') {
                 const result = await aiService.getAiAdvancedAnalysis(aiConfig, analysisType, widget, data);
-                modalManager.openAdvancedAnalysisModal(result, `AI Analysis: ${widget.title}`);
+                modalManager.openAdvancedAnalysisModal(result, title);
             } else {
                 modalManager.closeAdvancedAnalysisModal();
                 notificationService.info(`Analysis for widget type '${data.type}' is not supported.`);
@@ -287,7 +288,7 @@ export const useDashboardAI = ({
     const runWidgetAnalysis = async (widget: WidgetState, tone: StoryTone = 'Executive') => {
         if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         // Open modal in loading state immediately
-        modalManager.openAdvancedAnalysisModal(null, `AI Analysis: ${widget.title}`);
+        modalManager.openAdvancedAnalysisModal(null, `Summary: ${widget.title}`);
 
         try {
             const data = readWidget(widget);
@@ -300,11 +301,11 @@ export const useDashboardAI = ({
             const analysisText = await aiService.getAiWidgetAnalysis(aiConfig, widget.title, widget.chartType, data as any, tone);
 
             const result: AdvancedAnalysisResult = {
-                title: `AI Analysis: ${widget.title}`,
+                title: `Summary: ${widget.title}`,
                 summary: analysisText.split('\n\n')[0] || 'Analysis complete.',
                 details: [{ heading: 'Key Observations', content: analysisText }]
             };
-            modalManager.openAdvancedAnalysisModal(result, `AI Analysis: ${widget.title}`);
+            modalManager.openAdvancedAnalysisModal(result, `Summary: ${widget.title}`);
 
         } catch (e) {
             modalManager.closeAdvancedAnalysisModal();
