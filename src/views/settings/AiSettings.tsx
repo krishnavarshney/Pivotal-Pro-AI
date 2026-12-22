@@ -21,7 +21,7 @@ const PROVIDERS: Record<AIProviderType, { name: string; icon: string }> = {
 };
 
 export const AiSettings: FC = () => {
-    const { aiConfig, saveAiConfig } = useDashboard();
+    const { aiConfig, saveAiConfig, aiConfigError, reloadAiConfig } = useDashboard();
     const [draft, setDraft] = useState<AIConfig | null>(null);
     const [active, setActive] = useState<AIProviderType>('gemini');
     const [busy, setBusy] = useState<'models' | 'save' | null>(null);
@@ -32,6 +32,12 @@ export const AiSettings: FC = () => {
         setActive(aiConfig.activeProvider);
     }, [aiConfig]);
 
+    if (!draft && aiConfigError) return (
+        <div role="alert" className="space-y-3">
+            <p>The AI settings could not be loaded. {aiConfigError}</p>
+            <Button variant="outline" onClick={reloadAiConfig}>Try again</Button>
+        </div>
+    );
     if (!draft) return <p className="text-muted-foreground">Loading...</p>;
 
     const provider = draft.providers[active];
