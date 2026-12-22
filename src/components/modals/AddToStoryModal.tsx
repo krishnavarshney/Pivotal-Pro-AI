@@ -20,7 +20,7 @@ export const AddToStoryModal: FC<{
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Add Widget to Story</DialogTitle>
+                    <DialogTitle>Add to story</DialogTitle>
                     <DialogDescription>
                         Add this widget as a new slide to an existing story or create a new one.
                     </DialogDescription>

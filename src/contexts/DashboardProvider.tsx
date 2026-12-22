@@ -175,7 +175,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const setView = (view: DashboardContextProps['currentView'], options?: any) => {
         setCurrentView(view);
-        if (options?.sourceId) setStudioSourceId(options.sourceId);
+        if (options?.sourceId) {
+            setStudioSourceId(options.sourceId);
+            // Browse then opens with the source that was picked in Clean
+            dataContext.setActiveDataset(options.sourceId);
+        }
         if (options?.explorerState) setExplorerState(options.explorerState);
         if (view === 'settings') setSettingsTab(options?.tab ?? 'profile');
     };

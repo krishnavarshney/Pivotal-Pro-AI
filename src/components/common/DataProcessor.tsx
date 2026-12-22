@@ -138,8 +138,8 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 return {
                     type: 'nodata',
                     message: exists
-                        ? 'This widget uses fields from data sources that are not linked. Link them in the Data Modeler.'
-                        : `The data for this widget is gone: ${names.join(', ')}. Add the data source again or edit the widget.`,
+                        ? 'This widget uses fields from sources that are not joined. Open Data, then Join, to join them.'
+                        : `The data for this widget is gone: ${names.join(', ')}. Add the data again or edit the widget.`,
                 };
             }
             try {

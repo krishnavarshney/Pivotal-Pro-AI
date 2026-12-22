@@ -12,6 +12,7 @@ import { OnboardingManager } from './components/common/OnboardingManager';
 import { UploadProgressModal } from './components/ui/UploadProgressModal';
 import { useData } from './contexts/DataContext';
 import { customThemeVars } from './utils/theme';
+import { hasOpenLayer } from './hooks/useLayer';
 
 const UIManagers: FC = () => {
     const { loadingState, contextMenu, closeContextMenu } = useDashboard();
@@ -48,7 +49,8 @@ const App: FC = () => {
             const target = e.target as HTMLElement;
             const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
 
-            if (isInput) return;
+            // A shortcut under an open dialog would act behind it, and Shift+N would replace unsaved work
+            if (isInput || hasOpenLayer()) return;
 
             // Command Palette: / or Ctrl+K
             if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key === 'k')) {

@@ -47,7 +47,7 @@ export const BulkActionsBar: FC = () => {
                     </DropdownMenu>
 
                     {isAiReady && <Button variant="ghost" size="sm" onClick={discussSelectedWithAI}><MessageSquare size={16} /> Discuss with AI</Button>}
-                    <Button variant="ghost" size="sm" onClick={addSelectedToStory}><BookOpen size={16} /> Add to Story</Button>
+                    <Button variant="ghost" size="sm" onClick={addSelectedToStory}><BookOpen size={16} /> Add to story</Button>
 
                     <div className="w-px h-6 bg-border mx-2" />
 

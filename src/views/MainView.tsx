@@ -1,5 +1,6 @@
 import { ComponentType, FC, lazy, Suspense } from 'react';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
+import { DATA_VIEWS } from '../components/common/DataHeader';
 import { AppSidebar } from '../components/dashboard/Sidebar';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthProvider';
@@ -8,7 +9,7 @@ import { DashboardHomeView } from './DashboardHomeView';
 import { DashboardView } from './DashboardView';
 import { EmptyStateView } from './EmptyStateView';
 
-/** Loaded on first use, so opening a dashboard does not download the other screens. */
+/** Loaded on first use, so opening a page does not download the other screens. */
 const VIEWS: Record<string, ComponentType> = {
     admin: lazy(() => import('./AdminView').then(m => ({ default: m.AdminView }))),
     datasources: lazy(() => import('./DataSourcesView').then(m => ({ default: m.DataSourcesView }))),
@@ -30,7 +31,7 @@ const Spinner: FC = () => (
 );
 
 export const MainView: FC = () => {
-    const { currentView, workspaces, activePage, isWorkspacesLoading, isDataSourcesLoading, loadError, reload } = useDashboard();
+    const { currentView, dataSources, workspaces, activePage, isWorkspacesLoading, isDataSourcesLoading, loadError, reload } = useDashboard();
     const { user } = useAuth();
 
     if (loadError) {
@@ -45,10 +46,11 @@ export const MainView: FC = () => {
     if (isWorkspacesLoading || isDataSourcesLoading) return <div className="h-screen"><Spinner /></div>;
 
     let View = VIEWS[currentView];
+    if (dataSources.size === 0 && DATA_VIEWS.includes(currentView)) View = VIEWS.datasources;
     if (currentView === 'admin' && user?.role !== 'ADMIN') View = DashboardHomeView;
     if (!View) {
         const hasPages = workspaces.some(ws => ws.pages?.length > 0);
-        View = currentView === 'dashboard' && activePage ? DashboardView : hasPages ? DashboardHomeView : EmptyStateView;
+        View = currentView === 'dashboard' && activePage ? DashboardView : hasPages || dataSources.size > 0 ? DashboardHomeView : EmptyStateView;
     }
 
     return (

@@ -100,7 +100,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             <ControlCard
                 icon={<LayoutIcon size={24} />}
                 title="Section Header"
-                description="Add a title bar to organize your dashboard layout."
+                description="Add a title bar to group the widgets on your page."
                 onClick={handleCreateSectionHeader}
             />
         </div>

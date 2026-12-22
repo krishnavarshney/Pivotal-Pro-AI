@@ -22,6 +22,7 @@ One Node process serves the React app and the API. Postgres is the only other se
 6. One pass over the rows. No `filter` inside a loop over groups.
 7. Prefer deleting code to adding it. New dependencies need a reason in `DECISIONS.md`.
 8. Nothing in the interface may pretend: no fake delays, ratings or results.
+9. An AI control is not rendered at all unless `isAiReady`.
 
 Before you call something done, run the checks in `WORKFLOWS.md` and look at the screen you changed.
 

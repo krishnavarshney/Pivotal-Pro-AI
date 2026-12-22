@@ -34,8 +34,14 @@ const FONTS = { sans: "'Inter', sans-serif", serif: "'Playfair Display', serif",
 const BRAND = ['#0b6b50', '#45c49a'];
 const DANGER = ['#b81e1e', '#f87171'];
 
+/** A chosen card colour is not used when the text cannot be read on it. Settings says so beside the picker. */
+export const isCardUnused = ({ background, card, foreground }: CustomThemeConfig = {}) =>
+    Boolean(card) && contrast(foreground || textOn(background || card!), card!) < 4.5;
+
 /** The CSS variables a custom theme sets on top of Pivotal Pro */
-export const customThemeVars = ({ primary, accent, background, card, foreground, radius, font }: CustomThemeConfig = {}) => {
+export const customThemeVars = (custom: CustomThemeConfig = {}) => {
+    const { primary, accent, background, foreground, radius, font } = custom;
+    const card = isCardUnused(custom) ? undefined : custom.card;
     const vars: Record<string, string> = {};
     const set = (value: string | undefined, ...names: string[]) => value && names.forEach(name => { vars[name] = value; });
 
@@ -44,20 +50,16 @@ export const customThemeVars = ({ primary, accent, background, card, foreground,
     if (page) {
         const text = foreground || textOn(page);
         const surface = card || mix(text, page, 0.03);
-        const cardText = contrast(text, surface) >= 4.5 ? text : textOn(surface);
         set(page, '--background');
-        set(text, '--foreground', '--secondary-foreground', '--accent-foreground');
+        set(text, '--foreground', '--card-foreground', '--popover-foreground', '--secondary-foreground', '--accent-foreground');
         set(surface, '--card', '--popover');
-        set(cardText, '--card-foreground', '--popover-foreground');
         set(mix(text, page, 0.06), '--secondary', '--muted', '--accent');
         set(mix(text, page, 0.72), '--muted-foreground');
         set(mix(text, page, 0.15), '--border');
         set(mix(text, page, 0.25), '--input');
 
         // The base red can vanish on a chosen page. Where neither red reads, the sign still says it is a loss.
-        // A page and card at opposite ends cannot both be served, and figures sit on the card.
-        const onCard = [...DANGER, cardText, text].filter(c => contrast(c, surface) >= 4.5);
-        const danger = onCard.find(c => contrast(c, page) >= 4.5) || onCard[0] || cardText;
+        const danger = DANGER.find(c => contrast(c, page) >= 4.5 && contrast(c, surface) >= 4.5) || text;
         set(danger, '--destructive');
         set(textOn(danger), '--destructive-foreground');
     }

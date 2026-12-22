@@ -16,6 +16,7 @@ import { motion, AnimatePresence, Reorder, type Variants } from 'framer-motion';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { Popover } from '../components/ui/Popover';
 import { Responsive, WidthProvider } from 'react-grid-layout';
+import { useEscape } from '../hooks/useLayer';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 const MotionDiv = motion.div as any;
@@ -109,11 +110,13 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
         }
     };
 
+    // As a layer, so that page shortcuts stay quiet during a presentation
+    useEscape(true, onClose);
+
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'ArrowRight') paginate(1);
             else if (e.key === 'ArrowLeft') paginate(-1);
-            else if (e.key === 'Escape') onClose();
             else if (e.key.toLowerCase() === 'f') toggleFullscreen();
             else if (e.key.toLowerCase() === 'n') setShowNotes(s => !s);
         };
@@ -396,7 +399,7 @@ const EmptyState: FC = () => {
 
     const handleNewStory = () => {
         const now = new Date().toISOString();
-        const newStory: Story = { id: newId(), title: 'Untitled Story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
+        const newStory: Story = { id: newId(), title: 'Untitled story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
         setEditingStory({ story: newStory });
     };
 
@@ -436,7 +439,7 @@ const EmptyState: FC = () => {
                 </motion.div>
                  <motion.div variants={itemVariants} className="mt-10 flex items-center justify-center gap-4">
                     {isAiReady && <Button size="lg" onClick={openGenerateStoryModal}><Sparkle size={18}/> Generate with AI</Button>}
-                    <Button size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> Create New Story</Button>
+                    <Button id="story-view-header-actions" size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> New story</Button>
                 </motion.div>
             </motion.div>
         </div>
@@ -450,14 +453,14 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
     
     const handleNewStory = () => {
         const now = new Date().toISOString();
-        const newStory: Story = { id: newId(), title: 'Untitled Story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
+        const newStory: Story = { id: newId(), title: 'Untitled story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
         setEditingStory({ story: newStory });
     };
 
     if (stories.length === 0) {
         return (
             <div className="h-full flex flex-col">
-                <ViewHeader icon={<BookOpen size={24} />} title="Data Stories" showBackToDashboard={true} />
+                <ViewHeader icon={<BookOpen size={24} />} title="Stories" showBackToDashboard={true} />
                 <EmptyState />
             </div>
         );
@@ -465,9 +468,9 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
     
     return (
         <div className="h-full flex flex-col">
-            <ViewHeader icon={<BookOpen size={24} />} title="Data Stories" showBackToDashboard={true}>
+            <ViewHeader icon={<BookOpen size={24} />} title="Stories" showBackToDashboard={true}>
                 {isAiReady && <Button variant="outline" onClick={openGenerateStoryModal}><Sparkle size={16}/> Generate with AI</Button>}
-                <Button onClick={handleNewStory}><Plus size={16} /> New Story</Button>
+                <Button id="story-view-header-actions" onClick={handleNewStory}><Plus size={16} /> New story</Button>
             </ViewHeader>
             <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

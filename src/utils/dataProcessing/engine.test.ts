@@ -200,6 +200,85 @@ describe('KPI trend', () => {
         expect(compared(data)).toEqual(['month', '2023-05', 10, '2023-04', 0]);
     });
 
+    /** One row an hour, both ends included. */
+    const hourly = (day: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => on(`${day} ${String(from + i).padStart(2, '0')}:00:00`, 10));
+    const days = (...numbers: number[]) => numbers.map(n => `2023-03-0${n}`);
+
+    it('does not compare a day that is not over with a whole one', () => {
+        expect(trend([...hourly('2023-03-06', 9, 17), on('2023-03-07 09:00:00', 10), on('2023-03-07 11:00:00', 10)])).toBeNull();
+        const sixDays = days(1, 2, 3, 4, 5, 6).flatMap(day => hourly(day, 8, day.endsWith('6') ? 10 : 17));
+        expect(compared(sixDays)).toEqual(['day', '2023-03-05', 100, '2023-03-04', 100]);
+    });
+
+    it('does not compare a day that had already started when the data begins', () => {
+        const data = days(1, 2, 3, 4, 5).flatMap(day => hourly(day, day.endsWith('1') ? 15 : 8, 17));
+        expect(trend(data)!.points.map(p => p.period)).toEqual(days(2, 3, 4, 5));
+    });
+
+    it('does not compare an hour that is not over', () => {
+        const data = ['09', '10', '11', '12'].flatMap(hour => (hour === '12' ? ['00', '15'] : ['00', '15', '30', '45', '55']).map(minute => on(`2023-03-06 ${hour}:${minute}:00`, 10)));
+        expect(compared(data)).toEqual(['hour', '2023-03-06 11', 50, '2023-03-06 10', 50]);
+    });
+
+    it('compares the same days for averages as for sums', () => {
+        const weekdays = each('2023-01-02', '2023-03-06', weekday => weekday > 0 && weekday < 6);
+        expect(trend(weekdays, AggregationType.AVERAGE)!.grain).toBe('month');
+    });
+
+    /** Every way the compared pair of days, hours or minutes can come out wrong. 1 March 2023 is a Wednesday. */
+    describe('the pair of days, hours or minutes', () => {
+        const open = (...numbers: number[]) => days(...numbers).flatMap(day => hourly(day, 8, 17));
+        const late = (number: number) => hourly(days(number)[0], 15, 17);
+        const early = (number: number) => hourly(days(number)[0], 8, 10);
+        const pair = (data: ReturnType<typeof on>[]) => compared(data)?.filter((_, i) => i === 1 || i === 3) ?? null;
+
+        it('cut last after a closed Sunday: Saturday against Friday, not Sunday against Saturday', () => {
+            expect(compared([...open(1, 2, 3, 4), ...early(6)])).toEqual(['day', '2023-03-04', 100, '2023-03-03', 100]);
+        });
+
+        it('cut last after a closed weekend: Friday against Thursday', () => {
+            expect(pair([...open(1, 2, 3), ...early(6)])).toEqual(['2023-03-03', '2023-03-02']);
+        });
+
+        it('cut last after empty hours: the last two hours with rows', () => {
+            const rows = Array.from({ length: 21 }, (_, hour) => String(hour).padStart(2, '0'))
+                .flatMap(hour => ['00', '55'].map(minute => on(`2023-03-06 ${hour}:${minute}:00`, 10)));
+            expect(compared([...rows, on('2023-03-07 00:05:00', 10)])).toEqual(['hour', '2023-03-06 20', 20, '2023-03-06 19', 20]);
+        });
+
+        it('cut first: the day after it can be compared, but not with it', () => {
+            expect(pair([...late(1), ...open(2, 3, 4, 5)])).toEqual(['2023-03-05', '2023-03-04']);
+            // What is left before the last day is empty
+            expect(pair([...late(1), ...open(2, 4)])).toBeNull();
+        });
+
+        it('cut first and last: only the whole days between', () => {
+            expect(pair([...late(1), ...open(2, 3, 4), ...early(5)])).toEqual(['2023-03-04', '2023-03-03']);
+            expect(pair([...late(1), ...open(2), ...early(5)])).toBeNull();
+        });
+
+        it('a last day with rows but no numbers is not a 0', () => {
+            const data = [...each('2023-03-01', '2023-03-04'), on('2023-03-05', null)];
+            expect(pair(data)).toEqual(['2023-03-04', '2023-03-03']);
+        });
+
+        it('an empty previous day or minute is not compared', () => {
+            expect(pair([...open(1, 2, 3, 4), ...open(6)])).toBeNull();
+            expect(pair(['00', '01', '02', '04'].map(minute => on(`2023-03-06 09:${minute}:00`, 10)))).toBeNull();
+        });
+
+        it('a single day: nothing for one date or one time, hours for a day of hourly rows', () => {
+            expect(pair([on('2023-03-01', 10), on('2023-03-01', 20)])).toBeNull();
+            expect(pair(early(1).slice(0, 1))).toBeNull();
+            expect(pair(open(1))).toEqual(['2023-03-01 17', '2023-03-01 16']);
+        });
+    });
+
+    it('keeps an empty month before an unfinished one as 0', () => {
+        const data = [on('2023-01-31', 10), on('2023-02-28', 10), on('2023-04-02', 10)];
+        expect(compared(data)).toEqual(['month', '2023-03', 0, '2023-02', 10]);
+    });
+
     it('needs two periods', () => {
         expect(trend([on('2023-01-05', 1)])).toBeNull();
         expect(trend([on('', 1)])).toBeNull();

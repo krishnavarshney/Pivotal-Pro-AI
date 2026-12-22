@@ -7,11 +7,11 @@ import { Button } from '../components/ui/Button';
 import { Tooltip } from '../components/ui/Tooltip';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn, inputClasses } from '../components/ui/utils';
-import { X, Calculator, Braces, List, Undo2, Database, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, Redo2, ArrowUpAZ, ArrowDownAZ, Copy, Plus, Columns3 as ColumnsIcon } from 'lucide-react';
+import { X, Calculator, Braces, List, Undo2, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, Redo2, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
 import * as aiService from '../services/aiService';
-import { ViewHeader } from '../components/common/ViewHeader';
+import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar';
 import { notificationService } from '../services/notificationService';
 
@@ -112,73 +112,17 @@ const AiSuggestionSkeleton: React.FC = () => (
     </div>
 );
 
-const DataSourceManagerPanel: React.FC<{
-    sources: DataSource[];
-    activeSourceId: string | null;
-    onSelectSource: (id: string) => void;
-    onRemoveSource: (id: string) => void;
-    onAddSource: () => void;
-}> = ({ sources, activeSourceId, onSelectSource, onRemoveSource, onAddSource }) => {
-    const { openConfirmationModal } = useDashboard();
-    
-    const handleRemove = (e: React.MouseEvent, source: DataSource) => {
-        e.stopPropagation();
-        openConfirmationModal({
-            title: `Remove ${source.name}?`,
-            message: "This will delete the data source and affect all related widgets. This action cannot be undone.",
-            onConfirm: () => onRemoveSource(source.id)
-        });
-    };
-
-    return (
-        <div className="flex flex-col h-full">
-            <div className="p-4 flex-shrink-0">
-                <Button onClick={onAddSource} className="w-full"><Plus size={16} /> Add Data Source</Button>
-            </div>
-            <div className="flex-grow p-4 pt-0 overflow-y-auto space-y-2">
-                {sources.map(source => (
-                    <button
-                        key={source.id}
-                        onClick={() => onSelectSource(source.id)}
-                        className={cn(
-                            "w-full text-left p-3 flex items-center justify-between gap-2 rounded-lg border-border transition-colors group",
-                            activeSourceId === source.id
-                                ? "bg-primary/10 border-primary text-primary"
-                                : "bg-card hover:bg-accent hover:border-border"
-                        )}
-                    >
-                        <div className="flex items-center gap-3 truncate">
-                            <Database size={16} className="flex-shrink-0" />
-                            <span className="font-semibold truncate">{source.name}</span>
-                        </div>
-                        <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" aria-label={`Remove ${source.name}`} className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => handleRemove(e, source)}>
-                                <Trash size={14} />
-                            </Button>
-                        </div>
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
-};
-
-
 const StudioSidebar: React.FC<{
-    source: DataSource | null;
+    source: DataSource;
     transformations: Transformation[];
     transformedFields: { dimensions: Field[]; measures: Field[] };
     onRemoveTransform: (id: string) => void;
     onReorderTransforms: (transforms: Transformation[]) => void;
     openFieldContextMenu: (e: React.MouseEvent, field: Field) => void;
-    allSources: DataSource[];
-    onSourceChange: (id: string) => void;
-    onRemoveSource: (id: string) => void;
-    onAddSource: () => void;
 }> = (props) => {
     const { addTransformation, openAddFieldModal, aiConfig, isAiReady } = useDashboard();
-    const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms, allSources, onSourceChange, onRemoveSource, onAddSource } = props;
-    const [activeTab, setActiveTab] = useState<'sources' | 'steps' | 'fields'>(source ? 'steps' : 'sources');
+    const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms } = props;
+    const [activeTab, setActiveTab] = useState<'steps' | 'fields'>('steps');
     const [fieldSearch, setFieldSearch] = useState('');
     const [aiSuggestions, setAiSuggestions] = useState<AiDataSuggestion[]>([]);
     const [isGenerating, setIsGenerating] = useState(false);
@@ -194,7 +138,7 @@ const StudioSidebar: React.FC<{
     }, [transformedFields, fieldSearch]);
 
     const handleGenerateSuggestions = useCallback(async () => {
-        if (!aiConfig || !source) return;
+        if (!aiConfig) return;
         setIsGenerating(true); setAiSuggestions([]);
         try {
             const suggestions = await aiService.getAiDataStudioSuggestions(aiConfig, [...source.fields.dimensions, ...source.fields.measures], source.data.slice(0, 10), transformations);
@@ -204,14 +148,9 @@ const StudioSidebar: React.FC<{
         finally { setIsGenerating(false); }
     }, [aiConfig, source, transformations]);
 
-    const onSelectSource = (id: string) => {
-        onSourceChange(id);
-        setActiveTab('steps');
-    };
-    
     const MotionDiv = motion.div as any;
-    const TabButton: React.FC<{tabId: 'sources' | 'fields' | 'steps', children: React.ReactNode, disabled?: boolean}> = ({ tabId, children, disabled }) => (
-        <button onClick={() => setActiveTab(tabId)} disabled={disabled} className={`flex-1 flex justify-center items-center gap-2 p-3 font-semibold text-sm transition-colors relative disabled:opacity-50 disabled:cursor-not-allowed ${activeTab === tabId ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
+    const TabButton: React.FC<{tabId: 'fields' | 'steps', children: React.ReactNode}> = ({ tabId, children }) => (
+        <button onClick={() => setActiveTab(tabId)} className={`flex-1 flex justify-center items-center gap-2 p-3 font-semibold text-sm transition-colors relative ${activeTab === tabId ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
             {children}
             {activeTab === tabId && <MotionDiv className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" layoutId="studio-tab-underline" />}
         </button>
@@ -221,24 +160,14 @@ const StudioSidebar: React.FC<{
         <div id="onboarding-datastudio-sidebar" className="bg-card rounded-xl border border-border flex flex-col overflow-hidden">
             <div className="p-4 border-b border-border flex-shrink-0">
                 <div className="flex border-b border-border -mx-4 -mt-4 mb-4">
-                    <TabButton tabId="sources"><Database/> Sources</TabButton>
-                    <TabButton tabId="steps" disabled={!source}><List/> Steps</TabButton>
-                    <TabButton tabId="fields" disabled={!source}><ColumnsIcon/> Fields</TabButton>
+                    <TabButton tabId="steps"><List/> Steps</TabButton>
+                    <TabButton tabId="fields"><ColumnsIcon/> Fields</TabButton>
                 </div>
                 {activeTab === 'fields' && <input type="text" placeholder="Search fields..." value={fieldSearch} onChange={e => setFieldSearch(e.target.value)} className={`${inputClasses} h-9`} />}
             </div>
             <div className="flex-grow overflow-y-auto space-y-2">
                 <AnimatePresence mode="wait">
                     <MotionDiv key={activeTab} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="h-full">
-                        {activeTab === 'sources' && (
-                            <DataSourceManagerPanel 
-                                sources={allSources} 
-                                activeSourceId={source?.id || null} 
-                                onSelectSource={onSelectSource}
-                                onRemoveSource={onRemoveSource}
-                                onAddSource={onAddSource}
-                            />
-                        )}
                         {activeTab === 'fields' && (
                             <div className="space-y-4 p-4">
                                 {filteredFields.dimensions.length > 0 && (
@@ -258,7 +187,7 @@ const StudioSidebar: React.FC<{
                         {activeTab === 'steps' && (
                              <div className="space-y-2 p-4 pl-8">
                                 {isGenerating && <><AiSuggestionSkeleton /><AiSuggestionSkeleton /></>}
-                                {aiSuggestions.map((s, i) => <AiSuggestionCard key={`sugg-${i}`} suggestion={s} onApply={() => source && addTransformation(source.id, s.transformationType, s.payload)} />)}
+                                {aiSuggestions.map((s, i) => <AiSuggestionCard key={`sugg-${i}`} suggestion={s} onApply={() => addTransformation(source.id, s.transformationType, s.payload)} />)}
                                 
                                 <Reorder.Group axis="y" values={transformations} onReorder={onReorderTransforms} onDragStart={() => setIsReordering(true)} onDragEnd={() => setIsReordering(false)} className="space-y-2">
                                     {transformations.map(t => (
@@ -275,13 +204,13 @@ const StudioSidebar: React.FC<{
             </div>
             <div id="onboarding-datastudio-actions" className="p-4 border-t border-border flex-shrink-0 space-y-2">
                 {isAiReady && (
-                    <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={isGenerating || !source}>
+                    <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={isGenerating}>
                         <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI Suggestions'}
                     </Button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" className="w-full" onClick={() => source && openAddFieldModal(source.id, 'formula')} disabled={!source}><Calculator/> Calculated Field</Button>
-                    <Button variant="outline" className="w-full" onClick={() => source && openAddFieldModal(source.id, 'grouping')} disabled={!source}><Braces/> Categorical Field</Button>
+                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'formula')}><Calculator/> Calculated Field</Button>
+                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Categorical Field</Button>
                 </div>
             </div>
         </div>
@@ -365,6 +294,7 @@ const UndoRedoButtons: React.FC = () => {
 export const DataStudioView: React.FC = () => {
     const { 
         dataSources, 
+        activeDataset,
         studioSourceId, 
         setView, 
         getTransformationsForSource, 
@@ -376,18 +306,18 @@ export const DataStudioView: React.FC = () => {
         openInputModal, 
         openSplitColumnModal, 
         parameters, 
-        importInputRef,
-        removeDataSource,
+        openParameterModal,
     } = useDashboard();
     const { isMobile } = useSidebar();
     const [isSidebarOpen, setSidebarOpen] = useState(false);
     const [sort, setSort] = useState<{ key: string, order: 'asc' | 'desc' } | null>(null);
 
-    const activeSource = useMemo(() => dataSources.get(studioSourceId ?? '') ?? dataSources.values().next().value ?? null, [dataSources, studioSourceId]);
-    const transformations = useMemo(() => activeSource ? getTransformationsForSource(activeSource.id) : [], [activeSource, getTransformationsForSource]);
+    // Browse may have moved on to other data since a source was picked here. A joined dataset has several sources.
+    const shownSources = activeDataset!.sources;
+    const activeSource = dataSources.get((shownSources.find(s => s.id === studioSourceId) ?? shownSources[0]).id)!;
+    const transformations = useMemo(() => getTransformationsForSource(activeSource.id), [activeSource, getTransformationsForSource]);
     
     const { transformedFields, transformedData } = useMemo(() => {
-        if (!activeSource) return { transformedFields: { dimensions: [], measures: [] }, transformedData: [] };
         const fields = applyTransformsToFields(activeSource, transformations);
         const data = applyTransformsToData(activeSource.data, transformations, parameters);
         let sortedData = data;
@@ -401,7 +331,6 @@ export const DataStudioView: React.FC = () => {
 
     const openFieldContextMenu = (e: React.MouseEvent, field: Field) => {
         e.preventDefault();
-        if (!activeSource) return;
         let items: ContextMenuItem[] = [
             { label: 'Sort Ascending', icon: <ArrowUpAZ/>, onClick: () => handleSort(field.name) },
             { label: 'Sort Descending', icon: <ArrowDownAZ/>, onClick: () => handleSort(field.name) },
@@ -434,86 +363,47 @@ export const DataStudioView: React.FC = () => {
         openContextMenu(e.clientX, e.clientY, items);
     };
 
-    if (dataSources.size === 0) {
-        return (
-            <div className="h-full w-full flex flex-col">
-                 <ViewHeader icon={<Database size={24} />} title="Data Studio" />
-                <div className="flex-grow flex items-center justify-center text-muted-foreground">
-                    <p>Add a data source from the main sidebar to begin.</p>
-                </div>
-            </div>
-        )
-    }
-    
     const allTransformedFields = [...transformedFields.dimensions, ...transformedFields.measures];
+
+    const sidebar = (
+        <StudioSidebar
+            source={activeSource}
+            transformations={transformations}
+            transformedFields={transformedFields}
+            onRemoveTransform={(id) => removeTransformation(activeSource.id, id)}
+            onReorderTransforms={(newTransforms) => applyTransformations(activeSource.id, newTransforms)}
+            openFieldContextMenu={openFieldContextMenu}
+        />
+    );
 
     return (
         <div className="h-full bg-background flex flex-col relative">
-            <ViewHeader icon={<Database size={24} />} title="Data Studio" showBackToDashboard={!isMobile}>
-                <div className="flex items-center gap-2">
-                    {activeSource ? 
-                        <span className="text-xl font-semibold font-display text-foreground">{activeSource.name}</span> 
-                        : <span className="text-xl font-semibold font-display text-muted-foreground">Select a Source</span>
-                    }
-                </div>
-                <div className="flex-grow" />
+            <DataHeader>
+                <select
+                    aria-label="Source to clean"
+                    value={activeSource.id}
+                    onChange={e => setView('studio', { sourceId: e.target.value })}
+                    className={cn(inputClasses, 'h-10 min-w-0 flex-1 lg:max-w-[280px]')}
+                >
+                    {Array.from(dataSources.values(), source => <option key={source.id} value={source.id}>{source.name}</option>)}
+                </select>
                 <UndoRedoButtons />
-                {isMobile ? (
-                    <Button variant="outline" size="icon" aria-label="Steps and fields" onClick={() => setSidebarOpen(true)}><Settings size={16}/></Button>
-                ) : (
-                    <Button variant="secondary" onClick={() => setView('dashboard')}>Close & Save</Button>
-                )}
-            </ViewHeader>
+                <Button variant="outline" onClick={openParameterModal} aria-label="Parameters" className="max-sm:w-10 max-sm:px-0"><SlidersHorizontal size={16} /><span className="max-sm:hidden">Parameters</span></Button>
+                {isMobile && <Button variant="outline" size="icon" aria-label="Steps and fields" onClick={() => setSidebarOpen(true)}><List size={16}/></Button>}
+            </DataHeader>
             <div className="flex-grow p-4 md:p-6 grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6 min-h-0">
-                {!isMobile && (
-                    <StudioSidebar 
-                        source={activeSource} 
-                        transformations={transformations}
-                        transformedFields={transformedFields}
-                        onRemoveTransform={(id) => activeSource && removeTransformation(activeSource.id, id)}
-                        onReorderTransforms={(newTransforms) => activeSource && applyTransformations(activeSource.id, newTransforms)}
-                        openFieldContextMenu={openFieldContextMenu}
-                        allSources={Array.from(dataSources.values())}
-                        onSourceChange={(id) => setView('studio', { sourceId: id })}
-                        onRemoveSource={removeDataSource}
-                        onAddSource={() => importInputRef.current?.click()}
-                    />
-                )}
-                {isMobile && (
+                {isMobile ? (
                     <Sheet open={isSidebarOpen} onOpenChange={setSidebarOpen}>
-                        <SheetContent side="left" className="w-[420px] max-w-[95vw] p-0 flex flex-col">
-                             <StudioSidebar 
-                                source={activeSource} 
-                                transformations={transformations}
-                                transformedFields={transformedFields}
-                                onRemoveTransform={(id) => activeSource && removeTransformation(activeSource.id, id)}
-                                onReorderTransforms={(newTransforms) => activeSource && applyTransformations(activeSource.id, newTransforms)}
-                                openFieldContextMenu={openFieldContextMenu}
-                                allSources={Array.from(dataSources.values())}
-                                onSourceChange={(id) => setView('studio', { sourceId: id })}
-                                onRemoveSource={removeDataSource}
-                                onAddSource={() => importInputRef.current?.click()}
-                            />
-                        </SheetContent>
+                        <SheetContent side="left" className="w-[420px] max-w-[95vw] p-0 flex flex-col">{sidebar}</SheetContent>
                     </Sheet>
-                )}
-                {activeSource ? (
-                    <DataGrid 
-                        fields={allTransformedFields}
-                        data={transformedData}
-                        sort={sort}
-                        onSort={handleSort}
-                        onColumnMenu={openFieldContextMenu}
-                    />
-                ) : (
-                    <div className="bg-card rounded-xl border border-border flex items-center justify-center text-center text-muted-foreground p-8">
-                        <div>
-                            <Database size={48} className="mx-auto mb-4" />
-                            <h3 className="text-lg font-semibold text-foreground">No Data Source Selected</h3>
-                            <p>Please select a data source from the sidebar to begin transformations.</p>
-                        </div>
-                    </div>
-                )}
+                ) : sidebar}
+                <DataGrid
+                    fields={allTransformedFields}
+                    data={transformedData}
+                    sort={sort}
+                    onSort={handleSort}
+                    onColumnMenu={openFieldContextMenu}
+                />
             </div>
         </div>
     );

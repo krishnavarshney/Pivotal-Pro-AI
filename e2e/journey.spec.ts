@@ -42,11 +42,12 @@ test('upload two files, join them, filter, and find everything again after a rel
     await upload(page, ORDERS);
     await upload(page, MANAGERS);
 
-    await open(page, 'Data Modeler');
+    await open(page, 'Data');
+    await open(page, 'Join');
     const region = page.getByText('Region', { exact: true });
     await region.nth(0).dragTo(region.nth(1));
 
-    await open(page, 'New Page');
+    await open(page, 'New page');
     await page.getByRole('button', { name: 'Use this' }).first().click();
     await page.getByText('Create a widget').click();
     await addTable(page, ['Manager', 'Sales']);
@@ -62,7 +63,7 @@ test('upload two files, join them, filter, and find everything again after a rel
     await saved;
 
     await page.reload();
-    await open(page, 'New Page 1');
+    await open(page, 'New page 1');
     await total(page, '15');
 });
 
@@ -96,14 +97,14 @@ test('one account never sees the data of another', async ({ page }) => {
     await page.fill('#email', email);
     await page.fill('#password', PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    await open(page, 'Data Sources');
+    await open(page, 'Data');
     await expect(page.getByText('orders.csv').first()).toBeVisible();
 });
 
 test('Escape closes one layer at a time and never drops unsaved work', async ({ page }) => {
     await signUp(page);
     await upload(page, csv('days.csv', 'Day,Region,Sales\n2023-01-05,East,1\n2023-04-02,West,4\n2023-12-31,East,8\n'));
-    await open(page, 'New Page');
+    await open(page, 'New page');
     await page.getByRole('button', { name: 'Use this' }).first().click();
     await page.getByText('Create a widget').click();
     const editor = page.getByRole('dialog', { name: 'Create Widget' });
@@ -137,14 +138,17 @@ test.describe('on a phone', () => {
         await signUp(page);
         await upload(page, ORDERS);
         await page.getByRole('button', { name: 'Open sidebar' }).click();
-        await open(page, 'New Page');
-        // The menu stays open after a choice, so tap beside it
-        await page.mouse.click(370, 400);
+        await open(page, 'New page');
+        await expect(page.getByRole('button', { name: 'Add data', exact: true })).toHaveCount(0);
         await page.getByRole('button', { name: 'Use this' }).first().click();
         await page.getByText('Create a widget').click();
 
         const editor = page.getByRole('dialog', { name: 'Create Widget' });
         const step = (name: string) => expect(editor.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+        await step('Fields');
+        await editor.getByRole('tab', { name: 'Fields' }).press('ArrowRight');
+        await step('Chart');
+        await page.keyboard.press('ArrowLeft');
         await step('Fields');
         await editor.getByLabel('Select Region', { exact: true }).click();
         await editor.getByLabel('Select Sales', { exact: true }).click();
@@ -153,6 +157,8 @@ test.describe('on a phone', () => {
         await editor.getByRole('button', { name: 'Next: Preview' }).click();
         await step('Preview');
         await expect(editor.getByRole('figure')).toHaveAccessibleName(/Sales by Region/);
+        await editor.getByRole('button', { name: 'Close', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Discard this widget?' }).getByRole('button', { name: 'Keep editing' }).click();
         await editor.getByRole('button', { name: 'Save widget' }).click();
 
         await expect(editor).toHaveCount(0);

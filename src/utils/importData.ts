@@ -29,7 +29,7 @@ const IS_YEAR = /(^|[ _-])year$/i;
 /** Order numbers, postcodes and the like tell rows apart. They do not group them. */
 export const isIdentifier = (name: string): boolean => IS_LABEL.test(name) || ENDS_IN_ID.test(name);
 
-/** Whole numbers that are a name or a year belong with the categories. The type can be changed in Data Studio. */
+/** Whole numbers that are a name or a year belong with the categories. The type can be changed under Clean. */
 export const isLabel = (name: string, values: any[]): boolean => {
     const numbers = values.filter(value => value !== null);
     if (!numbers.every(Number.isInteger)) return false;

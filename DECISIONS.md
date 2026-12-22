@@ -19,3 +19,19 @@
 **Render and Neon for free hosting.** Render deletes its own free databases after 30 days. Neon does not.
 
 **`xlsx` stays at 0.18.5.** The fixed version is only on SheetJS's own server, not on npm. Files are opened in the browser of the person who chose them.
+
+**Four groups and one Data screen.** The sidebar had too much in it. The data screens are tabs of one screen, each thing has one name, and the widget menu keeps the common actions in front and the rest under Analyze.
+
+**AI is only shown when a key works.** A button that ends in "no key" wastes a click. The server lists the providers the site pays for as `sharedProviders`, worked out on each read and never stored, so the app knows without seeing a key.
+
+**Findings are calculated, not written by AI.** Most people have no key, and every number in a finding is counted from their rows. Relations are described as moving together, never as cause.
+
+**No comparison rather than a false one.** A KPI leaves out an unfinished first or last period and uses a longer period when the data is too sparse for the short one. If that leaves nothing fair to compare, it shows none. Above 1000 percent it says "Up from 16", because the percentage says nothing.
+
+**No week period.** It would reach filters, axes and saved widgets. Daily data too short for months can end up with no comparison.
+
+**A summary after every upload.** Rows, dates, empty cells and odd columns come first, then a suggested page, made without AI. A wrong column is cheaper to fix before charts use it.
+
+**Templates say what fits.** "Fits your data: 3 of 7 charts" counts a chart only when its fields match by name. A guess that just took any number column would promise too much.
+
+**Three themes.** Thirteen were too many to keep readable. A saved theme that is gone becomes Pivotal Pro, light or dark kept. Custom colours are now applied, and a card colour the text cannot be read on is not used.

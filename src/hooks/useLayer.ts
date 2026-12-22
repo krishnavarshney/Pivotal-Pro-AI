@@ -11,6 +11,9 @@ document.addEventListener('keydown', event => {
     top.current();
 });
 
+/** True while a menu, sheet or dialog is open. Page shortcuts must not act behind or over one. */
+export const hasOpenLayer = () => layers.length > 0;
+
 /** Registers an open menu, sheet or dialog. Escape closes the one that was opened last. */
 export const useEscape = (isOpen: boolean, onClose: () => void) => {
     const layer = useRef(onClose);

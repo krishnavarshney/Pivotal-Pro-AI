@@ -53,7 +53,7 @@ const byName = (name: string) => DASHBOARD_TEMPLATES.find(t => t.name === name)!
 
 it('does not count a shared word such as "ID" or "name" as a fit', () => {
     expect(countFit(byName('HR Analytics'), sample)).toEqual({ fits: 0, total: 7 });
-    expect(countFit(byName('Operations KPI Dashboard'), sample)).toEqual({ fits: 0, total: 7 });
+    expect(countFit(byName('Operations KPIs'), sample)).toEqual({ fits: 0, total: 7 });
     expect(countFit(byName('Weekly Sales Review'), sample)).toEqual({ fits: 7, total: 7 });
     expect(suggestMappings(byName('HR Analytics'), sample).has('employee_id')).toBe(false);
 });
