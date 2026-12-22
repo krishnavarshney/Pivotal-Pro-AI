@@ -147,10 +147,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             setToastNotifications([newToast]);
             setAllNotifications(prev => [newToast, ...prev]);
 
-            // Auto remove after 5 seconds
             setTimeout(() => {
                 setToastNotifications(prev => prev.filter(t => t.id !== newToast.id));
-            }, 5000);
+            }, options.duration ?? 5000);
         });
     }, []);
 
@@ -442,8 +441,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const saveEditingWidget = () => {
         const widget = modalManager.editingWidgetState;
-        const pageId = widget && (widget.pageId || activePageId || addNewPage());
-        if (!pageId || !saveWidget(widget, undefined, pageId)) return;
+        if (!widget) return;
+        const pageId = widget.pageId || activePageId || addNewPage();
+        if (!saveWidget(widget, undefined, pageId)) return;
         modalManager.closeWidgetEditorModal();
         setActivePageId(pageId);
         setView('dashboard');

@@ -46,6 +46,53 @@ describe('findInsights', () => {
         expect(titleOf([0, 0])).toBeUndefined();
     });
 
+    it('takes amounts that cancel out as 0', () => {
+        // 0.3 - 0.1 - 0.2 leaves -0.00000000000000003
+        const rest = [0.3, -0.1, -0.2];
+        const groups = [...rest.map(Profit => ({ Kind: 'A', Profit })), { Kind: 'B', Profit: 5 }, { Kind: 'C', Profit: -4 }];
+        expect(ofType(setup(groups, [], ['Kind'], ['Profit']).found, InsightType.ANOMALY).map(f => [f.title, f.description])).toEqual([['Profit is below 0 for C', '1 of 3 Kind values has a total Profit below 0. The lowest is C at -4.']]);
+        expect(ofType(setup(groups.slice(0, 4), [], ['Kind'], ['Profit']).found, InsightType.ANOMALY)).toEqual([]);
+        // A real loss can be small
+        expect(setup([{ Kind: 'A', Profit: -0.0002 }, { Kind: 'B', Profit: 5 }], [], ['Kind'], ['Profit']).found[0].description).toMatch(/A at -0\.0002\.$/);
+
+        const months = (last: number[]) => [...monthly({ A: [20, 20] }, 'Profit'), ...last.map(Profit => ({ Day: '2024-03-28', Region: 'A', Profit }))];
+        const [toZero] = ofType(setup(months(rest), ['Day'], ['Region'], ['Profit']).found, InsightType.TREND);
+        expect(toZero.title).toBe('Profit fell 100%');
+        expect(toZero.description).toBe('Profit went from 60 in Feb 2024 to 0 in Mar 2024.');
+    });
+
+    it('never rounds to 100% what is not', () => {
+        const shares = (big: number) => setup([['Lamp', big], ['Rug', 3], ['Chair', 1]].map(([Product, Sales]) => ({ Product, Sales })), [], ['Product'], ['Sales']).found[0].title;
+        expect(shares(996)).toBe('Lamp makes up over 99% of Sales');
+        expect(shares(96)).toBe('Lamp makes up 96% of Sales');
+        const change = (last: number) => ofType(setup(monthly({ A: [1000, last] }), ['Day'], ['Region'], ['Sales']).found, InsightType.TREND)[0].title;
+        expect([change(4), change(0), change(2000), change(2004)]).toEqual(['Sales fell over 99%', 'Sales fell 100%', 'Sales rose 100%', 'Sales rose over 100%']);
+    });
+
+    it('names nobody as the most where two are tied', () => {
+        const table = (rows: [string | null, number][]) => setup(rows.map(([Kind, Sales]) => ({ Kind, Sales })), [], ['Kind'], ['Sales']).found;
+        expect(table([['A', 45], ['B', 45], ['C', 10]])).toEqual([]);
+        expect(table([['A', -45], ['B', -45], ['C', 10]])[0].description).toBe('2 of 3 Kind values have a total Sales below 0. The lowest are A and B at -45.');
+        // Two equal extremes in two shops: the sentence cannot point at one of them
+        const rows = Array.from({ length: 40 }, (_unused, i) => ({ Shop: i % 2 ? 'Oslo' : 'Rome', Sales: 100 + (i % 10) }));
+        rows[7].Sales = rows[8].Sales = 5000;
+        expect(ofType(setup(rows, [], ['Shop'], ['Sales']).found, InsightType.OUTLIER)[0].description).toContain('The most extreme is 5,000. At least');
+    });
+
+    it('names no group where the rows without one changed more', () => {
+        const rows = monthly({ West: [100, 40], Empty: [100, 10] }).map(row => ({ ...row, Region: row.Region === 'Empty' ? null : row.Region }));
+        const { found } = setup([...rows, ...monthly({ East: [10, 10] })], ['Day'], ['Region'], ['Sales']);
+        expect(ofType(found, InsightType.TREND)[0].description).toBe('Sales went from 630 in Jan 2024 to 180 in Feb 2024.');
+    });
+
+    it('gives the opposite finding another id', () => {
+        const idOf = (last: number) => ofType(setup(monthly({ A: [100, last] }), ['Day'], ['Region'], ['Sales']).found, InsightType.TREND)[0].id;
+        expect(idOf(80)).toBe(idOf(70));
+        expect(idOf(80)).not.toBe(idOf(180));
+        const outlier = (usual: number) => ofType(setup([...Array.from({ length: 40 }, (_unused, i) => ({ Sales: usual + (i % 10) })), { Sales: 500 }], [], [], ['Sales']).found, InsightType.OUTLIER)[0].id;
+        expect(outlier(100)).not.toBe(outlier(1000));
+    });
+
     it('averages a price, and leaves out a percentage that means nothing', () => {
         const price = ofType(setup(monthly({ A: [10, 15], B: [10, 15] }, 'Price'), ['Day'], ['Region'], ['Price']).found, InsightType.TREND)[0];
         expect(price.title).toBe('Average Price rose 50%');
@@ -80,7 +127,7 @@ describe('findInsights', () => {
         const [outlier, ...others] = ofType(setup(rows, [], ['Shop'], ['Sales']).found, InsightType.OUTLIER);
         expect(others).toEqual([]);
         expect(outlier.title).toBe('1 unusual value in Sales');
-        expect(outlier.description).toBe('1 of 40 Sales values is far outside the usual range. It is 5,000 (Shop: Oslo). Half of all values are between 102 and 107.');
+        expect(outlier.description).toBe('1 of 40 Sales values is far outside the usual range. It is 5,000 (Shop: Oslo). At least half of all values are between 102 and 107.');
         expect(ofType(setup(rows.slice(0, 19), [], ['Shop'], ['Sales']).found, InsightType.OUTLIER)).toEqual([]);
     });
 
@@ -119,11 +166,12 @@ describe('findInsights', () => {
 
     it('reads 100,000 rows and 10 fields in under half a second', () => {
         const data = big(100_000, false);
-        // The fastest of three, so that other work on the machine does not decide the result
+        // Processor time, best of three: the clock would also count the time other programs were running
         const took = Math.min(...[1, 2, 3].map(() => {
-            const start = performance.now();
+            const start = process.cpuUsage();
             findInsights(data.rows, data.fields);
-            return performance.now() - start;
+            const { user, system } = process.cpuUsage(start);
+            return (user + system) / 1000;
         }));
         expect(took).toBeLessThan(500);
     });
