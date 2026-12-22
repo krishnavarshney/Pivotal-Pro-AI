@@ -48,7 +48,7 @@ export const WhatIfAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; wid
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%] max-w-4xl" className="max-h-[85vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle>What if?</DialogTitle>
+                    <DialogTitle>What-if</DialogTitle>
                     <DialogDescription>Move a slider to see how the average has changed along with it in your data so far. It is not proof that one causes the other.</DialogDescription>
                 </DialogHeader>
                 {!result ? <p className="p-6 text-muted-foreground">{problem}</p> : (

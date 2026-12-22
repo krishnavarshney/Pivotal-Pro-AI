@@ -65,7 +65,7 @@ export const DataLineageModal: FC = () => {
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <ShareNetwork size={20} /> Data Lineage: {widget.title}
+                        <ShareNetwork size={20} /> Data lineage: {widget.title}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[70vh] overflow-y-auto space-y-4">
