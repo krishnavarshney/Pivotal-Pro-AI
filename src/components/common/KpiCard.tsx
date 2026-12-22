@@ -39,11 +39,16 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
         const period = formatPeriod(current.period);
         const direction = difference > 0 ? 'Up' : 'Down';
         const size = change === null ? 0 : Math.abs(change) * 100;
+        const arrow = <span aria-hidden>{difference > 0 ? '▲' : '▼'}</span>;
+        // From 0 there is no percentage, and above 1,000% one says nothing useful
+        const fromStart = change === null || change > 10;
         return (
             <p className={`text-xs font-medium leading-tight ${tone}`} title={`${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`}>
-                {difference === 0 ? <>No change {when}</> : change === null ? <>{direction} from 0 {when}</> : (
+                {difference === 0 ? <>No change {when}</> : fromStart ? (
+                    <>{arrow} {direction} from {formatCompact(previous.value, pill.formatting, pill.aggregation)} {when}</>
+                ) : (
                     <>
-                        <span aria-hidden>{difference > 0 ? '▲' : '▼'}</span><span className="sr-only">{direction}</span>
+                        {arrow}<span className="sr-only">{direction}</span>
                         {' '}{size < 0.05 ? '<0.1%' : formatValue(size, { decimalPlaces: 1, suffix: '%' })} {when}
                     </>
                 )}
