@@ -4,6 +4,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { getPalette } from '../../utils/constants';
+import { chartSurface } from '../../utils/theme';
 import _ from 'lodash';
 
 interface ChartProps {
@@ -57,7 +58,8 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
     const { labels, datasets } = data;
     const [hiddenSeries, setHiddenSeries] = useState<string[]>([]);
 
-    const chartColors = getPalette(colorPalette, themeConfig.mode === 'dark');
+    const { mode, colors } = chartSurface(themeConfig);
+    const chartColors = getPalette(colorPalette, mode === 'dark');
 
     const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
     const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;
@@ -113,10 +115,10 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
             onContextMenu: handleChartContextMenu,
         };
         
-        const isDark = themeConfig.mode === 'dark';
-        const tickColor = isDark ? '#94a3b8' : '#6b7280'; // Muted Foreground
-        const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
-        const legendColor = isDark ? '#e2e8f0' : '#334155'; // Foreground
+        const isDark = mode === 'dark';
+        const tickColor = colors?.muted ?? (isDark ? '#94a3b8' : '#6b7280'); // Muted Foreground
+        const gridColor = colors?.line ?? (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)');
+        const legendColor = colors?.text ?? (isDark ? '#e2e8f0' : '#334155'); // Foreground
         const tooltipCursorFill = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.03)';
 
         const customizedLegendPayload = datasets.map((ds, i) => ({

@@ -19,7 +19,7 @@ export const LivePreviewPanel: FC = () => {
         );
     }
     return (
-        <div className="w-full h-full p-4 overflow-auto">
+        <div className="w-full h-full p-4 overflow-auto bg-card">
             <DataProcessor widget={editingWidgetState} />
         </div>
     );

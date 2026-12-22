@@ -17,17 +17,19 @@ const SWATCHES: Record<string, string[]> = {
 };
 
 const ThemeOptionCard: React.FC<{ name: string; isSelected: boolean; onClick: () => void; children: React.ReactNode; }> = ({ name, isSelected, onClick, children }) => (
-    <div
+    <button
+        type="button"
+        aria-pressed={isSelected}
         onClick={onClick}
         className={cn(
-            "p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer relative",
+            "block w-full text-left p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             isSelected ? 'border-primary bg-primary/10 shadow-lg' : 'border-border bg-card hover:border-primary/50'
         )}
     >
         {isSelected && <CheckCircle size={20} className="absolute top-3 right-3 text-primary" />}
-        <h3 className="text-md font-bold text-foreground">{name}</h3>
-        <div className="flex items-center gap-2 mt-3">{children}</div>
-    </div>
+        <span className="block text-md font-bold text-foreground">{name}</span>
+        <span className="flex items-center gap-2 mt-3">{children}</span>
+    </button>
 );
 
 export const AppearanceSettings: React.FC = () => {
@@ -66,14 +68,14 @@ export const AppearanceSettings: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {THEME_DEFINITIONS.map(theme => (
                             <ThemeOptionCard key={theme.id} name={theme.name} isSelected={themeConfig.name === theme.id} onClick={() => setThemeName(theme.id)}>
-                                {SWATCHES[theme.id].map(color => <div key={color} className="w-6 h-6 rounded-full border border-border" style={{backgroundColor: color}}></div>)}
+                                {SWATCHES[theme.id].map(color => <span key={color} className="w-6 h-6 rounded-full border border-border" style={{backgroundColor: color}}></span>)}
                             </ThemeOptionCard>
                         ))}
                     </div>
                     <div>
                         <h4 className="text-sm font-semibold text-muted-foreground mb-3">Customization</h4>
                         <ThemeOptionCard name="Custom Theme" isSelected={themeConfig.name === 'custom'} onClick={() => { setThemeName('custom'); setCustomizerOpen(true); }}>
-                            <div className="w-10 h-6 rounded-full bg-gradient-to-br from-red-500 via-yellow-500 to-blue-500 border border-border"></div>
+                            <span className="w-10 h-6 rounded-full bg-gradient-to-br from-red-500 via-yellow-500 to-blue-500 border border-border"></span>
                             <span className="text-sm text-muted-foreground">Fine-tune your personal theme.</span>
                             <PencilSimple size={16} className="ml-auto text-muted-foreground"/>
                         </ThemeOptionCard>
@@ -96,8 +98,8 @@ export const AppearanceSettings: React.FC = () => {
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-muted-foreground mb-2">Border Radius ({themeConfig.custom?.radius || 0.75}rem)</label>
-                                <Slider min={0} max={2} step={0.1} value={themeConfig.custom?.radius || 0.75} onChange={v => handleCustomThemeChange('radius', v as number)} />
+                                <label className="block text-sm font-medium text-muted-foreground mb-2">Border Radius ({themeConfig.custom?.radius ?? 0.75}rem)</label>
+                                <Slider min={0} max={2} step={0.1} value={themeConfig.custom?.radius ?? 0.75} onChange={v => handleCustomThemeChange('radius', v as number)} />
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-muted-foreground mb-2">Font Style</label>

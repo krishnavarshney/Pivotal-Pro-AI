@@ -9,6 +9,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { getPalette } from '../../utils/constants';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { chartSurface } from '../../utils/theme';
 import { ChartType, ProcessedData, WidgetState } from '../../utils/types';
 
 echarts.use([
@@ -36,9 +37,10 @@ const DARK = { text: '#e6ebea', muted: '#a3afad', line: 'rgba(140, 155, 152, 0.2
 // Labels come from uploaded files, and tooltips are HTML
 const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
 
-const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: boolean) => {
+const buildOption = (widget: WidgetState, data: ChartProps['data'], { mode, colors }: ReturnType<typeof chartSurface>) => {
+    const isDark = mode === 'dark';
     const { chartType, chartSettings, shelves } = widget;
-    const theme = isDark ? DARK : LIGHT;
+    const theme = colors ?? (isDark ? DARK : LIGHT);
     const base = {
         color: getPalette(widget.colorPalette, isDark),
         animation: chartSettings?.animation !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -183,9 +185,8 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: bool
 
 export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, onElementClick, onElementContextMenu }) => {
     const { themeConfig } = useDashboard();
-    const isDark = themeConfig.mode === 'dark';
 
-    const option = useMemo(() => buildOption(widget, data, isDark), [widget, data, isDark]);
+    const option = useMemo(() => buildOption(widget, data, chartSurface(themeConfig)), [widget, data, themeConfig]);
 
     const onEvents = useMemo(() => {
         // Scatter plots have one series per category, every other chart has one item per category

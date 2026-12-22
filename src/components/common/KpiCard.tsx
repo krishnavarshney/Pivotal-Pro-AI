@@ -60,7 +60,7 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
         <div className="h-full overflow-hidden flex items-center justify-center py-1 [container-type:size]">
             <div className="flex flex-col max-h-full text-center px-2 w-full">
                 {/* Sized from the widget and the length of the number, so it always fits */}
-                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive dark:text-red-400' : 'text-foreground'}`}
+                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive' : 'text-foreground'}`}
                     style={{ fontSize: `clamp(1rem, min(${150 / Math.max(5, compact.length)}cqw, 36cqh), 4rem)` }}>
                     <span aria-hidden>{compact}</span><span className="sr-only">{primaryValue.formatted}</span>
                 </p>
