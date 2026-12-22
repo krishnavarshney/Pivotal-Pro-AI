@@ -261,7 +261,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
 };
 
 export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
-    const { editingStory, setEditingStory, saveStory, workspaces, getWidgetAnalysisText } = useDashboard();
+    const { editingStory, setEditingStory, saveStory, workspaces, getWidgetAnalysisText, isAiReady } = useDashboard();
     const [isWidgetSelectorOpen, setWidgetSelectorOpen] = useState(false);
     const [widgetSelectorCallback, setWidgetSelectorCallback] = useState<(id: string) => void>(() => {});
     const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
@@ -348,7 +348,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                 {(selectedPage.type === 'insight' || selectedPage.type === 'text' || selectedPage.type === 'title') && <textarea value={selectedPage.annotation || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, annotation: e.target.value} : p)}))} placeholder="Annotation or content..." className={cn(textareaClasses, "h-48")} />}
                 {selectedPage.type === 'insight' && (
                      <div className="space-y-2">
-                        <Button size="sm" variant="outline" onClick={handleGenerateAnnotation} className="w-full"><Sparkle size={14}/> Generate Annotation with AI</Button>
+                        {isAiReady && <Button size="sm" variant="outline" onClick={handleGenerateAnnotation} className="w-full"><Sparkle size={14}/> Generate Annotation with AI</Button>}
                         <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg"><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'left'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout !== 'right' ? 'bg-background shadow-sm' : ''}`}>Left</button><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'right'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout === 'right' ? 'bg-background shadow-sm' : ''}`}>Right</button></div>
                     </div>
                 )}
@@ -391,7 +391,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 const EmptyState: FC = () => {
-    const { openGenerateStoryModal, setEditingStory } = useDashboard();
+    const { openGenerateStoryModal, setEditingStory, isAiReady } = useDashboard();
     const { user: currentUser } = useAuth();
 
     const handleNewStory = () => {
@@ -435,7 +435,7 @@ const EmptyState: FC = () => {
                     </div>
                 </motion.div>
                  <motion.div variants={itemVariants} className="mt-10 flex items-center justify-center gap-4">
-                    <Button size="lg" onClick={openGenerateStoryModal}><Sparkle size={18}/> Generate with AI</Button>
+                    {isAiReady && <Button size="lg" onClick={openGenerateStoryModal}><Sparkle size={18}/> Generate with AI</Button>}
                     <Button size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> Create New Story</Button>
                 </motion.div>
             </motion.div>
@@ -445,7 +445,7 @@ const EmptyState: FC = () => {
 
 
 const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Story) => void }> = ({ onEdit, onPresent }) => {
-    const { stories, setEditingStory, removeStory, openGenerateStoryModal, openConfirmationModal } = useDashboard();
+    const { stories, setEditingStory, removeStory, openGenerateStoryModal, openConfirmationModal, isAiReady } = useDashboard();
     const { user: currentUser } = useAuth();
     
     const handleNewStory = () => {
@@ -466,7 +466,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
     return (
         <div className="h-full flex flex-col">
             <ViewHeader icon={<BookOpen size={24} />} title="Data Stories" showBackToDashboard={true}>
-                <Button variant="outline" onClick={openGenerateStoryModal}><Sparkle size={16}/> Generate with AI</Button>
+                {isAiReady && <Button variant="outline" onClick={openGenerateStoryModal}><Sparkle size={16}/> Generate with AI</Button>}
                 <Button onClick={handleNewStory}><Plus size={16} /> New Story</Button>
             </ViewHeader>
             <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">

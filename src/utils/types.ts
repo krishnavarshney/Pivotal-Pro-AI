@@ -474,6 +474,8 @@ export interface AIConfig {
     providers: {
         [key in AIProviderType]: AIProviderConfig;
     };
+    /** Providers the site has a key for. The server computes it. */
+    sharedProviders?: string[];
 }
 
 export type ChatContext = {
@@ -804,6 +806,8 @@ export interface PredictiveModelResult {
 
 export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub';
 
+export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
+
 export type DashboardMode = 'view' | 'comment' | 'edit';
 
 export type TourName = 'dashboard' | 'widgetEditor' | 'dataStudio' | 'dataModeler' | 'stories' | 'predictive';
@@ -882,6 +886,7 @@ export interface DashboardContextProps extends DataContextProps {
     reload: () => Promise<void>;
     performanceTimings: Map<string, number>;
     aiConfig: AIConfig | null;
+    isAiReady: boolean;
     aiChatHistory: AiChatMessage[];
     insights: Insight[];
     isGeneratingInsights: boolean;
@@ -892,6 +897,7 @@ export interface DashboardContextProps extends DataContextProps {
     currentView: CurrentView;
     explorerState: ExplorerState | null;
     studioSourceId: string | null;
+    settingsTab: SettingsTab;
     toastNotifications: ToastNotification[];
     allNotifications: ToastNotification[];
     unreadNotificationCount: number;

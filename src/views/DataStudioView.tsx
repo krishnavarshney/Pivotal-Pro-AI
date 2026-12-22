@@ -176,7 +176,7 @@ const StudioSidebar: React.FC<{
     onRemoveSource: (id: string) => void;
     onAddSource: () => void;
 }> = (props) => {
-    const { addTransformation, openAddFieldModal, aiConfig } = useDashboard();
+    const { addTransformation, openAddFieldModal, aiConfig, isAiReady } = useDashboard();
     const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms, allSources, onSourceChange, onRemoveSource, onAddSource } = props;
     const [activeTab, setActiveTab] = useState<'sources' | 'steps' | 'fields'>(source ? 'steps' : 'sources');
     const [fieldSearch, setFieldSearch] = useState('');
@@ -274,9 +274,11 @@ const StudioSidebar: React.FC<{
                 </AnimatePresence>
             </div>
             <div id="onboarding-datastudio-actions" className="p-4 border-t border-border flex-shrink-0 space-y-2">
-                 <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={!aiConfig || isGenerating || !source}>
-                    <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI Suggestions'}
-                </Button>
+                {isAiReady && (
+                    <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={isGenerating || !source}>
+                        <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI Suggestions'}
+                    </Button>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="w-full" onClick={() => source && openAddFieldModal(source.id, 'formula')} disabled={!source}><Calculator/> Calculated Field</Button>
                     <Button variant="outline" className="w-full" onClick={() => source && openAddFieldModal(source.id, 'grouping')} disabled={!source}><Braces/> Categorical Field</Button>

@@ -25,10 +25,19 @@ const withDefaults = (config: Partial<AIConfig> | null): AIConfig => {
     const gemini = provider('gemini', true);
     if (gemini.models.length === 0) gemini.models = [{ id: DEFAULT_MODEL, name: 'Gemini Flash (latest)', providerId: 'gemini' }];
     return {
+        sharedProviders: config?.sharedProviders,
         activeProvider: config?.activeProvider || 'gemini',
         activeModelId: config?.activeModelId || DEFAULT_MODEL,
         providers: { gemini, openai: provider('openai'), anthropic: provider('anthropic'), ollama: provider('ollama') },
     };
+};
+
+/** Whether a request can succeed, so buttons that need AI are only shown then. */
+export const isAiReady = (config: AIConfig | null): boolean => {
+    if (!config) return false;
+    const { activeProvider: id, activeModelId, providers, sharedProviders } = config;
+    const provider = providers[id];
+    return Boolean(provider?.enabled && activeModelId && (id === 'ollama' || provider.apiKey || sharedProviders?.includes(id)));
 };
 
 export const getAiConfig = async () => withDefaults(await api<Partial<AIConfig>>('/ai/config'));

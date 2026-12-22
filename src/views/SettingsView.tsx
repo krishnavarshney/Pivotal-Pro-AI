@@ -1,7 +1,9 @@
-import { useState, FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import { Palette, Bot, BarChart, Settings, AlertTriangle, User } from 'lucide-react';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { cn } from '../components/ui/utils';
+import { useDashboard } from '../contexts/DashboardProvider';
+import { SettingsTab } from '../utils/types';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { AppearanceSettings } from './settings/AppearanceSettings';
@@ -14,8 +16,6 @@ import { ProfileSettings } from './settings/ProfileSettings';
 // FIX: Add aliasing for motion component to fix TypeScript errors.
 const MotionDiv = motion.div;
 
-type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
-
 const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
     { id: 'profile', label: 'Profile', icon: <User size={20} /> },
     { id: 'appearance', label: 'Appearance', icon: <Palette size={20} /> },
@@ -26,7 +26,7 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
 ];
 
 export const SettingsView: FC = () => {
-    const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+    const { settingsTab: activeTab, setView } = useDashboard();
 
     const renderContent = () => {
         switch (activeTab) {
@@ -49,7 +49,7 @@ export const SettingsView: FC = () => {
                         {TABS.map(tab => (
                             <button
                                 key={tab.id}
-                                onClick={() => setActiveTab(tab.id)}
+                                onClick={() => setView('settings', { tab: tab.id })}
                                 className={cn(
                                     'w-full flex items-center justify-center md:justify-start gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors',
                                     activeTab === tab.id

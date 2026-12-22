@@ -141,6 +141,7 @@ const SidebarInternalContent: FC = () => {
         openChatModal,
         openParameterModal,
         openAddDataSourceModal,
+        isAiReady,
     } = useDashboard();
     const { user } = useAuth();
     const { isCollapsed, setMobileOpen } = useSidebar();
@@ -184,7 +185,7 @@ const SidebarInternalContent: FC = () => {
                         <NavItem icon={<BookOpen size={20} />} label="Data Stories" onClick={() => handleNavigation('stories')} disabled={dataSources.size === 0} isActive={currentView === 'stories'}/>
                         <NavItem icon={<BrainCircuit size={20} />} label="Predictive Studio" onClick={() => handleNavigation('predictive')} disabled={dataSources.size === 0} isActive={currentView === 'predictive'}/>
                         <NavItem icon={<Lightbulb size={20} />} label="Insight Hub" onClick={() => handleNavigation('insightHub')} isActive={currentView === 'insightHub'} />
-                        <NavItem icon={<MessageSquare size={20} />} label="Chat with AI" onClick={openChatModal} />
+                        <NavItem icon={<MessageSquare size={20} />} label={isAiReady ? 'Chat with AI' : 'Connect AI'} onClick={isAiReady ? openChatModal : () => handleNavigation('settings', { tab: 'ai' })} />
                     </div>
                 </div>
                 <div>

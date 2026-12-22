@@ -195,12 +195,13 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 };
 
 const FocusInspectorPanel: React.FC<{ widget: WidgetState }> = ({ widget }) => {
-    const [activeTab, setActiveTab] = useState<'ai' | 'data' | 'properties' | 'export'>('ai');
+    const { isAiReady } = useDashboard();
+    const [activeTab, setActiveTab] = useState<'ai' | 'data' | 'properties' | 'export'>(isAiReady ? 'ai' : 'data');
     
     return (
         <div className="flex flex-col h-full">
             <header className="flex-shrink-0 border-b border-border/50 flex items-center">
-                <InspectorTabButton label="AI Summary" icon={<Sparkle size={18}/>} isActive={activeTab === 'ai'} onClick={() => setActiveTab('ai')} />
+                {isAiReady && <InspectorTabButton label="AI Summary" icon={<Sparkle size={18}/>} isActive={activeTab === 'ai'} onClick={() => setActiveTab('ai')} />}
                 <InspectorTabButton label="Data" icon={<Table size={18}/>} isActive={activeTab === 'data'} onClick={() => setActiveTab('data')} />
                 <InspectorTabButton label="Properties" icon={<Settings size={18}/>} isActive={activeTab === 'properties'} onClick={() => setActiveTab('properties')} />
                 <InspectorTabButton label="Export" icon={<Download size={18}/>} isActive={activeTab === 'export'} onClick={() => setActiveTab('export')} />

@@ -10,7 +10,7 @@ import { NlpFilterBar } from './NlpFilterBar';
 const MotionDiv = motion.div;
 
 export const GlobalFilterShelf: FC = () => {
-    const { activePage, setGlobalFilters, openPageFiltersModal, crossFilter, setCrossFilter, openFilterConfigModal, newlyAddedPillId } = useDashboard();
+    const { activePage, setGlobalFilters, openPageFiltersModal, crossFilter, setCrossFilter, openFilterConfigModal, newlyAddedPillId, isAiReady } = useDashboard();
     
     const globalFilters = activePage?.globalFilters || [];
 
@@ -79,7 +79,7 @@ export const GlobalFilterShelf: FC = () => {
                      )}
                      </AnimatePresence>
                 </div>
-                <div className="max-sm:hidden flex-grow flex justify-end"><NlpFilterBar /></div>
+                {isAiReady && <div className="max-sm:hidden flex-grow flex justify-end"><NlpFilterBar /></div>}
             </div>
         </div>
     );

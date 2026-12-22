@@ -22,11 +22,7 @@ export const AiPromptBar: React.FC = () => {
     const [isFocused, setIsFocused] = useState(false);
 
     const handleGenerateClick = useCallback(async (prompt: string) => {
-        if (!aiConfig) {
-            notificationService.error("AI is not configured.");
-            return;
-        }
-        if (!prompt.trim()) return;
+        if (!aiConfig || !prompt.trim()) return;
         setIsGenerating(true);
         try {
             const allFields = [...blendedFields.dimensions, ...blendedFields.measures];

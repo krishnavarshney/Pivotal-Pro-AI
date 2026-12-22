@@ -14,6 +14,8 @@ import { notificationService } from '../../services/notificationService';
 import { ModalManager } from '../../hooks/useModalManager';
 
 
+const NOT_CONNECTED = 'Connect AI in Settings first.';
+
 interface DashboardAIOptions {
     activePage: DashboardPage | undefined;
     workspaces: Workspace[];
@@ -81,7 +83,7 @@ export const useDashboardAI = ({
     };
 
     const sendAiChatMessage = async (message: string, context?: ChatContext) => {
-        if (!aiConfig) { notificationService.error("AI is not configured."); return; }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
 
         let fullContextMessage = message;
         if (context) {
@@ -137,10 +139,7 @@ export const useDashboardAI = ({
     };
 
     const handleNlpFilterQuery = async (query: string) => {
-        if (!aiConfig) {
-            notificationService.error('AI is not configured.');
-            return;
-        }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         setLoadingState({ isLoading: true, message: 'Parsing your request with AI...' });
         try {
             const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
@@ -188,7 +187,7 @@ export const useDashboardAI = ({
     };
 
     const generateNewInsights = async () => {
-        if (!aiConfig) return;
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         setLoadingState({ isLoading: true, message: 'Generating insights...' }); // Added loading state
         try {
             const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
@@ -245,7 +244,8 @@ export const useDashboardAI = ({
     };
 
     const runAdvancedAnalysis = async (widgetId: string, analysisType: 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CLUSTERING') => {
-        if (!aiConfig || !activePage) return;
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
+        if (!activePage) return;
         const widget = activePage.widgets.find(w => w.id === widgetId);
         if (!widget) return;
         // Open modal in loading state immediately
@@ -267,10 +267,7 @@ export const useDashboardAI = ({
     };
 
     const getWidgetAnalysisText = async (widget: WidgetState, tone: StoryTone = 'Executive'): Promise<string | null> => {
-        if (!aiConfig) {
-            notificationService.error("AI not configured");
-            return null;
-        }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return null; }
         setLoadingState({ isLoading: true, message: `Analyzing "${widget.title}"...` });
         try {
             const data = readWidget(widget);
@@ -288,7 +285,7 @@ export const useDashboardAI = ({
     };
 
     const runWidgetAnalysis = async (widget: WidgetState, tone: StoryTone = 'Executive') => {
-        if (!aiConfig) { notificationService.error('AI is not configured.'); return; }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         // Open modal in loading state immediately
         modalManager.openAdvancedAnalysisModal(null, `AI Analysis: ${widget.title}`);
 
@@ -319,7 +316,7 @@ export const useDashboardAI = ({
         widgetFromSuggestion(suggestion, [...blendedFields.dimensions, ...blendedFields.measures, ...extraFields], dashboardDefaults);
 
     const generateStoryFromInsights = async (insights: Insight[]) => {
-        if (!aiConfig) return;
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         setLoadingState({ isLoading: true, message: 'Generating story from insights...' });
         setView('insightHub');
         try {
@@ -365,7 +362,7 @@ export const useDashboardAI = ({
     };
 
     const generateStoryFromPage = async (pageId: string, title: string, tone: StoryTone) => {
-        if (!aiConfig) return;
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         const page = workspaces.flatMap(ws => ws.pages).find(p => p.id === pageId);
         if (!page || page.widgets.length === 0) {
             notificationService.info('Selected page has no widgets to create a story from.');
@@ -410,10 +407,7 @@ export const useDashboardAI = ({
 
     const handleGenerateAiDashboard = async () => {
         modalManager.closeAiInsightStarterModal();
-        if (!aiConfig) {
-            notificationService.error('AI is not configured.');
-            return;
-        }
+        if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
         if (dataContext.dataSources.size === 0) {
             notificationService.error('Please add a data source first.');
             return;
@@ -532,10 +526,7 @@ export const useDashboardAI = ({
         addSelectedToStory,
         createWidgetFromSuggestionObject,
         inspectInsight: async (insight: Insight) => {
-            if (!aiConfig) {
-                notificationService.error('AI is not configured.');
-                return;
-            }
+            if (!aiConfig) { notificationService.error(NOT_CONNECTED); return; }
             setLoadingState({ isLoading: true, message: 'Generating widget from insight...' });
             try {
                 const suggestion = await aiService.getWidgetFromPrompt(aiConfig, insight.suggestedChartPrompt, [...blendedFields.dimensions, ...blendedFields.measures]);

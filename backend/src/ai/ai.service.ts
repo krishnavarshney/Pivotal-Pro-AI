@@ -25,6 +25,9 @@ const TIMEOUT_MS = 120_000;
 /** TokenUsage.providerId for calls paid by the user's own key and by the server's env key. */
 const OWN_KEY = -1;
 const ENV_KEY = 0;
+const envGeminiKey = () => process.env.GEMINI_API_KEY || process.env.API_KEY;
+/** Providers an admin added, whose key the site pays for. */
+const SHARED_PROVIDER = { enabled: true, apiKeyMasked: { not: null } };
 
 type AiConfig = {
   providers?: Record<string, { apiKey?: string; [key: string]: any }>;
@@ -56,15 +59,19 @@ export class AiService {
   constructor(private prisma: PrismaService) {}
 
   async getConfig(userId: string) {
-    return mapKeys(await this.loadConfig(userId), (key) =>
+    const config = mapKeys(await this.loadConfig(userId), (key) =>
       maskSecret(decryptSecret(key)),
     );
+    return { ...config, sharedProviders: await this.sharedProviders() };
   }
 
   async updateConfig(userId: string, config: AiConfig) {
     const stored = await this.loadConfig(userId);
+    // Computed on every read, so what the client sends back is not kept.
+    const settings = { ...config };
+    delete settings.sharedProviders;
     // The UI only ever sees a masked key, so getting the mask back means "unchanged".
-    const aiConfig = mapKeys(config, (key, provider) =>
+    const aiConfig = mapKeys(settings, (key, provider) =>
       isMasked(key) ? stored.providers?.[provider]?.apiKey : encryptSecret(key),
     );
     await this.prisma.user.update({
@@ -162,6 +169,16 @@ export class AiService {
     return (user.aiConfig ?? {}) as AiConfig;
   }
 
+  private async sharedProviders(): Promise<string[]> {
+    const rows = await this.prisma.provider.findMany({
+      where: SHARED_PROVIDER,
+      select: { type: true },
+    });
+    const types = rows.map((row) => row.type);
+    if (envGeminiKey()) types.push('gemini');
+    return [...new Set(types)];
+  }
+
   /** The user's own key first, then a provider added by an admin, then the server's Gemini key. */
   private async resolveKey(
     userId: string,
@@ -171,7 +188,7 @@ export class AiService {
     if (own) return { apiKey: decryptSecret(own), providerId: OWN_KEY };
 
     const shared = await this.prisma.provider.findFirst({
-      where: { type: provider, enabled: true, apiKeyMasked: { not: null } },
+      where: { type: provider, ...SHARED_PROVIDER },
       orderBy: { priority: 'desc' },
     });
     if (shared) {
@@ -183,7 +200,7 @@ export class AiService {
       };
     }
 
-    const envKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+    const envKey = envGeminiKey();
     if (provider === 'gemini' && envKey)
       return { apiKey: envKey, providerId: ENV_KEY };
     throw new BadRequestException(

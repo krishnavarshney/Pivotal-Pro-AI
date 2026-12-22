@@ -350,6 +350,39 @@ describe('API', () => {
       expect(sentKey()).toBe('Bearer sk-secret-9876');
     });
 
+    it('says which providers the site pays for, without storing or showing keys', async () => {
+      const before = (await mallory.get('/api/ai/config').expect(200)).body;
+      expect(before.sharedProviders).toEqual([]);
+
+      const row = await prisma.provider.create({
+        data: {
+          name: 'Site',
+          type: 'anthropic',
+          apiKeyMasked: 'encrypted-site-key',
+          baseUrl: '',
+        },
+      });
+      process.env.GEMINI_API_KEY = 'env-site-key';
+      try {
+        const saved = await mallory
+          .put('/api/ai/config')
+          .send({ ...before, sharedProviders: ['openai'] })
+          .expect(200);
+        expect(saved.body.sharedProviders.sort()).toEqual([
+          'anthropic',
+          'gemini',
+        ]);
+        expect(JSON.stringify(saved.body)).not.toContain('site-key');
+        const user = await prisma.user.findFirstOrThrow({
+          where: { name: 'mallory' },
+        });
+        expect(user.aiConfig).not.toHaveProperty('sharedProviders');
+      } finally {
+        process.env.GEMINI_API_KEY = '';
+        await prisma.provider.delete({ where: { id: row.id } });
+      }
+    });
+
     it('explains a missing key', async () => {
       const res = await generate(alice).expect(400);
       expect(res.body.message).toMatch(/No AI key/);

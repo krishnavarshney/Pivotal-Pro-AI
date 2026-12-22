@@ -50,7 +50,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
         runAdvancedAnalysis, saveWidget, 
         removeWidget, duplicateWidget, openWhatIfConfigModal, setFocusedWidgetId,
         dashboardMode, addComment, setActiveCommentThread, activePage,
-        setChatContext, openChatModal
+        setChatContext, openChatModal, isAiReady
     } = useDashboard();
 
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -106,11 +106,13 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
         { label: 'Focus', icon: <Search size={16}/>, onClick: () => setFocusedWidgetId(widget.id) },
         { label: 'Duplicate', icon: <Copy size={16}/>, onClick: () => duplicateWidget(widget.id) },
         { label: '---', onClick: () => {} },
-        { label: 'Discuss with AI', icon: <MessageSquare size={16}/>, onClick: () => { setChatContext({ widgetId: widget.id }); openChatModal(); } },
-        { label: 'AI Summary', icon: <Sparkles size={16}/>, onClick: () => runWidgetAnalysis(widget) },
-        { label: 'Anomaly Detection', icon: <AlertCircle size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'ANOMALY_DETECTION') },
-        { label: 'Key Influencers', icon: <Users size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'KEY_INFLUENCERS') },
-        { label: 'Clustering', icon: <Aperture size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'CLUSTERING') },
+        ...(isAiReady ? [
+            { label: 'Discuss with AI', icon: <MessageSquare size={16}/>, onClick: () => { setChatContext({ widgetId: widget.id }); openChatModal(); } },
+            { label: 'AI Summary', icon: <Sparkles size={16}/>, onClick: () => runWidgetAnalysis(widget) },
+            { label: 'Anomaly Detection', icon: <AlertCircle size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'ANOMALY_DETECTION') },
+            { label: 'Key Influencers', icon: <Users size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'KEY_INFLUENCERS') },
+            { label: 'Clustering', icon: <Aperture size={16}/>, onClick: () => runAdvancedAnalysis(widget.id, 'CLUSTERING') },
+        ] : []),
         { label: 'What-If Analysis', icon: <Puzzle size={16}/>, onClick: () => openWhatIfConfigModal(widget.id) },
         { label: '---', onClick: () => {} },
         { label: 'Add to Story', icon: <BookOpen size={16}/>, onClick: () => handleWidgetAddToStory(widget.id) },

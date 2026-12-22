@@ -83,7 +83,7 @@ const MobileLayout: FC<{
 
 
 export const WidgetEditorModal: FC = () => {
-    const { isWidgetEditorModalOpen, closeWidgetEditorModal, saveEditingWidget, editingWidgetState, widgets, openConfirmationModal } = useDashboard();
+    const { isWidgetEditorModalOpen, closeWidgetEditorModal, saveEditingWidget, editingWidgetState, widgets, openConfirmationModal, isAiReady } = useDashboard();
     const opened = useRef(editingWidgetState);
     const [mobilePanel, setMobilePanel] = useState<'fields' | 'config' | null>(null);
     const isMobile = useMediaQuery('(max-width: 1023px)');
@@ -134,7 +134,7 @@ export const WidgetEditorModal: FC = () => {
                         <h2 className="text-lg font-semibold text-foreground font-display">{title}</h2>
                     </div>
                     <div className="justify-self-center w-full">
-                        {!isSectionEditor && <AiPromptBar />}
+                        {!isSectionEditor && isAiReady && <AiPromptBar />}
                     </div>
                     <div className="justify-self-end flex items-center gap-2">
                         <Button variant="outline" onClick={close}>Cancel</Button>

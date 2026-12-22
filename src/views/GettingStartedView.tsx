@@ -4,7 +4,7 @@ import { useDashboard } from '../contexts/DashboardProvider';
 import { Choice } from './EmptyStateView';
 
 export const GettingStartedView: FC = () => {
-    const { openWidgetEditorModal, setView, activeDataset, openAiInsightStarterModal } = useDashboard();
+    const { openWidgetEditorModal, setView, activeDataset, openAiInsightStarterModal, isAiReady } = useDashboard();
     return (
         <div className="h-full overflow-auto flex items-center justify-center p-6 bg-background">
             <div className="w-full max-w-lg">
@@ -13,7 +13,7 @@ export const GettingStartedView: FC = () => {
                 <div className="mt-8 bg-card border border-border rounded-xl divide-y divide-border overflow-hidden">
                     <Choice icon={<BarChart3 size={22} />} title="Create a widget" description="Pick fields and a chart type" onClick={() => openWidgetEditorModal()} />
                     <Choice icon={<Table2 size={22} />} title="Look at the data first" description="Search, sort and filter every row" onClick={() => setView('explorer')} />
-                    <Choice icon={<Sparkles size={22} />} title="Let AI suggest a dashboard" description="Needs an API key, or Ollama on your computer" onClick={openAiInsightStarterModal} />
+                    {isAiReady && <Choice icon={<Sparkles size={22} />} title="Let AI suggest a dashboard" description="Builds a few charts from your fields" onClick={openAiInsightStarterModal} />}
                 </div>
             </div>
         </div>

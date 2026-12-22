@@ -5,7 +5,7 @@ import {
     WidgetState, Story, CrossFilterState, Template, Bookmark, Workspace,
     DashboardPage, Pill, DashboardContext, DashboardContextProps,
     AIConfig, AiChatMessage, ThemeConfig,
-    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState,
+    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState, SettingsTab,
     ChartType, DashboardComment, DashboardCommentMessage,
     ChatContext, PredictiveModelResult, ControlFilterState, DashboardMode,
     Insight, AiWidgetSuggestion, OnboardingState, TourName, UndoableState,
@@ -23,6 +23,7 @@ import { useDashboardWidgets } from '../hooks/dashboard/useDashboardWidgets';
 import { useDashboardExport } from '../hooks/dashboard/useDashboardExport';
 import { useDashboardAI } from '../hooks/dashboard/useDashboardAI';
 import { getAiConfig, saveAiConfig as saveAiConfigService } from '../services/aiService';
+import { isAiReady } from '../services/aiProvider';
 import { storyService } from '../services/storyService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
 import { useAutosave } from '../hooks/useAutosave';
@@ -97,6 +98,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const [currentView, setCurrentView] = useState<DashboardContextProps['currentView']>('dashboard');
     const [explorerState, setExplorerState] = useState<ExplorerState | null>(null);
     const [studioSourceId, setStudioSourceId] = useState<string | null>(null);
+    const [settingsTab, setSettingsTab] = useState<SettingsTab>('profile');
     const [toastNotifications, setToastNotifications] = useState<ToastNotification[]>([]);
     const [allNotifications, setAllNotifications] = useState<ToastNotification[]>([]);
     const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
@@ -173,6 +175,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setCurrentView(view);
         if (options?.sourceId) setStudioSourceId(options.sourceId);
         if (options?.explorerState) setExplorerState(options.explorerState);
+        if (view === 'settings') setSettingsTab(options?.tab ?? 'profile');
     };
 
     // --- Helper Functions ---
@@ -524,8 +527,8 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         },
         isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
-        aiConfig, aiChatHistory, insights, isGeneratingInsights: loadingState.isLoading && loadingState.message.includes('insights'),
-        themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, explorerState, studioSourceId,
+        aiConfig, isAiReady: isAiReady(aiConfig), aiChatHistory, insights, isGeneratingInsights: loadingState.isLoading && loadingState.message.includes('insights'),
+        themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, explorerState, studioSourceId, settingsTab,
         toastNotifications, allNotifications, unreadNotificationCount, isNotificationPanelOpen,
         loadingState, scrollToWidgetId, dashboardMode, isHelpModeActive,
 
