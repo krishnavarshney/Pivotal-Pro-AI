@@ -54,7 +54,7 @@ export const ToastContainer: FC = () => {
     const { toastNotifications } = useDashboard();
 
     return (
-        <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[200] pointer-events-none flex flex-col gap-3">
+        <div role="status" className="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[200] pointer-events-none flex flex-col gap-3">
             <AnimatePresence mode="popLayout">
                 {toastNotifications.map(notification => (
                     <Toast key={notification.id} notification={notification} />

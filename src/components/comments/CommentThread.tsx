@@ -44,7 +44,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
                     <button onClick={onDelete} className="p-1.5 hover:bg-red-500/10 hover:text-red-500 rounded-md transition-colors" title="Delete">
                         <Trash2 size={14} />
                     </button>
-                    <button onClick={onClose} className="p-1.5 hover:bg-muted rounded-md transition-colors">
+                    <button onClick={onClose} aria-label="Close" className="p-1.5 hover:bg-muted rounded-md transition-colors">
                         <X size={14} />
                     </button>
                 </div>
@@ -81,6 +81,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
                     />
                     <button 
                         type="submit"
+                        aria-label="Send"
                         disabled={!replyText.trim()}
                         className="absolute right-1 top-1 p-1.5 bg-primary text-primary-foreground rounded-full hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >

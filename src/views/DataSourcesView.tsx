@@ -31,6 +31,7 @@ const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
             </div>
             <div className="flex items-center gap-2">
                 {source.type === 'api' && <Button variant="outline" size="sm" onClick={() => refreshApiDataSource(source)}><RefreshCw size={14} /> Refresh</Button>}
+                <Button variant="outline" size="sm" aria-label={`Summary of ${source.name}`} onClick={() => setView('summary', { sourceId: source.id })}>Summary</Button>
                 <Button variant="outline" size="sm" onClick={() => setView('studio', { sourceId: source.id })} aria-label={`Clean ${source.name}`}>Clean</Button>
                 <Button
                     variant="ghost" size="icon" aria-label={`Delete ${source.name}`}

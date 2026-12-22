@@ -30,13 +30,13 @@ const IS_YEAR = /(^|[ _-])year$/i;
 export const isIdentifier = (name: string): boolean => IS_LABEL.test(name) || ENDS_IN_ID.test(name);
 
 /** Whole numbers that are a name or a year belong with the categories. The type can be changed under Clean. */
-const isLabel = (name: string, values: any[]): boolean => {
+export const isLabel = (name: string, values: any[]): boolean => {
     const numbers = values.filter(value => value !== null);
     if (!numbers.every(Number.isInteger)) return false;
     return isIdentifier(name) || (IS_YEAR.test(name) && numbers.every(value => value >= 1800 && value <= 2200));
 };
 
-const isBlank = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+export const isBlank = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)?$/;
 const SLASH_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
@@ -63,6 +63,23 @@ export const dateReader = (values: unknown[]): ((value: any) => string) | null =
         const [day, month] = isDayFirst ? [first, second] : [second, first];
         return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
     };
+};
+
+/** Why a column of dates such as 03/04/2024 cannot be read: nothing settles which number is the day, or rows disagree. Null for any other column. */
+export const findUnclearDate = (values: unknown[]): { example: string; isMixed: boolean } | null => {
+    let isDayFirst = false;
+    let isMonthFirst = false;
+    let example = '';
+    for (const value of values) {
+        const match = typeof value === 'string' && SLASH_DATE.exec(value.trim());
+        if (!match) return null;
+        const [first, second] = [Number(match[1]) > 12, Number(match[2]) > 12];
+        if (first) isDayFirst = true;
+        if (second) isMonthFirst = true;
+        if (!example && !first && !second) example = value.trim();
+    }
+    if (values.length === 0 || isDayFirst !== isMonthFirst) return null;
+    return { example: example || String(values[0]).trim(), isMixed: isDayFirst };
 };
 
 /**

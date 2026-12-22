@@ -12,8 +12,8 @@ const TABS: { view: CurrentView; label: string }[] = [
     { view: 'explorer', label: 'Browse' },
 ];
 
-/** The screens that belong to "Data" in the sidebar. */
-export const DATA_VIEWS: CurrentView[] = TABS.map(tab => tab.view);
+/** The screens that belong to "Data" in the sidebar. The summary is about one source, so it is reached from Sources and has no tab. */
+export const DATA_VIEWS: CurrentView[] = [...TABS.map(tab => tab.view), 'summary'];
 
 // Every screen draws its own header, so the pressed tab is replaced and the new one must take over the focus
 let isTabPressed = false;

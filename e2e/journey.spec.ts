@@ -67,6 +67,29 @@ test('upload two files, join them, filter, and find everything again after a rel
     await total(page, '15');
 });
 
+test('upload a file, read its summary, and create the page it suggests', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('visits.csv', 'Day,Region,Product,Sales\n2024-01-05,East,Lamp,10\n2024-03-05,East,Desk,30\n2024-06-30,West,Lamp,5\n2024-06-30,West,Lamp,5\n'));
+    await expect(page.getByText('4 rows · 4 columns')).toBeVisible();
+    await expect(page.getByText('1 row is an exact copy of an earlier row.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Suggested page' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const grid = page.locator('#dashboard-grid');
+    await expect(grid.getByRole('heading')).toHaveText(['Sales', 'Sales by Day', 'Sales by Product', 'Sales by Region']);
+    await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
+    await expect(grid.getByRole('figure', { name: /Sales by Region/ })).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
+
+    // An empty page is filled, not left behind
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('Suggest charts from the data').click();
+    await page.getByRole('button', { name: 'Fill the open page' }).click();
+    await expect(grid.getByRole('heading')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'New page 2', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New page 3', exact: true })).toHaveCount(0);
+});
+
 test('one account never sees the data of another', async ({ page }) => {
     const email = await signUp(page);
     await upload(page, ORDERS);
@@ -132,6 +155,10 @@ test.describe('on a phone', () => {
         const editor = page.getByRole('dialog', { name: 'Create Widget' });
         const step = (name: string) => expect(editor.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
         await step('Fields');
+        await editor.getByRole('tab', { name: 'Fields' }).press('ArrowRight');
+        await step('Chart');
+        await page.keyboard.press('ArrowLeft');
+        await step('Fields');
         await editor.getByLabel('Select Region', { exact: true }).click();
         await editor.getByLabel('Select Sales', { exact: true }).click();
         await editor.getByRole('button', { name: 'Next: Chart' }).click();
@@ -139,6 +166,8 @@ test.describe('on a phone', () => {
         await editor.getByRole('button', { name: 'Next: Preview' }).click();
         await step('Preview');
         await expect(editor.getByRole('figure')).toHaveAccessibleName(/Sales by Region/);
+        await editor.getByRole('button', { name: 'Close', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Discard this widget?' }).getByRole('button', { name: 'Keep editing' }).click();
         await editor.getByRole('button', { name: 'Save widget' }).click();
 
         await expect(editor).toHaveCount(0);

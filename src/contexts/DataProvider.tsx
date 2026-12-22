@@ -118,48 +118,49 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         return created;
     };
 
-    const addDataSourceFromFile = async (file: File): Promise<boolean> => {
+    const addDataSourceFromFile = async (file: File): Promise<string | null> => {
         const report = (progress: number, stage: UploadProgress['stage'], message: string) =>
             setUploadProgress({ fileName: file.name, fileSize: file.size, progress, stage, message });
         try {
             report(20, 'parsing', 'Reading the file...');
             const table = await readFile(file);
             report(70, 'uploading', `Saving ${table.rows.length.toLocaleString()} rows...`);
-            await addSource({ name: file.name, type: 'file' }, table);
+            const { id } = await addSource({ name: file.name, type: 'file' }, table);
             setUploadProgress(null);
             notificationService.success(`${file.name} is ready (${table.rows.length.toLocaleString()} rows).`);
-            return true;
+            return id;
         } catch (error) {
             report(100, 'error', errorText(error));
-            return false;
+            return null;
         }
     };
 
-    const loadSampleData = async (sampleKey: 'sales' | 'iris' | 'both'): Promise<boolean> => {
+    const loadSampleData = async (sampleKey: 'sales' | 'iris' | 'both'): Promise<string | null> => {
         const { SAMPLE_DATA_SALES, SAMPLE_DATA_IRIS } = await import('../utils/sampleData');
         const samples = [
             { key: 'sales', name: 'Sample - Superstore Sales', csv: SAMPLE_DATA_SALES },
             { key: 'iris', name: 'Sample - Iris Dataset', csv: SAMPLE_DATA_IRIS },
         ].filter(sample => sampleKey === 'both' || sample.key === sampleKey);
         try {
-            for (const { name, csv } of samples) await addSource({ name, type: 'file' }, await readCsvText(csv));
+            let id: string | null = null;
+            for (const { name, csv } of samples) ({ id } = await addSource({ name, type: 'file' }, await readCsvText(csv)));
             notificationService.success('Sample data loaded.');
-            return true;
+            return id;
         } catch (error) {
             notificationService.error(`Sample data could not be loaded. ${errorText(error)}`);
-            return false;
+            return null;
         }
     };
 
-    const createDataSourceFromConnection = async ({ connector, details, name }: { connector: Connector; details: any; name: string }): Promise<boolean> => {
+    const createDataSourceFromConnection = async ({ connector, details, name }: { connector: Connector; details: any; name: string }): Promise<string | null> => {
         try {
             const table = toTable(await fetchApiRows(details));
-            await addSource({ name, type: 'api', connectionDetails: { type: connector.id, ...details } }, table);
+            const { id } = await addSource({ name, type: 'api', connectionDetails: { type: connector.id, ...details } }, table);
             notificationService.success(`Connected to ${name}.`);
-            return true;
+            return id;
         } catch (error) {
             notificationService.error(`Could not connect. ${errorText(error)}`);
-            return false;
+            return null;
         }
     };
 
@@ -221,6 +222,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         transformedSources,
         datasets,
         activeDataset,
+        activeSourceId: (activeDataset?.sources.find(s => s.id === activeDatasetId) ?? activeDataset?.sources[0])?.id ?? null,
         setActiveDataset,
         relationships,
         dataModelerLayout,

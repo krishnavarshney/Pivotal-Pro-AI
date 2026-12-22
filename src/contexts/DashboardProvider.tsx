@@ -146,10 +146,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             setToastNotifications([newToast]);
             setAllNotifications(prev => [newToast, ...prev]);
 
-            // Auto remove after 5 seconds
             setTimeout(() => {
                 setToastNotifications(prev => prev.filter(t => t.id !== newToast.id));
-            }, 5000);
+            }, options.duration ?? 5000);
         });
     }, []);
 
@@ -189,12 +188,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const importInputRef = useRef<HTMLInputElement>(null);
 
-    // New data usually means a new dashboard, so offer the templates
-    const offerTemplates = (isLoaded: boolean) => {
-        if (isLoaded) setView('templates');
-        return isLoaded;
+    const showSummary = (sourceId: string | null) => {
+        if (sourceId) setView('summary', { sourceId });
+        return sourceId;
     };
-    const addDataSourceFromFile = async (file: File) => offerTemplates(await dataContext.addDataSourceFromFile(file));
+    const addDataSourceFromFile = async (file: File) => showSummary(await dataContext.addDataSourceFromFile(file));
 
     const handleImportDashboard = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -207,7 +205,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
     
     const { 
-        updatePage, setGlobalFilters, addGlobalFilter, setLayouts, addNewPage, addPage, removePage, duplicatePage, renamePage 
+        updatePage, setGlobalFilters, addGlobalFilter, setLayouts, addNewPage, fillPage, addPage, removePage, duplicatePage, renamePage 
     } = useDashboardPages(workspaces, setWorkspaces, activeWorkspaceId, activePageId, setActivePageId, setView, setNewlyAddedPillId);
 
     const {
@@ -402,8 +400,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const saveEditingWidget = () => {
         const widget = modalManager.editingWidgetState;
-        const pageId = widget && (widget.pageId || activePageId || addNewPage());
-        if (!pageId || !saveWidget(widget, undefined, pageId)) return;
+        if (!widget) return;
+        const pageId = widget.pageId || activePageId || addNewPage();
+        if (!saveWidget(widget, undefined, pageId)) return;
         modalManager.closeWidgetEditorModal();
         setActivePageId(pageId);
         setView('dashboard');
@@ -489,11 +488,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const value: DashboardContextProps = {
         ...dataContext,
         addDataSourceFromFile,
-        loadSampleData: async key => offerTemplates(await dataContext.loadSampleData(key)),
+        loadSampleData: async key => showSummary(await dataContext.loadSampleData(key)),
         createDataSourceFromConnection: async config => {
-            const isConnected = await dataContext.createDataSourceFromConnection(config);
-            if (isConnected) modalManager.closeDataSourceConnectionModal();
-            return offerTemplates(isConnected);
+            const sourceId = await dataContext.createDataSourceFromConnection(config);
+            if (sourceId) modalManager.closeDataSourceConnectionModal();
+            return showSummary(sourceId);
         },
         isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
@@ -522,7 +521,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         saveStory,
         removeStory,
         undo, redo,
-        importInputRef, handleImportDashboard, resetDashboard, addNewPage,
+        importInputRef, handleImportDashboard, resetDashboard, addNewPage, fillPage,
         setUserTemplates, addBookmark, applyBookmark, removeBookmark,
         isRowCollapsed: path => collapsedRows.includes(path),
         toggleRowCollapse: path => { if(activePageId) updatePage(activePageId, { collapsedRows: collapsedRows.includes(path) ? collapsedRows.filter(p => p !== path) : [...collapsedRows, path] }); },

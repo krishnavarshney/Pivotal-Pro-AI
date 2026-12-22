@@ -17,6 +17,15 @@ import { CommentOverlay } from '../components/comments/CommentOverlay';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
+/** The suggested page is drawn on the same grid. */
+export const GRID = {
+    breakpoints: { lg: 800, sm: 600, xs: 400, xxs: 0 },
+    cols: { lg: 24, sm: 12, xs: 8, xxs: 4 },
+    rowHeight: 30,
+    className: 'layout',
+    useCSSTransforms: true,
+};
+
 const positionsOf = (layouts: { [key: string]: WidgetLayout[] }) =>
     _.mapValues(layouts, items => _.sortBy(items.map(item => _.pick(item, 'i', 'x', 'y', 'w', 'h')), 'i'));
 
@@ -80,17 +89,13 @@ export const DashboardView: React.FC = () => {
                     <ResponsiveGridLayout
                         layouts={layouts}
                         onLayoutChange={onLayoutChange}
-                        breakpoints={{ lg: 800, sm: 600, xs: 400, xxs: 0 }}
-                        cols={{ lg: 24, sm: 12, xs: 8, xxs: 4 }}
-                        rowHeight={30}
+                        {...GRID}
                         draggableHandle=".drag-handle"
                         draggableCancel=".nodrag"
                         isBounded={true}
                         resizeHandles={['sw', 'nw', 'se', 'ne']}
                         isDraggable={dashboardMode === 'edit'}
                         isResizable={dashboardMode === 'edit'}
-                        className="layout"
-                        useCSSTransforms={true}
                     >
                         {widgets.map(widget => {
                              const isSelected = selectedWidgetIds.includes(widget.id);

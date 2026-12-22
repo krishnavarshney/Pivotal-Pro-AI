@@ -16,6 +16,7 @@ import { motion, AnimatePresence, Reorder, type Variants } from 'framer-motion';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { Popover } from '../components/ui/Popover';
 import { Responsive, WidthProvider } from 'react-grid-layout';
+import { useEscape } from '../hooks/useLayer';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 const MotionDiv = motion.div as any;
@@ -109,11 +110,13 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
         }
     };
 
+    // As a layer, so that page shortcuts stay quiet during a presentation
+    useEscape(true, onClose);
+
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'ArrowRight') paginate(1);
             else if (e.key === 'ArrowLeft') paginate(-1);
-            else if (e.key === 'Escape') onClose();
             else if (e.key.toLowerCase() === 'f') toggleFullscreen();
             else if (e.key.toLowerCase() === 'n') setShowNotes(s => !s);
         };

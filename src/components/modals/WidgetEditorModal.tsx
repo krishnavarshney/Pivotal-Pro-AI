@@ -8,15 +8,19 @@ import { ConfigurationPanel } from './WidgetEditorPanel/ConfigurationPanel';
 import { LivePreviewPanel } from './WidgetEditorPanel/LivePreviewPanel';
 import { X } from 'lucide-react';
 import { cn } from '../ui/utils';
+import { WidgetState } from '../../utils/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AiPromptBar } from './WidgetEditorPanel/AiPromptBar';
 
+// A section and a control have nothing to pick or preview, only settings
+const isSettingsOnly = (widget: WidgetState | null) => widget?.displayMode === 'section' || widget?.displayMode === 'control';
+
 const DesktopLayout: FC = () => {
     const { editingWidgetState } = useDashboard();
-    if (editingWidgetState?.displayMode === 'section') {
+    if (isSettingsOnly(editingWidgetState)) {
         return (
             <div className="flex-grow flex min-h-0">
-                <section id="onboarding-widget-editor-properties" className="w-full flex-shrink-0 flex flex-col">
+                <section className="w-full flex-shrink-0 flex flex-col">
                     <ConfigurationPanel />
                 </section>
             </div>
@@ -25,13 +29,13 @@ const DesktopLayout: FC = () => {
 
     return (
         <div className="flex-grow flex min-h-0">
-            <section id="onboarding-widget-editor-fields" className="w-[300px] flex-shrink-0 bg-secondary/50 border-r border-border flex flex-col">
+            <section className="w-[300px] flex-shrink-0 bg-secondary/50 border-r border-border flex flex-col">
                 <FieldsPanel />
             </section>
-            <section id="onboarding-widget-editor-properties" className="w-[384px] flex-shrink-0 border-r border-border flex flex-col">
+            <section className="w-[384px] flex-shrink-0 border-r border-border flex flex-col">
                 <ConfigurationPanel />
             </section>
-            <section id="onboarding-widget-editor-preview" className="flex-grow min-w-0 bg-background">
+            <section className="flex-grow min-w-0 bg-background">
                  <LivePreviewPanel />
             </section>
         </div>
@@ -44,8 +48,7 @@ type Step = typeof STEPS[number];
 const MobileLayout: FC<{ step: Step; setStep: (step: Step) => void; onSave: () => void }> = ({ step, setStep, onSave }) => {
     const { editingWidgetState, isAiReady } = useDashboard();
     const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({});
-    // A section and a control have nothing to pick or preview, only settings
-    const hasSteps = editingWidgetState?.displayMode !== 'section' && editingWidgetState?.displayMode !== 'control';
+    const hasSteps = !isSettingsOnly(editingWidgetState);
     const next = STEPS[STEPS.indexOf(step) + 1];
 
     const goTo = (target: Step) => {
@@ -131,10 +134,10 @@ export const WidgetEditorModal: FC = () => {
     
     const containerClassName = isMobile
         ? "left-0 top-0 translate-x-0 translate-y-0 w-full max-w-none h-[100dvh]"
-        : isSectionEditor ? "w-full max-w-xl" : "w-[95vw] max-w-[1600px]";
+        : isSettingsOnly(editingWidgetState) ? "w-full max-w-xl" : "w-[95vw] max-w-[1600px]";
 
-    const contentClassName = cn("flex flex-col p-0 gap-0", isMobile ? "h-[100dvh] rounded-none" : isSectionEditor ? "h-auto max-h-[80vh]" : "h-[90vh]");
-    const showAiBar = !isSectionEditor && isAiReady;
+    const contentClassName = cn("flex flex-col p-0 gap-0", isMobile ? "h-[100dvh] rounded-none" : isSettingsOnly(editingWidgetState) ? "h-auto max-h-[80vh]" : "h-[90vh]");
+    const showAiBar = !isSettingsOnly(editingWidgetState) && isAiReady;
 
     return (
         <Dialog open={isWidgetEditorModalOpen} onOpenChange={close}>

@@ -799,7 +799,7 @@ export interface PredictiveModelResult {
     forecast?: { label: string; actual: number | null; predicted: number | null }[];
 }
 
-export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub';
+export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub' | 'summary';
 
 export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
 
@@ -820,6 +820,8 @@ export interface DataContextProps {
     /** Linked sources form one dataset, every other source is its own. */
     datasets: Dataset[];
     activeDataset: Dataset | undefined;
+    /** The source chosen last. In a joined dataset it need not be the first one. */
+    activeSourceId: string | null;
     setActiveDataset: (sourceId: string) => void;
     relationships: Relationship[];
     dataModelerLayout: DataModelerLayout;
@@ -834,9 +836,10 @@ export interface DataContextProps {
     getSampleRows: (count: number) => Record<string, any>[];
     getWidgetDataset: (widget: WidgetState) => { dataset: Dataset | undefined; missing: string[]; rows: any[] };
     openWorkspace: (workspace: Workspace) => Promise<void>;
-    addDataSourceFromFile: (file: File) => Promise<boolean>;
-    loadSampleData: (sampleKey: 'sales' | 'iris' | 'both') => Promise<boolean>;
-    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<boolean>;
+    /** These three give the id of the new source, or null when it could not be added. */
+    addDataSourceFromFile: (file: File) => Promise<string | null>;
+    loadSampleData: (sampleKey: 'sales' | 'iris' | 'both') => Promise<string | null>;
+    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<string | null>;
     refreshApiDataSource: (source: DataSource) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
     setRelationships: Dispatch<SetStateAction<Relationship[]>>;
@@ -932,6 +935,8 @@ export interface DashboardContextProps extends DataContextProps {
     setActivePageId: Dispatch<SetStateAction<string | null>>;
     addPage: () => void;
     addNewPage: (template?: Partial<DashboardPage>) => string | null;
+    /** Puts copies of these widgets on a page that has none. */
+    fillPage: (id: string, contents: Pick<DashboardPage, 'widgets' | 'layouts'>) => void;
     removePage: (id: string) => void;
     updatePage: (pageId: string, updates: Partial<DashboardPage> | ((page: DashboardPage) => DashboardPage)) => void;
     duplicatePage: (pageId: string) => void;
