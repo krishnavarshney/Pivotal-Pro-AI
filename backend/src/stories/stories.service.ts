@@ -1,43 +1,42 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { WorkspacesService } from '../workspaces/workspaces.service';
+import { CreateStoryDto, UpdateStoryDto } from './dto/story.dto';
 
 @Injectable()
 export class StoriesService {
-    constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    private workspaces: WorkspacesService,
+  ) {}
 
-    async create(workspaceId: string, data: { title: string; pages: any }) {
-        return this.prisma.story.create({
-            data: {
-                workspaceId,
-                title: data.title,
-                pages: data.pages,
-            },
-        });
-    }
+  async create(userId: string, workspaceId: string, dto: CreateStoryDto) {
+    await this.workspaces.assertOwner(userId, workspaceId);
+    return this.prisma.story.create({ data: { ...dto, workspaceId } });
+  }
 
-    async findAll(workspaceId: string) {
-        return this.prisma.story.findMany({
-            where: { workspaceId },
-            orderBy: { title: 'asc' }, // Or createdAt if you add it
-        });
-    }
+  findAll(userId: string, workspaceId: string) {
+    return this.prisma.story.findMany({
+      where: { workspaceId, workspace: { userId } },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
 
-    async findOne(id: string) {
-        return this.prisma.story.findUnique({
-            where: { id },
-        });
-    }
+  async findOne(userId: string, id: string) {
+    const story = await this.prisma.story.findFirst({
+      where: { id, workspace: { userId } },
+    });
+    if (!story) throw new NotFoundException('Story not found.');
+    return story;
+  }
 
-    async update(id: string, data: { title?: string; pages?: any }) {
-        return this.prisma.story.update({
-            where: { id },
-            data,
-        });
-    }
+  async update(userId: string, id: string, data: UpdateStoryDto) {
+    await this.findOne(userId, id);
+    return this.prisma.story.update({ where: { id }, data });
+  }
 
-    async remove(id: string) {
-        return this.prisma.story.delete({
-            where: { id },
-        });
-    }
+  async remove(userId: string, id: string) {
+    await this.findOne(userId, id);
+    await this.prisma.story.delete({ where: { id } });
+  }
 }

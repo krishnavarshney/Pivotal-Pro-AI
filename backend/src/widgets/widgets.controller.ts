@@ -1,47 +1,51 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
-import type { Request as ExpressRequest } from 'express';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { UserId } from '../auth/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CreateWidgetDto, UpdateWidgetDto } from './dto/widget.dto';
 import { WidgetsService } from './widgets.service';
-import { CreateWidgetDto } from './dto/create-widget.dto';
-import { UpdateWidgetDto } from './dto/update-widget.dto';
-import { AuthGuard } from '@nestjs/passport';
-import { User } from '../auth/interfaces/user.interface';
 
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(JwtAuthGuard)
 @Controller('api/widgets')
 export class WidgetsController {
-  constructor(private readonly widgetsService: WidgetsService) { }
+  constructor(private readonly widgets: WidgetsService) {}
 
   @Post()
-  create(@Request() req: ExpressRequest, @Body() createWidgetDto: CreateWidgetDto) {
-    const user = req.user as User;
-    return this.widgetsService.create(user.id, createWidgetDto);
+  create(@UserId() userId: string, @Body() dto: CreateWidgetDto) {
+    return this.widgets.create(userId, dto);
   }
 
   @Get()
-  findAll(@Request() req: ExpressRequest) {
-    const user = req.user as User;
-    return this.widgetsService.findAll(user.id);
+  findAll(@UserId() userId: string) {
+    return this.widgets.findAll(userId);
   }
 
   @Get(':id')
-  findOne(@Request() req: ExpressRequest, @Param('id') id: string) {
-    const user = req.user as User;
-    return this.widgetsService.findOne(user.id, id);
+  findOne(@UserId() userId: string, @Param('id') id: string) {
+    return this.widgets.findOne(userId, id);
   }
 
   @Patch(':id')
   update(
-    @Request() req: ExpressRequest,
+    @UserId() userId: string,
     @Param('id') id: string,
-    @Body() updateWidgetDto: UpdateWidgetDto,
+    @Body() dto: UpdateWidgetDto,
   ) {
-    const user = req.user as User;
-    return this.widgetsService.update(user.id, id, updateWidgetDto);
+    return this.widgets.update(userId, id, dto);
   }
 
   @Delete(':id')
-  remove(@Request() req: ExpressRequest, @Param('id') id: string) {
-    const user = req.user as User;
-    return this.widgetsService.remove(user.id, id);
+  @HttpCode(204)
+  remove(@UserId() userId: string, @Param('id') id: string) {
+    return this.widgets.remove(userId, id);
   }
 }

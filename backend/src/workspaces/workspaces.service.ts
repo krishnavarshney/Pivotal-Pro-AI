@@ -1,68 +1,58 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateWorkspaceDto, UpdateWorkspaceDto } from './dto/workspace.dto';
 
+const withPages = {
+  pages: {
+    orderBy: { createdAt: 'asc' },
+    include: { widgets: { orderBy: { createdAt: 'asc' } } },
+  },
+} satisfies Prisma.WorkspaceInclude;
+
 @Injectable()
 export class WorkspacesService {
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService) {}
 
-  async create(userId: string, createWorkspaceDto: CreateWorkspaceDto) {
+  create(userId: string, dto: CreateWorkspaceDto) {
     return this.prisma.workspace.create({
-      data: {
-        id: createWorkspaceDto.id,
-        name: createWorkspaceDto.name,
-        userId: userId,
-      },
+      data: { id: dto.id, name: dto.name, userId },
     });
   }
 
-  async findAll(userId: string) {
+  findAll(userId: string) {
     return this.prisma.workspace.findMany({
-      where: {
-        userId: userId,
-      },
-      include: {
-        pages: {
-          include: {
-            widgets: true,
-          },
-        },
-      },
+      where: { userId },
+      include: withPages,
+      orderBy: { createdAt: 'asc' },
     });
   }
 
   async findOne(userId: string, id: string) {
-    return this.prisma.workspace.findUnique({
-      where: {
-        id,
-        userId: userId,
-      },
-      include: {
-        pages: {
-          include: {
-            widgets: true,
-          },
-        },
-      },
+    const workspace = await this.prisma.workspace.findFirst({
+      where: { id, userId },
+      include: withPages,
     });
+    if (!workspace) throw new NotFoundException('Workspace not found.');
+    return workspace;
   }
 
-  async update(id: string, userId: string, updateWorkspaceDto: UpdateWorkspaceDto) {
-    return this.prisma.workspace.update({
-      where: {
-        id,
-        userId: userId,
-      },
-      data: updateWorkspaceDto,
-    });
+  async update(userId: string, id: string, data: UpdateWorkspaceDto) {
+    await this.assertOwner(userId, id);
+    return this.prisma.workspace.update({ where: { id }, data });
   }
 
-  async remove(id: string, userId: string) {
-    return this.prisma.workspace.delete({
-      where: {
-        id,
-        userId: userId,
-      },
-    });
+  async remove(userId: string, id: string) {
+    await this.assertOwner(userId, id);
+    await this.prisma.$transaction([
+      this.prisma.relationship.deleteMany({ where: { workspaceId: id } }),
+      this.prisma.workspace.delete({ where: { id } }),
+    ]);
+  }
+
+  /** Every write that names a workspace goes through this, so ids from other accounts look nonexistent. */
+  async assertOwner(userId: string, id: string) {
+    const found = await this.prisma.workspace.count({ where: { id, userId } });
+    if (!found) throw new NotFoundException('Workspace not found.');
   }
 }

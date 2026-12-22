@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
-import { DataSourcesService } from './data-sources.service';
+import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { DataSourcesController } from './data-sources.controller';
-import { PrismaModule } from '../prisma/prisma.module';
+import { DataSourcesService } from './data-sources.service';
 
 @Module({
-    imports: [PrismaModule],
-    controllers: [DataSourcesController],
-    providers: [DataSourcesService],
-    exports: [DataSourcesService],
+  imports: [WorkspacesModule],
+  controllers: [DataSourcesController],
+  providers: [DataSourcesService],
 })
-export class DataSourcesModule { }
+export class DataSourcesModule {}

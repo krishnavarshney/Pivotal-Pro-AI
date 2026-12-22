@@ -1,51 +1,60 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadGatewayException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Twilio } from 'twilio';
+
+/** SMS sign-in is optional: without credentials the app runs and the UI hides the option. */
+export const otpConfigured = () =>
+  Boolean(
+    process.env.TWILIO_ACCOUNT_SID &&
+    process.env.TWILIO_AUTH_TOKEN &&
+    process.env.TWILIO_SERVICE_SID,
+  );
 
 @Injectable()
 export class TwilioService {
-    private client: Twilio;
-    private serviceSid: string;
-    private readonly logger = new Logger(TwilioService.name);
+  private readonly logger = new Logger(TwilioService.name);
+  private client?: Twilio;
 
-    constructor() {
-        const accountSid = process.env.TWILIO_ACCOUNT_SID;
-        const authToken = process.env.TWILIO_AUTH_TOKEN;
-        this.serviceSid = process.env.TWILIO_SERVICE_SID || '';
+  private get verify() {
+    if (!otpConfigured())
+      throw new ServiceUnavailableException(
+        'Mobile sign-in is not configured on this server.',
+      );
+    this.client ??= new Twilio(
+      process.env.TWILIO_ACCOUNT_SID,
+      process.env.TWILIO_AUTH_TOKEN,
+    );
+    return this.client.verify.v2.services(process.env.TWILIO_SERVICE_SID!);
+  }
 
-        if (!accountSid || !authToken || !this.serviceSid) {
-            this.logger.warn('Twilio credentials not found in environment variables');
-        }
-
-        this.client = new Twilio(accountSid, authToken);
+  async sendOtp(phoneNumber: string): Promise<void> {
+    const verify = this.verify;
+    try {
+      await verify.verifications.create({ to: phoneNumber, channel: 'sms' });
+    } catch (error) {
+      this.logger.error(`Failed to send OTP: ${(error as Error).message}`);
+      throw new BadGatewayException(
+        'Could not send the code. Check the number and try again.',
+      );
     }
+  }
 
-    async sendOtp(phoneNumber: string): Promise<void> {
-        try {
-            await this.client.verify.v2.services(this.serviceSid)
-                .verifications
-                .create({ to: phoneNumber, channel: 'sms' });
-            this.logger.log(`OTP sent to ${phoneNumber}`);
-        } catch (error) {
-            this.logger.error(`Failed to send OTP to ${phoneNumber}: ${error.message}`);
-            throw error;
-        }
+  async verifyOtp(phoneNumber: string, code: string): Promise<boolean> {
+    const verify = this.verify;
+    try {
+      const check = await verify.verificationChecks.create({
+        to: phoneNumber,
+        code,
+      });
+      return check.status === 'approved';
+    } catch (error) {
+      // Twilio answers 404 once a verification has expired or been used
+      this.logger.warn(`OTP check failed: ${(error as Error).message}`);
+      return false;
     }
-
-    async verifyOtp(phoneNumber: string, code: string): Promise<boolean> {
-        try {
-            const verificationCheck = await this.client.verify.v2.services(this.serviceSid)
-                .verificationChecks
-                .create({ to: phoneNumber, code });
-
-            if (verificationCheck.status === 'approved') {
-                this.logger.log(`OTP verified for ${phoneNumber}`);
-                return true;
-            }
-            this.logger.warn(`OTP verification failed for ${phoneNumber}: ${verificationCheck.status}`);
-            return false;
-        } catch (error) {
-            this.logger.error(`Failed to verify OTP for ${phoneNumber}: ${error.message}`);
-            throw error;
-        }
-    }
+  }
 }

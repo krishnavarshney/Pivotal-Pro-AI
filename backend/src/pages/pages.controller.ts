@@ -1,59 +1,51 @@
-import { Body, Controller, Get, Post, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
-import type { Request as ExpressRequest } from 'express';
-import { PagesService } from './pages.service';
-import { CreatePageDto } from './dto/create-page.dto';
-import { UpdatePageDto } from './dto/update-page.dto';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { UserId } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { UnauthorizedException } from '@nestjs/common';
+import { CreatePageDto, UpdatePageDto } from './dto/page.dto';
+import { PagesService } from './pages.service';
 
-@Controller('api/pages')
 @UseGuards(JwtAuthGuard)
+@Controller('api/pages')
 export class PagesController {
-  constructor(private readonly pagesService: PagesService) { }
+  constructor(private readonly pages: PagesService) {}
 
   @Post()
-  async create(@Req() req: ExpressRequest, @Body() createPageDto: CreatePageDto) {
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('User not authenticated or user ID not found.');
-    }
-    console.log('Incoming request body:', createPageDto);
-    console.log('User ID from request:', req.user.id);
-    return this.pagesService.create(req.user.id, createPageDto);
+  create(@UserId() userId: string, @Body() dto: CreatePageDto) {
+    return this.pages.create(userId, dto);
   }
 
   @Get()
-  findAll(@Req() req: ExpressRequest) {
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('User not authenticated or user ID not found.');
-    }
-    return this.pagesService.findAll(req.user.id);
+  findAll(@UserId() userId: string) {
+    return this.pages.findAll(userId);
   }
 
   @Get(':id')
-  findOne(@Req() req: ExpressRequest, @Param('id') id: string) {
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('User not authenticated or user ID not found.');
-    }
-    return this.pagesService.findOne(req.user.id, id);
+  findOne(@UserId() userId: string, @Param('id') id: string) {
+    return this.pages.findOne(userId, id);
   }
 
   @Patch(':id')
   update(
-    @Req() req: ExpressRequest,
+    @UserId() userId: string,
     @Param('id') id: string,
-    @Body() updatePageDto: UpdatePageDto,
+    @Body() dto: UpdatePageDto,
   ) {
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('User not authenticated or user ID not found.');
-    }
-    return this.pagesService.update(req.user.id, id, updatePageDto);
+    return this.pages.update(userId, id, dto);
   }
 
   @Delete(':id')
-  remove(@Req() req: ExpressRequest, @Param('id') id: string) {
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('User not authenticated or user ID not found.');
-    }
-    return this.pagesService.remove(req.user.id, id);
+  @HttpCode(204)
+  remove(@UserId() userId: string, @Param('id') id: string) {
+    return this.pages.remove(userId, id);
   }
 }

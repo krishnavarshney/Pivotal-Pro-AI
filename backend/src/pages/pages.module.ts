@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
-import { PagesService } from './pages.service';
+import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { PagesController } from './pages.controller';
-import { PrismaModule } from '../prisma/prisma.module';
+import { PagesService } from './pages.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [WorkspacesModule],
   controllers: [PagesController],
   providers: [PagesService],
+  exports: [PagesService],
 })
 export class PagesModule {}

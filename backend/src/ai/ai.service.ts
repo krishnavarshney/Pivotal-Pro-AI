@@ -1,150 +1,376 @@
-import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import {
+  BadGatewayException,
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
+import { GoogleGenAI } from '@google/genai';
+import {
+  decryptSecret,
+  encryptSecret,
+  isMasked,
+  maskSecret,
+} from '../common/secrets';
 import { PrismaService } from '../prisma/prisma.service';
-import { GoogleGenAI } from "@google/genai";
-import { DEFAULT_GEMINI_MODEL, OLLAMA_DEFAULT_BASE_URL, OPENROUTER_API_URL } from './ai.constants';
+import type { CloudProvider, GenerateDto, ListModelsDto } from './dto/ai.dto';
+
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const DAILY_SHARED_REQUESTS =
+  Number(process.env.AI_DAILY_REQUESTS_PER_USER) || 50;
+const MAX_SHARED_PROMPT_CHARS = 200_000;
+const MAX_OUTPUT_TOKENS = 8192;
+const TIMEOUT_MS = 120_000;
+/** TokenUsage.providerId for calls paid by the user's own key and by the server's env key. */
+const OWN_KEY = -1;
+const ENV_KEY = 0;
+
+type AiConfig = {
+  providers?: Record<string, { apiKey?: string; [key: string]: any }>;
+  [key: string]: any;
+};
+type Usage = { tokensIn: number; tokensOut: number };
+type ResolvedKey = { apiKey: string; providerId: number; models?: string[] };
+
+function mapKeys(
+  config: AiConfig,
+  change: (key: string, provider: string) => string | undefined,
+): AiConfig {
+  const providers = Object.fromEntries(
+    Object.entries(config.providers ?? {}).map(([name, provider]) => [
+      name,
+      {
+        ...provider,
+        apiKey: provider?.apiKey ? change(provider.apiKey, name) : undefined,
+      },
+    ]),
+  );
+  return { ...config, ...(config.providers && { providers }) };
+}
 
 @Injectable()
 export class AiService {
-    private readonly logger = new Logger(AiService.name);
+  private readonly logger = new Logger(AiService.name);
 
-    constructor(
-        private prisma: PrismaService,
-        private configService: ConfigService
-    ) { }
+  constructor(private prisma: PrismaService) {}
 
-    async getAiConfig(userId: string) {
-        const user = await this.prisma.user.findUnique({
-            where: { id: userId },
-            select: { aiConfig: true },
-        });
-        return user?.aiConfig || {};
+  async getConfig(userId: string) {
+    return mapKeys(await this.loadConfig(userId), (key) =>
+      maskSecret(decryptSecret(key)),
+    );
+  }
+
+  async updateConfig(userId: string, config: AiConfig) {
+    const stored = await this.loadConfig(userId);
+    // The UI only ever sees a masked key, so getting the mask back means "unchanged".
+    const aiConfig = mapKeys(config, (key, provider) =>
+      isMasked(key) ? stored.providers?.[provider]?.apiKey : encryptSecret(key),
+    );
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { aiConfig },
+    });
+    return this.getConfig(userId);
+  }
+
+  async generate(userId: string, dto: GenerateDto): Promise<{ text: string }> {
+    let text = '';
+    for await (const chunk of this.generateStream(userId, dto)) text += chunk;
+    return { text };
+  }
+
+  async *generateStream(
+    userId: string,
+    dto: GenerateDto,
+    signal?: AbortSignal,
+  ): AsyncGenerator<string> {
+    const key = await this.resolveKey(userId, dto.provider);
+    const model = await this.checkSharedUse(userId, dto, key);
+    const usage: Usage = { tokensIn: 0, tokensOut: 0 };
+    const abortSignal = AbortSignal.any([
+      AbortSignal.timeout(TIMEOUT_MS),
+      ...(signal ? [signal] : []),
+    ]);
+    try {
+      if (dto.provider === 'gemini')
+        yield* this.gemini(key.apiKey, model, dto, usage, abortSignal);
+      else if (dto.provider === 'openai')
+        yield await this.openai(key.apiKey, model, dto, usage, abortSignal);
+      else
+        yield await this.anthropic(key.apiKey, model, dto, usage, abortSignal);
+    } catch (error) {
+      if (signal?.aborted) return;
+      throw this.toHttpError(dto.provider, error);
+    } finally {
+      // Failed calls count too, otherwise retries would get around the daily limit.
+      await this.prisma.tokenUsage.create({
+        data: { userId, providerId: key.providerId, model, cost: 0, ...usage },
+      });
+    }
+  }
+
+  async listModels(userId: string, { provider, apiKey: typed }: ListModelsDto) {
+    const apiKey =
+      typed && !isMasked(typed)
+        ? typed
+        : (await this.resolveKey(userId, provider)).apiKey;
+    try {
+      if (provider === 'gemini') {
+        const { models = [] } = await this.request(
+          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',
+          { 'x-goog-api-key': apiKey },
+        );
+        return models
+          .filter((m: any) =>
+            m.supportedGenerationMethods?.includes('generateContent'),
+          )
+          .map((m: any) => ({
+            id: m.name.replace('models/', ''),
+            name: m.displayName,
+          }));
+      }
+      if (provider === 'openai') {
+        const { data } = await this.request(
+          'https://api.openai.com/v1/models',
+          { authorization: `Bearer ${apiKey}` },
+        );
+        // The list also has embedding, audio and image models, which cannot chat.
+        return data
+          .filter(
+            (m: any) =>
+              /^(gpt|o\d|chatgpt)/.test(m.id) &&
+              !/audio|realtime|image|tts|transcribe|instruct|search/.test(m.id),
+          )
+          .map((m: any) => ({ id: m.id, name: m.id }));
+      }
+      const { data } = await this.request(
+        'https://api.anthropic.com/v1/models?limit=100',
+        this.anthropicHeaders(apiKey),
+      );
+      return data.map((m: any) => ({ id: m.id, name: m.display_name }));
+    } catch (error) {
+      throw this.toHttpError(provider, error);
+    }
+  }
+
+  private async loadConfig(userId: string): Promise<AiConfig> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { aiConfig: true },
+    });
+    return (user.aiConfig ?? {}) as AiConfig;
+  }
+
+  /** The user's own key first, then a provider added by an admin, then the server's Gemini key. */
+  private async resolveKey(
+    userId: string,
+    provider: CloudProvider,
+  ): Promise<ResolvedKey> {
+    const own = (await this.loadConfig(userId)).providers?.[provider]?.apiKey;
+    if (own) return { apiKey: decryptSecret(own), providerId: OWN_KEY };
+
+    const shared = await this.prisma.provider.findFirst({
+      where: { type: provider, enabled: true, apiKeyMasked: { not: null } },
+      orderBy: { priority: 'desc' },
+    });
+    if (shared) {
+      const models = (shared.config as { models?: string[] } | null)?.models;
+      return {
+        apiKey: decryptSecret(shared.apiKeyMasked!),
+        providerId: shared.id,
+        models,
+      };
     }
 
-    async updateAiConfig(userId: string, config: any) {
-        return this.prisma.user.update({
-            where: { id: userId },
-            data: { aiConfig: config },
-            select: { aiConfig: true },
-        });
+    const envKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+    if (provider === 'gemini' && envKey)
+      return { apiKey: envKey, providerId: ENV_KEY };
+    throw new BadRequestException(
+      `No ${provider} API key is set up. Add your own in Settings, under AI.`,
+    );
+  }
+
+  /** Someone else pays for a shared key, so it gets a daily limit, a prompt limit and a fixed model list. */
+  private async checkSharedUse(
+    userId: string,
+    dto: GenerateDto,
+    key: ResolvedKey,
+  ): Promise<string> {
+    if (key.providerId === OWN_KEY) {
+      const model =
+        dto.model ||
+        (dto.provider === 'gemini' ? DEFAULT_GEMINI_MODEL : undefined);
+      if (!model)
+        throw new BadRequestException('Choose a model in Settings, under AI.');
+      return model;
     }
-
-    async getProviderConfig(type: string) {
-        const provider = await this.prisma.provider.findFirst({
-            where: { type, enabled: true },
-            orderBy: { priority: 'desc' },
-        });
-
-        if (!provider) {
-            const apiKey = this.configService.get<string>('API_KEY');
-            if (apiKey && type === 'gemini') {
-                return { apiKey };
-            }
-            if (type === 'ollama') {
-                return { baseUrl: OLLAMA_DEFAULT_BASE_URL };
-            }
-            throw new HttpException(`No active provider found for ${type}`, HttpStatus.SERVICE_UNAVAILABLE);
-        }
-        return provider;
+    const chars = dto.messages.reduce(
+      (sum, m) => sum + m.content.length,
+      dto.system?.length ?? 0,
+    );
+    if (chars > MAX_SHARED_PROMPT_CHARS) {
+      throw new BadRequestException(
+        'This prompt is too long for the shared AI key. Add your own key in Settings.',
+      );
     }
-
-    async generateContent(body: any) {
-        const config: any = await this.getProviderConfig('gemini');
-        const client = new GoogleGenAI({ apiKey: config.apiKeyMasked || config.apiKey });
-        const { model, ...rest } = body;
-
-        try {
-            const result = await client.models.generateContent({
-                model: model || DEFAULT_GEMINI_MODEL,
-                ...rest
-            }) as any;
-
-            // Handle potential structure differences in SDK versions if needed, 
-            // but casting to any temporarily acts as the safer removed ts-ignore while keeping logic.
-            // Ideally, we would inspect the SDK return type, but for this refactor we prioritize removing the comment.
-
-            return {
-                ...JSON.parse(JSON.stringify(result)),
-                text: result.text ? result.text() : result.response?.text(),
-            };
-        } catch (error) {
-            this.logger.error("Gemini Gen Error:", error);
-            throw new HttpException(error.message || 'AI Generation Failed', HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const used = await this.prisma.tokenUsage.count({
+      where: {
+        userId,
+        providerId: { not: OWN_KEY },
+        timestamp: { gte: startOfDay },
+      },
+    });
+    if (used >= DAILY_SHARED_REQUESTS) {
+      throw new HttpException(
+        `You have used today's ${DAILY_SHARED_REQUESTS} free AI requests. Add your own key in Settings to continue.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
+    const allowed = key.models?.length
+      ? key.models
+      : dto.provider === 'gemini'
+        ? [DEFAULT_GEMINI_MODEL]
+        : [];
+    if (!allowed.length)
+      throw new BadRequestException(
+        `The shared ${dto.provider} provider has no models set.`,
+      );
+    return dto.model && allowed.includes(dto.model) ? dto.model : allowed[0];
+  }
 
-    async generateContentStream(body: any) {
-        const config: any = await this.getProviderConfig('gemini');
-        const client = new GoogleGenAI({ apiKey: config.apiKeyMasked || config.apiKey });
-        const { model, ...rest } = body;
-        try {
-            return await client.models.generateContentStream({
-                model: model || DEFAULT_GEMINI_MODEL,
-                ...rest
-            });
-        } catch (error) {
-            this.logger.error("Gemini Stream Error:", error);
-            throw new HttpException(error.message || 'AI Stream Failed', HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+  private async *gemini(
+    apiKey: string,
+    model: string,
+    dto: GenerateDto,
+    usage: Usage,
+    abortSignal: AbortSignal,
+  ) {
+    const stream = await new GoogleGenAI({
+      apiKey,
+    }).models.generateContentStream({
+      model,
+      contents: dto.messages.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }],
+      })),
+      config: {
+        abortSignal,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        systemInstruction: dto.system,
+        temperature: dto.temperature,
+        responseMimeType:
+          dto.schema || dto.json ? 'application/json' : 'text/plain',
+        responseSchema: dto.schema,
+      },
+    });
+    for await (const chunk of stream) {
+      usage.tokensIn = chunk.usageMetadata?.promptTokenCount ?? usage.tokensIn;
+      usage.tokensOut =
+        chunk.usageMetadata?.candidatesTokenCount ?? usage.tokensOut;
+      if (chunk.text) yield chunk.text;
     }
+  }
 
-    async chatOllamaStream(body: any) {
-        const config: any = await this.getProviderConfig('ollama');
-        const baseUrl = config.baseUrl || OLLAMA_DEFAULT_BASE_URL;
+  // `temperature` is not sent to OpenAI or Anthropic: their newer models reject it.
+  private async openai(
+    apiKey: string,
+    model: string,
+    dto: GenerateDto,
+    usage: Usage,
+    signal: AbortSignal,
+  ) {
+    const system = this.systemWithSchema(dto);
+    const result = await this.request(
+      'https://api.openai.com/v1/chat/completions',
+      { authorization: `Bearer ${apiKey}` },
+      {
+        model,
+        max_completion_tokens: MAX_OUTPUT_TOKENS,
+        messages: [
+          ...(system ? [{ role: 'system', content: system }] : []),
+          ...dto.messages,
+        ],
+        ...((dto.schema || dto.json) && {
+          response_format: { type: 'json_object' },
+        }),
+      },
+      signal,
+    );
+    usage.tokensIn = result.usage?.prompt_tokens ?? 0;
+    usage.tokensOut = result.usage?.completion_tokens ?? 0;
+    return (result.choices?.[0]?.message?.content ?? '') as string;
+  }
 
-        try {
-            const response = await fetch(`${baseUrl}/api/chat`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
+  private async anthropic(
+    apiKey: string,
+    model: string,
+    dto: GenerateDto,
+    usage: Usage,
+    signal: AbortSignal,
+  ) {
+    const result = await this.request(
+      'https://api.anthropic.com/v1/messages',
+      this.anthropicHeaders(apiKey),
+      {
+        model,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        system: this.systemWithSchema(dto) || undefined,
+        messages: dto.messages,
+      },
+      signal,
+    );
+    usage.tokensIn = result.usage?.input_tokens ?? 0;
+    usage.tokensOut = result.usage?.output_tokens ?? 0;
+    return (result.content?.find((block: any) => block.type === 'text')?.text ??
+      '') as string;
+  }
 
-            if (!response.ok) {
-                throw new Error(`Ollama API responded with ${response.status}`);
-            }
+  private anthropicHeaders = (apiKey: string) => ({
+    'x-api-key': apiKey,
+    'anthropic-version': '2023-06-01',
+  });
 
-            return response.body;
-        } catch (error) {
-            this.logger.error("Ollama Stream Error:", error);
-            throw new HttpException(error.message || 'Ollama Request Failed', HttpStatus.BAD_GATEWAY);
-        }
+  /** Only Gemini takes the schema as a parameter; the others get it as an instruction. */
+  private systemWithSchema({ system, schema, json }: GenerateDto) {
+    const format = schema
+      ? `Reply with JSON only, matching this schema:\n${JSON.stringify(schema)}`
+      : json
+        ? 'Reply with JSON only.'
+        : '';
+    return [system, format].filter(Boolean).join('\n\n');
+  }
+
+  private async request(
+    url: string,
+    headers: Record<string, string>,
+    body?: object,
+    signal?: AbortSignal,
+  ): Promise<any> {
+    const response = await fetch(url, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: body && JSON.stringify(body),
+      signal: signal ?? AbortSignal.timeout(20_000),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok)
+      throw new Error(result?.error?.message || `HTTP ${response.status}`);
+    return result;
+  }
+
+  private toHttpError(provider: string, error: unknown) {
+    if (error instanceof HttpException) return error;
+    let message = error instanceof Error ? error.message : String(error);
+    // The Gemini SDK puts the whole JSON error body in the message
+    try {
+      message = JSON.parse(message).error.message ?? message;
+    } catch {
+      /* already plain text */
     }
-
-    async fetchProviderModels(type: string, config: any) {
-        if (type === 'ollama') {
-            const baseUrl = config.baseUrl || OLLAMA_DEFAULT_BASE_URL;
-            try {
-                const response = await fetch(`${baseUrl}/api/tags`);
-                if (!response.ok) throw new Error('Failed to fetch Ollama models');
-                const data = await response.json();
-                return data.models.map((m: any) => ({
-                    id: m.name,
-                    name: m.name,
-                }));
-            } catch (error) {
-                this.logger.error(`Ollama connection failed: ${error.message}`);
-                throw new HttpException(`Ollama connection failed: ${error.message}`, HttpStatus.BAD_REQUEST);
-            }
-        } else if (type === 'openrouter') {
-            if (!config.apiKey) throw new Error('API Key required');
-            try {
-                const response = await fetch(OPENROUTER_API_URL, {
-                    headers: {
-                        'Authorization': `Bearer ${config.apiKey}`,
-                        'Content-Type': 'application/json'
-                    }
-                });
-                if (!response.ok) throw new Error('Failed to fetch OpenRouter models');
-                const data = await response.json();
-                return data.data.map((m: any) => ({
-                    id: m.id,
-                    name: m.name || m.id,
-                }));
-            } catch (error) {
-                this.logger.error(`OpenRouter fetch failed: ${error.message}`);
-                throw new HttpException(`OpenRouter fetch failed: ${error.message}`, HttpStatus.BAD_REQUEST);
-            }
-        }
-        return [];
-    }
+    this.logger.warn(`${provider} request failed: ${message}`);
+    return new BadGatewayException(`${provider}: ${message}`);
+  }
 }

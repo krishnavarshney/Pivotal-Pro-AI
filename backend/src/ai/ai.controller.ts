@@ -1,100 +1,83 @@
-import { Controller, Get, Put, Post, Body, UseGuards, Request, Res, HttpStatus, HttpException } from '@nestjs/common';
-import { AiService } from './ai.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  Post,
+  Put,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { UserId } from '../auth/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { AiService } from './ai.service';
+import { GenerateDto, ListModelsDto } from './dto/ai.dto';
 
-@Controller('api') // Base path adjusted to match desired /api/gemini structure if we nest, or we handle routing carefully
+@UseGuards(JwtAuthGuard)
+@Throttle({ default: { limit: 30, ttl: 60_000 } })
+@Controller('api/ai')
 export class AiController {
-    constructor(private readonly aiService: AiService) { }
+  constructor(private readonly ai: AiService) {}
 
-    @UseGuards(JwtAuthGuard)
-    @Get('ai/config')
-    async getAiConfig(@Request() req: any) {
-        return this.aiService.getAiConfig(req.user.id);
+  @Get('config')
+  getConfig(@UserId() userId: string) {
+    return this.ai.getConfig(userId);
+  }
+
+  @Put('config')
+  updateConfig(@UserId() userId: string, @Body() config: Record<string, any>) {
+    return this.ai.updateConfig(userId, config);
+  }
+
+  @HttpCode(200)
+  @Post('models')
+  async listModels(@UserId() userId: string, @Body() dto: ListModelsDto) {
+    return { models: await this.ai.listModels(userId, dto) };
+  }
+
+  @HttpCode(200)
+  @Post('generate')
+  generate(@UserId() userId: string, @Body() dto: GenerateDto) {
+    return this.ai.generate(userId, dto);
+  }
+
+  /** Server-sent events: `data: {"text": "..."}` per chunk, or `data: {"error": "..."}` if it breaks midway. */
+  @HttpCode(200)
+  @Post('generate/stream')
+  async generateStream(
+    @UserId() userId: string,
+    @Body() dto: GenerateDto,
+    @Res() res: Response,
+  ) {
+    const abort = new AbortController();
+    res.on('close', () => abort.abort());
+    const send = (data: object) => {
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', 'text/event-stream');
+        res.setHeader('Cache-Control', 'no-cache, no-transform'); // no-transform also keeps compression from buffering it
+      }
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    };
+    try {
+      for await (const text of this.ai.generateStream(
+        userId,
+        dto,
+        abort.signal,
+      ))
+        send({ text });
+    } catch (error) {
+      // Before the first chunk a normal HTTP error is still possible
+      if (!res.headersSent) throw error;
+      send({
+        error:
+          error instanceof HttpException
+            ? error.message
+            : 'The AI response was interrupted.',
+      });
     }
-
-    @UseGuards(JwtAuthGuard)
-    @Put('ai/config')
-    async updateAiConfig(@Request() req: any, @Body() config: any) {
-        return this.aiService.updateAiConfig(req.user.id, config);
-    }
-
-    // Proxy Endpoints
-    // We intentionally might NOT use JwtAuthGuard for now if the frontend client doesn't send the token in the event stream properly,
-    // BUT for security we SHOULD. The frontend `proxyGenerateContent` uses generic fetch, so it might miss the Auth header?
-    // Let's assume the global interceptor or the frontend includes cookies/headers.
-    // If not, we might need to be careful. Admin dashboard usually has auth. 
-    // The main app uses `fetchWithAuth` in `adminService` but `proxyGenerateContent` in `aiService` uses raw `fetch`.
-    // I need to update `aiService` in frontend to send Auth headers too!
-
-    @Post('gemini/generateContent')
-    async generateContent(@Body() body: any) {
-        return this.aiService.generateContent(body);
-    }
-
-    @Post('gemini/generateContentStream')
-    async generateContentStream(@Body() body: any, @Res() res: Response) {
-        try {
-            const stream = await this.aiService.generateContentStream(body);
-
-            res.setHeader('Content-Type', 'text/event-stream');
-            res.setHeader('Cache-Control', 'no-cache');
-            res.setHeader('Connection', 'keep-alive');
-
-            for await (const chunk of stream) {
-                const chunkJson = {
-                    ...JSON.parse(JSON.stringify(chunk)),
-                    text: (chunk as any).text(),
-                };
-                res.write(`data: ${JSON.stringify(chunkJson)}\n\n`);
-            }
-            res.write('data: [DONE]\n\n');
-            res.end();
-        } catch (error) {
-            console.error(error);
-            res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({ error: error.message });
-        }
-    }
-
-    @Post('ollama/chat')
-    async chatOllama(@Body() body: any, @Res() res: Response) {
-        try {
-            const stream = await this.aiService.chatOllamaStream(body);
-            // Ensure headers for streaming
-            res.setHeader('Content-Type', 'application/json'); // Ollama stream is NDJSON or similar, usually application/x-ndjson but let's stick to what frontend expects or plain
-            // Actually frontend streamOllama expects a raw stream that it splits by newline.
-
-            // @ts-ignore
-            if (stream && typeof stream.pipe === 'function') {
-                // Node stream
-                // @ts-ignore
-                stream.pipe(res);
-            } else if (stream && typeof stream.getReader === 'function') {
-                // Web stream (fetch in Node 18+ returns Web ReadableStream)
-                // We need to convert or iterate
-                // @ts-ignore
-                for await (const chunk of stream) {
-                    res.write(chunk);
-                }
-                res.end();
-            } else {
-                // Fallback
-                res.json(stream);
-            }
-
-        } catch (error) {
-            console.error("Ollama Controller Error:", error);
-            res.status(HttpStatus.BAD_GATEWAY).json({ error: error.message });
-        }
-    }
-
-    @Post('ai/models')
-    async fetchModels(@Body() body: { type: string, config: any }) {
-        try {
-            const models = await this.aiService.fetchProviderModels(body.type, body.config);
-            return { models };
-        } catch (error) {
-            throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
-        }
-    }
+    res.end();
+  }
 }

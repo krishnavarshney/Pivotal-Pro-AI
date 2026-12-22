@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { StoriesService } from './stories.service';
+import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { StoriesController } from './stories.controller';
-import { PrismaModule } from '../prisma/prisma.module';
+import { StoriesService } from './stories.service';
 
 @Module({
-    imports: [PrismaModule],
-    controllers: [StoriesController],
-    providers: [StoriesService],
+  imports: [WorkspacesModule],
+  controllers: [StoriesController],
+  providers: [StoriesService],
 })
-export class StoriesModule { }
+export class StoriesModule {}

@@ -1,124 +1,205 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  PayloadTooLargeException,
+} from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { createGunzip } from 'zlib';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateDataSourceDto } from './dto/create-data-source.dto';
-import { UpdateDataSourceDto } from './dto/update-data-source.dto';
-import { DataSource, Transformation } from '@prisma/client';
+import { WorkspacesService } from '../workspaces/workspaces.service';
+import {
+  CreateDataSourceDto,
+  UpdateDataSourceDto,
+} from './dto/data-source.dto';
+
+const mb = (name: string, fallback: number) =>
+  (Number(process.env[name]) || fallback) * 1024 * 1024;
+
+/** Compressed size. CSV-like data usually shrinks 5-10x, so 10 MB is roughly 50-100 MB of CSV. */
+export const MAX_DATASET_BYTES = mb('MAX_DATASET_MB', 10);
+const MAX_USER_BYTES = mb('MAX_STORAGE_MB_PER_USER', 25);
+const MAX_UNCOMPRESSED_BYTES = mb('MAX_DATASET_UNCOMPRESSED_MB', 300);
+
+const withRelations = {
+  transformations: { orderBy: { order: 'asc' } },
+  content: { select: { rowCount: true, byteSize: true, updatedAt: true } },
+} satisfies Prisma.DataSourceInclude;
+
+type SourceRow = Prisma.DataSourceGetPayload<{ include: typeof withRelations }>;
+
+/** Maps the stored row to the shape the UI uses. Row data is fetched separately. */
+const toResponse = ({
+  fieldsSchema,
+  content,
+  lastSyncedAt,
+  ...source
+}: SourceRow) => ({
+  ...source,
+  fields: fieldsSchema,
+  rowCount: content?.rowCount ?? 0,
+  byteSize: content?.byteSize ?? 0,
+  lastSync: lastSyncedAt ?? content?.updatedAt ?? null,
+});
+
+/**
+ * Streams through the upload without buffering the inflated data, so memory stays
+ * flat on a small instance and a gzip bomb is cut off at the size limit.
+ */
+async function assertGzippedJsonArray(bytes: Buffer): Promise<void> {
+  let size = 0;
+  let first = 0;
+  let last = 0;
+  const gunzip = createGunzip();
+  gunzip.end(bytes);
+  try {
+    for await (const chunk of gunzip as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      if (size > MAX_UNCOMPRESSED_BYTES)
+        throw new PayloadTooLargeException(
+          'Dataset is too large once unpacked.',
+        );
+      first ||= chunk[0];
+      last = chunk[chunk.length - 1];
+    }
+  } catch (error) {
+    if (error instanceof PayloadTooLargeException) throw error;
+    throw new BadRequestException('Dataset upload is not valid gzip data.');
+  }
+  if (first !== 0x5b || last !== 0x5d)
+    throw new BadRequestException('Dataset must be a JSON array of rows.');
+}
 
 @Injectable()
 export class DataSourcesService {
-    constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    private workspaces: WorkspacesService,
+  ) {}
 
-    async create(createDataSourceDto: CreateDataSourceDto) {
-        const { data, ...rest } = createDataSourceDto;
-        // Note: In a real app, 'data' might be stored in a separate table or object storage.
-        // For now, we'll assume it's small enough to be part of the connectionDetails or handled elsewhere,
-        // or we might need to extend the Prisma schema to support a 'data' JSON field if it's not there.
-        // Looking at schema.prisma, DataSource doesn't have a 'data' field, but it has 'connectionDetails'.
-        // If 'type' is 'file', we might store the raw data in a separate 'File' model or just assume it's transient for now.
-        // However, the frontend expects 'data' to be returned.
-        // Let's check if we can store it in 'connectionDetails' or if we need to adjust the schema.
-        // For this implementation, we will assume 'connectionDetails' can hold the data for file types temporarily.
+  async create(userId: string, dto: CreateDataSourceDto) {
+    await this.workspaces.assertOwner(userId, dto.workspaceId);
+    const { fields, connectionDetails, ...rest } = dto;
+    const source = await this.prisma.dataSource.create({
+      data: { ...rest, connectionDetails, fieldsSchema: fields },
+      include: withRelations,
+    });
+    return toResponse(source);
+  }
 
-        // Actually, looking at the frontend, it expects 'data' property on the DataSource object.
-        // The schema has 'connectionDetails' (Json) and 'fieldsSchema' (Json).
-        // We should probably store the actual data in a separate table or file storage, but for simplicity/MVP,
-        // let's store it in 'connectionDetails' under a 'data' key if it's a file upload.
+  async findAll(userId: string, workspaceId: string) {
+    const sources = await this.prisma.dataSource.findMany({
+      where: { workspaceId: workspaceId ?? '', workspace: { userId } },
+      include: withRelations,
+      orderBy: { createdAt: 'asc' },
+    });
+    return sources.map(toResponse);
+  }
 
-        let connectionDetails = rest.connectionDetails || {};
-        if (data) {
-            connectionDetails = { ...connectionDetails, data };
-        }
+  async findOne(userId: string, id: string) {
+    const source = await this.prisma.dataSource.findFirst({
+      where: { id, workspace: { userId } },
+      include: withRelations,
+    });
+    if (!source) throw new NotFoundException('Data source not found.');
+    return toResponse(source);
+  }
 
-        return this.prisma.dataSource.create({
-            data: {
-                ...rest,
-                connectionDetails,
-                status: 'connected',
-            },
-            include: {
-                transformations: true,
-            },
-        });
+  async update(userId: string, id: string, dto: UpdateDataSourceDto) {
+    await this.assertOwner(userId, id);
+    const { transformations, fields, ...rest } = dto;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.dataSource.update({
+        where: { id },
+        data: { ...rest, ...(fields && { fieldsSchema: fields }) },
+      });
+      if (!transformations) return;
+      await tx.transformation.deleteMany({ where: { dataSourceId: id } });
+      await tx.transformation.createMany({
+        data: transformations.map((t, order) => ({
+          dataSourceId: id,
+          order,
+          type: t.type,
+          payload: t.payload ?? {},
+        })),
+      });
+    });
+    return this.findOne(userId, id);
+  }
+
+  async remove(userId: string, id: string) {
+    await this.assertOwner(userId, id);
+    await this.prisma.$transaction([
+      this.prisma.relationship.deleteMany({
+        where: { OR: [{ sourceAId: id }, { sourceBId: id }] },
+      }),
+      this.prisma.dataSource.delete({ where: { id } }),
+    ]);
+  }
+
+  async saveContent(
+    userId: string,
+    id: string,
+    bytes: Buffer,
+    rowCount: number,
+  ) {
+    await this.assertOwner(userId, id);
+    await assertGzippedJsonArray(bytes);
+
+    const used = await this.prisma.dataSourceContent.aggregate({
+      where: {
+        dataSource: { workspace: { userId } },
+        dataSourceId: { not: id },
+      },
+      _sum: { byteSize: true },
+    });
+    if ((used._sum.byteSize ?? 0) + bytes.length > MAX_USER_BYTES) {
+      throw new PayloadTooLargeException(
+        `This would exceed your ${MAX_USER_BYTES / 1024 / 1024} MB storage limit. Remove a data source and try again.`,
+      );
     }
 
-    async findAll(workspaceId: string) {
-        const sources = await this.prisma.dataSource.findMany({
-            where: { workspaceId },
-            include: {
-                transformations: {
-                    orderBy: { order: 'asc' }
-                },
-            },
-        });
+    // Prisma types Bytes as Uint8Array<ArrayBuffer>, while request buffers may be pooled
+    const data = {
+      bytes: new Uint8Array(bytes),
+      encoding: 'gzip',
+      rowCount,
+      byteSize: bytes.length,
+    };
+    await this.prisma.$transaction([
+      this.prisma.dataSourceContent.upsert({
+        where: { dataSourceId: id },
+        create: { dataSourceId: id, ...data },
+        update: data,
+      }),
+      this.prisma.dataSource.update({
+        where: { id },
+        data: { lastSyncedAt: new Date(), status: 'connected' },
+      }),
+    ]);
+    return this.findOne(userId, id);
+  }
 
-        return sources.map(source => {
-            const connectionDetails = source.connectionDetails as any;
-            return {
-                ...source,
-                data: connectionDetails?.data || [],
-                fields: source.fieldsSchema,
-            };
-        });
-    }
+  /** Version tag only, so an unchanged dataset costs one tiny query and no bandwidth. */
+  async getContentVersion(userId: string, id: string) {
+    await this.assertOwner(userId, id);
+    const content = await this.prisma.dataSourceContent.findUnique({
+      where: { dataSourceId: id },
+      select: { updatedAt: true },
+    });
+    return content ? `"${id}-${content.updatedAt.getTime()}"` : null;
+  }
 
-    async findOne(id: string) {
-        const source = await this.prisma.dataSource.findUnique({
-            where: { id },
-            include: {
-                transformations: {
-                    orderBy: { order: 'asc' }
-                },
-            },
-        });
-        if (!source) return null;
-        const connectionDetails = source.connectionDetails as any;
-        return {
-            ...source,
-            data: connectionDetails?.data || [],
-            fields: source.fieldsSchema,
-        };
-    }
+  getContent(id: string) {
+    return this.prisma.dataSourceContent.findUniqueOrThrow({
+      where: { dataSourceId: id },
+    });
+  }
 
-    async update(id: string, updateDataSourceDto: UpdateDataSourceDto) {
-        const { transformations, ...rest } = updateDataSourceDto;
-
-        // Update the main data source fields
-        const updatedSource = await this.prisma.dataSource.update({
-            where: { id },
-            data: rest,
-        });
-
-        // Handle transformations update if provided
-        if (transformations && Array.isArray(transformations)) {
-            // Delete existing transformations
-            await this.prisma.transformation.deleteMany({
-                where: { dataSourceId: id }
-            });
-
-            // Create new ones
-            // We need to map the frontend transformation objects to the Prisma model
-            // Frontend: { id, type, payload }
-            // Prisma: { id, dataSourceId, order, type, payload }
-            const newTransformations = transformations.map((t: any, index: number) => ({
-                dataSourceId: id,
-                order: index,
-                type: t.type,
-                payload: t.payload || {},
-            }));
-
-            if (newTransformations.length > 0) {
-                await this.prisma.transformation.createMany({
-                    data: newTransformations
-                });
-            }
-        }
-
-        return this.findOne(id);
-    }
-
-    async remove(id: string) {
-        return this.prisma.dataSource.delete({
-            where: { id },
-        });
-    }
+  private async assertOwner(userId: string, id: string) {
+    const found = await this.prisma.dataSource.count({
+      where: { id, workspace: { userId } },
+    });
+    if (!found) throw new NotFoundException('Data source not found.');
+  }
 }

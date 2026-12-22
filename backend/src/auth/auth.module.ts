@@ -1,29 +1,23 @@
 import { Module } from '@nestjs/common';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { PrismaModule } from '../prisma/prisma.module';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { getJwtSecret } from '../common/secrets';
+import { AuthController } from './auth.controller';
+import { AuthService, SESSION_SECONDS } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
-import { LocalStrategy } from './local.strategy';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TwilioService } from './twilio.service';
 
 @Module({
   imports: [
-    PrismaModule,
     PassportModule,
     JwtModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') || 'supersecret',
-        signOptions: { expiresIn: '60m' },
+      useFactory: () => ({
+        secret: getJwtSecret(),
+        signOptions: { expiresIn: SESSION_SECONDS },
       }),
-      inject: [ConfigService],
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, LocalStrategy, TwilioService],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy, TwilioService],
 })
-export class AuthModule { }
+export class AuthModule {}

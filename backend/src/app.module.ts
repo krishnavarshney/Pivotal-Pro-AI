@@ -1,37 +1,29 @@
 import { Module } from '@nestjs/common';
-import { CacheModule } from '@nestjs/cache-manager';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { APP_GUARD } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
-import { FilesModule } from './files/files.module';
 import { PagesModule } from './pages/pages.module';
 import { WidgetsModule } from './widgets/widgets.module';
-import * as redisStore from 'cache-manager-redis-store';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 import { DataSourcesModule } from './data-sources/data-sources.module';
 import { AiModule } from './ai/ai.module';
 import { StoriesModule } from './stories/stories.module';
 import { AdminModule } from './admin/admin.module';
+import { ProxyController } from './proxy/proxy.controller';
+import { HealthController } from './health/health.controller';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
-    AuthModule,
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../.env'] }),
+    // In-memory counters are enough for one instance. Add shared storage before scaling out.
+    ThrottlerModule.forRoot([
+      { limit: Number(process.env.RATE_LIMIT_PER_MINUTE) || 300, ttl: 60_000 },
+    ]),
     PrismaModule,
+    AuthModule,
     WorkspacesModule,
-    CacheModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        store: redisStore,
-        host: configService.get('REDIS_HOST') || 'localhost',
-        port: configService.get('REDIS_PORT') || 6379,
-        ttl: 300,
-      }),
-      inject: [ConfigService],
-    }),
-    FilesModule,
     PagesModule,
     WidgetsModule,
     DataSourcesModule,
@@ -39,7 +31,7 @@ import { AdminModule } from './admin/admin.module';
     StoriesModule,
     AdminModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [ProxyController, HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
-export class AppModule { }
+export class AppModule {}

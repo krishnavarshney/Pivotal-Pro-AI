@@ -1,23 +1,31 @@
-import { IsString, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateWorkspaceDto {
   @IsUUID()
   id!: string;
 
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
   name!: string;
-
-  @IsString()
-  @IsOptional()
-  description?: string;
 }
 
 export class UpdateWorkspaceDto {
-  @IsString()
   @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
   name?: string;
 
-  @IsString()
+  /** Relationships, parameters, modeler/studio layouts and templates. Replaced as a whole. */
   @IsOptional()
-  description?: string;
+  @IsObject()
+  settings?: Record<string, any>;
 }

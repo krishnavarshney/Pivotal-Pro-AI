@@ -1,246 +1,208 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import type { Prisma, Provider } from '@prisma/client';
+import { decryptSecret, encryptSecret, maskSecret } from '../common/secrets';
 import { PrismaService } from '../prisma/prisma.service';
-import { Provider, User, TokenUsage, AdminAudit } from '@prisma/client';
+import type { CreateProviderDto } from './dto/admin.dto';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PERIOD_DAYS = { day: 1, week: 7, month: 30 };
+const MAX_PAGE_SIZE = 100;
+
+/** Keys never leave the server, so admins see the last four characters only. */
+const hideKey = <T extends Provider>(provider: T): T => ({
+  ...provider,
+  apiKeyMasked:
+    provider.apiKeyMasked && maskSecret(decryptSecret(provider.apiKeyMasked)),
+});
 
 @Injectable()
 export class AdminService {
-    constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService) {}
 
-    async getOverview() {
-        const totalUsers = await this.prisma.user.count();
-        const activeProviders = await this.prisma.provider.count({ where: { enabled: true } });
+  async getOverview() {
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const [totalUsers, activeProviders, usage, storage] = await Promise.all([
+      this.prisma.user.count(),
+      this.prisma.provider.count({ where: { enabled: true } }),
+      this.prisma.tokenUsage.aggregate({
+        where: { timestamp: { gte: startOfDay } },
+        _sum: { tokensIn: true, tokensOut: true },
+        _count: true,
+      }),
+      this.prisma.dataSourceContent.aggregate({ _sum: { byteSize: true } }),
+    ]);
+    return {
+      totalUsers,
+      activeProviders,
+      requestsToday: usage._count,
+      tokensToday: (usage._sum.tokensIn ?? 0) + (usage._sum.tokensOut ?? 0),
+      storedBytes: storage._sum.byteSize ?? 0,
+    };
+  }
 
-        // Calculate total tokens used today
-        const startOfDay = new Date();
-        startOfDay.setHours(0, 0, 0, 0);
+  async listProviders() {
+    return (
+      await this.prisma.provider.findMany({ orderBy: { priority: 'desc' } })
+    ).map(hideKey);
+  }
 
-        const tokenUsage = await this.prisma.tokenUsage.aggregate({
-            where: { timestamp: { gte: startOfDay } },
-            _sum: { tokensIn: true, tokensOut: true, cost: true },
-        });
-
-        const errorCount = await this.prisma.providerCheck.count({
-            where: {
-                status: 'ERROR',
-                checkedAt: { gte: startOfDay }
-            }
-        });
-
-        return {
-            totalUsers,
-            activeProviders,
-            tokensToday: (tokenUsage._sum.tokensIn || 0) + (tokenUsage._sum.tokensOut || 0),
-            costToday: tokenUsage._sum.cost || 0,
-            errorCount,
-        };
+  async createProvider(
+    { name, type, apiKey, models }: CreateProviderDto,
+    adminId: string,
+  ) {
+    if (await this.prisma.provider.count({ where: { name } })) {
+      throw new BadRequestException(
+        'A provider with this name already exists.',
+      );
     }
+    const provider = await this.prisma.provider.create({
+      data: {
+        name,
+        type,
+        baseUrl: '',
+        apiKeyMasked: encryptSecret(apiKey),
+        config: { models },
+      },
+    });
+    await this.audit(
+      adminId,
+      'CREATE_PROVIDER',
+      `Provider ${provider.id}`,
+      {},
+      { name, type, models },
+    );
+    return hideKey(provider);
+  }
 
-    async listProviders() {
-        return this.prisma.provider.findMany({
-            orderBy: { priority: 'desc' },
-            include: { checks: { take: 1, orderBy: { checkedAt: 'desc' } } }
-        });
-    }
+  async updateProvider(
+    id: number,
+    data: { enabled?: boolean; priority?: number },
+    action: string,
+    adminId: string,
+  ) {
+    const provider = await this.prisma.provider.update({ where: { id }, data });
+    await this.audit(adminId, action, `Provider ${id}`, {}, data);
+    return hideKey(provider);
+  }
 
-    async toggleProvider(id: number, enabled: boolean, adminId: string) {
-        const provider = await this.prisma.provider.update({
-            where: { id },
-            data: { enabled },
-        });
+  async deleteProvider(id: number, adminId: string) {
+    const { name, type } = await this.prisma.provider.delete({ where: { id } });
+    await this.audit(
+      adminId,
+      'DELETE_PROVIDER',
+      `Provider ${id}`,
+      { name, type },
+      {},
+    );
+    return { id };
+  }
 
-        await this.logAudit(adminId, 'TOGGLE_PROVIDER', `Provider ${id}`, { enabled: !enabled }, { enabled });
-        return provider;
-    }
-
-    async setProviderPriority(id: number, priority: number, adminId: string) {
-        const provider = await this.prisma.provider.update({
-            where: { id },
-            data: { priority },
-        });
-
-        await this.logAudit(adminId, 'SET_PRIORITY', `Provider ${id}`, {}, { priority });
-        return provider;
-    }
-
-    async createProvider(data: any, adminId: string) {
-        // Basic validation could go here
-        const provider = await this.prisma.provider.create({
-            data: {
-                name: data.name,
-                type: data.type,
-                apiKeyMasked: data.apiKey, // Storing "masked" as real key for now based on previous plan
-                baseUrl: data.baseUrl,
-                enabled: data.enabled ?? true,
-                priority: data.priority ?? 0
-            }
-        });
-        await this.logAudit(adminId, 'CREATE_PROVIDER', `Provider ${provider.id}`, {}, provider);
-        return provider;
-    }
-
-    async deleteProvider(id: number, adminId: string) {
-        const provider = await this.prisma.provider.delete({
-            where: { id }
-        });
-        await this.logAudit(adminId, 'DELETE_PROVIDER', `Provider ${id}`, provider, {});
-        return provider;
-    }
-
-    async getUsers(skip: number = 0, take: number = 20, search?: string) {
-        const where = search ? {
-            OR: [
-                { name: { contains: search, mode: 'insensitive' as const } },
-                { email: { contains: search, mode: 'insensitive' as const } },
-            ]
-        } : {};
-
-        const [users, total] = await this.prisma.$transaction([
-            this.prisma.user.findMany({
-                where,
-                skip,
-                take,
-                orderBy: { createdAt: 'desc' },
-                include: { _count: { select: { tokenUsages: true } } }
-            }),
-            this.prisma.user.count({ where }),
-        ]);
-
-        return { users, total };
-    }
-
-    async suspendUser(userId: string, adminId: string) {
-        // In a real app, we might have a 'suspended' flag or status. 
-        // For now, let's assume we might just log it or maybe change role to a restricted one if schema supported it.
-        // The schema doesn't have 'suspended' field on User. 
-        // I will add a TODO or just log it for now as per schema limitations, 
-        // or maybe I should have added 'isSuspended' to User model.
-        // For this MVA, I'll just log the action.
-
-        await this.logAudit(adminId, 'SUSPEND_USER', `User ${userId}`, {}, {});
-        return { message: "User suspension logged (implementation pending schema update for suspended status)" };
-    }
-
-    async getAuditLogs(skip: number = 0, take: number = 50) {
-        return this.prisma.adminAudit.findMany({
-            skip,
-            take,
-            orderBy: { createdAt: 'desc' },
-            include: { admin: { select: { name: true, email: true } } }
-        });
-    }
-
-    async getUsageStats(period: 'day' | 'week' | 'month' = 'month') {
-        const now = new Date();
-        const startDate = new Date();
-
-        // Default to last 30 days for 'month'
-        startDate.setDate(now.getDate() - 30);
-
-        // 1. User Growth (Daily)
-        const users = await this.prisma.user.groupBy({
-            by: ['createdAt'],
-            where: { createdAt: { gte: startDate } },
-            _count: { id: true },
-        });
-
-        // 2. Workspace Creation (Daily)
-        const workspaces = await this.prisma.workspace.groupBy({
-            by: ['createdAt'],
-            where: { createdAt: { gte: startDate } },
-            _count: { id: true },
-        });
-
-        // 3. Widget Creation (Daily)
-        const widgets = await this.prisma.widget.groupBy({
-            by: ['createdAt'],
-            where: { createdAt: { gte: startDate } },
-            _count: { id: true },
-        });
-
-        // 4. Token Usage (Daily)
-        const tokenUsage = await this.prisma.tokenUsage.groupBy({
-            by: ['timestamp'],
-            where: { timestamp: { gte: startDate } },
-            _sum: { tokensIn: true, tokensOut: true, cost: true },
-        });
-
-        // Aggregate data by date
-        const usageMap = new Map<string, any>();
-
-        const formatDate = (date: Date) => date.toISOString().split('T')[0];
-
-        // Initialize map with all dates in range
-        for (let d = new Date(startDate); d <= now; d.setDate(d.getDate() + 1)) {
-            const dateStr = formatDate(d);
-            usageMap.set(dateStr, {
-                date: dateStr,
-                newUsers: 0,
-                newWorkspaces: 0,
-                newWidgets: 0,
-                tokens: 0,
-                cost: 0
-            });
+  async getUsers(skip: number, take: number, search?: string) {
+    const where: Prisma.UserWhereInput = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { email: { contains: search, mode: 'insensitive' } },
+          ],
         }
+      : {};
+    const [users, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: Math.min(take, MAX_PAGE_SIZE),
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          suspended: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+    return { users, total };
+  }
 
-        users.forEach(u => {
-            const dateStr = formatDate(u.createdAt);
-            if (usageMap.has(dateStr)) {
-                usageMap.get(dateStr).newUsers += u._count.id;
-            }
-        });
+  async setSuspended(id: string, suspended: boolean, adminId: string) {
+    if (id === adminId)
+      throw new BadRequestException('You cannot suspend your own account.');
+    await this.prisma.user.update({ where: { id }, data: { suspended } });
+    await this.audit(
+      adminId,
+      suspended ? 'SUSPEND_USER' : 'UNSUSPEND_USER',
+      `User ${id}`,
+      {},
+      { suspended },
+    );
+    return { id, suspended };
+  }
 
-        workspaces.forEach(w => {
-            const dateStr = formatDate(w.createdAt);
-            if (usageMap.has(dateStr)) {
-                usageMap.get(dateStr).newWorkspaces += w._count.id;
-            }
-        });
+  getAuditLogs(skip: number, take: number) {
+    return this.prisma.adminAudit.findMany({
+      skip,
+      take: Math.min(take, MAX_PAGE_SIZE),
+      orderBy: { createdAt: 'desc' },
+      include: { admin: { select: { name: true, email: true } } },
+    });
+  }
 
-        widgets.forEach(w => {
-            const dateStr = formatDate(w.createdAt);
-            if (usageMap.has(dateStr)) {
-                usageMap.get(dateStr).newWidgets += w._count.id;
-            }
-        });
+  /** One row per UTC day. Postgres does the counting, so this stays cheap as the tables grow. */
+  getUsageStats(period: keyof typeof PERIOD_DAYS = 'month') {
+    const since = new Date(
+      Date.now() - (PERIOD_DAYS[period] ?? PERIOD_DAYS.month) * DAY_MS,
+    );
+    return this.prisma.$queryRaw`
+      SELECT to_char(day, 'YYYY-MM-DD') AS date,
+        (SELECT count(*)::int FROM "User" WHERE "createdAt" >= day AND "createdAt" < day + interval '1 day') AS "newUsers",
+        (SELECT count(*)::int FROM "Workspace" WHERE "createdAt" >= day AND "createdAt" < day + interval '1 day') AS "newWorkspaces",
+        (SELECT count(*)::int FROM "Widget" WHERE "createdAt" >= day AND "createdAt" < day + interval '1 day') AS "newWidgets",
+        (SELECT coalesce(sum("tokensIn" + "tokensOut"), 0)::int FROM "TokenUsage"
+          WHERE "timestamp" >= day AND "timestamp" < day + interval '1 day') AS tokens
+      FROM generate_series(date_trunc('day', ${since}::timestamp), date_trunc('day', now() AT TIME ZONE 'UTC'), interval '1 day') AS day
+      ORDER BY day`;
+  }
 
-        tokenUsage.forEach(t => {
-            const dateStr = formatDate(t.timestamp);
-            if (usageMap.has(dateStr)) {
-                usageMap.get(dateStr).tokens += (t._sum.tokensIn || 0) + (t._sum.tokensOut || 0);
-                usageMap.get(dateStr).cost += (t._sum.cost || 0);
-            }
-        });
+  async getSettings() {
+    return Object.fromEntries(
+      (await this.prisma.systemConfig.findMany()).map((s) => [s.key, s.value]),
+    );
+  }
 
-        return Array.from(usageMap.values());
-    }
+  async updateSetting(key: string, value: boolean, adminId: string) {
+    await this.prisma.systemConfig.upsert({
+      where: { key },
+      update: { value },
+      create: { key, value },
+    });
+    await this.audit(
+      adminId,
+      'UPDATE_SETTING',
+      `Setting ${key}`,
+      {},
+      { value },
+    );
+    return { [key]: value };
+  }
 
-    async getSettings() {
-        const settings = await this.prisma.systemConfig.findMany();
-        const config: any = {};
-        settings.forEach(s => config[s.key] = s.value);
-        return config;
-    }
-
-    async updateSetting(key: string, value: any, adminId: string) {
-        const setting = await this.prisma.systemConfig.upsert({
-            where: { key },
-            update: { value },
-            create: { key, value },
-        });
-
-        await this.logAudit(adminId, 'UPDATE_SETTING', `Setting ${key}`, {}, { value });
-        return setting;
-    }
-
-    private async logAudit(adminId: string, action: string, resource: string, before: any, after: any) {
-        await this.prisma.adminAudit.create({
-            data: {
-                adminId,
-                action,
-                resource,
-                beforeJson: JSON.stringify(before),
-                afterJson: JSON.stringify(after),
-            }
-        });
-    }
+  private audit(
+    adminId: string,
+    action: string,
+    resource: string,
+    before: object,
+    after: object,
+  ) {
+    return this.prisma.adminAudit.create({
+      data: {
+        adminId,
+        action,
+        resource,
+        beforeJson: JSON.stringify(before),
+        afterJson: JSON.stringify(after),
+      },
+    });
+  }
 }

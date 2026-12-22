@@ -1,74 +1,129 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Query, Req } from '@nestjs/common';
-import { AdminService } from './admin.service';
-import { AdminGuard } from './admin.guard';
+import {
+  Body,
+  Controller,
+  DefaultValuePipe,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { UserId } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { AdminGuard } from './admin.guard';
+import { AdminService } from './admin.service';
+import {
+  CreateProviderDto,
+  PriorityDto,
+  SettingDto,
+  SuspendDto,
+  ToggleDto,
+} from './dto/admin.dto';
+
+const page = (fallback: number) =>
+  [new DefaultValuePipe(fallback), ParseIntPipe] as const;
 
 @Controller('api/admin')
 @UseGuards(JwtAuthGuard, AdminGuard)
 export class AdminController {
-    constructor(private readonly adminService: AdminService) { }
+  constructor(private readonly admin: AdminService) {}
 
-    @Get('overview')
-    getOverview() {
-        return this.adminService.getOverview();
-    }
+  @Get('overview')
+  getOverview() {
+    return this.admin.getOverview();
+  }
 
-    @Get('usage')
-    getUsageStats(@Query('period') period: 'day' | 'week' | 'month') {
-        return this.adminService.getUsageStats(period);
-    }
+  @Get('usage')
+  getUsageStats(@Query('period') period?: 'day' | 'week' | 'month') {
+    return this.admin.getUsageStats(period);
+  }
 
-    @Get('providers')
-    listProviders() {
-        return this.adminService.listProviders();
-    }
+  @Get('providers')
+  listProviders() {
+    return this.admin.listProviders();
+  }
 
-    @Post('providers/:id/toggle')
-    toggleProvider(@Param('id') id: string, @Body() body: { enabled: boolean }, @Req() req: any) {
-        return this.adminService.toggleProvider(+id, body.enabled, req.user.id);
-    }
+  @Post('providers')
+  createProvider(@Body() dto: CreateProviderDto, @UserId() adminId: string) {
+    return this.admin.createProvider(dto, adminId);
+  }
 
-    @Post('providers/:id/priority')
-    setPriority(@Param('id') id: string, @Body() body: { priority: number }, @Req() req: any) {
-        return this.adminService.setProviderPriority(+id, body.priority, req.user.id);
-    }
+  @HttpCode(200)
+  @Post('providers/:id/toggle')
+  toggleProvider(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ToggleDto,
+    @UserId() adminId: string,
+  ) {
+    return this.admin.updateProvider(
+      id,
+      { enabled: dto.enabled },
+      'TOGGLE_PROVIDER',
+      adminId,
+    );
+  }
 
-    @Post('providers')
-    createProvider(@Body() body: any, @Req() req: any) {
-        return this.adminService.createProvider(body, req.user.id);
-    }
+  @HttpCode(200)
+  @Post('providers/:id/priority')
+  setPriority(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: PriorityDto,
+    @UserId() adminId: string,
+  ) {
+    return this.admin.updateProvider(
+      id,
+      { priority: dto.priority },
+      'SET_PRIORITY',
+      adminId,
+    );
+  }
 
-    @Post('providers/:id/delete')
-    deleteProvider(@Param('id') id: string, @Req() req: any) {
-        return this.adminService.deleteProvider(+id, req.user.id);
-    }
+  @HttpCode(200)
+  @Post('providers/:id/delete')
+  deleteProvider(
+    @Param('id', ParseIntPipe) id: number,
+    @UserId() adminId: string,
+  ) {
+    return this.admin.deleteProvider(id, adminId);
+  }
 
-    @Get('users')
-    getUsers(@Query('skip') skip: string, @Query('take') take: string, @Query('search') search: string) {
-        return this.adminService.getUsers(
-            skip ? +skip : 0,
-            take ? +take : 20,
-            search
-        );
-    }
+  @Get('users')
+  getUsers(
+    @Query('skip', ...page(0)) skip: number,
+    @Query('take', ...page(20)) take: number,
+    @Query('search') search?: string,
+  ) {
+    return this.admin.getUsers(skip, take, search);
+  }
 
-    @Post('users/:id/suspend')
-    suspendUser(@Param('id') id: string, @Req() req: any) {
-        return this.adminService.suspendUser(id, req.user.id);
-    }
+  @HttpCode(200)
+  @Post('users/:id/suspend')
+  suspendUser(
+    @Param('id') id: string,
+    @Body() dto: SuspendDto,
+    @UserId() adminId: string,
+  ) {
+    return this.admin.setSuspended(id, dto.suspended, adminId);
+  }
 
-    @Get('audit')
-    getAuditLogs(@Query('skip') skip: string, @Query('take') take: string) {
-        return this.adminService.getAuditLogs(skip ? +skip : 0, take ? +take : 50);
-    }
+  @Get('audit')
+  getAuditLogs(
+    @Query('skip', ...page(0)) skip: number,
+    @Query('take', ...page(50)) take: number,
+  ) {
+    return this.admin.getAuditLogs(skip, take);
+  }
 
-    @Get('settings')
-    getSettings() {
-        return this.adminService.getSettings();
-    }
+  @Get('settings')
+  getSettings() {
+    return this.admin.getSettings();
+  }
 
-    @Post('settings')
-    updateSetting(@Body() body: { key: string; value: any }, @Req() req: any) {
-        return this.adminService.updateSetting(body.key, body.value, req.user.id);
-    }
+  @HttpCode(200)
+  @Post('settings')
+  updateSetting(@Body() dto: SettingDto, @UserId() adminId: string) {
+    return this.admin.updateSetting(dto.key, dto.value, adminId);
+  }
 }

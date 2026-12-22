@@ -1,34 +1,32 @@
 import { NestFactory } from '@nestjs/core';
+import { Logger } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { ValidationPipe, Logger } from '@nestjs/common';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import cookieParser from 'cookie-parser';
-
-import { json, urlencoded } from 'express';
+import { configureApp } from './app.setup';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    logger: ['log', 'fatal', 'error', 'warn', 'debug', 'verbose'],
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
   });
-  app.enableCors({
-    origin: 'http://localhost:5173',
-    credentials: true,
-  });
-  app.use(json({ limit: '500mb' }));
-  app.use(urlencoded({ extended: true, limit: '500mb' }));
-  app.use(cookieParser());
-  app.useGlobalPipes(new ValidationPipe());
+  configureApp(app);
+  app.enableShutdownHooks();
 
-  const config = new DocumentBuilder()
-    .setTitle('Pivotal Pro AI API')
-    .setDescription('API documentation for the Pivotal Pro AI application')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  if (process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('Pivotal Pro AI API')
+      .setVersion('1.0')
+      .addCookieAuth('jwt')
+      .build();
+    SwaggerModule.setup(
+      'api/docs',
+      app,
+      SwaggerModule.createDocument(app, config),
+    );
+  }
 
-  await app.listen(3000, '0.0.0.0');
-  console.log(`Application is running on: ${await app.getUrl()}`);
+  const port = Number(process.env.PORT) || 3000;
+  await app.listen(port, '0.0.0.0');
+  Logger.log(`Pivotal Pro AI is running on port ${port}`, 'Bootstrap');
 }
-bootstrap();
+void bootstrap();

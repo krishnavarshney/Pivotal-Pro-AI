@@ -1,88 +1,134 @@
-import { Controller, Post, UseGuards, Body, Get, Request, Res, Logger } from '@nestjs/common';
-import type { Request as ExpressRequest, Response as ExpressResponse } from 'express';
-import { AuthService } from './auth.service';
-import { AuthRegisterDto, AuthLoginDto } from './dto/auth.dto';
-import { AuthGuard } from '@nestjs/passport';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { CookieOptions, Request, Response } from 'express';
+import { AuthService, SESSION_SECONDS } from './auth.service';
+import { UserId } from './current-user.decorator';
+import {
+  AuthLoginDto,
+  AuthRegisterDto,
+  CompleteProfileDto,
+  SendOtpDto,
+  VerifyOtpDto,
+} from './dto/auth.dto';
+import { JwtAuthGuard } from './jwt-auth.guard';
+
+const authLimit = Number(process.env.AUTH_RATE_LIMIT_PER_MINUTE) || 10;
+const AuthThrottle = () =>
+  Throttle({ default: { limit: authLimit, ttl: 60_000 } });
 
 @Controller('api/auth')
 export class AuthController {
-  private readonly logger = new Logger(AuthController.name);
+  constructor(private readonly authService: AuthService) {}
 
-  constructor(private readonly authService: AuthService) { }
-
+  @AuthThrottle()
   @Post('register')
-  async register(@Body() authRegisterDto: AuthRegisterDto, @Res({ passthrough: true }) res: ExpressResponse) {
-    const result = await this.authService.register(authRegisterDto);
-    if (result.access_token) {
-      res.cookie('jwt', result.access_token, { httpOnly: true });
-      return { message: 'Registration successful' };
-    }
-    return result;
+  async register(
+    @Body() dto: AuthRegisterDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.startSession(req, res, await this.authService.register(dto));
+    return { message: 'Registration successful' };
   }
 
-  @UseGuards(AuthGuard('local'))
+  @AuthThrottle()
+  @HttpCode(200)
   @Post('login')
-  async login(@Body() authLoginDto: AuthLoginDto, @Res({ passthrough: true }) res: ExpressResponse) {
-    const result = await this.authService.login(authLoginDto);
-    if (result.access_token) {
-      res.cookie('jwt', result.access_token, { httpOnly: true });
-      return { message: 'Login successful' };
-    }
-    return result;
+  async login(
+    @Body() dto: AuthLoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.startSession(req, res, await this.authService.login(dto));
+    return { message: 'Login successful' };
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(JwtAuthGuard)
   @Get('profile')
-  getProfile(@Request() req: ExpressRequest) {
-    const user: any = { ...req.user };
-    if (user.aiConfig) {
-      // Create a shallow copy of aiConfig with only active settings for logging
-      user.aiConfig = {
-        activeModelId: user.aiConfig.activeModelId,
-        activeProvider: user.aiConfig.activeProvider,
-        _info: 'Providers list hidden from logs'
-      };
-    }
-    Logger.log(`User profile requested: ${JSON.stringify(user)}`, 'AuthController');
-    return req.user!;
+  getProfile(@Req() req: Request) {
+    return req.user;
   }
 
+  @HttpCode(200)
   @Post('logout')
-  async logout(@Res({ passthrough: true }) res: ExpressResponse) {
-    res.clearCookie('jwt');
+  logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    res.clearCookie('jwt', this.cookieOptions(req));
     return { message: 'Logout successful' };
   }
 
+  // Every SMS costs money, so this limit is much tighter.
+  @Throttle({ default: { limit: 3, ttl: 10 * 60_000 } })
+  @HttpCode(200)
   @Post('send-otp')
-  async sendOtp(@Body('phoneNumber') phoneNumber: string) {
-    await this.authService.sendOtp(phoneNumber);
+  async sendOtp(@Body() dto: SendOtpDto) {
+    await this.authService.sendOtp(dto.phoneNumber);
     return { message: 'OTP sent successfully' };
   }
 
+  @AuthThrottle()
+  @HttpCode(200)
   @Post('verify-otp')
-  async verifyOtp(@Body('phoneNumber') phoneNumber: string, @Body('code') code: string, @Res({ passthrough: true }) res: ExpressResponse) {
-    const result = await this.authService.verifyOtp(phoneNumber, code);
-    if (result.access_token) {
-      res.cookie('jwt', result.access_token, { httpOnly: true });
-      return {
-        message: 'Login successful',
-        access_token: result.access_token,
-        isNewUser: result.isNewUser
-      };
-    }
-    return result;
+  async verifyOtp(
+    @Body() dto: VerifyOtpDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, isNewUser } = await this.authService.verifyOtp(
+      dto.phoneNumber,
+      dto.code,
+    );
+    this.startSession(req, res, token);
+    return { message: 'Login successful', isNewUser };
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
   @Post('complete-profile')
-  async completeProfile(@Request() req: ExpressRequest, @Body() body: { name: string; email: string; password?: string }, @Res({ passthrough: true }) res: ExpressResponse) {
-    const user = req.user as any;
-    const userId = user.id;
-    const result = await this.authService.completeProfile(userId, body);
-    if (result.access_token) {
-      res.cookie('jwt', result.access_token, { httpOnly: true });
-      return { message: 'Profile updated successfully' };
-    }
-    return result;
+  async completeProfile(
+    @UserId() userId: string,
+    @Body() dto: CompleteProfileDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.startSession(
+      req,
+      res,
+      await this.authService.completeProfile(userId, dto),
+    );
+    return { message: 'Profile updated successfully' };
+  }
+
+  /** Deletes the account and, by cascade, everything the user stored. */
+  @UseGuards(JwtAuthGuard)
+  @Delete('account')
+  async deleteAccount(
+    @UserId() userId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.deleteAccount(userId);
+    res.clearCookie('jwt', this.cookieOptions(req));
+    return { message: 'Account deleted' };
+  }
+
+  private startSession(req: Request, res: Response, token: string) {
+    res.cookie('jwt', token, {
+      ...this.cookieOptions(req),
+      maxAge: SESSION_SECONDS * 1000,
+    });
+  }
+
+  private cookieOptions(req: Request): CookieOptions {
+    return { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' };
   }
 }

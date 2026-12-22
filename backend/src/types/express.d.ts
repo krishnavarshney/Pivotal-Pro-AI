@@ -1,5 +1,8 @@
 declare namespace Express {
-  export interface Request {
-    user?: { id: string };
+  export interface User {
+    id: string;
+    email: string;
+    role: string;
+    phoneNumber?: string | null;
   }
 }

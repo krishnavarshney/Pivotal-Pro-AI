@@ -1,38 +1,55 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, UseGuards, Request } from '@nestjs/common';
-import { StoriesService } from './stories.service';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
+import { UserId } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CreateStoryDto, UpdateStoryDto } from './dto/story.dto';
+import { StoriesService } from './stories.service';
 
+@UseGuards(JwtAuthGuard)
 @Controller('api')
 export class StoriesController {
-    constructor(private readonly storiesService: StoriesService) { }
+  constructor(private readonly stories: StoriesService) {}
 
-    @UseGuards(JwtAuthGuard)
-    @Post('workspaces/:workspaceId/stories')
-    create(@Param('workspaceId') workspaceId: string, @Body() createStoryDto: { title: string; pages: any }) {
-        return this.storiesService.create(workspaceId, createStoryDto);
-    }
+  @Post('workspaces/:workspaceId/stories')
+  create(
+    @UserId() userId: string,
+    @Param('workspaceId') workspaceId: string,
+    @Body() dto: CreateStoryDto,
+  ) {
+    return this.stories.create(userId, workspaceId, dto);
+  }
 
-    @UseGuards(JwtAuthGuard)
-    @Get('workspaces/:workspaceId/stories')
-    findAll(@Param('workspaceId') workspaceId: string) {
-        return this.storiesService.findAll(workspaceId);
-    }
+  @Get('workspaces/:workspaceId/stories')
+  findAll(@UserId() userId: string, @Param('workspaceId') workspaceId: string) {
+    return this.stories.findAll(userId, workspaceId);
+  }
 
-    @UseGuards(JwtAuthGuard)
-    @Get('stories/:id')
-    findOne(@Param('id') id: string) {
-        return this.storiesService.findOne(id);
-    }
+  @Get('stories/:id')
+  findOne(@UserId() userId: string, @Param('id') id: string) {
+    return this.stories.findOne(userId, id);
+  }
 
-    @UseGuards(JwtAuthGuard)
-    @Put('stories/:id')
-    update(@Param('id') id: string, @Body() updateStoryDto: { title?: string; pages?: any }) {
-        return this.storiesService.update(id, updateStoryDto);
-    }
+  @Put('stories/:id')
+  update(
+    @UserId() userId: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateStoryDto,
+  ) {
+    return this.stories.update(userId, id, dto);
+  }
 
-    @UseGuards(JwtAuthGuard)
-    @Delete('stories/:id')
-    remove(@Param('id') id: string) {
-        return this.storiesService.remove(id);
-    }
+  @Delete('stories/:id')
+  @HttpCode(204)
+  remove(@UserId() userId: string, @Param('id') id: string) {
+    return this.stories.remove(userId, id);
+  }
 }

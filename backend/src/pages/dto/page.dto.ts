@@ -1,39 +1,41 @@
-import { IsString, IsOptional, IsObject } from 'class-validator';
+import { OmitType, PartialType } from '@nestjs/swagger';
+import {
+  IsArray,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 
 export class CreatePageDto {
-  @IsString()
-  name: string;
+  @IsUUID()
+  id: string;
 
-  @IsString()
+  @IsUUID()
   workspaceId: string;
 
-  @IsObject()
-  @IsOptional()
-  configuration?: object;
-
-  @IsObject()
-  @IsOptional()
-  layouts?: object;
-
-  @IsObject()
-  @IsOptional()
-  widgets?: object;
-}
-
-export class UpdatePageDto {
   @IsString()
-  @IsOptional()
-  name?: string;
+  @IsNotEmpty()
+  @MaxLength(200)
+  name: string;
 
-  @IsObject()
   @IsOptional()
-  configuration?: object;
+  @IsObject()
+  layouts?: Record<string, any>;
 
-  @IsObject()
+  /** Comments, bookmarks and collapsed rows live here. */
   @IsOptional()
-  layouts?: object;
+  @IsObject()
+  configuration?: Record<string, any>;
 
-  @IsObject()
   @IsOptional()
-  widgets?: object;
+  @IsArray()
+  globalFilters?: any[];
 }
+
+// A page never changes its id or moves to another workspace.
+export class UpdatePageDto extends PartialType(
+  OmitType(CreatePageDto, ['id', 'workspaceId'] as const),
+) {}

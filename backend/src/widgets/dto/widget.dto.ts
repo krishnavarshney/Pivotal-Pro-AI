@@ -1,31 +1,31 @@
-import { IsString, IsOptional, IsObject } from 'class-validator';
+import { OmitType, PartialType } from '@nestjs/swagger';
+import {
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateWidgetDto {
-  @IsString()
-  name: string;
-
-  @IsString()
+  @IsUUID()
   pageId: string;
 
-  @IsObject()
-  @IsOptional()
-  configuration?: object;
-
-  @IsObject()
-  @IsOptional()
-  layouts?: object;
-}
-
-export class UpdateWidgetDto {
   @IsString()
-  @IsOptional()
-  name?: string;
+  @IsNotEmpty()
+  @MaxLength(500)
+  title: string;
 
-  @IsObject()
   @IsOptional()
-  configuration?: object;
+  @IsObject()
+  configuration?: Record<string, any>;
 
-  @IsObject()
   @IsOptional()
-  layouts?: object;
+  @IsObject()
+  layouts?: Record<string, any>;
 }
+
+export class UpdateWidgetDto extends PartialType(
+  OmitType(CreateWidgetDto, ['pageId'] as const),
+) {}

@@ -1,49 +1,51 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
-import type { Request as ExpressRequest } from 'express';
-import { WorkspacesService } from './workspaces.service';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { UserId } from '../auth/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateWorkspaceDto, UpdateWorkspaceDto } from './dto/workspace.dto';
-import { AuthGuard } from '@nestjs/passport';
-import { User } from '../auth/interfaces/user.interface';
+import { WorkspacesService } from './workspaces.service';
 
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(JwtAuthGuard)
 @Controller('api/workspaces')
 export class WorkspacesController {
-  constructor(private readonly workspacesService: WorkspacesService) { }
+  constructor(private readonly workspaces: WorkspacesService) {}
 
   @Post()
-  create(@Request() req: ExpressRequest, @Body() createWorkspaceDto: CreateWorkspaceDto) {
-    const user = req.user as User;
-    return this.workspacesService.create(user.id, createWorkspaceDto);
+  create(@UserId() userId: string, @Body() dto: CreateWorkspaceDto) {
+    return this.workspaces.create(userId, dto);
   }
 
   @Get()
-  findAll(@Request() req: ExpressRequest) {
-    const user = req.user as User;
-    return this.workspacesService.findAll(user.id);
+  findAll(@UserId() userId: string) {
+    return this.workspaces.findAll(userId);
   }
 
   @Get(':id')
-  findOne(
-    @Request() req: ExpressRequest,
-    @Param('id') id: string,
-  ) {
-    const user = req.user as User;
-    return this.workspacesService.findOne(user.id, id);
+  findOne(@UserId() userId: string, @Param('id') id: string) {
+    return this.workspaces.findOne(userId, id);
   }
 
   @Patch(':id')
   update(
-    @Request() req: ExpressRequest,
+    @UserId() userId: string,
     @Param('id') id: string,
-    @Body() updateWorkspaceDto: UpdateWorkspaceDto,
+    @Body() dto: UpdateWorkspaceDto,
   ) {
-    const user = req.user as User;
-    return this.workspacesService.update(user.id, id, updateWorkspaceDto);
+    return this.workspaces.update(userId, id, dto);
   }
 
   @Delete(':id')
-  remove(@Request() req: ExpressRequest, @Param('id') id: string) {
-    const user = req.user as User;
-    return this.workspacesService.remove(user.id, id);
+  @HttpCode(204)
+  remove(@UserId() userId: string, @Param('id') id: string) {
+    return this.workspaces.remove(userId, id);
   }
 }

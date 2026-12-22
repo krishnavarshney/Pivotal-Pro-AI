@@ -1,91 +1,55 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreatePageDto } from './dto/create-page.dto';
-import { UpdatePageDto } from './dto/update-page.dto';
+import { WorkspacesService } from '../workspaces/workspaces.service';
+import { CreatePageDto, UpdatePageDto } from './dto/page.dto';
+
+const include = { widgets: { orderBy: { createdAt: 'asc' as const } } };
 
 @Injectable()
 export class PagesService {
-  constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    private workspaces: WorkspacesService,
+  ) {}
 
-  async create(userId: string, createPageDto: CreatePageDto) {
-    console.log('PagesService.create method entered.');
-    console.log('Creating page with DTO:', createPageDto);
-
-    const workspace = await this.prisma.workspace.findUnique({
-      where: { id: createPageDto.workspaceId },
+  async create(userId: string, dto: CreatePageDto) {
+    await this.workspaces.assertOwner(userId, dto.workspaceId);
+    return this.prisma.page.create({
+      data: { ...dto, ownerId: userId },
+      include,
     });
-
-    if (!workspace) {
-      throw new NotFoundException(`Workspace with ID ${createPageDto.workspaceId} not found.`);
-    }
-
-    const newPage = await this.prisma.page.create({
-      data: {
-        id: createPageDto.id,
-        name: createPageDto.name,
-        workspace: {
-          connect: { id: createPageDto.workspaceId },
-        },
-        owner: {
-          connect: { id: userId },
-        },
-        layouts: createPageDto.layouts ? JSON.parse(createPageDto.layouts) : {},
-        configuration: createPageDto.configuration ? JSON.parse(createPageDto.configuration) : {},
-        widgetsData: createPageDto.widgetsData ? JSON.parse(createPageDto.widgetsData) : {},
-        globalFilters: createPageDto.globalFilters ? JSON.parse(createPageDto.globalFilters) : [],
-      },
-    });
-    console.log('Page created successfully:', newPage);
-    return newPage;
   }
 
   findAll(userId: string) {
     return this.prisma.page.findMany({
-      where: {
-        ownerId: userId,
-      },
+      where: { workspace: { userId } },
+      include,
     });
   }
 
-  findOne(userId: string, id: string) {
-    return this.prisma.page.findUnique({
-      where: {
-        id,
-        ownerId: userId,
-      },
+  async findOne(userId: string, id: string) {
+    const page = await this.prisma.page.findFirst({
+      where: { id, workspace: { userId } },
+      include,
     });
+    if (!page) throw new NotFoundException('Page not found.');
+    return page;
   }
 
-  update(userId: string, id: string, updatePageDto: UpdatePageDto) {
-    const dataToUpdate: any = { ...updatePageDto };
-    if (updatePageDto.layouts) {
-      dataToUpdate.layouts = JSON.parse(updatePageDto.layouts);
-    }
-    if (updatePageDto.configuration) {
-      dataToUpdate.configuration = JSON.parse(updatePageDto.configuration);
-    }
-    if (updatePageDto.widgetsData) {
-      dataToUpdate.widgetsData = JSON.parse(updatePageDto.widgetsData);
-    }
-    if (updatePageDto.globalFilters) {
-      dataToUpdate.globalFilters = JSON.parse(updatePageDto.globalFilters);
-    }
-
-    return this.prisma.page.update({
-      where: {
-        id,
-        ownerId: userId,
-      },
-      data: dataToUpdate,
-    });
+  async update(userId: string, id: string, data: UpdatePageDto) {
+    await this.assertOwner(userId, id);
+    return this.prisma.page.update({ where: { id }, data, include });
   }
 
-  remove(userId: string, id: string) {
-    return this.prisma.page.delete({
-      where: {
-        id,
-        ownerId: userId,
-      },
+  async remove(userId: string, id: string) {
+    await this.assertOwner(userId, id);
+    await this.prisma.page.delete({ where: { id } });
+  }
+
+  async assertOwner(userId: string, id: string) {
+    const found = await this.prisma.page.count({
+      where: { id, workspace: { userId } },
     });
+    if (!found) throw new NotFoundException('Page not found.');
   }
 }

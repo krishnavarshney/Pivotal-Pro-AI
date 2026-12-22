@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { WidgetsService } from './widgets.service';
+import { PagesModule } from '../pages/pages.module';
 import { WidgetsController } from './widgets.controller';
-import { PrismaModule } from '../prisma/prisma.module';
+import { WidgetsService } from './widgets.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PagesModule],
   controllers: [WidgetsController],
   providers: [WidgetsService],
 })

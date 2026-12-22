@@ -1,25 +1,447 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { randomUUID } from 'crypto';
+import request from 'supertest';
+import { gunzipSync, gzipSync } from 'zlib';
 
-describe('AppController (e2e)', () => {
-  let app: INestApplication<App>;
+process.env.AUTH_RATE_LIMIT_PER_MINUTE = '1000';
+process.env.RATE_LIMIT_PER_MINUTE = '10000';
+process.env.MAX_DATASET_UNCOMPRESSED_MB = '2';
+process.env.MAX_STORAGE_MB_PER_USER = '1';
+process.env.AI_DAILY_REQUESTS_PER_USER = '2';
+process.env.GEMINI_API_KEY = '';
+process.env.API_KEY = '';
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
+if (!/test/.test(process.env.DATABASE_URL ?? '')) {
+  throw new Error(
+    'These tests delete all data. Point DATABASE_URL at a database with "test" in its name.',
+  );
+}
+
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+type Agent = ReturnType<typeof request.agent>;
+
+describe('API', () => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+  let alice: Agent;
+  let mallory: Agent;
+  const workspaceId = randomUUID();
+  const pageId = randomUUID();
+  const rows = [
+    { region: 'North', sales: 10 },
+    { region: 'South', sales: 20 },
+  ];
+  const gz = (value: unknown) => gzipSync(JSON.stringify(value));
+
+  const signUp = async (name: string) => {
+    const agent = request.agent(app.getHttpServer());
+    await agent
+      .post('/api/auth/register')
+      .send({ name, email: `${name}@Example.com`, password: 'correct horse' })
+      .expect(201);
+    return agent;
+  };
+  const upload = (agent: Agent, id: string, body: Buffer, count = 2) =>
+    agent
+      .put(`/api/data-sources/${id}/data?rows=${count}`)
+      .set('Content-Type', 'application/gzip')
+      .send(body);
+  const createSource = async (agent: Agent) =>
+    (
+      await agent
+        .post('/api/data-sources')
+        .send({
+          workspaceId,
+          name: 'sales.csv',
+          type: 'file',
+          fields: { dimensions: [], measures: [] },
+        })
+        .expect(201)
+    ).body.id as string;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-
-    app = moduleFixture.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>({
+      bodyParser: false,
+      logger: false,
+    });
+    configureApp(app);
     await app.init();
+    prisma = app.get(PrismaService);
+    await prisma.$executeRaw`TRUNCATE "User", "Provider", "SystemConfig" CASCADE`;
+    alice = await signUp('alice');
+    mallory = await signUp('mallory');
+    await alice
+      .post('/api/workspaces')
+      .send({ id: workspaceId, name: 'Work' })
+      .expect(201);
+    await alice
+      .post('/api/pages')
+      .send({ id: pageId, workspaceId, name: 'Page 1' })
+      .expect(201);
+  });
+  afterAll(() => app.close());
+
+  describe('auth', () => {
+    it('sets an HttpOnly cookie, ignores email case, and never returns the password hash', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: 'ALICE@example.com', password: 'correct horse' })
+        .expect(200);
+      expect(res.headers['set-cookie'][0]).toMatch(/HttpOnly/);
+      const profile = await alice.get('/api/auth/profile').expect(200);
+      expect(profile.body).toMatchObject({ name: 'alice', role: 'USER' });
+      expect(JSON.stringify(profile.body)).not.toMatch(/passwordHash|aiConfig/);
+    });
+
+    it('rejects wrong passwords, duplicates and self-assigned roles', async () => {
+      const http = request(app.getHttpServer());
+      await http
+        .post('/api/auth/login')
+        .send({ email: 'alice@example.com', password: 'nope' })
+        .expect(401);
+      await http
+        .post('/api/auth/register')
+        .send({
+          name: 'x',
+          email: 'alice@example.com',
+          password: 'correct horse',
+        })
+        .expect(409);
+      const eve = request.agent(app.getHttpServer());
+      await eve
+        .post('/api/auth/register')
+        .send({
+          name: 'eve',
+          email: 'eve@example.com',
+          password: 'correct horse',
+          role: 'ADMIN',
+        })
+        .expect(201);
+      expect((await eve.get('/api/auth/profile')).body.role).toBe('USER');
+    });
+
+    it.each([
+      '/api/workspaces',
+      '/api/pages',
+      '/api/widgets',
+      '/api/data-sources',
+      '/api/ai/config',
+      '/api/admin/overview',
+    ])('%s needs a session', (path) =>
+      request(app.getHttpServer()).get(path).expect(401),
+    );
+
+    it('blocks the outbound proxy and AI for anonymous callers', async () => {
+      await request(app.getHttpServer())
+        .post('/api/proxy')
+        .send({ url: 'https://example.com' })
+        .expect(401);
+      await request(app.getHttpServer())
+        .post('/api/ai/generate')
+        .send({ provider: 'gemini', messages: [] })
+        .expect(401);
+    });
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  describe('ownership', () => {
+    it('hides one account from another on every resource', async () => {
+      const widget = await alice
+        .post('/api/widgets')
+        .send({ pageId, title: 'W', configuration: { a: 1 } })
+        .expect(201);
+      const story = await alice
+        .post(`/api/workspaces/${workspaceId}/stories`)
+        .send({ title: 'S', author: 'A', pages: [] })
+        .expect(201);
+      const sourceId = await createSource(alice);
+      await upload(alice, sourceId, gz(rows)).expect(200);
+
+      await mallory.get(`/api/workspaces/${workspaceId}`).expect(404);
+      await mallory
+        .patch(`/api/workspaces/${workspaceId}`)
+        .send({ name: 'mine' })
+        .expect(404);
+      await mallory.delete(`/api/workspaces/${workspaceId}`).expect(404);
+      await mallory
+        .patch(`/api/pages/${pageId}`)
+        .send({ name: 'mine' })
+        .expect(404);
+      await mallory.delete(`/api/pages/${pageId}`).expect(404);
+      await mallory
+        .post('/api/pages')
+        .send({ id: randomUUID(), workspaceId, name: 'x' })
+        .expect(404);
+      await mallory
+        .post('/api/widgets')
+        .send({ pageId, title: 'x' })
+        .expect(404);
+      await mallory
+        .patch(`/api/widgets/${widget.body.id}`)
+        .send({ title: 'mine' })
+        .expect(404);
+      await mallory.delete(`/api/widgets/${widget.body.id}`).expect(404);
+      await mallory
+        .put(`/api/stories/${story.body.id}`)
+        .send({ title: 'mine' })
+        .expect(404);
+      await mallory.delete(`/api/stories/${story.body.id}`).expect(404);
+      await mallory.get(`/api/data-sources/${sourceId}/data`).expect(404);
+      await upload(mallory, sourceId, gz(rows)).expect(404);
+      await mallory.delete(`/api/data-sources/${sourceId}`).expect(404);
+      expect(
+        (await mallory.get(`/api/data-sources?workspaceId=${workspaceId}`))
+          .body,
+      ).toEqual([]);
+      expect((await mallory.get('/api/data-sources')).body).toEqual([]);
+      expect(
+        (await mallory.get(`/api/workspaces/${workspaceId}/stories`)).body,
+      ).toEqual([]);
+    });
+
+    it('does not let a page be moved into another workspace', async () => {
+      const other = randomUUID();
+      await mallory
+        .post('/api/workspaces')
+        .send({ id: other, name: 'M' })
+        .expect(201);
+      const res = await alice
+        .patch(`/api/pages/${pageId}`)
+        .send({ name: 'P', workspaceId: other })
+        .expect(200);
+      expect(res.body).toMatchObject({ workspaceId, name: 'P' });
+    });
+  });
+
+  describe('datasets', () => {
+    it('stores compressed rows apart from metadata and returns them intact', async () => {
+      const id = await createSource(alice);
+      expect(
+        (await alice.get(`/api/data-sources/${id}/data`).expect(200)).body,
+      ).toEqual([]);
+      const saved = await upload(alice, id, gz(rows)).expect(200);
+      expect(saved.body).toMatchObject({
+        rowCount: 2,
+        fields: { dimensions: [] },
+      });
+
+      const res = await alice.get(`/api/data-sources/${id}/data`).expect(200);
+      expect(res.headers['content-encoding']).toBe('gzip');
+      expect(res.body).toEqual(rows);
+      await alice
+        .get(`/api/data-sources/${id}/data`)
+        .set('If-None-Match', res.headers.etag)
+        .expect(304);
+
+      const list = await alice
+        .get(`/api/data-sources?workspaceId=${workspaceId}`)
+        .expect(200);
+      expect(JSON.stringify(list.body)).not.toContain('North');
+      const stored = await prisma.dataSourceContent.findUniqueOrThrow({
+        where: { dataSourceId: id },
+      });
+      expect(JSON.parse(gunzipSync(stored.bytes).toString())).toEqual(rows);
+    });
+
+    it('rejects bad uploads', async () => {
+      const id = await createSource(alice);
+      await upload(alice, id, Buffer.from('not gzip')).expect(400);
+      await upload(alice, id, gz({ not: 'an array' })).expect(400);
+      await upload(
+        alice,
+        id,
+        gzipSync(Buffer.alloc(3 * 1024 * 1024, 32)),
+      ).expect(413); // gzip bomb
+      await alice
+        .put(`/api/data-sources/${id}/data?rows=1`)
+        .send(rows)
+        .expect(400); // plain JSON
+    });
+
+    it('enforces the storage limit per account', async () => {
+      const noise = () => {
+        const text = Array.from(
+          { length: 700_000 },
+          () => Math.random().toString(36)[2] ?? 'x',
+        ).join('');
+        return gz([{ text }]);
+      };
+      const [a, b] = [await createSource(alice), await createSource(alice)];
+      const first = noise();
+      await upload(alice, a, first).expect(200);
+      await upload(alice, a, first).expect(200); // replacing does not count twice
+      const c = await createSource(alice);
+      await upload(alice, b, noise());
+      await upload(alice, c, noise()).expect(413);
+    });
+
+    it('saves transformations in order and replaces them', async () => {
+      const id = await createSource(alice);
+      await alice
+        .patch(`/api/data-sources/${id}`)
+        .send({
+          transformations: [{ type: 'A', payload: { x: 1 } }, { type: 'B' }],
+        })
+        .expect(200);
+      const res = await alice
+        .patch(`/api/data-sources/${id}`)
+        .send({ transformations: [{ type: 'B' }, { type: 'C' }] })
+        .expect(200);
+      expect(
+        res.body.transformations.map((t: { type: string }) => t.type),
+      ).toEqual(['B', 'C']);
+      await alice.delete(`/api/data-sources/${id}`).expect(204);
+    });
+  });
+
+  describe('AI', () => {
+    const generate = (agent: Agent) =>
+      agent.post('/api/ai/generate').send({
+        provider: 'openai',
+        model: 'gpt-x',
+        messages: [{ role: 'user', content: 'hi' }],
+      });
+    let fetchMock: jest.SpyInstance;
+    beforeEach(() => {
+      fetchMock = jest.spyOn(global, 'fetch').mockImplementation(() =>
+        Promise.resolve(
+          Response.json({
+            choices: [{ message: { content: 'hello' } }],
+            usage: { prompt_tokens: 3, completion_tokens: 1 },
+          }),
+        ),
+      );
+    });
+    afterEach(() => fetchMock.mockRestore());
+    const sentKey = () =>
+      (fetchMock.mock.calls.at(-1)[1] as { headers: Record<string, string> })
+        .headers.authorization;
+
+    it('encrypts keys, returns them masked, and keeps them when the mask is sent back', async () => {
+      const config = {
+        activeProvider: 'openai',
+        activeModelId: 'gpt-x',
+        providers: {
+          openai: { enabled: true, apiKey: 'sk-secret-9876', models: [] },
+        },
+      };
+      const saved = await mallory
+        .put('/api/ai/config')
+        .send(config)
+        .expect(200);
+      expect(saved.body.providers.openai.apiKey).toBe('••••9876');
+      await mallory.put('/api/ai/config').send(saved.body).expect(200);
+      const user = await prisma.user.findFirstOrThrow({
+        where: { name: 'mallory' },
+      });
+      expect(JSON.stringify(user.aiConfig)).not.toContain('secret');
+      expect((await generate(mallory).expect(200)).body).toEqual({
+        text: 'hello',
+      });
+      expect(sentKey()).toBe('Bearer sk-secret-9876');
+    });
+
+    it('explains a missing key', async () => {
+      const res = await generate(alice).expect(400);
+      expect(res.body.message).toMatch(/openai API key/);
+    });
+
+    it('limits shared keys per day and to the listed models, but not own keys', async () => {
+      await prisma.user.updateMany({
+        where: { name: 'eve' },
+        data: { role: 'ADMIN' },
+      });
+      const admin = request.agent(app.getHttpServer());
+      await admin
+        .post('/api/auth/login')
+        .send({ email: 'eve@example.com', password: 'correct horse' })
+        .expect(200);
+      const created = await admin
+        .post('/api/admin/providers')
+        .send({
+          name: 'Shared',
+          type: 'openai',
+          apiKey: 'sk-shared-1111',
+          models: ['cheap'],
+        })
+        .expect(201);
+      expect(JSON.stringify(created.body)).not.toContain('sk-shared');
+      const audit = await admin.get('/api/admin/audit').expect(200);
+      expect(JSON.stringify(audit.body)).not.toContain('sk-shared');
+
+      await generate(alice).expect(200);
+      expect(
+        JSON.parse(fetchMock.mock.calls.at(-1)[1].body as string).model,
+      ).toBe('cheap');
+      await generate(alice).expect(200);
+      await generate(alice).expect(429);
+      await generate(mallory).expect(200);
+      await generate(mallory).expect(200);
+      expect(sentKey()).toBe('Bearer sk-secret-9876');
+
+      const usage = await admin.get('/api/admin/usage?period=week').expect(200);
+      expect(usage.body).toHaveLength(8);
+      expect(usage.body.at(-1).tokens).toBeGreaterThan(0);
+      expect(
+        (await admin.get('/api/admin/overview').expect(200)).body.totalUsers,
+      ).toBe(3);
+    });
+  });
+
+  describe('admin', () => {
+    it('is closed to normal users', () =>
+      alice.get('/api/admin/users').expect(403));
+
+    it('suspends for real and can close sign-ups', async () => {
+      const admin = request.agent(app.getHttpServer());
+      await admin
+        .post('/api/auth/login')
+        .send({ email: 'eve@example.com', password: 'correct horse' })
+        .expect(200);
+      const { body } = await admin
+        .get('/api/admin/users?search=mallory')
+        .expect(200);
+      expect(JSON.stringify(body)).not.toMatch(/passwordHash|aiConfig/);
+      await admin
+        .post(`/api/admin/users/${body.users[0].id}/suspend`)
+        .send({ suspended: true })
+        .expect(200);
+      await mallory.get('/api/workspaces').expect(401);
+
+      await admin
+        .post('/api/admin/settings')
+        .send({ key: 'allowSignups', value: false })
+        .expect(200);
+      await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send({
+          name: 'late',
+          email: 'late@example.com',
+          password: 'correct horse',
+        })
+        .expect(403);
+    });
+  });
+
+  it('refuses to proxy to internal addresses', async () => {
+    const res = await alice
+      .post('/api/proxy')
+      .send({ url: 'http://169.254.169.254/latest/meta-data' });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('deletes an account with everything in it', async () => {
+    await alice.delete('/api/auth/account').expect(200);
+    await alice.get('/api/auth/profile').expect(401);
+    expect(await prisma.workspace.count({ where: { id: workspaceId } })).toBe(
+      0,
+    );
+    expect(await prisma.dataSource.count()).toBe(0);
   });
 });
