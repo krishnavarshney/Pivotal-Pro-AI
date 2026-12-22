@@ -60,7 +60,8 @@ const isComplete = (grain: DateGrain, periods: Found, timed: boolean): boolean =
 
 const GRAINS: DateGrain[] = ['minute', 'hour', 'day', 'month', 'quarter', 'year'];
 
-const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed: boolean): Trend | null => {
+/** 'longer' when longer periods may still give an answer, null when none would be honest. */
+const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed: boolean): Trend | 'longer' | null => {
     const groups = new Map<string, { acc: Accumulator; first: string; last: string }>();
     rows.forEach((row, i) => {
         const date = dates[i];
@@ -77,7 +78,7 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     const complete = fillPeriods(found.map(([period]) => period), grain)
         .slice(startsInTime(grain, found, timed) ? 0 : 1, isComplete(grain, found, timed) ? undefined : -1);
     // Mostly empty periods, also when they are the last, mean the data is recorded less often than this
-    if (complete.filter(period => groups.has(period)).length * 2 < complete.length) return null;
+    if (complete.filter(period => groups.has(period)).length * 2 < complete.length) return 'longer';
 
     // No rows can mean a day off or not recorded: a 0 on the line, but never compared
     const periods = _.dropRightWhile(complete, period => !groups.has(period));
@@ -90,7 +91,8 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     for (let i = points.length - 1; i > 0; i--) {
         const [previous, current] = [points[i - 1], points[i]];
         // Before the values, so that averages stop at the same gap as sums
-        if (!groups.has(previous.period)) return null;
+        // A longer period would hide a missing month in a smaller total, while a closed day is part of any month
+        if (!groups.has(previous.period)) return MONTHS[grain] ? null : 'longer';
         if (previous.value === null || current.value === null) continue;
         return {
             grain, points,
@@ -99,7 +101,7 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
             change: previous.value === 0 ? null : (current.value - previous.value) / Math.abs(previous.value),
         };
     }
-    return null;
+    return 'longer';
 };
 
 export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | null => {
@@ -112,7 +114,7 @@ export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | 
     // The length of the data suggests a period. How often it has rows may call for a longer one.
     for (const grain of GRAINS.slice(suggested)) {
         const trend = trendBy(grain, rows, dates, value, timed);
-        if (trend) return trend;
+        if (trend !== 'longer') return trend;
     }
     return null;
 };

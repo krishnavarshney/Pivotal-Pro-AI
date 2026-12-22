@@ -201,8 +201,11 @@ describe('KPI trend', () => {
             expect(trend(months(1, 2, 3, 5), aggregation)).toBeNull();
             expect(trend([2018, 2019, 2020, 2021, 2023].map(year => on(`${year}-12-31`, 10)), aggregation)).toBeNull();
         }
-        // November is empty, so the step after months is quarters
-        expect(compared(months(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12))).toEqual(['quarter', '2023-Q4', 20, '2023-Q3', 30]);
+        // By quarter or year, the missing one would only show as a smaller total
+        expect(trend(months(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12))).toBeNull();
+        const quarters = [2019, 2020, 2021, 2022, 2023].flatMap(year => ['03-31', '06-30', '09-30', '12-31'].map(day => on(`${year}-${day}`, 10)));
+        expect(compared(quarters)).toEqual(['quarter', '2023-Q4', 10, '2023-Q3', 10]);
+        expect(trend(quarters.filter(({ day }) => day !== '2023-09-30'))).toBeNull();
     });
 
     it('compares with a month whose rows add up to 0', () => {

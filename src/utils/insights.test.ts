@@ -46,6 +46,20 @@ describe('findInsights', () => {
         expect(titleOf([0, 0])).toBeUndefined();
     });
 
+    it('finds a change by month next to one by day', () => {
+        // No rows on 29 March and no Cost on 31 March: Sales has two days to compare, Cost only months
+        const rows = Array.from({ length: 90 }, (_unused, i) => new Date(Date.UTC(2023, 0, 1 + i)).toISOString().slice(0, 10)).filter(day => day !== '2023-03-29')
+            .map(Day => ({ Day, Region: 'A', Sales: Day === '2023-03-31' ? 40 : 10, Cost: Day === '2023-03-31' ? null : { '2023-02-01': 90, '2023-03-01': 220 }[Day] ?? 0 }));
+        const changes = (numbers: string[]) => ofType(setup(rows, ['Day'], ['Region'], numbers).found, InsightType.TREND).map(f => f.title).sort();
+        expect(changes(['Cost'])).toEqual(['Cost rose 144%']);
+        expect(changes(['Sales', 'Cost'])).toEqual(['Cost rose 144%', 'Sales rose 300%']);
+    });
+
+    it('does not count months without rows among the earlier changes', () => {
+        const rows = [1, 3, 5, 7, 8, 9].map(month => ({ Day: `2023-0${month}-01`, Region: 'A', Sales: month === 9 ? 60 : 30 }));
+        expect(ofType(setup(rows, ['Day'], ['Region'], ['Sales']).found, InsightType.TREND)[0].description).toBe('Sales went from 30 in Aug 2023 to 60 in Sep 2023.');
+    });
+
     it('takes amounts that cancel out as 0', () => {
         // 0.3 - 0.1 - 0.2 leaves -0.00000000000000003
         const rest = [0.3, -0.1, -0.2];

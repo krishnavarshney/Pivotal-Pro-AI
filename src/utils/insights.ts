@@ -155,15 +155,17 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
     const dates = rows.map(row => toGroupValue(row[date.name]));
     const totals = totalsPerDate(dates, date, numbers.filter(number => !number.isRate));
     const everything = { names: [null], codes: new Uint8Array(rows.length) };
-    let rowsByPeriod: Map<any, number[]> | null = null;
+    const byGrain = new Map<DateGrain, Map<any, number[]>>();
     return numbers.flatMap(number => {
         const { field, isRate: rate, pill } = number;
         const trend = findTrend(rate ? rows : totals, date.name, pill);
         if (!trend) return [];
         const { grain, points } = trend;
-        rowsByPeriod ??= groupRows(dates, grain);
+        // A number that is blank at the end may be compared over longer periods than the others
+        const rowsByPeriod = byGrain.get(grain) ?? groupRows(dates, grain);
+        byGrain.set(grain, rowsByPeriod);
         const read = ({ period, value }: typeof trend.current) => {
-            const members = rowsByPeriod!.get(period) ?? [];
+            const members = rowsByPeriod.get(period) ?? [];
             return { period, members, value: totalsOf(number, everything, members)[0] === 0 ? 0 : value };
         };
         const [previous, current] = [read(trend.previous), read(trend.current)];
@@ -195,7 +197,9 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
         }
 
         const last = points.findIndex(({ period }) => period === current.period);
-        const steps = points.slice(1, last).flatMap(({ value }, i) => (value === null || points[i].value === null ? [] : Math.abs(value - points[i].value!)));
+        // An empty month may not have been recorded, so it is no earlier change
+        const isKnown = ({ period, value }: typeof points[number]) => value !== null && rowsByPeriod.has(period);
+        const steps = points.slice(1, last).flatMap((point, i) => (isKnown(point) && isKnown(points[i]) ? Math.abs(point.value! - points[i].value!) : []));
         const asBig = steps.filter(step => step >= Math.abs(difference) || isSame(step, Math.abs(difference))).length;
         const isUsual = steps.length >= 3 && asBig * 4 >= steps.length;
 
