@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { X, Lightbulb, MousePointerClick, Layout, Settings } from 'lucide-react';
 import { cn } from '../ui/utils';
+import { useEscape } from '../../hooks/useLayer';
 
 interface HelpBeacon {
     id: string;
@@ -25,13 +26,8 @@ export const HelpOverlay: React.FC = () => {
     const [activeBeacon, setActiveBeacon] = useState<HelpBeacon | null>(null);
     const [spotlightStyle, setSpotlightStyle] = useState<React.CSSProperties>({});
 
-    useEffect(() => {
-        const handleEsc = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && isHelpModeActive) toggleHelpMode();
-        };
-        window.addEventListener('keydown', handleEsc);
-        return () => window.removeEventListener('keydown', handleEsc);
-    }, [isHelpModeActive, toggleHelpMode]);
+    // As a layer, so that page shortcuts stay quiet under it
+    useEscape(isHelpModeActive, toggleHelpMode);
 
     useEffect(() => {
         if (activeBeacon) {
