@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useAuth } from '../../contexts/AuthProvider';
 import { CommentThread } from './CommentThread';
-import { DashboardComment } from '../../utils/types';
 import { v4 as uuidv4 } from 'uuid';
 import { cn } from '../ui/utils';
 
@@ -31,20 +30,7 @@ export const CommentOverlay: React.FC = () => {
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
-        const newComment: DashboardComment = {
-            id: uuidv4(),
-            widgetId: 'canvas', // Global canvas comment
-            position: { x, y },
-            messages: []
-        };
-
-        // We don't add it to state yet, we just open the thread for the first message
-        // Actually, let's add it with a placeholder or handle it in the thread component
-        // For simplicity, let's add it immediately but maybe filter out empty ones later?
-        // Better: Set it as active thread, but don't save to global state until first message.
-        // For now, let's just add it.
-        addComment(activePage.id, newComment);
-        setActiveCommentThread(newComment);
+        addComment('canvas', { x, y });
     };
 
     const handleReply = (text: string) => {
@@ -62,7 +48,7 @@ export const CommentOverlay: React.FC = () => {
             messages: [...activeCommentThread.messages, newMessage]
         };
 
-        updateComment(activePage.id, updatedComment);
+        updateComment(updatedComment.id, updatedComment.messages);
         setActiveCommentThread(updatedComment);
     };
 
@@ -98,15 +84,14 @@ export const CommentOverlay: React.FC = () => {
                     <div className="comment-thread" onClick={e => e.stopPropagation()}>
                         <CommentThread 
                             comment={activeCommentThread}
-                            onClose={() => setActiveCommentThread(null)}
+                            // A pin without a message was only a click
+                            onClose={() => (activeCommentThread.messages.length === 0 ? deleteComment(activeCommentThread.id) : setActiveCommentThread(null))}
                             onReply={handleReply}
                             onResolve={() => {
-                                deleteComment(activePage.id, activeCommentThread.id);
-                                setActiveCommentThread(null);
+                                deleteComment(activeCommentThread.id);
                             }}
                             onDelete={() => {
-                                deleteComment(activePage.id, activeCommentThread.id);
-                                setActiveCommentThread(null);
+                                deleteComment(activeCommentThread.id);
                             }}
                         />
                     </div>

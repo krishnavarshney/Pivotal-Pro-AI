@@ -1,5 +1,5 @@
 
-import React, { useState, FC } from 'react';
+import { useState, FC } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';

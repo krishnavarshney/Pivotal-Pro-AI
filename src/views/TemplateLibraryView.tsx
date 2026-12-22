@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import _ from 'lodash';
-import { MagnifyingGlass, FunnelSimple, Star, Clock, ListBullets, ChartBar, Wallet, Users, X, CheckCircle, ArrowRight } from 'phosphor-react';
+import { Search as MagnifyingGlass, ListFilter as FunnelSimple, List as ListBullets, BarChart3 as ChartBar, Wallet, Users } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Template } from '../utils/types';
 import { ViewHeader } from '../components/common/ViewHeader';
@@ -23,19 +23,20 @@ const categoryIcons: Record<string, React.ReactNode> = {
     'Custom': <ListBullets size={16} />,
 };
 
-const difficultyColors: Record<string, string> = {
-    'Beginner': 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300',
-    'Intermediate': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300',
-    'Advanced': 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
+/** The real layout of the page, drawn small. */
+const LayoutPreview: React.FC<{ template: Template }> = ({ template }) => {
+    const items = template.page.layouts?.lg || [];
+    const rows = Math.max(1, ...items.map(item => item.y + item.h));
+    return (
+        <div className="relative w-full h-full" aria-hidden="true">
+            {items.map(item => (
+                <div key={item.i} className="absolute p-0.5" style={{ left: `${(item.x / 24) * 100}%`, width: `${(item.w / 24) * 100}%`, top: `${(item.y / rows) * 100}%`, height: `${(item.h / rows) * 100}%` }}>
+                    <div className="w-full h-full rounded bg-primary/20" />
+                </div>
+            ))}
+        </div>
+    );
 };
-
-const StarRating: React.FC<{ rating: number }> = ({ rating }) => (
-    <div className="flex items-center gap-0.5">
-        {[...Array(5)].map((_, i) => (
-            <Star key={i} weight={i < rating ? 'fill' : 'regular'} className={`text-yellow-400 ${i < rating ? 'opacity-100' : 'opacity-50'}`} />
-        ))}
-    </div>
-);
 
 const TemplateCard: React.FC<{ template: Template; onSelect: () => void; onPreview: () => void; }> = ({ template, onSelect, onPreview }) => {
     const MotionDiv = motion.div as any;
@@ -48,19 +49,10 @@ const TemplateCard: React.FC<{ template: Template; onSelect: () => void; onPrevi
             className="group bg-card rounded-xl border border-border shadow-sm transition-all duration-300 hover:border-primary hover:shadow-lg hover:-translate-y-1 flex flex-col overflow-hidden"
         >
             <div className="h-40 bg-secondary/30 flex items-center justify-center relative p-4 border-b border-border">
-                <div className="w-full h-full border-2 border-dashed border-border/50 rounded-lg flex items-center justify-center text-muted-foreground">
-                    Template Preview
-                </div>
-                <Badge className={cn("absolute top-3 right-3", difficultyColors[template.difficulty || 'Beginner'])}>
-                    {template.difficulty || 'Beginner'}
-                </Badge>
+                <LayoutPreview template={template} />
             </div>
             <div className="p-4 flex-grow flex flex-col">
                 <h3 className="font-bold text-lg text-foreground">{template.name}</h3>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground my-2">
-                    <StarRating rating={template.rating || 0} />
-                    <span>({(template.downloads || 0).toLocaleString()} downloads)</span>
-                </div>
                 <p className="text-sm text-muted-foreground mt-1 flex-grow">{template.description}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                     {(template.tags || []).map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
@@ -68,11 +60,7 @@ const TemplateCard: React.FC<{ template: Template; onSelect: () => void; onPrevi
                 <div className="mt-4 pt-4 border-t border-border space-y-2 text-sm">
                     <div className="flex items-center gap-2">
                         <ListBullets size={16} className="text-primary"/>
-                        <span className="text-muted-foreground">Includes {(template.includedWidgets || []).length} widgets</span>
-                    </div>
-                     <div className="flex items-center gap-2">
-                        <Clock size={16} className="text-primary"/>
-                        <span className="text-muted-foreground">Setup time: {template.setupTime || 'N/A'}</span>
+                        <span className="text-muted-foreground">Includes {(template.page.widgets || []).length} widgets</span>
                     </div>
                 </div>
             </div>
@@ -82,7 +70,7 @@ const TemplateCard: React.FC<{ template: Template; onSelect: () => void; onPrevi
                 </Button>
                 <div className="w-px bg-border"></div>
                 <Button className="flex-1 rounded-none rounded-br-xl h-auto py-3" onClick={onSelect}>
-                    Use Template
+                    Use this
                 </Button>
             </div>
         </MotionDiv>
@@ -92,7 +80,6 @@ const TemplateCard: React.FC<{ template: Template; onSelect: () => void; onPrevi
 export const TemplateLibraryView: React.FC = () => {
     const { addNewPage, openFieldMappingModal, userTemplates, openTemplatePreviewModal, setView } = useDashboard();
     const [searchTerm, setSearchTerm] = useState('');
-    const [sort, setSort] = useState('popularity');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const isMobile = useMediaQuery('(max-width: 1023px)');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -101,20 +88,14 @@ export const TemplateLibraryView: React.FC = () => {
     const categories = ['All', ..._.uniq(allTemplates.map(t => t.category))];
 
     const filteredAndSortedTemplates = useMemo(() => {
-        let templates = allTemplates.filter(template => {
+        const templates = allTemplates.filter(template => {
             const categoryMatch = selectedCategory === 'All' || template.category === selectedCategory;
             const searchMatch = template.name.toLowerCase().includes(searchTerm.toLowerCase()) || template.description.toLowerCase().includes(searchTerm.toLowerCase());
             return categoryMatch && searchMatch;
         });
 
-        if (sort === 'popularity') {
-            templates = _.orderBy(templates, ['downloads'], ['desc']);
-        } else if (sort === 'name') {
-            templates = _.orderBy(templates, ['name'], ['asc']);
-        }
-        
-        return templates;
-    }, [allTemplates, searchTerm, selectedCategory, sort]);
+        return _.sortBy(templates, 'name');
+    }, [allTemplates, searchTerm, selectedCategory]);
 
     const handleSelect = (template: Template) => {
         if (template.requiredFields && template.requiredFields.length > 0) {
@@ -163,20 +144,13 @@ export const TemplateLibraryView: React.FC = () => {
                     </Sheet>
                 )}
 
-                <main className="flex-grow flex flex-col min-h-0">
+                <div className="flex-grow flex flex-col min-h-0">
                     <div className="flex-shrink-0 p-4 border-b border-border flex items-center justify-between">
                          <p className="text-sm text-muted-foreground">Showing {filteredAndSortedTemplates.length} templates</p>
-                         <div className="flex items-center gap-2">
-                            <label className="text-sm font-medium">Sort by:</label>
-                             <select value={sort} onChange={e => setSort(e.target.value)} className={cn(inputClasses, 'h-9 text-sm pr-8')}>
-                                <option value="popularity">Popularity</option>
-                                <option value="name">Name</option>
-                            </select>
-                         </div>
                     </div>
                     <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                         {filteredAndSortedTemplates.length > 0 ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                                 {filteredAndSortedTemplates.map(template => (
                                     <TemplateCard 
                                         key={template.id} 
@@ -188,13 +162,13 @@ export const TemplateLibraryView: React.FC = () => {
                             </div>
                         ) : (
                             <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
-                                <MagnifyingGlass size={48} weight="light" className="mb-4" />
+                                <MagnifyingGlass size={48} className="mb-4" />
                                 <h3 className="font-semibold text-lg text-foreground">No Templates Found</h3>
                                 <p>Your search for "{searchTerm}" did not match any templates.</p>
                             </div>
                         )}
                     </div>
-                </main>
+                </div>
             </div>
         </div>
     );

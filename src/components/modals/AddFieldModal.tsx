@@ -1,10 +1,11 @@
+import { v4 as newId } from 'uuid';
 import React, { useState, useMemo, useEffect, useRef, FC, useCallback } from 'react';
-import { Calculator, Sparkle, Search, Type, Hash, Clock, CheckCircle, AlertCircle, List, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown } from 'lucide-react';
+import { Calculator, Sparkle, Search, Type, Hash, Clock, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown } from 'lucide-react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
-import { inputClasses, textareaClasses, cn } from '../ui/utils';
+import { inputClasses, cn } from '../ui/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { Checkbox } from '../ui/Checkbox';
 import { Badge } from '../ui/Badge';
@@ -269,7 +270,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                         {suggestionPos && suggestions.length > 0 && (
                             <div className="absolute bg-popover border border-border shadow-lg rounded-md p-1 z-20 max-h-48 overflow-y-auto" style={{ top: suggestionPos.top, left: suggestionPos.left }}>
                                 {suggestions.map((s, i) => (
-                                    <div key={s} onMouseDown={(e) => { e.preventDefault(); handleKeyDown({ key: 'Enter', preventDefault: () => {}, ...e } as any); }} className={cn("p-1.5 rounded text-sm cursor-pointer", i === activeSuggestion && "bg-accent")}>
+                                    <div key={s} onMouseDown={(e) => { e.preventDefault(); handleKeyDown({ key: 'Enter', preventDefault: () => {} } as any); }} className={cn("p-1.5 rounded text-sm cursor-pointer", i === activeSuggestion && "bg-accent")}>
                                         {s}
                                     </div>
                                 ))}
@@ -458,11 +459,11 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
     };
 
     const handleSave = () => {
-        if (!newFieldName.trim()) { alert('Please enter a name for the new field.'); return; }
+        if (!newFieldName.trim()) { notificationService.error('Please enter a name for the new field.'); return; }
         let payload: CreateCategoricalPayload;
         if (activeTab === 'mapping') {
-            if (!selectedField) { alert('Please select a field to map values from.'); return; }
-            const mappingRules: CategoricalRule[] = groups.filter(g => g.values.size > 0).map(g => ({ id: _.uniqueId('rule_'), sourceField: selectedField.name, condition: FilterCondition.IS_ONE_OF, value: Array.from(g.values), output: g.name }));
+            if (!selectedField) { notificationService.error('Please select a field to map values from.'); return; }
+            const mappingRules: CategoricalRule[] = groups.filter(g => g.values.size > 0).map(g => ({ id: newId(), sourceField: selectedField.name, condition: FilterCondition.IS_ONE_OF, value: Array.from(g.values), output: g.name }));
             payload = { newFieldName: newFieldName.trim(), rules: mappingRules, defaultValue: `Other` };
         } else {
             payload = { newFieldName: newFieldName.trim(), rules, defaultValue: defaultValue.trim() };
@@ -532,7 +533,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                                     </div>
                                 ))}
                             </div>
-                            <Button variant="outline" onClick={() => setRules([...rules, {id: _.uniqueId('rule_'), sourceField: sourceFields[0]?.name || '', condition: FilterCondition.EQUALS, value: '', output: ''}])}><Plus size={16}/> Add Rule</Button>
+                            <Button variant="outline" onClick={() => setRules([...rules, {id: newId(), sourceField: sourceFields[0]?.name || '', condition: FilterCondition.EQUALS, value: '', output: ''}])}><Plus size={16}/> Add Rule</Button>
                             <div className="pt-4 border-t border-border"><label className="text-sm font-medium">Default Value</label><input type="text" placeholder="Value if no rules match (optional)" value={defaultValue} onChange={e => setDefaultValue(e.target.value)} className={`${inputClasses} mt-1`} /></div>
                         </div>
                     )}

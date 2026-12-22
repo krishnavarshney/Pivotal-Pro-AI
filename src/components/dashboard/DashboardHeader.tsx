@@ -20,7 +20,7 @@ export const DashboardHeader: FC = () => {
         <div className="flex-shrink-0 flex items-center justify-between h-[65px] gap-3 px-4 border-b border-border">
             {/* Left: Page Name + Dataset Selector */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
-                {isMobile && <SidebarTrigger />}
+                {isMobile && <SidebarTrigger className="flex-shrink-0" />}
                 <EditablePageName />
                 <div className="hidden lg:block flex-shrink-0">
                     <DatasetSelector />
@@ -28,21 +28,21 @@ export const DashboardHeader: FC = () => {
             </div>
             
             {/* Center: Command Palette */}
-            <div className="hidden md:flex flex-1 justify-center max-w-2xl">
+            <div className="hidden md:flex flex-shrink-0">
                 <button 
                     onClick={openCommandPalette}
-                    className="w-full max-w-lg h-11 px-4 flex items-center gap-3 bg-card rounded-lg text-sm text-muted-foreground hover:text-foreground border border-border hover:border-primary/50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:shadow-sm group"
+                    className="h-9 px-3 flex items-center gap-3 bg-card rounded-lg text-sm text-muted-foreground hover:text-foreground border border-border hover:border-primary/50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:shadow-sm group"
                 >
                     <Search size={16} className="group-hover:text-primary transition-colors flex-shrink-0" />
-                    <span className="truncate">Search or type a command...</span>
-                    <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium opacity-100 flex-shrink-0">
+                    <span className="truncate">Search</span>
+                    <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium opacity-100 flex-shrink-0">
                         ⌘K
                     </kbd>
                 </button>
             </div>
             
             {/* Right: Action Buttons */}
-            <div className="flex items-center justify-end gap-2 flex-shrink-0 flex-1">
+            <div className="flex items-center justify-end gap-2 flex-shrink-0">
                  <div className="hidden lg:flex items-center gap-1 p-1 border border-border rounded-lg bg-card">
                     <Tooltip content="Undo">
                         <Button variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-7 w-7">

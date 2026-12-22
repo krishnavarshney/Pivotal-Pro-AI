@@ -1,14 +1,13 @@
+import { v4 as newId } from 'uuid';
 import React, { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect, FC } from 'react';
 import _ from 'lodash';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useDrag, useDrop, useDragLayer } from 'react-dnd';
+import { motion } from 'framer-motion';
+import { useDrag, useDrop } from 'react-dnd';
 import { Database, Link, Type, Hash, Share2, GitBranch, Trash2 } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
 import { Relationship, DataSource, Field, FieldType, DND_ITEM_TYPE, RelationshipFieldDragItem } from '../utils/types';
 import { Button } from '../components/ui/Button';
-import { Popover } from '../components/ui/Popover';
-import { Tooltip } from '../components/ui/Tooltip';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn } from '../components/ui/utils';
 import { ViewHeader } from '../components/common/ViewHeader';
@@ -123,7 +122,7 @@ const JoinInspector: FC<{
 };
 
 // --- Canvas Components ---
-const JoinLine: FC<{ rel: Relationship; color: string; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; canvasRef: React.RefObject<HTMLDivElement>; isSelected: boolean; onSelect: () => void; }> = ({ rel, color, fieldRefs, canvasRef, isSelected, onSelect }) => {
+const JoinLine: FC<{ rel: Relationship; color: string; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; canvasRef: React.RefObject<HTMLDivElement | null>; isSelected: boolean; onSelect: () => void; }> = ({ rel, color, fieldRefs, canvasRef, isSelected, onSelect }) => {
     const [path, setPath] = useState('');
 
     useLayoutEffect(() => {
@@ -167,13 +166,12 @@ const JoinLine: FC<{ rel: Relationship; color: string; fieldRefs: React.MutableR
 
 const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; onFieldDrop: (source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string; }) => void; onFieldDropOnNode: (source: RelationshipFieldDragItem, targetSourceId: string) => void; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; fieldColors: Map<string, string>; }> = ({ source, onRemove, onFieldDrop, onFieldDropOnNode, fieldRefs, fieldColors }) => {
     const { dataModelerLayout, setDataModelerLayout } = useDashboard();
-    const nodeRef = useRef<HTMLDivElement>(null);
     const layout = dataModelerLayout[source.id] || { x: 50, y: 50, width: 280, height: 400 };
     const MotionDiv = motion.div as any;
 
     const [{ isDragging }, drag] = useDrag(() => ({
         type: `NODE_${source.id}`, item: { id: source.id },
-        end: (item, monitor) => {
+        end: (_item, monitor) => {
             const delta = monitor.getDifferenceFromInitialOffset();
             if (delta) {
                 setDataModelerLayout(p => {
@@ -225,21 +223,21 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
 };
 
 const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string; }) => void; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; color?: string; }> = ({ source, field, onDrop, fieldRefs, color }) => {
-    const [, drag, dragPreview] = useDrag(() => ({ type: DND_ITEM_TYPE.RELATIONSHIP_FIELD, item: { sourceId: source.id, sourceName: source.name, fieldName: field.simpleName } as RelationshipFieldDragItem }));
+    const [, drag] = useDrag(() => ({ type: DND_ITEM_TYPE.RELATIONSHIP_FIELD, item: { sourceId: source.id, sourceName: source.name, fieldName: field.simpleName } as RelationshipFieldDragItem }));
     const [{ isOver }, drop] = useDrop(() => ({ accept: DND_ITEM_TYPE.RELATIONSHIP_FIELD, drop: (item: RelationshipFieldDragItem) => onDrop(item, { sourceId: source.id, fieldName: field.simpleName }), collect: monitor => ({ isOver: !!monitor.isOver() }) }));
 
     const combinedRef = (el: HTMLDivElement | null) => {
-        drop(el);
+        drag(drop(el));
         fieldRefs.current.set(`${source.id}:${field.simpleName}`, el);
     };
 
     return (
-        <div ref={combinedRef} style={{ backgroundColor: color }} className={`flex items-center justify-between p-2.5 border-b border-border last:border-b-0 ${isOver ? 'bg-primary/10' : ''} ${color ? 'text-primary-foreground font-semibold' : 'hover:bg-accent'}`}>
+        <div ref={combinedRef} style={{ backgroundColor: color }} className={`cursor-grab flex items-center justify-between p-2.5 border-b border-border last:border-b-0 ${isOver ? 'bg-primary/10' : ''} ${color ? 'text-primary-foreground font-semibold' : 'hover:bg-accent'}`}>
             <div className="flex items-center gap-2 truncate">
-                {field.type === FieldType.DIMENSION ? <Type size={14} className={color ? 'text-white/80' : 'text-blue-500'} /> : <Hash size={14} className={color ? 'text-white/80' : 'text-green-500'} />}
+                {field.type !== FieldType.MEASURE ? <Type size={14} className={color ? 'text-white/80' : 'text-blue-500'} /> : <Hash size={14} className={color ? 'text-white/80' : 'text-green-500'} />}
                 <span className="truncate">{field.simpleName}</span>
             </div>
-            <div ref={drag as any} className="w-5 h-5 flex items-center justify-center cursor-pointer">
+            <div className="w-5 h-5 flex items-center justify-center">
                 <div className={`w-2.5 h-2.5 rounded-full ring-4 ring-transparent transition-all ${color ? 'bg-white/50 hover:bg-white' : 'bg-muted-foreground hover:bg-primary hover:ring-primary/20'}`} />
             </div>
         </div>
@@ -268,7 +266,7 @@ export const DataModelerView: FC = () => {
         if(Object.keys(dataModelerLayout).length === 0 && dataSources.size > 0) {
             const initialLayout: typeof dataModelerLayout = {};
             Array.from(dataSources.keys()).slice(0,2).forEach((id, i) => {
-                initialLayout[id] = { x: 50 + i * 350, y: 50, width: 300, height: 400 };
+                initialLayout[id] = { x: 50 + i * 280, y: 50, width: 220, height: 400 };
             });
             setDataModelerLayout(initialLayout);
         }
@@ -276,7 +274,7 @@ export const DataModelerView: FC = () => {
 
     const handleAddSourceToCanvas = (id: string) => {
         if (!dataModelerLayout[id]) {
-            setDataModelerLayout(p => ({ ...p, [id]: { x: 100, y: 100, width: 300, height: 400 } }));
+            setDataModelerLayout(p => ({ ...p, [id]: { x: 50 + Object.keys(p).length * 280, y: 50, width: 220, height: 400 } }));
         }
         if (isMobile) setSourcesOpen(false);
     };
@@ -288,7 +286,7 @@ export const DataModelerView: FC = () => {
 
     const handleDropOnField = useCallback((source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string; }) => {
         if (source.sourceId === target.sourceId) return;
-        const newRel: Relationship = { id: _.uniqueId('rel_'), sourceAId: source.sourceId, fieldA: source.fieldName, sourceBId: target.sourceId, fieldB: target.fieldName, type: 'inner' };
+        const newRel: Relationship = { id: newId(), sourceAId: source.sourceId, fieldA: source.fieldName, sourceBId: target.sourceId, fieldB: target.fieldName, type: 'inner' };
         setRelationships(prev => [...prev, newRel]);
     }, [setRelationships]);
     
@@ -303,7 +301,7 @@ export const DataModelerView: FC = () => {
 
         if (matchingField) {
             const newRel: Relationship = {
-                id: _.uniqueId('rel_'),
+                id: newId(),
                 sourceAId: sourceItem.sourceId,
                 fieldA: sourceItem.fieldName,
                 sourceBId: targetSourceId,
@@ -311,7 +309,7 @@ export const DataModelerView: FC = () => {
                 type: 'inner',
             };
             setRelationships(prev => [...prev, newRel]);
-            notificationService.success(`Smart join created between ${sourceItem.sourceName} and ${targetSource.name} on "${sourceItem.fieldName}"`);
+            notificationService.success(`Joined ${sourceItem.sourceName} and ${targetSource.name} on ${sourceItem.fieldName}.`);
         } else {
             notificationService.info(`No matching field for "${sourceItem.fieldName}" found in ${targetSource.name}.`);
         }
@@ -356,7 +354,7 @@ export const DataModelerView: FC = () => {
                         </SheetContent>
                     </Sheet>
                 )}
-                <main ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
+                <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
                             <div className="text-center p-8 bg-card rounded-lg shadow-xl">
@@ -377,7 +375,7 @@ export const DataModelerView: FC = () => {
                             </svg>
                         </>
                     )}
-                </main>
+                </div>
                 {!isMobile && <JoinInspector relationship={relationships.find(r => r.id === selectedRelationshipId) || null} sources={dataSources} onUpdate={onUpdateRelationship} onRemove={onRemoveRelationship} />}
                 {isMobile && (
                     <Sheet open={isInspectorOpen} onOpenChange={setInspectorOpen}>

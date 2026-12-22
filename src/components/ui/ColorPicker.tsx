@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, FC, ChangeEvent } from 'react';
+import { useState, useEffect, useRef, FC, ChangeEvent } from 'react';
 import { Check } from 'lucide-react';
 import { inputClasses } from './utils';
 

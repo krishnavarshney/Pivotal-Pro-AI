@@ -394,6 +394,25 @@ describe('API', () => {
     });
   });
 
+  describe('profile', () => {
+    it('changes the name and the password', async () => {
+      await alice.patch('/api/auth/profile').send({ name: 'Al' }).expect(200);
+      expect((await alice.get('/api/auth/profile')).body.name).toBe('Al');
+      const change = (currentPassword: string, newPassword: string) =>
+        alice
+          .post('/api/auth/password')
+          .send({ currentPassword, newPassword });
+      await change('wrong', 'a new password').expect(400);
+      await change('correct horse', 'a new password').expect(200);
+      const login = (password: string) =>
+        request(app.getHttpServer())
+          .post('/api/auth/login')
+          .send({ email: 'alice@example.com', password });
+      await login('correct horse').expect(401);
+      await login('a new password').expect(200);
+    });
+  });
+
   describe('admin', () => {
     it('is closed to normal users', () =>
       alice.get('/api/admin/users').expect(403));
@@ -426,6 +445,29 @@ describe('API', () => {
           password: 'correct horse',
         })
         .expect(403);
+    });
+  });
+
+  it('accepts widget ids from the browser and answers 409 when one is reused', async () => {
+    const widget = { id: randomUUID(), pageId, title: 'Sales' };
+    const res = await alice.post('/api/widgets').send(widget).expect(201);
+    expect(res.body.id).toBe(widget.id);
+    await alice.post('/api/widgets').send(widget).expect(409);
+  });
+
+  it('merges workspace settings, so one screen cannot wipe what another saved', async () => {
+    const url = `/api/workspaces/${workspaceId}`;
+    await alice
+      .patch(url)
+      .send({ settings: { parameters: [1] } })
+      .expect(200);
+    await alice
+      .patch(url)
+      .send({ settings: { templates: [2] } })
+      .expect(200);
+    expect((await alice.get(url)).body.settings).toEqual({
+      parameters: [1],
+      templates: [2],
     });
   });
 

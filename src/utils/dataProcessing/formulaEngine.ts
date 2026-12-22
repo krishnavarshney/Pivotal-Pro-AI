@@ -161,32 +161,42 @@ export const FORMULA_FUNCTIONS = Object.fromEntries(
     Object.entries(FORMULA_FUNCTION_DEFINITIONS).map(([name, def]) => [name, def.implementation])
 );
 
-export const evaluateFormulaForRow = (formula: string, row: any, parameters: Parameter[]): any => {
-    const scope = { ...row, ...Object.fromEntries(parameters.map(p => [p.name, p.currentValue])) };
-    
-    // 1. Normalize function names to uppercase to avoid conflicts with JS keywords (e.g., 'if')
-    let normalizedFormula = formula;
-    for (const funcName of Object.keys(FORMULA_FUNCTIONS)) {
-        // Use a regex to replace the function name case-insensitively, but only if it's a whole word followed by an opening parenthesis.
-        const regex = new RegExp(`\\b${funcName}\\b(?=\\s*\\()`, 'gi');
-        normalizedFormula = normalizedFormula.replace(regex, funcName.toUpperCase());
-    }
+type CompiledFormula = (scope: Record<string, any>) => any;
 
-    // 2. Replace [Field] with a valid reference `scope['Field']`
-    const transformedFormula = normalizedFormula.replace(/\[([^\]]+)\]/g, (match, fieldName) => {
-        return `scope['${fieldName.replace(/'/g, "\\'")}']`;
-    });
+const FUNCTION_NAMES = Object.keys(FORMULA_FUNCTIONS);
+// Case-insensitive, so `if(...)` works and does not collide with the JS keyword
+const FUNCTION_CALLS = new RegExp(`\\b(${FUNCTION_NAMES.join('|')})\\b(?=\\s*\\()`, 'gi');
 
-    const finalCode = `
-        const { ${Object.keys(FORMULA_FUNCTIONS).join(', ')} } = FORMULA_FUNCTIONS;
-        return ${transformedFormula};
-    `;
-    
+/** Compile once, then call it for each row. */
+export const compileFormula = (formula: string): CompiledFormula => {
+    const fail = (error: unknown) => `#ERROR: ${(error as Error).message}`;
+    // Field names are taken out first, so a field called "Sum (net)" is not mistaken for a function
+    const code = formula
+        .split(/(\[[^\]]+\])/)
+        .map(part => part.startsWith('[') && part.endsWith(']')
+            ? `scope[${JSON.stringify(part.slice(1, -1))}]`
+            : part.replace(FUNCTION_CALLS, name => name.toUpperCase()))
+        .join('');
     try {
-        const finalFunc = new Function('FORMULA_FUNCTIONS', 'scope', finalCode);
-        return finalFunc(FORMULA_FUNCTIONS, scope);
+        const run = new Function(...FUNCTION_NAMES, 'scope', `return ${code};`);
+        const implementations = FUNCTION_NAMES.map(name => FORMULA_FUNCTIONS[name]);
+        return scope => {
+            try {
+                return run(...implementations, scope);
+            } catch (error) {
+                return fail(error);
+            }
+        };
     } catch (error) {
-        console.error("Formula evaluation error:", error);
-        return `#ERROR: ${(error as Error).message}`;
+        return () => fail(error);
     }
+};
+
+const parameterValues = (parameters: Parameter[]) => Object.fromEntries(parameters.map(p => [p.name, p.currentValue]));
+
+export const evaluateFormula = (formula: string, rows: any[], parameters: Parameter[]): any[] => {
+    const run = compileFormula(formula);
+    if (parameters.length === 0) return rows.map(run);
+    const values = parameterValues(parameters);
+    return rows.map(row => run({ ...row, ...values }));
 };

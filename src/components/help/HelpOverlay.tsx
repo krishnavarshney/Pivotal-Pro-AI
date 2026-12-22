@@ -27,11 +27,11 @@ export const HelpOverlay: React.FC = () => {
 
     useEffect(() => {
         const handleEsc = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') toggleHelpMode();
+            if (e.key === 'Escape' && isHelpModeActive) toggleHelpMode();
         };
         window.addEventListener('keydown', handleEsc);
         return () => window.removeEventListener('keydown', handleEsc);
-    }, [toggleHelpMode]);
+    }, [isHelpModeActive, toggleHelpMode]);
 
     useEffect(() => {
         if (activeBeacon) {
@@ -90,7 +90,7 @@ export const HelpOverlay: React.FC = () => {
             {/* Spotlight Hole with Soft Edge */}
             <motion.div
                 className="absolute bg-transparent shadow-[0_0_0_9999px_rgba(0,0,0,0.7)] rounded-xl pointer-events-none transition-all duration-300 ease-in-out ring-1 ring-white/20"
-                style={spotlightStyle}
+                style={spotlightStyle as any}
             >
                  <div className="absolute inset-0 shadow-[inset_0_0_40px_rgba(0,0,0,0.5)] rounded-xl" />
             </motion.div>

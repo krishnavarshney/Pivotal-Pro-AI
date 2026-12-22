@@ -6,7 +6,6 @@ import { useDashboard } from '../contexts/DashboardProvider';
 import { WidgetLayout } from '../utils/types';
 import { cn } from '../components/ui/utils';
 import { GettingStartedView } from './GettingStartedView';
-import { dashboardApiService } from '../services/dashboardApiService';
 import { DashboardHeader } from '../components/dashboard/DashboardHeader';
 import { GlobalFilterShelf } from '../components/dashboard/GlobalFilterShelf';
 import { Widget } from '../components/dashboard/Widget';
@@ -17,6 +16,9 @@ import { HelpOverlay } from '../components/help/HelpOverlay';
 import { CommentOverlay } from '../components/comments/CommentOverlay';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
+
+const positionsOf = (layouts: { [key: string]: WidgetLayout[] }) =>
+    _.mapValues(layouts, items => _.sortBy(items.map(item => _.pick(item, 'i', 'x', 'y', 'w', 'h')), 'i'));
 
 export const DashboardView: React.FC = () => {
     const {
@@ -47,21 +49,10 @@ export const DashboardView: React.FC = () => {
         }
     }, [scrollToWidgetId, setScrollToWidgetId]);
     
-    useEffect(() => {
-        const handleResize = _.debounce(() => {
-            window.dispatchEvent(new Event('resize'));
-        }, 150);
-        
-        handleResize();
-
-        return () => handleResize.cancel();
-    }, [layouts]);
-
-    const onLayoutChange = useCallback((layout: WidgetLayout[], newLayouts: { [key: string]: WidgetLayout[] }) => {
-        if (Object.keys(newLayouts).length > 0 && !_.isEqual(layouts, newLayouts) && activePage) {
-            setLayouts(newLayouts);
-        }
-    }, [layouts, setLayouts, activePage]);
+    // The grid also reports layouts it worked out itself, for instance on load. Only an edit is worth saving.
+    const onLayoutChange = useCallback((_layout: WidgetLayout[], next: { [key: string]: WidgetLayout[] }) => {
+        if (dashboardMode === 'edit' && !_.isEqual(positionsOf(layouts), positionsOf(next))) setLayouts(next);
+    }, [layouts, setLayouts, dashboardMode]);
 
     if (!activePage) {
         return <div className="h-full w-full flex items-center justify-center text-muted-foreground">No active page found. Please add a page.</div>
@@ -89,8 +80,8 @@ export const DashboardView: React.FC = () => {
                     <ResponsiveGridLayout
                         layouts={layouts}
                         onLayoutChange={onLayoutChange}
-                        breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
-                        cols={{ lg: 24, md: 20, sm: 12, xs: 8, xxs: 4 }}
+                        breakpoints={{ lg: 800, sm: 600, xs: 400, xxs: 0 }}
+                        cols={{ lg: 24, sm: 12, xs: 8, xxs: 4 }}
                         rowHeight={30}
                         draggableHandle=".drag-handle"
                         draggableCancel=".nodrag"

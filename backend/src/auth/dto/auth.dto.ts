@@ -43,6 +43,25 @@ export class AuthRegisterDto {
   name!: string;
 }
 
+export class UpdateProfileDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  name!: string;
+}
+
+export class ChangePasswordDto {
+  @IsString()
+  @IsNotEmpty()
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8, { message: 'Password must be at least 8 characters.' })
+  @MaxLength(72)
+  newPassword!: string;
+}
+
 export class CompleteProfileDto {
   @Transform(trim)
   @IsEmail()

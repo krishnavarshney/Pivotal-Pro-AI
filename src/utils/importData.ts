@@ -1,0 +1,142 @@
+import Papa from 'papaparse';
+import { DataSource, FieldType } from './types';
+import { formatDateKey } from './dataProcessing/aggregation';
+
+type Row = Record<string, any>;
+export interface ImportedTable {
+    rows: Row[];
+    fields: DataSource['fields'];
+}
+
+const NUMBER = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?(e[-+]?\d+)?$/i;
+const CURRENCY = /^(-?)[$€£₹]\s?/;
+// Postcodes, phone numbers and ids lose information when read as numbers
+const HAS_LEADING_ZERO = /^-?0\d/;
+
+/** Returns the number a piece of text stands for, or null when it is not one. */
+export const parseNumber = (text: string): number | null => {
+    const plain = text.trim().replace(CURRENCY, '$1');
+    if (!NUMBER.test(plain) || HAS_LEADING_ZERO.test(plain)) return null;
+    const value = Number(plain.replace(/,/g, ''));
+    return plain.replace(/\D/g, '').length > 15 && Number.isInteger(value) ? null : value;
+};
+
+const isBlank = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)?$/;
+const SLASH_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
+
+/**
+ * Returns how to turn a text column into sortable dates, or null when it does not hold dates.
+ * 11/8/2016 could be August or November: some row with a number above 12 has to settle it for the whole column.
+ */
+export const dateReader = (values: unknown[]): ((value: any) => string) | null => {
+    if (values.every(v => v instanceof Date)) return formatDateKey;
+    if (values.every(v => v instanceof Date || (typeof v === 'string' && ISO_DATE.test(v.trim())))) return v => (v instanceof Date ? formatDateKey(v) : v.trim());
+
+    const parts: number[][] = [];
+    for (const value of values) {
+        const match = typeof value === 'string' && SLASH_DATE.exec(value.trim());
+        if (!match) return null;
+        parts.push([Number(match[1]), Number(match[2])]);
+    }
+    const isDayFirst = parts.some(([first]) => first > 12);
+    const isMonthFirst = parts.some(([, second]) => second > 12);
+    if (isDayFirst === isMonthFirst) return null;
+    return value => {
+        const [, first, second, year] = SLASH_DATE.exec(value.trim())!;
+        const [day, month] = isDayFirst ? [first, second] : [second, first];
+        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    };
+};
+
+/**
+ * Gives every row the same columns and decides per column, not per cell, whether it is numeric.
+ * One stray "N/A" keeps a column as text instead of producing a mix of both.
+ */
+export const toTable = (source: Row[]): ImportedTable => {
+    const columns = new Set<string>();
+    for (const row of source) for (const key in row) columns.add(key);
+
+    const rows: Row[] = source.map(() => ({}));
+    const fields: ImportedTable['fields'] = { dimensions: [], measures: [] };
+    let unnamed = 0;
+
+    for (const column of columns) {
+        let hasValue = false;
+        let isNumeric = true;
+        for (const row of source) {
+            const value = row[column];
+            if (isBlank(value)) continue;
+            hasValue = true;
+            if (typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && parseNumber(value) !== null) continue;
+            isNumeric = false;
+            break;
+        }
+        const trimmed = column.trim();
+        const isUnnamed = trimmed === '' || trimmed.startsWith('__EMPTY');
+        if (isUnnamed && !hasValue) continue;
+        const name = isUnnamed ? `Column ${++unnamed}` : trimmed;
+
+        const numeric = hasValue && isNumeric;
+        const readDate = hasValue && !isNumeric ? dateReader(source.map(row => row[column]).filter(value => !isBlank(value))) : null;
+        source.forEach((row, i) => {
+            const value = row[column];
+            if (isBlank(value)) rows[i][name] = null;
+            else if (numeric) rows[i][name] = typeof value === 'number' ? value : parseNumber(value);
+            // Dates become text here, because that is what they are after the first save anyway
+            else if (readDate) rows[i][name] = readDate(value);
+            else if (value instanceof Date) rows[i][name] = formatDateKey(value);
+            else if (typeof value === 'object') rows[i][name] = JSON.stringify(value);
+            else rows[i][name] = value;
+        });
+        fields[numeric ? 'measures' : 'dimensions'].push({ name, simpleName: name, type: numeric ? FieldType.MEASURE : readDate ? FieldType.DATETIME : FieldType.DIMENSION });
+    }
+    return { rows, fields };
+};
+
+const readCsv = (input: File | string): Promise<Row[]> =>
+    new Promise((resolve, reject) => {
+        Papa.parse<Row>(input as any, {
+            header: true,
+            skipEmptyLines: 'greedy',
+            // Keeps the page responsive while a large file is read
+            worker: typeof input !== 'string',
+            complete: ({ data }) => {
+                // Cells beyond the header end up here
+                data.forEach(row => delete row.__parsed_extra);
+                resolve(data);
+            },
+            error: reject,
+        });
+    });
+
+const readExcel = async (file: File): Promise<Row[]> => {
+    const XLSX = await import('xlsx');
+    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+    for (const name of workbook.SheetNames) {
+        const rows = XLSX.utils.sheet_to_json<Row>(workbook.Sheets[name], { defval: null });
+        if (rows.length > 0) return rows;
+    }
+    return [];
+};
+
+export const readCsvText = async (text: string): Promise<ImportedTable> => toTable(await readCsv(text));
+
+export const readFile = async (file: File): Promise<ImportedTable> => {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    let rows: Row[];
+    if (extension === 'csv' || extension === 'tsv' || extension === 'txt') rows = await readCsv(file);
+    else if (extension === 'xlsx' || extension === 'xls') rows = await readExcel(file);
+    else if (extension === 'json') {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed)) throw new Error('A JSON file must contain a list of records.');
+        rows = parsed;
+    } else throw new Error('This file type is not supported. Use CSV, TSV, Excel or JSON.');
+
+    const table = toTable(rows);
+    if (table.rows.length === 0 || table.fields.dimensions.length + table.fields.measures.length === 0) {
+        throw new Error('There are no rows in this file.');
+    }
+    return table;
+};

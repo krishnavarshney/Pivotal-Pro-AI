@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, createContext, FC, ReactNode } from 'react';
+import { useContext, useEffect, createContext, FC, MouseEvent, ReactNode } from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -6,7 +6,7 @@ import { cn } from './utils';
 
 const SheetContext = createContext({
     open: false,
-    onOpenChange: (open: boolean) => {}
+    onOpenChange: (_open: boolean) => {}
 });
 
 export const Sheet: FC<{ open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }> = ({ open, onOpenChange, children }) => {
@@ -82,7 +82,7 @@ export const SheetContent: FC<{ children: ReactNode; className?: string; side?: 
                     variants.className,
                     className
                 )}
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e: MouseEvent) => e.stopPropagation()}
              >
                 {children}
                  <button onClick={() => onOpenChange(false)} className="absolute right-4 top-4 rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none p-1">

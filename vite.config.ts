@@ -1,24 +1,10 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig(() => {
-
-    return {
-        plugins: [
-            react(),
-        ],
-        server: {
-            proxy: {
-                '/ollama-api': {
-                    target: 'http://localhost:11434',
-                    changeOrigin: true,
-                    rewrite: (path) => path.replace(/^\/ollama-api/, ''),
-                },
-                '/api': {
-                    target: 'http://localhost:3000',
-                    changeOrigin: true,
-                }
-            }
-        },
-    };
+export default defineConfig({
+    plugins: [react()],
+    server: { proxy: { '/api': 'http://localhost:3000' } },
+    // Every heavy library already loads on demand; the largest is the chart engine
+    build: { chunkSizeWarningLimit: 1000 },
+    test: { include: ['src/**/*.test.ts'] },
 });

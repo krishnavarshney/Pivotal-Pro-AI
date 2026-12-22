@@ -1,4 +1,4 @@
-import React, { useMemo, FC } from 'react';
+import { useMemo, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { WidgetState } from '../../utils/types';

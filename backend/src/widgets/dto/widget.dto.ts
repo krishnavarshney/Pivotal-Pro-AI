@@ -9,6 +9,11 @@ import {
 } from 'class-validator';
 
 export class CreateWidgetDto {
+  /** Chosen by the browser, so a widget keeps its id through undo and retries. */
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @IsUUID()
   pageId: string;
 
@@ -27,5 +32,5 @@ export class CreateWidgetDto {
 }
 
 export class UpdateWidgetDto extends PartialType(
-  OmitType(CreateWidgetDto, ['pageId'] as const),
+  OmitType(CreateWidgetDto, ['id', 'pageId'] as const),
 ) {}

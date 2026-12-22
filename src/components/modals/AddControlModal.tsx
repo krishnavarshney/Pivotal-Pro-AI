@@ -1,11 +1,11 @@
-import React, { useState, useMemo, FC, ReactNode } from 'react';
+import { useState, FC, ReactNode } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType, FieldType, WidgetState, Field, SectionSettings } from '../../utils/types';
-import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../ui/Dialog';
+import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { inputClasses } from '../ui/utils';
-import { SlidersHorizontal, List, CaretDown, Calendar, Hash, TextT, Tabs, ArrowLeft, MagnifyingGlass, Layout as LayoutIcon } from 'phosphor-react';
+import { SlidersHorizontal, List, ChevronDown as CaretDown, Hash, Type as TextT, PanelTop as Tabs, ArrowLeft, Layout as LayoutIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const ControlCard: FC<{ icon: ReactNode; title: string; description: string; onClick: () => void; disabled?: boolean; }> = ({ icon, title, description, onClick, disabled = false }) => (
@@ -20,7 +20,7 @@ const ControlCard: FC<{ icon: ReactNode; title: string; description: string; onC
 
 
 export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
-    const { blendedFields, parameters, saveWidget, blendedData, dashboardDefaults } = useDashboard();
+    const { blendedFields, parameters, saveWidget, dashboardDefaults } = useDashboard();
     const [step, setStep] = useState<'type' | 'field' | 'display'>('type');
     const [controlType, setControlType] = useState<'dimension' | 'measure' | 'parameter' | null>(null);
     const [selectedField, setSelectedField] = useState<Field | null>(null);
@@ -37,7 +37,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
         }, 200);
     }
     
-    const handleCreateControl = (type: 'parameter' | 'field', id: string, display: WidgetState['controlSettings']['display']) => {
+    const handleCreateControl = (type: 'parameter' | 'field', id: string, display: NonNullable<WidgetState['controlSettings']>['display']) => {
         const field = [...blendedFields.dimensions, ...blendedFields.measures].find(f => f.name === id);
         const parameter = parameters.find(p => p.id === id);
 

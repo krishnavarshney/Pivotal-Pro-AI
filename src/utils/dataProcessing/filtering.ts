@@ -1,61 +1,78 @@
-import _ from 'lodash';
-import { Pill, FilterCondition } from '../types';
+import { Pill, FilterCondition, FilterConfig } from '../types';
+import { toGroupValue } from './aggregation';
 
-export const applyFilters = (data: { [key: string]: any }[], filters: Pill[]): { [key:string]: any }[] => {
-    if (filters.length === 0) return data;
+type Row = { [key: string]: any };
+const isBlank = (value: any) => value === undefined || value === null || value === '';
 
-    let filtered = data;
-    for (const filterPill of filters) {
-        if (!filterPill.filter || !filterPill.filter.values || filterPill.filter.values.length === 0) continue;
+/** A condition nobody filled in yet filters nothing. */
+const isFilledIn = ({ condition, values }: FilterConfig) =>
+    condition === FilterCondition.IS_ONE_OF || condition === FilterCondition.IS_NOT_ONE_OF ? values.length > 0 : values.some(v => !isBlank(v));
 
-        const { name, filter } = filterPill;
-        const { condition, values } = filter;
+type Predicate = (value: any) => boolean;
 
-        filtered = filtered.filter(row => {
-            const rowValue = row[name];
-            if (rowValue === undefined || rowValue === null) return false;
-
-            if (rowValue instanceof Date) {
-                const rowTime = rowValue.getTime();
-                if (condition === FilterCondition.BETWEEN) {
-                    if (!values[0] || !values[1]) return false;
-                    return rowTime >= new Date(values[0]).getTime() && rowTime <= new Date(values[1]).getTime();
-                }
-                 // Fallback for other conditions (may not be ideal but prevents crashes)
-                return true;
-            }
-
-            switch (condition) {
-                case FilterCondition.IS_ONE_OF:
-                    return values.some(v => _.isEqual(v, rowValue));
-                case FilterCondition.IS_NOT_ONE_OF:
-                    return !values.some(v => _.isEqual(v, rowValue));
-                case FilterCondition.EQUALS:
-                    return rowValue == values[0];
-                case FilterCondition.NOT_EQUALS:
-                    return rowValue != values[0];
-                case FilterCondition.GREATER_THAN:
-                    return rowValue > values[0];
-                case FilterCondition.LESS_THAN:
-                    return rowValue < values[0];
-                case FilterCondition.GREATER_THAN_OR_EQUAL:
-                    return rowValue >= values[0];
-                case FilterCondition.LESS_THAN_OR_EQUAL:
-                    return rowValue <= values[0];
-                case FilterCondition.BETWEEN:
-                    return rowValue >= values[0] && rowValue <= values[1];
-                case FilterCondition.CONTAINS:
-                    return String(rowValue).toLowerCase().includes(String(values[0]).toLowerCase());
-                case FilterCondition.DOES_NOT_CONTAIN:
-                    return !String(rowValue).toLowerCase().includes(String(values[0]).toLowerCase());
-                case FilterCondition.STARTS_WITH:
-                    return String(rowValue).toLowerCase().startsWith(String(values[0]).toLowerCase());
-                case FilterCondition.ENDS_WITH:
-                    return String(rowValue).toLowerCase().endsWith(String(values[0]).toLowerCase());
-                default:
-                    return true;
-            }
-        });
+/** Builds the check once per filter, so the per-row work is a single function call. */
+const createPredicate = (condition: FilterCondition, values: any[]): Predicate | null => {
+    const first = values[0];
+    const text = String(first).toLowerCase();
+    switch (condition) {
+        case FilterCondition.IS_ONE_OF: {
+            const set = new Set(values.map(toGroupValue));
+            return v => set.has(v);
+        }
+        case FilterCondition.IS_NOT_ONE_OF: {
+            const set = new Set(values.map(toGroupValue));
+            return v => !set.has(v);
+        }
+        case FilterCondition.EQUALS: return v => v == first;
+        case FilterCondition.NOT_EQUALS: return v => v != first;
+        case FilterCondition.GREATER_THAN: return v => v > first;
+        case FilterCondition.LESS_THAN: return v => v < first;
+        case FilterCondition.GREATER_THAN_OR_EQUAL: return v => v >= first;
+        case FilterCondition.LESS_THAN_OR_EQUAL: return v => v <= first;
+        case FilterCondition.BETWEEN: return v => (isBlank(first) || v >= first) && (isBlank(values[1]) || v <= values[1]);
+        case FilterCondition.CONTAINS: return v => String(v).toLowerCase().includes(text);
+        case FilterCondition.DOES_NOT_CONTAIN: return v => !String(v).toLowerCase().includes(text);
+        case FilterCondition.STARTS_WITH: return v => String(v).toLowerCase().startsWith(text);
+        case FilterCondition.ENDS_WITH: return v => String(v).toLowerCase().endsWith(text);
+        default: return null;
     }
-    return filtered;
+};
+
+/** Date columns are compared on a timeline for ranges, and by their displayed text for everything else. */
+const createDatePredicate = (condition: FilterCondition, values: any[]): ((value: Date) => boolean) => {
+    const start = new Date(values[0]).getTime();
+    switch (condition) {
+        case FilterCondition.BETWEEN: {
+            const end = new Date(values[1]).getTime();
+            if (isBlank(values[0])) return v => v.getTime() <= end;
+            if (isBlank(values[1])) return v => v.getTime() >= start;
+            return v => v.getTime() >= start && v.getTime() <= end;
+        }
+        case FilterCondition.GREATER_THAN: return v => v.getTime() > start;
+        case FilterCondition.LESS_THAN: return v => v.getTime() < start;
+        case FilterCondition.GREATER_THAN_OR_EQUAL: return v => v.getTime() >= start;
+        case FilterCondition.LESS_THAN_OR_EQUAL: return v => v.getTime() <= start;
+        default: {
+            const matches = createPredicate(condition, values);
+            return v => !matches || matches(toGroupValue(v));
+        }
+    }
+};
+
+export const applyFilters = <T extends Row>(data: T[], filters: Pill[]): T[] => {
+    const active = filters
+        .filter(pill => pill.filter?.values && isFilledIn(pill.filter))
+        .map(({ name, filter }) => ({
+            name,
+            matches: createPredicate(filter!.condition, filter!.values),
+            matchesDate: createDatePredicate(filter!.condition, filter!.values),
+        }));
+    if (active.length === 0) return data;
+
+    return data.filter(row => active.every(({ name, matches, matchesDate }) => {
+        const value = row[name];
+        if (value === undefined || value === null) return false;
+        if (value instanceof Date) return matchesDate(value);
+        return !matches || matches(value);
+    }));
 };

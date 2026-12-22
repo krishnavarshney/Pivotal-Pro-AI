@@ -1,19 +1,17 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
-import { Transformation, TransformationType, Field, FieldType, ContextMenuItem, AiDataSuggestion, DND_ITEM_TYPE, StudioFieldDragItem, DataSource } from '../utils/types';
+import { Transformation, TransformationType, Field, FieldType, ContextMenuItem, AiDataSuggestion, DataSource } from '../utils/types';
 import { Button } from '../components/ui/Button';
-import { Popover } from '../components/ui/Popover';
 import { Tooltip } from '../components/ui/Tooltip';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn, inputClasses } from '../components/ui/utils';
-import { X, Calculator, Braces, List, Undo2, CheckCircle, Database, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, Redo2, ArrowUpAZ, ArrowDownAZ, Copy, Plus, Columns3 as ColumnsIcon } from 'lucide-react';
+import { X, Calculator, Braces, List, Undo2, Database, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, Redo2, ArrowUpAZ, ArrowDownAZ, Copy, Plus, Columns3 as ColumnsIcon } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
 import * as aiService from '../services/aiService';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { useSidebar } from '../components/ui/sidebar';
-import { HelpIcon } from '../components/ui/HelpIcon';
 import { notificationService } from '../services/notificationService';
 
 const formatTransformPayload = (transform: Transformation): string => {
@@ -177,7 +175,7 @@ const StudioSidebar: React.FC<{
     onRemoveSource: (id: string) => void;
     onAddSource: () => void;
 }> = (props) => {
-    const { addTransformation, openAddFieldModal, openMergeColumnsModal, aiConfig } = useDashboard();
+    const { addTransformation, openAddFieldModal, aiConfig } = useDashboard();
     const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms, allSources, onSourceChange, onRemoveSource, onAddSource } = props;
     const [activeTab, setActiveTab] = useState<'sources' | 'steps' | 'fields'>(source ? 'steps' : 'sources');
     const [fieldSearch, setFieldSearch] = useState('');
@@ -390,13 +388,13 @@ export const DataStudioView: React.FC = () => {
     const [isSidebarOpen, setSidebarOpen] = useState(false);
     const [sort, setSort] = useState<{ key: string, order: 'asc' | 'desc' } | null>(null);
 
-    const activeSource = useMemo(() => studioSourceId ? dataSources.get(studioSourceId) : null, [dataSources, studioSourceId]);
+    const activeSource = useMemo(() => dataSources.get(studioSourceId ?? '') ?? dataSources.values().next().value ?? null, [dataSources, studioSourceId]);
     const transformations = useMemo(() => activeSource ? getTransformationsForSource(activeSource.id) : [], [activeSource, getTransformationsForSource]);
     
     const { transformedFields, transformedData } = useMemo(() => {
         if (!activeSource) return { transformedFields: { dimensions: [], measures: [] }, transformedData: [] };
         const fields = applyTransformsToFields(activeSource, transformations);
-        const data = applyTransformsToData(activeSource.data, transformations, [...activeSource.fields.dimensions, ...activeSource.fields.measures], parameters);
+        const data = applyTransformsToData(activeSource.data, transformations, parameters);
         let sortedData = data;
         if(sort) {
             sortedData = _.orderBy(data, [sort.key], [sort.order]);
@@ -471,7 +469,7 @@ export const DataStudioView: React.FC = () => {
                     <Button variant="secondary" onClick={() => setView('dashboard')}>Close & Save</Button>
                 )}
             </ViewHeader>
-            <main className="flex-grow p-4 md:p-6 grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6 min-h-0">
+            <div className="flex-grow p-4 md:p-6 grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6 min-h-0">
                 {!isMobile && (
                     <StudioSidebar 
                         source={activeSource} 
@@ -521,7 +519,7 @@ export const DataStudioView: React.FC = () => {
                         </div>
                     </div>
                 )}
-            </main>
+            </div>
         </div>
     );
 };

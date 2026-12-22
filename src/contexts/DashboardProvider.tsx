@@ -1,18 +1,14 @@
-import React, { useState, useEffect, useCallback, useRef, useContext, ReactNode, FC, SetStateAction, Dispatch, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useContext, useCallback, ReactNode, FC } from 'react';
 import _ from 'lodash';
+import { v4 as newId } from 'uuid';
 import { 
-    WidgetState, WidgetLayout, Story, CrossFilterState, Template, Bookmark, Workspace, 
-    DashboardPage, Pill, DashboardContext, DashboardContextProps, Field, 
-    AIConfig, AiChatMessage, ThemeConfig, 
-    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState, 
-    AdvancedAnalysisResult, ChartType, ValueFormat, DashboardComment, DashboardCommentMessage, StoryTone, AggregationType,
+    WidgetState, Story, CrossFilterState, Template, Bookmark, Workspace,
+    DashboardPage, Pill, DashboardContext, DashboardContextProps,
+    AIConfig, AiChatMessage, ThemeConfig,
+    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState,
+    ChartType, DashboardComment, DashboardCommentMessage,
     ChatContext, PredictiveModelResult, ControlFilterState, DashboardMode,
-    Insight,
-    InsightStatus,
-    AiWidgetSuggestion,
-    OnboardingState,
-    TourName,
-    UndoableState
+    Insight, AiWidgetSuggestion, OnboardingState, TourName, UndoableState,
 } from '../utils/types';
 import { notificationService, registerShowToast } from '../services/notificationService';
 import { useAuth } from './AuthProvider';
@@ -28,29 +24,22 @@ import { useDashboardExport } from '../hooks/dashboard/useDashboardExport';
 import { useDashboardAI } from '../hooks/dashboard/useDashboardAI';
 import { getAiConfig, saveAiConfig as saveAiConfigService } from '../services/aiService';
 import { storyService } from '../services/storyService';
+import { saveWorkspaceSettings } from '../services/workspaceService';
+import { useAutosave } from '../hooks/useAutosave';
+import { usePreference } from '../hooks/usePreference';
+import { extractTemplate, fillTemplate } from '../utils/templates';
 
-const DASHBOARD_STATE_VERSION = 2;
-
-const getInitialState = <T,>(key: string, defaultValue: T): T => {
-    try {
-        const savedStateJSON = localStorage.getItem(key);
-        if (savedStateJSON) {
-            const savedState = JSON.parse(savedStateJSON);
-            if(key === 'pivotalProDashboardState' && savedState.version !== DASHBOARD_STATE_VERSION) {
-                 return defaultValue;
-            }
-            return savedState;
-        }
-    } catch (error) {
-        console.error(`Failed to load ${key} from local storage:`, error);
-    }
-    return defaultValue;
+const EMPTY_STATE: UndoableState = {
+    workspaces: [],
+    activeWorkspaceId: null,
+    activePageId: null,
+    themeConfig: { name: 'pivotal-pro', mode: 'light' },
+    dashboardDefaults: { colorPalette: 'Pivotal Pro', chartType: ChartType.BAR },
 };
 
-// Initial AI config is now handled via async fetch in the provider
-const getInitialAiConfig = (): AIConfig | null => {
-    return null; // Start with null, fetch in useEffect
-};
+// Early versions kept account data here, where the next person on this computer could read it
+['DashboardState', 'AiConfig', 'Insights', 'Stories', 'UserTemplates', 'Notifications', 'PredictiveModels', 'Relationships', 'Parameters', 'DataModelerLayout', 'DataStudioLayout']
+    .forEach(name => localStorage.removeItem(`pivotalPro${name}`));
 
 export const useDashboard = (): DashboardContextProps => {
     const context = useContext(DashboardContext);
@@ -61,80 +50,58 @@ export const useDashboard = (): DashboardContextProps => {
 };
 
 export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => {
-    const { user: currentUser, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+    const { user: currentUser } = useAuth();
     const dataContext = useData();
-    if (!dataContext) {
-      throw new Error("DashboardProvider must be used within a DataProvider");
-    }
-    const { blendedData, blendedFields } = dataContext;
-
-    // --- State Initialization ---
-    const initialDashboardState = useMemo(() => getInitialState<any>('pivotalProDashboardState', null), []);
-
-    const initialUndoableState: UndoableState = {
-        workspaces: initialDashboardState?.workspaces?.length ? initialDashboardState.workspaces : [],
-        activeWorkspaceId: null,
-        activePageId: null,
-        themeConfig: { name: 'pivotal-pro', mode: 'light' },
-        dashboardDefaults: { colorPalette: 'Pivotal Pro', chartType: ChartType.BAR },
-    };
-    
-    // --- Custom Hooks for State Management ---
+    const { blendedFields, getWidgetDataset, setActiveDataset } = dataContext;
     const modalManager = useModalManager();
-    const { 
-        state: dashboardUndoableState, 
-        setState: setDashboardUndoableState, 
-        undo: historyUndo, 
-        redo: historyRedo, 
-        canUndo, canRedo 
-    } = useHistoryState(initialUndoableState);
 
-    const { workspaces } = dashboardUndoableState;
-
-    const { 
-        activeWorkspaceId, setActiveWorkspaceId, 
-        activePageId, setActivePageId, 
-        setWorkspaces,
-        isWorkspacesLoading
-    } = useDashboardWorkspaces(isAuthenticated, isAuthLoading, setDashboardUndoableState, workspaces, initialDashboardState);
-
-    // --- AI State ---
     const [aiConfig, setAiConfig] = useState<AIConfig | null>(null);
     const [aiChatHistory, setAiChatHistory] = useState<AiChatMessage[]>([]);
     const [chatContext, setChatContext] = useState<ChatContext>(null);
-    const [insights, setInsights] = useState<Insight[]>(() => getInitialState('pivotalProInsights', []));
 
-    // Fetch AI Config on mount
-    useEffect(() => {
-        if (isAuthenticated) {
-            getAiConfig().then(config => {
-                setAiConfig(config);
-            });
-        }
-    }, [isAuthenticated]);
+    // Stored in the workspace on the server
+    const [insights, setInsights] = useState<Insight[]>([]);
+    const [userTemplates, setUserTemplates] = useState<Template[]>([]);
+    const [predictiveModels, setPredictiveModels] = useState<PredictiveModelResult[]>([]);
+    const [openedWorkspaceId, setOpenedWorkspaceId] = useState<string | null>(null);
 
-    const handleSaveAiConfig = async (newConfig: AIConfig) => {
-        setAiConfig(newConfig);
-        await saveAiConfigService(newConfig);
+    const openWorkspace = (workspace: Workspace) => {
+        setInsights(workspace.settings?.insights || []);
+        setUserTemplates(workspace.settings?.userTemplates || []);
+        setPredictiveModels(workspace.settings?.predictiveModels || []);
+        setOpenedWorkspaceId(workspace.id);
+        return dataContext.openWorkspace(workspace);
     };
-    
+    const workspaceSettings = useMemo(() => ({ insights, userTemplates, predictiveModels }), [insights, userTemplates, predictiveModels]);
+    useAutosave(workspaceSettings, openedWorkspaceId, value => saveWorkspaceSettings(openedWorkspaceId!, value));
+
+    const { state, setState: setUndoableState, undo, redo, canUndo, canRedo } = useHistoryState(EMPTY_STATE);
+    const { workspaces } = state;
+    const { activeWorkspaceId, activePageId, setActivePageId, setWorkspaces, isWorkspacesLoading, loadError, reload } =
+        useDashboardWorkspaces(currentUser?.id, workspaces, setUndoableState, openWorkspace);
+
+    useEffect(() => {
+        if (currentUser) getAiConfig().then(setAiConfig).catch(error => console.error('AI settings could not be loaded:', error));
+    }, [currentUser]);
+
+    const handleSaveAiConfig = async (config: AIConfig) => {
+        // The server answers with masked keys, so the plain key does not stay in the browser
+        setAiConfig(await saveAiConfigService(config));
+    };
+
     // --- UI State ---
-    const [themeConfig, setThemeConfig] = useState<ThemeConfig>(() => getInitialState('pivotalProTheme', { name: 'pivotal-pro', mode: 'light' }));
-    const [chartLibrary, setChartLibrary] = useState<ChartLibrary>(() => getInitialState('pivotalProChartLibrary', 'echarts'));
-    const [dashboardDefaults, setDashboardDefaults] = useState<DashboardDefaults>(() => getInitialState('pivotalProDefaults', { colorPalette: 'Pivotal Pro', chartType: ChartType.BAR }));
+    const [themeConfig, setThemeConfig] = usePreference<ThemeConfig>('pivotalProTheme', EMPTY_STATE.themeConfig);
+    const [chartLibrary, setChartLibrary] = usePreference<ChartLibrary>('pivotalProChartLibrary', 'echarts');
+    const [dashboardDefaults, setDashboardDefaults] = usePreference<DashboardDefaults>('pivotalProDefaults', EMPTY_STATE.dashboardDefaults);
     const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: ContextMenuItem[] } | null>(null);
     const [currentView, setCurrentView] = useState<DashboardContextProps['currentView']>('dashboard');
     const [explorerState, setExplorerState] = useState<ExplorerState | null>(null);
     const [studioSourceId, setStudioSourceId] = useState<string | null>(null);
     const [toastNotifications, setToastNotifications] = useState<ToastNotification[]>([]);
-    const [allNotifications, setAllNotifications] = useState<ToastNotification[]>(() => getInitialState('pivotalProNotifications', []));
+    const [allNotifications, setAllNotifications] = useState<ToastNotification[]>([]);
     const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
     const [loadingState, setLoadingState] = useState<{ isLoading: boolean; message: string }>({ isLoading: false, message: '' });
     const [scrollToWidgetId, setScrollToWidgetId] = useState<string | null>(null);
-    const [activeDatasetId, setActiveDatasetId] = useState<string | 'blended'>(() => {
-        const sources = Array.from(dataContext.dataSources.values());
-        return sources.length > 1 ? 'blended' : (sources[0]?.id || 'blended');
-    });
     const [dashboardMode, setDashboardMode] = useState<DashboardMode>('view');
     const [isHelpModeActive, setIsHelpModeActive] = useState(false);
     const [newlyAddedPillId, setNewlyAddedPillId] = useState<string | null>(null);
@@ -142,18 +109,24 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     // --- Feature State ---
     const [stories, setStories] = useState<Story[]>([]);
     const [editingStory, setEditingStory] = useState<{ story: Story, focusPageId?: string } | null>(null);
-    const [userTemplates, setUserTemplates] = useState<Template[]>(() => getInitialState('pivotalProUserTemplates', []));
     const [crossFilter, setCrossFilter] = useState<CrossFilterState>(null);
     const [controlFilters, setControlFilters] = useState<ControlFilterState>({});
-    const [refetchCounter, setRefetchCounter] = useState(0);
-    const [predictiveModels, setPredictiveModels] = useState<PredictiveModelResult[]>(() => getInitialState('pivotalProPredictiveModels', []));
+
+    // These filters belong to the page they were set on
+    useEffect(() => {
+        setCrossFilter(null);
+        setControlFilters({});
+    }, [activePageId]);
 
     // Fetch stories when workspace changes
     useEffect(() => {
         if (activeWorkspaceId) {
             storyService.getAll(activeWorkspaceId)
                 .then(setStories)
-                .catch(err => console.error("Failed to load stories:", err));
+                .catch(err => {
+                    console.error('Stories could not be loaded:', err);
+                    notificationService.error('Your stories could not be loaded.');
+                });
         } else {
             setStories([]);
         }
@@ -162,12 +135,12 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     useEffect(() => {
         registerShowToast((options) => {
             const newToast: ToastNotification = {
-                id: _.uniqueId('toast_'),
+                id: newId(),
                 ...options,
                 read: false,
                 timestamp: new Date().toISOString()
             };
-            setToastNotifications(prev => [...prev, newToast]);
+            setToastNotifications([newToast]);
             setAllNotifications(prev => [newToast, ...prev]);
 
             // Auto remove after 5 seconds
@@ -179,12 +152,12 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
 
     // --- Onboarding State ---
-    const [onboardingState, setOnboardingState] = useState<OnboardingState>(() => getInitialState('pivotalProOnboarding', {
+    const [onboardingState, setOnboardingState] = usePreference<OnboardingState>('pivotalProOnboarding', {
         isTourActive: false,
         currentTour: null,
         currentStep: 0,
         completedTours: []
-    }));
+    });
 
     // --- Derived State ---
     const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId);
@@ -195,85 +168,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const globalFilters = activePage?.globalFilters || [];
     const collapsedRows = activePage?.collapsedRows || [];
     const unreadNotificationCount = allNotifications.filter(n => !n.read).length;
-
-    const transferWidgetToPage = async (pageId: string, chartSuggestion: any) => {
-        try {
-            // AI returns fields directly on suggestion (rows, columns, values), not under shelves
-            const aiRows = chartSuggestion.rows || [];
-            const aiColumns = chartSuggestion.columns || [];
-            const aiValues = chartSuggestion.values || [];
-            
-            // Chart type is 'type' not 'chartType', title may not exist
-            const chartType = chartSuggestion.type || chartSuggestion.chartType || 'Bar';
-            const chartTitle = chartSuggestion.title || 
-                              `${aiValues.join(', ')} by ${[...aiRows, ...aiColumns].filter(Boolean).join(', ')}`;
-            
-            // Convert field names to Pill objects
-            const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
-            
-            const convertDimensionsToPills = (fieldNames: string[]): any[] => {
-                return fieldNames.map(name => {
-                    const field = allFields.find(f => f.simpleName.toLowerCase() === name.toLowerCase());
-                    if (!field) return null;
-                    return {
-                        name: field.name,
-                        simpleName: field.simpleName,
-                        type: field.type,
-                        aggregation: field.type === 'MEASURE' ? 'SUM' : 'COUNT'
-                    };
-                }).filter(Boolean);
-            };
-            
-            const convertValuesToPills = (values: any[]): any[] => {
-                return values.map(v => {
-                    const fieldName = typeof v === 'string' ? v : v.name;
-                    const aggregation = typeof v === 'string' ? 'SUM' : (v.aggregation || 'SUM');
-                    const field = allFields.find(f => f.simpleName.toLowerCase() === fieldName.toLowerCase());
-                    if (!field) return null;
-                    return {
-                        name: field.name,
-                        simpleName: field.simpleName,
-                        type: field.type,
-                        aggregation: aggregation
-                    };
-                }).filter(Boolean);
-            };
-            
-            // Create widget from AI suggestion
-            const newWidget: WidgetState = {
-                id: _.uniqueId('widget_'),
-                pageId: pageId,
-                title: chartTitle,
-                chartType: chartType as any,
-                shelves: {
-                    columns: convertDimensionsToPills(aiColumns),
-                    rows: convertDimensionsToPills(aiRows),
-                    values: convertValuesToPills(aiValues),
-                    filters: [],
-                },
-                displayMode: chartType === 'Table' ? 'table' : 'chart',
-                colorPalette: dashboardDefaults.colorPalette,
-                subtotalSettings: { rows: false, columns: false, grandTotal: true },
-                configuration: {},
-                layouts: {},
-            };
-
-            // Save widget to the target page
-            await saveWidget(newWidget);
-
-            // Navigate to the target page
-            setActivePageId(pageId);
-            setView('dashboard');
-            
-            // Close chat modal
-            modalManager.closeChatModal();
-            
-            notificationService.success(`Widget "${newWidget.title}" added to page!`);
-        } catch (error) {
-            console.error('Failed to transfer widget:', error);
-            notificationService.error('Failed to add widget to page');
-        }
-    };
 
     const setView = (view: DashboardContextProps['currentView'], options?: any) => {
         setCurrentView(view);
@@ -295,10 +189,17 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const importInputRef = useRef<HTMLInputElement>(null);
 
+    // New data usually means a new dashboard, so offer the templates
+    const offerTemplates = (isLoaded: boolean) => {
+        if (isLoaded) setView('templates');
+        return isLoaded;
+    };
+    const addDataSourceFromFile = async (file: File) => offerTemplates(await dataContext.addDataSourceFromFile(file));
+
     const handleImportDashboard = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            dataContext.addDataSourceFromFile(file);
+            void addDataSourceFromFile(file);
             if (importInputRef.current) {
                 importInputRef.current.value = '';
             }
@@ -311,13 +212,34 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const {
         selectedWidgetIds, saveWidget, removeWidget, duplicateWidget, toggleWidgetSelection, deselectAllWidgets, deleteSelectedWidgets, duplicateSelectedWidgets
-    } = useDashboardWidgets(activePageId, widgets, updatePage, modalManager, dashboardMode);
+    } = useDashboardWidgets(activePageId, updatePage, modalManager, dashboardMode);
 
-    const { exportSelectedWidgets } = useDashboardExport(activePage, selectedWidgetIds, blendedData, globalFilters, crossFilter, dataContext, controlFilters, setLoadingState, deselectAllWidgets);
+    const { exportWidgets } = useDashboardExport(activePage, globalFilters, crossFilter, controlFilters, dataContext, setLoadingState);
+
+    const createStory = async (draft: Partial<Story>) => {
+        if (!activeWorkspaceId) return;
+        const story = await storyService.create(activeWorkspaceId, draft);
+        setStories(prev => [...prev, story]);
+        setEditingStory({ story });
+        setView('stories');
+    };
 
     const {
-        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, exploreInsight, inspectInsight, runAdvancedAnalysis, runWhatIfAnalysis, getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromInsights, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
-    } = useDashboardAI(activePage, workspaces, selectedWidgetIds, widgets, blendedData, globalFilters, crossFilter, dataContext, controlFilters, aiConfig, aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, setStories, setEditingStory, setView, currentUser, blendedFields, addGlobalFilter, setInsights, setLoadingState, addNewPage, saveWidget, setPredictiveModels, activePageId, dashboardDefaults);
+        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, exploreInsight, inspectInsight, runAdvancedAnalysis,  getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromInsights, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
+    } = useDashboardAI({
+        activePage, workspaces, selectedWidgetIds, widgets, globalFilters, crossFilter, controlFilters, dataContext, aiConfig,
+        aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, setView, currentUser,
+        addGlobalFilter, setInsights, setLoadingState, addNewPage, saveWidget, setPredictiveModels, activePageId, dashboardDefaults,
+    });
+
+    const transferWidgetToPage = (pageId: string, suggestion: AiWidgetSuggestion) => {
+        const widget = createWidgetFromSuggestionObject(suggestion);
+        saveWidget(widget, undefined, pageId);
+        setActivePageId(pageId);
+        setView('dashboard');
+        modalManager.closeChatModal();
+        notificationService.success(`"${widget.title}" added to the page.`);
+    };
 
     // --- Other Methods ---
     const removeToast = (id: string) => setToastNotifications(prev => prev.filter(t => t.id !== id));
@@ -347,30 +269,25 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const createStoryFromWidget = async (widgetId: string) => {
         const widget = widgets.find(w => w.id === widgetId);
-        if (!widget || !activeWorkspaceId) return;
-        
-        const newStoryData: Partial<Story> = {
-            title: `Story about ${widget.title}`,
-            description: `Created from widget ${widget.title}`,
-            author: currentUser?.name || 'User',
-            pages: [{
-                id: _.uniqueId('spage_'),
-                type: 'insight',
-                title: widget.title,
-                widgetId: widget.id,
-                annotation: '',
-                presenterNotes: ''
-            }]
-        };
-
+        if (!widget) return;
         try {
-            const savedStory = await storyService.create(activeWorkspaceId, newStoryData);
-            setStories(prev => [...prev, savedStory]);
-            setEditingStory({ story: savedStory });
-            setView('stories');
+            await createStory({
+                title: `Story about ${widget.title}`,
+                description: `Created from widget ${widget.title}`,
+                author: currentUser?.name,
+                pages: [{ id: newId(), type: 'insight', title: widget.title, widgetId, annotation: '', presenterNotes: '' }],
+            });
         } catch (error) {
-            console.error("Failed to create story:", error);
-            notificationService.error("Failed to create story.");
+            notificationService.error(`The story could not be created. ${(error as Error).message}`);
+        }
+    };
+
+    const removeStory = async (id: string) => {
+        try {
+            await storyService.delete(id);
+            setStories(prev => prev.filter(story => story.id !== id));
+        } catch (error) {
+            notificationService.error(`The story could not be deleted. ${(error as Error).message}`);
         }
     };
 
@@ -379,10 +296,10 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         const story = stories.find(s => s.id === storyId);
         if (!widget || !story) return;
 
-        const updatedStory = {
+        const updatedStory: Story = {
             ...story,
             pages: [...story.pages, {
-                id: _.uniqueId('spage_'),
+                id: newId(),
                 type: 'insight',
                 title: widget.title,
                 widgetId: widget.id,
@@ -402,36 +319,12 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         }
     };
 
-    const handleExportDashboard = () => {
-        // Placeholder for full dashboard export
-        notificationService.info("Full dashboard export coming soon.");
+    const handleExportDashboard = () => exportWidgets(widgets, 'PDF');
+    const exportWidget = (widget: WidgetState, format: 'CSV' | 'XLSX') => exportWidgets([widget], format);
+    const exportSelectedWidgets = async (format: 'PDF' | 'CSV' | 'XLSX') => {
+        await exportWidgets(widgets.filter(w => selectedWidgetIds.includes(w.id)), format);
+        deselectAllWidgets();
     };
-
-    const saveStateToLocalStorage = useCallback(_.debounce(() => {
-        try {
-            const stateToSave = {
-                version: DASHBOARD_STATE_VERSION,
-                workspaces
-            };
-            localStorage.setItem('pivotalProDashboardState', JSON.stringify(stateToSave));
-            localStorage.setItem('pivotalProAiConfig', JSON.stringify(aiConfig));
-            localStorage.setItem('pivotalProTheme', JSON.stringify(themeConfig));
-            localStorage.setItem('pivotalProChartLibrary', JSON.stringify(chartLibrary));
-            localStorage.setItem('pivotalProDefaults', JSON.stringify(dashboardDefaults));
-            localStorage.setItem('pivotalProInsights', JSON.stringify(insights));
-            localStorage.setItem('pivotalProStories', JSON.stringify(stories));
-            localStorage.setItem('pivotalProUserTemplates', JSON.stringify(userTemplates));
-            localStorage.setItem('pivotalProNotifications', JSON.stringify(allNotifications));
-            localStorage.setItem('pivotalProPredictiveModels', JSON.stringify(predictiveModels));
-            localStorage.setItem('pivotalProOnboarding', JSON.stringify(onboardingState));
-        } catch (error) {
-            console.error("Failed to save dashboard state:", error);
-        }
-    }, 1000), [workspaces, aiConfig, themeConfig, chartLibrary, dashboardDefaults, insights, stories, userTemplates, allNotifications, predictiveModels, onboardingState]);
-
-    useEffect(() => {
-        saveStateToLocalStorage();
-    }, [saveStateToLocalStorage]);
 
     // --- Onboarding ---
     const startOnboardingTour = (tourName: TourName, step?: number) => {
@@ -469,7 +362,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const addComment = (widgetId: string, position: { x: number; y: number }) => {
         if (!activePageId) return;
         const newComment: DashboardComment = {
-            id: _.uniqueId('comment_'),
+            id: newId(),
             widgetId,
             position,
             messages: []
@@ -504,6 +397,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         if (widgetId) {
             const widget = widgets.find(w => w.id === widgetId);
             if (widget) {
+                // The editor lists the fields of the active dataset, so make it the one this widget uses
+                const { dataset } = getWidgetDataset(widget);
+                if (dataset) setActiveDataset(dataset.id);
                 modalManager.setEditingWidgetState(widget);
                 modalManager.openWidgetEditorModal();
             }
@@ -514,34 +410,28 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     const openWidgetEditorForNewWidget = (chartType: ChartType = dashboardDefaults.chartType) => {
-        let targetPageId = activePageId;
-        
-        // Fallback logic: If no active page, try to find one from the active workspace or first workspace
-        if (!targetPageId && workspaces.length > 0) {
-             const ws = workspaces.find(w => w.id === activeWorkspaceId) || workspaces[0];
-             targetPageId = ws.pages?.[0]?.id;
-        }
+        const targetPageId = activePageId || pages[0]?.id || addNewPage();
+        if (!targetPageId) return;
+        if (targetPageId !== activePageId) setActivePageId(targetPageId);
 
         modalManager.setEditingWidgetState({
             id: 'new',
-            title: 'New Widget',
+            title: '',
             chartType: chartType,
             displayMode: chartType === 'Table' ? 'table' : 'chart',
             shelves: { columns: [], rows: [], values: [], filters: [] },
             subtotalSettings: { rows: false, columns: false, grandTotal: true },
             colorPalette: dashboardDefaults.colorPalette,
-            pageId: targetPageId || '',
+            pageId: targetPageId,
             configuration: {},
             layouts: {},
         });
         modalManager.openWidgetEditorModal();
     };
 
-    const saveEditingWidget = async () => {
-        if (modalManager.editingWidgetState) {
-            await saveWidget(modalManager.editingWidgetState);
-            modalManager.closeWidgetEditorModal();
-        }
+    const saveEditingWidget = () => {
+        const widget = modalManager.editingWidgetState;
+        if (widget && saveWidget(widget, undefined, widget.pageId || activePageId)) modalManager.closeWidgetEditorModal();
     };
 
     const populateEditorFromAI = (suggestion: AiWidgetSuggestion) => {
@@ -555,58 +445,49 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         openWidgetEditorForNewWidget();
     };
 
+    const clearPages = () => {
+        setWorkspaces(wss => wss.map(ws => ({ ...ws, pages: [] })));
+        setActivePageId(null);
+    };
+
     const resetDashboard = () => {
         modalManager.openConfirmationModal({
-            title: 'Reset Dashboard?',
-            message: 'This will clear all your workspaces, pages, and widgets. This action cannot be undone.',
-            onConfirm: () => {
-                setWorkspaces([]);
-                setActiveWorkspaceId(null);
-                setActivePageId(null);
-                localStorage.removeItem('pivotalProDashboardState');
-                window.location.reload();
-            }
+            title: 'Delete all pages?',
+            message: 'This removes every page and widget. Your data sources stay.',
+            onConfirm: clearPages,
         });
     };
 
     const clearApplicationState = () => {
         modalManager.openConfirmationModal({
-            title: 'Clear Application State?',
-            message: 'This will clear ALL application data including data sources and settings. This action cannot be undone.',
-            onConfirm: () => {
-                localStorage.clear();
-                window.location.reload();
-            }
+            title: 'Delete everything in this workspace?',
+            message: 'This removes all pages, widgets, data sources, stories, templates and insights. It cannot be undone.',
+            onConfirm: async () => {
+                setLoadingState({ isLoading: true, message: 'Deleting...' });
+                clearPages();
+                setInsights([]);
+                setUserTemplates([]);
+                setPredictiveModels([]);
+                await Promise.all([...dataContext.dataSources.keys()].map(dataContext.removeDataSource));
+                await Promise.all(stories.map(story => removeStory(story.id)));
+                setLoadingState({ isLoading: false, message: '' });
+            },
         });
     };
 
-    const createPageFromTemplate = async (template: Template, _mappings: Map<string, string>) => {
-        // Implementation for template creation with mappings would go here
-        // For now, basic implementation
-        await addNewPage({
-            name: template.name,
-            widgets: template.page?.widgets || [],
-            layouts: template.page?.layouts || {},
-            globalFilters: template.page?.globalFilters || []
-        });
-        notificationService.success(`Created page from template "${template.name}"`);
+    const createPageFromTemplate = (template: Template, mappings: Map<string, string>) => {
+        addNewPage(fillTemplate({ ...template.page, name: template.name }, mappings, [...blendedFields.dimensions, ...blendedFields.measures]));
     };
 
-    const createTemplateFromPage = (page: DashboardPage, templateDetails: Omit<Template, 'id' | 'page' | 'requiredFields'>) => {
-        const newTemplate: Template = {
-            id: _.uniqueId('template_'),
-            ...templateDetails,
-            page: page,
-            requiredFields: [], // Logic to extract required fields would go here
-        };
-        setUserTemplates(prev => [...prev, newTemplate]);
-        notificationService.success(`Template "${templateDetails.name}" created.`);
+    const createTemplateFromPage = (page: DashboardPage, details: Omit<Template, 'id' | 'page' | 'requiredFields'>) => {
+        setUserTemplates(prev => [...prev, { id: newId(), ...details, ...extractTemplate(page) }]);
+        notificationService.success(`Template "${details.name}" created.`);
     };
 
     const addBookmark = (name: string) => {
         if (!activePageId) return;
         const newBookmark: Bookmark = {
-            id: _.uniqueId('bookmark_'),
+            id: newId(),
             name,
             globalFilters: _.cloneDeep(globalFilters),
             crossFilter: _.cloneDeep(crossFilter),
@@ -630,15 +511,18 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     const performanceTimingsRef = useRef<Map<string, number>>(new Map());
-
-    const composedDataContext = {
-        ...dataContext,
-        // Ensure we override or add any specific dashboard-level data context extensions here if needed
-    };
+    const setWidgetPerformance = useCallback((widgetId: string, duration: number) => { performanceTimingsRef.current.set(widgetId, duration); }, []);
 
     const value: DashboardContextProps = {
-        ...composedDataContext,
-        isWorkspacesLoading,
+        ...dataContext,
+        addDataSourceFromFile,
+        loadSampleData: async key => offerTemplates(await dataContext.loadSampleData(key)),
+        createDataSourceFromConnection: async config => {
+            const isConnected = await dataContext.createDataSourceFromConnection(config);
+            if (isConnected) modalManager.closeDataSourceConnectionModal();
+            return offerTemplates(isConnected);
+        },
+        isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
         aiConfig, aiChatHistory, insights, isGeneratingInsights: loadingState.isLoading && loadingState.message.includes('insights'),
         themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, explorerState, studioSourceId,
@@ -646,14 +530,13 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         loadingState, scrollToWidgetId, dashboardMode, isHelpModeActive,
 
         workspaces, activePageId, activePage, pages, widgets, layouts, globalFilters, stories, editingStory,
-        userTemplates, crossFilter, controlFilters, canUndo, canRedo, refetchCounter, predictiveModels,
+        userTemplates, crossFilter, controlFilters, canUndo, canRedo, predictiveModels,
         newlyAddedPillId, selectedWidgetIds,
         onboardingState,
         startOnboardingTour,
         advanceOnboardingStep,
         exitOnboarding,
-        setWidgetPerformance: (widgetId: string, duration: number) => performanceTimingsRef.current.set(widgetId, duration),
-        triggerWidgetRefetch: () => setRefetchCounter(c => c + 1),
+        setWidgetPerformance,
         saveAiConfig: handleSaveAiConfig, sendAiChatMessage, clearAiChatHistory: () => setAiChatHistory([]),
         createWidgetFromSuggestion: (suggestion) => { modalManager.closeChatModal(); populateEditorFromAI(suggestion); },
         chatContext, setChatContext, setInsights, generateNewInsights, updateInsightStatus, exploreInsight,
@@ -664,13 +547,12 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setView, 
         removeToast, openNotificationPanel, closeNotificationPanel, markAllNotificationsAsRead, clearAllNotifications,
         setScrollToWidgetId, setDashboardMode, toggleHelpMode: () => setIsHelpModeActive(p => !p),
-        activeDatasetId, setActiveDataset: setActiveDatasetId,
         setWorkspaces, setActivePageId, addPage, removePage, updatePage, renamePage,
         setLayouts, setGlobalFilters, addGlobalFilter, removeWidget, saveWidget, duplicateWidget, duplicatePage,
         setCrossFilter, setControlFilter, 
         saveStory,
-        removeStory: id => setStories(s => s.filter(story => story.id !== id)),
-        undo: historyUndo, redo: historyRedo,
+        removeStory,
+        undo, redo,
         importInputRef, handleImportDashboard, resetDashboard, addNewPage,
         setUserTemplates, addBookmark, applyBookmark, removeBookmark,
         isRowCollapsed: path => collapsedRows.includes(path),
@@ -681,14 +563,14 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         handleWidgetAddToStory: widgetId => modalManager.setAddToStoryModalState({isOpen: true, widgetId}),
         createStoryFromWidget,
         addWidgetToStory,
-        handleExportDashboard, saveStateToLocalStorage, clearApplicationState,
+        handleExportDashboard, exportWidget, clearApplicationState,
         addComment,
         updateComment,
         deleteComment,
         ...modalManager,
 
         runAdvancedAnalysis,
-        runWhatIfAnalysis,
+        
         runWidgetAnalysis,
         getWidgetAnalysisText,
         generateStoryFromPage,

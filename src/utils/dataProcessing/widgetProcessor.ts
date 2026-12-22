@@ -1,66 +1,362 @@
 import _ from 'lodash';
-import { WidgetState, Pill, AggregationType, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
+import { AggregationType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
+import { Accumulator, accumulate, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
 import { applyFilters } from './filtering';
 import { formatValue } from './formatting';
 
-function groupByTyped<T>(collection: readonly T[], iteratee: (item: T) => any): Map<any, T[]> {
-    const map = new Map<any, T[]>();
-    for (const item of collection) {
-        const key = iteratee(item);
+type Row = Record<string, any>;
+
+/** Beyond this many points a scatter plot is a solid blob and the browser stalls. */
+const MAX_SCATTER_POINTS = 5000;
+
+/** Joins the group values in `TableRow.path`. A character that never appears in real data. */
+export const PATH_SEPARATOR = '\u001f';
+
+const nodata = (message: string): ProcessedData => ({ type: 'nodata', message });
+
+/** Groups rows by a value. Rows without a value are left out, as in the rest of the app. */
+function groupRows<T>(rows: readonly T[], keyOf: (row: T) => any): Map<any, T[]> {
+    const groups = new Map<any, T[]>();
+    for (const row of rows) {
+        const key = toGroupValue(keyOf(row));
         if (key === undefined || key === null) continue;
-        let group = map.get(key);
-        if (!group) {
-            group = [];
-            map.set(key, group);
-        }
-        group.push(item);
+        const group = groups.get(key);
+        if (group) group.push(row);
+        else groups.set(key, [row]);
     }
-    return map;
+    return groups;
 }
 
-const aggregate = (values: any[], agg: AggregationType): number | null => {
-    const numericValues = values.filter(v => typeof v === 'number' && isFinite(v)) as number[];
-    if (numericValues.length === 0 && agg !== AggregationType.COUNT) return null;
-
-    switch (agg) {
-        case AggregationType.SUM: return _.sum(numericValues);
-        case AggregationType.AVERAGE: return _.mean(numericValues);
-        case AggregationType.COUNT: return values.length;
-        case AggregationType.MIN: return _.min(numericValues) ?? null;
-        case AggregationType.MAX: return _.max(numericValues) ?? null;
-        default: return null;
-    }
+const accumulateRows = (rows: readonly Row[], pill: Pill): Accumulator => {
+    const acc = createAccumulator();
+    for (const row of rows) accumulate(acc, row[pill.name]);
+    return acc;
 };
 
-export const generateTitle = (widget: WidgetState): string => {
-    const { chartType, shelves } = widget;
+const AGGREGATION_WORDS: Partial<Record<AggregationType, string>> = { [AggregationType.SUM]: '', [AggregationType.COUNT]: 'Number of ', [AggregationType.AVERAGE]: 'Average ' };
 
-    const chartPart = chartType === ChartType.TABLE ? 'Table' : `${chartType} Chart`;
-    if (chartType === ChartType.KPI) {
-        const valuePill = (shelves?.values || [])[0];
-        return valuePill ? `${_.startCase(valuePill.aggregation.toLowerCase())} of ${valuePill.simpleName}` : 'KPI';
+export const generateTitle = ({ chartType, shelves }: WidgetState): string => {
+    const nameOf = (pill: Pill) => `${AGGREGATION_WORDS[pill.aggregation] ?? `${_.capitalize(pill.aggregation)} of `}${pill.simpleName}`;
+    const values = [...(shelves.values || []), ...(shelves.values2 || [])].map(nameOf).join(' and ');
+    const dimensions = [...(shelves.rows || []), ...(shelves.columns || [])];
+    if (chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE) return dimensions.map(p => p.simpleName).join(' against ') || chartType;
+    return [values, dimensions.map(p => p.simpleName).join(' and ')].filter(Boolean).join(' by ') || chartType;
+};
+
+/** Tells apart values that would look the same once joined, such as 1 and "1". */
+const tupleKey = (values: any[]) => (values.length === 1 ? values[0] : JSON.stringify(values));
+
+interface PivotColumns {
+    /** Distinct column value combinations, one array per column of the pivot. */
+    tuples: any[][];
+    indexOf: (row: Row) => number;
+}
+
+const findPivotColumns = (rows: Row[], pills: Pill[], sorted: boolean): PivotColumns => {
+    const read = (row: Row) => pills.map(p => toGroupValue(row[p.name]));
+    const found = new Map<any, any[]>();
+    for (const row of rows) {
+        const tuple = read(row);
+        const key = tupleKey(tuple);
+        if (!found.has(key)) found.set(key, tuple);
+    }
+    let entries = Array.from(found.entries());
+    if (sorted) entries = _.orderBy(entries, pills.map((_pill, i) => ([, tuple]: [any, any[]]) => tuple[i]));
+    const positions = new Map(entries.map(([key], i) => [key, i]));
+    return { tuples: entries.map(([, tuple]) => tuple), indexOf: row => positions.get(tupleKey(read(row)))! };
+};
+
+/** One pass over a group fills every pivot cell and the row total. */
+const accumulateCells = (rows: Row[], valuePills: Pill[], columns: PivotColumns | null) => {
+    const totals = valuePills.map(createAccumulator);
+    const cells: Accumulator[][] | null = columns && columns.tuples.map(() => []);
+    for (const row of rows) {
+        const cell = cells && cells[columns!.indexOf(row)];
+        for (let v = 0; v < valuePills.length; v++) {
+            const value = row[valuePills[v].name];
+            accumulate(totals[v], value);
+            if (cell) accumulate((cell[v] ??= createAccumulator()), value);
+        }
+    }
+    return { totals, cells };
+};
+
+const processTable = (rows: Row[], widget: WidgetState): ProcessedData => {
+    const rowPills = widget.shelves.rows || [];
+    const colPills = widget.shelves.columns || [];
+    const isVertical = widget.tableSettings?.pivotMeasureLayout === 'vertical' && colPills.length > 0;
+    const valuePills = [...(widget.shelves.values || []), ...(isVertical ? widget.shelves.values2 || [] : [])];
+    const subtotals = widget.subtotalSettings || { rows: false, columns: false };
+
+    if (rowPills.length === 0 && valuePills.length === 0) return nodata('Add at least one field to Rows or Values.');
+
+    const columns = colPills.length > 0 ? findPivotColumns(rows, colPills, !isVertical) : null;
+    const isPivot = columns !== null && valuePills.length > 0;
+    const showColumnTotals = isPivot && subtotals.columns !== false;
+    const separator = isVertical ? ' - ' : '|';
+    const totalKey = isVertical ? 'row_total' : 'grand_total';
+    const columnLabels = columns?.tuples.map(tuple => tuple.join(' - ')) ?? [];
+    const columnKeys = columns?.tuples.map(tuple => tuple.join(separator)) ?? [];
+    const cellKey = (pill: Pill, column: string) => `${pill.name}|${column}`;
+
+    // --- Headers ---
+    const top: HeaderCell[] = rowPills.map(p => ({ label: p.simpleName, key: p.name, rowSpan: isPivot || isVertical ? 2 : 1, colSpan: 1 }));
+    const bottom: HeaderCell[] = [];
+    const leaf = (label: string, key: string, rowSpan = 1): HeaderCell => ({ label, key, rowSpan, colSpan: 1 });
+    if (!isPivot) {
+        top.push(...valuePills.map(p => leaf(p.simpleName, p.name)));
+    } else if (isVertical || valuePills.length === 1) {
+        valuePills.forEach(p => {
+            top.push({ label: p.simpleName, key: `group-${p.name}`, rowSpan: 1, colSpan: columnKeys.length + (isVertical && showColumnTotals ? 1 : 0), isMeasureGroup: true });
+            columnKeys.forEach((key, i) => bottom.push(leaf(columnLabels[i], cellKey(p, key))));
+            if (isVertical && showColumnTotals) bottom.push(leaf('Total', cellKey(p, totalKey)));
+        });
+        if (!isVertical && showColumnTotals) top.push(leaf('Grand Total', cellKey(valuePills[0], totalKey), 2));
+    } else {
+        columnKeys.forEach((key, i) => {
+            top.push({ label: columnLabels[i], key: `group-${columnLabels[i]}`, colSpan: valuePills.length, rowSpan: 1, isMeasureGroup: true });
+            valuePills.forEach(p => bottom.push(leaf(p.simpleName, cellKey(p, key))));
+        });
+        if (showColumnTotals) {
+            top.push({ label: 'Grand Total', key: 'grand_total_header', rowSpan: 1, colSpan: valuePills.length, isMeasureGroup: true });
+            valuePills.forEach(p => bottom.push(leaf(p.simpleName, cellKey(p, totalKey))));
+        }
+    }
+    const headerRows = isPivot || isVertical ? [top, bottom] : [top];
+
+    const valueColumns = !columns
+        ? valuePills.map(p => p.name)
+        : isVertical
+            ? valuePills.flatMap(p => [...columnKeys.map(key => cellKey(p, key)), ...(showColumnTotals ? [cellKey(p, totalKey)] : [])])
+            : [
+                ...columnKeys.flatMap(key => valuePills.map(p => cellKey(p, key))),
+                ...(showColumnTotals ? valuePills.map(p => cellKey(p, totalKey)) : []),
+            ];
+    const columnOrder = [...rowPills.map(p => p.name), ...valueColumns];
+
+    // --- Body ---
+    const overall = accumulateCells(rows, valuePills, columns);
+    const grandTotals = overall.totals.map(acc => acc.sum);
+    const fillValues = (values: Row, { totals, cells }: ReturnType<typeof accumulateCells>) => {
+        valuePills.forEach((p, v) => {
+            const resolve = (acc: Accumulator | undefined) => resolveAggregate(acc, p.aggregation, grandTotals[v]);
+            if (!cells) {
+                values[p.name] = resolve(totals[v]);
+                return;
+            }
+            columnKeys.forEach((key, c) => { values[cellKey(p, key)] = resolve(cells[c][v]); });
+            if (showColumnTotals) values[cellKey(p, totalKey)] = resolve(totals[v]);
+        });
+    };
+
+    const sort = widget.sort?.[0];
+    const output: TableRow[] = [];
+
+    const addGroup = (groupRowsAtLevel: Row[], level: number, parents: any[]) => {
+        const isLeaf = level === rowPills.length - 1;
+        const groups = groupRows(groupRowsAtLevel, row => row[rowPills[level].name]);
+        let entries = _.sortBy(Array.from(groups.keys())).map(key => {
+            const members = groups.get(key)!;
+            const values: Row = {};
+            const path = [...parents, key];
+            if (isLeaf) rowPills.forEach((p, i) => { values[p.name] = String(path[i]); });
+            else rowPills.forEach((p, i) => { values[p.name] = i === level ? key : null; });
+            if (isLeaf || subtotals.rows || sort) fillValues(values, accumulateCells(members, valuePills, columns));
+            return { key, members, path, values };
+        });
+
+        if (sort && valueColumns.includes(sort.fieldName)) {
+            entries = _.orderBy(entries, [entry => entry.values[sort.fieldName] ?? -Infinity], [sort.order]);
+        } else if (sort?.order === 'desc' && sort.fieldName === rowPills[level].name) {
+            entries.reverse();
+        }
+
+        for (const { members, path, values } of entries) {
+            const pathKey = path.join(PATH_SEPARATOR);
+            if (isLeaf) {
+                output.push({ type: 'data', values, level, path: pathKey });
+                continue;
+            }
+            if (subtotals.rows) output.push({ type: 'subtotal', values, level, path: pathKey, isExpandable: true });
+            addGroup(members, level + 1, path);
+        }
+    };
+
+    if (rowPills.length > 0) {
+        addGroup(rows, 0, []);
+    } else {
+        const values: Row = {};
+        fillValues(values, overall);
+        output.push({ type: 'data', values, level: 0, path: 'all' });
     }
 
-    if (!shelves || (_.isEmpty(shelves.rows) && _.isEmpty(shelves.columns) && _.isEmpty(shelves.values))) {
-        return chartType;
+    if (subtotals.grandTotal !== false) {
+        const values: Row = {};
+        if (rowPills.length > 0) rowPills.forEach((p, i) => { values[p.name] = i === 0 ? 'Grand Total' : null; });
+        fillValues(values, overall);
+        output.push({ type: 'grandtotal', values });
     }
 
-    const valuePills = shelves.values || [];
-    const dimensionPills = [...(shelves.rows || []), ...(shelves.columns || [])];
+    return { type: 'table', headerRows, rows: output, columnOrder };
+};
 
-    const valuePart = valuePills.map(p => `${_.startCase(p.aggregation.toLowerCase())} of ${p.simpleName}`).join(' and ');
+const processSankey = (rows: Row[], pills: Pill[], valuePill: Pill): ProcessedData => {
+    const isBlank = (value: any) => value === null || value === undefined || value === '';
+    const names = new Set<string>();
+    const links = new Map<string, Map<string, number>>();
+    for (const pill of pills) {
+        for (const row of rows) if (!isBlank(row[pill.name])) names.add(String(toGroupValue(row[pill.name])));
+    }
+    for (let i = 0; i < pills.length - 1; i++) {
+        const groups = groupRows(rows.filter(row => !isBlank(row[pills[i].name]) && !isBlank(row[pills[i + 1].name])), row => row[pills[i].name]);
+        groups.forEach((members, source) => {
+            groupRows(members, row => row[pills[i + 1].name]).forEach((group, target) => {
+                const value = resolveAggregate(accumulateRows(group, valuePill), valuePill.aggregation);
+                if (value === null) return;
+                const targets = links.get(String(source)) ?? new Map<string, number>();
+                targets.set(String(target), (targets.get(String(target)) ?? 0) + value);
+                links.set(String(source), targets);
+            });
+        });
+    }
+    return {
+        type: 'sankey',
+        nodes: Array.from(names, name => ({ name })),
+        links: Array.from(links, ([source, targets]) => Array.from(targets, ([target, value]) => ({ source, target, value }))).flat(),
+    };
+};
 
-    const dimensionPart = dimensionPills.length > 0
-        ? `${dimensionPills.map(p => p.simpleName).join(' and ')} wise`
-        : '';
-
-    const titleParts = [valuePart, dimensionPart].filter(Boolean);
-
-    if (titleParts.length === 0) {
-        return chartPart;
+const processScatter = (rows: Row[], widget: WidgetState, chartType: ChartType): ProcessedData => {
+    const isBubble = chartType === ChartType.BUBBLE;
+    const xPill = widget.shelves.columns?.[0];
+    const yPill = widget.shelves.rows?.[0];
+    const sizePill = widget.shelves.values?.[0] ?? widget.shelves.bubbleSize?.[0];
+    const catPill = widget.shelves.category?.[0];
+    if (!xPill || !yPill || (isBubble && !sizePill)) {
+        return nodata(isBubble ? 'A bubble chart needs a number field on X, one on Y and one on Values for the size.' : 'A scatter plot needs a number field on X and one on Y.');
     }
 
-    return `${titleParts.join(' ')} | ${chartPart}`;
+    const usable = rows.filter(row => row[xPill.name] != null && row[yPill.name] != null);
+    // Every n-th row keeps the overall shape and always picks the same points
+    const step = Math.max(1, usable.length / MAX_SCATTER_POINTS);
+    const points = step === 1 ? usable : Array.from({ length: MAX_SCATTER_POINTS }, (_unused, i) => usable[Math.floor(i * step)]);
+
+    const labels = catPill ? _.uniq(rows.map(row => toGroupValue(row[catPill.name]))) : ['All'];
+    const byLabel = new Map<any, any[]>(labels.map(label => [label, []]));
+    for (const row of points) {
+        const category = catPill ? toGroupValue(row[catPill.name]) : 'All';
+        byLabel.get(category)!.push({ x: row[xPill.name], y: row[yPill.name], r: isBubble ? row[sizePill!.name] : 5, category });
+    }
+    return {
+        type: 'chart',
+        labels,
+        datasets: labels.map(label => ({ label: String(label), data: byLabel.get(label)! })),
+        chartType,
+        ...(points.length < usable.length && { sampledFrom: usable.length }),
+    };
+};
+
+const processBoxPlot = (rows: Row[], widget: WidgetState, chartType: ChartType): ProcessedData => {
+    const catPill = widget.shelves.rows?.[0];
+    const valuePill = widget.shelves.values?.[0];
+    if (!valuePill) return nodata('A box plot needs a number field on Values.');
+    const groups = catPill ? groupRows(rows, row => row[catPill.name]) : new Map<any, Row[]>([[valuePill.simpleName, rows]]);
+    const labels = _.sortBy(Array.from(groups.keys()));
+    const data = labels.map(label => {
+        const sorted = groups.get(label)!.map(row => row[valuePill.name]).filter(v => typeof v === 'number' && isFinite(v)).sort((a, b) => a - b);
+        if (sorted.length === 0) return null;
+        const at = (fraction: number) => sorted[Math.floor(sorted.length * fraction)];
+        return { min: sorted[0], q1: at(0.25), median: at(0.5), q3: at(0.75), max: sorted[sorted.length - 1] };
+    });
+    return { type: 'chart', labels, datasets: [{ label: valuePill.simpleName, data, valuePillName: valuePill.name }], chartType };
+};
+
+const processTreemap = (rows: Row[], widget: WidgetState): ProcessedData => {
+    const pills = widget.shelves.rows || [];
+    const valuePill = widget.shelves.values?.[0];
+    if (pills.length === 0 || !valuePill) return nodata('Treemap requires at least one dimension on Rows and one measure on Values.');
+    const total = accumulateRows(rows, valuePill).sum;
+    const nest = (members: Row[], level: number): any[] =>
+        Array.from(groupRows(members, row => row[pills[level].name]), ([name, group]) => {
+            const children = level + 1 < pills.length ? nest(group, level + 1) : [];
+            return {
+                name: String(name),
+                value: resolveAggregate(accumulateRows(group, valuePill), valuePill.aggregation, total) || 0,
+                ...(children.length > 0 && { children }),
+            };
+        });
+    return {
+        type: 'chart',
+        labels: [],
+        datasets: [{ label: valuePill.simpleName, data: nest(rows, 0), valuePillName: valuePill.name }],
+        chartType: ChartType.TREEMAP,
+    };
+};
+
+/** Bar, line, area, pie and the other charts that plot measures against dimensions. */
+const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, valuePills: Pill[]): ProcessedData => {
+    const depth = widget.drillPath?.length ?? 0;
+    const allPills = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])];
+    // Each drill step has already filtered by one dimension, so plot the next one
+    const rowPills = depth > 0 ? allPills.slice(Math.min(depth, allPills.length - 1)) : widget.shelves.rows || [];
+    const colPills = depth > 0 ? [] : widget.shelves.columns || [];
+    const { totals } = accumulateCells(rows, valuePills, null);
+    const resolve = (acc: Accumulator | undefined, v: number) => resolveAggregate(acc, valuePills[v].aggregation, totals[v].sum);
+
+    if (rowPills.length === 0 && colPills.length === 0) {
+        const data = valuePills.map((_pill, v) => resolve(totals[v], v));
+        return { type: 'chart', labels: valuePills.map(p => p.simpleName), datasets: [{ label: 'Total', data, valuePillName: valuePills[0].name }], chartType };
+    }
+
+    if (rowPills.length > 0 && colPills.length > 0) {
+        const keyOf = (pills: Pill[]) => (row: Row) => pills.map(p => toGroupValue(row[p.name])).join(' | ');
+        const [rowKey, colKey] = [keyOf(rowPills), keyOf(colPills)];
+        const cells = new Map<string, Map<string, Accumulator[]>>();
+        const colKeys = new Set<string>();
+        for (const row of rows) {
+            const r = rowKey(row);
+            const c = colKey(row);
+            colKeys.add(c);
+            let line = cells.get(r);
+            if (!line) cells.set(r, (line = new Map()));
+            let accs = line.get(c);
+            if (!accs) line.set(c, (accs = valuePills.map(createAccumulator)));
+            for (let v = 0; v < valuePills.length; v++) accumulate(accs[v], row[valuePills[v].name]);
+        }
+        const labels = _.sortBy(Array.from(cells.keys()));
+        const datasets = valuePills.flatMap((pill, v) => _.sortBy(Array.from(colKeys)).map(col => {
+            const colLabel = col.replace(/ \| /g, ' - ');
+            return {
+                label: valuePills.length > 1 ? `${pill.simpleName} - ${colLabel}` : colLabel,
+                data: labels.map(label => resolve(cells.get(label)!.get(col)?.[v], v)),
+                valuePillName: pill.name,
+            };
+        }));
+        return { type: 'chart', labels, datasets, chartType };
+    }
+
+    const dimension = (rowPills.length > 0 ? rowPills : colPills)[0];
+    const groups = new Map<any, Accumulator[]>();
+    for (const row of rows) {
+        const key = toGroupValue(row[dimension.name]);
+        if (key === undefined || key === null) continue;
+        let accs = groups.get(key);
+        if (!accs) groups.set(key, (accs = valuePills.map(createAccumulator)));
+        for (let v = 0; v < valuePills.length; v++) accumulate(accs[v], row[valuePills[v].name]);
+    }
+    let labels = _.sortBy(Array.from(groups.keys()));
+    const sort = widget.sort?.[0];
+    if (sort) {
+        const v = valuePills.findIndex(p => p.name === sort.fieldName || p.simpleName === sort.fieldName);
+        if (v >= 0) labels = _.orderBy(labels, [label => resolve(groups.get(label)![v], v)], [sort.order]);
+        else if (sort.fieldName === dimension.name && sort.order === 'desc') labels.reverse();
+    }
+    const datasets = valuePills.map((pill, v) => ({
+        label: pill.simpleName,
+        data: labels.map(label => resolve(groups.get(label)![v], v)),
+        valuePillName: pill.name,
+    }));
+    return { type: 'chart', labels, datasets, chartType };
 };
 
 export const processWidgetData = (
@@ -68,593 +364,68 @@ export const processWidgetData = (
     widget: WidgetState,
     globalFilters: Pill[],
     crossFilter: CrossFilterState,
-    parameters: Parameter[],
+    _parameters: Parameter[],
     controlFilters?: ControlFilterState
 ): ProcessedData => {
+    if (!widget.shelves) return nodata('Widget is not configured properly.');
+    if (data.length === 0) return nodata('No data available.');
 
-    if (!widget.shelves) {
-        console.error('processWidgetData: Widget is missing shelves!', widget);
-        return { type: 'nodata', message: 'Widget is not configured properly.' };
-    }
+    const chartType = widget.displayMode === 'table' ? ChartType.TABLE : widget.chartType;
+    // Page-wide filters may come from another dataset. Those do not apply here.
+    const pageFilters = [
+        ...globalFilters,
+        ...(crossFilter ? [crossFilter.filter] : []),
+        ...(controlFilters ? Object.entries(controlFilters).filter(([id]) => id !== widget.id).map(([, pill]) => pill) : []),
+    ].filter(pill => pill.name in data[0]);
+    let rows: Row[] = applyFilters(data, [...pageFilters, ...(widget.shelves.filters || [])]);
+    for (const level of widget.drillPath ?? []) rows = rows.filter(row => toGroupValue(row[level.fieldName]) === level.value);
+    if (rows.length === 0) return nodata('No data matches the current filters.');
 
-    if (data.length === 0) {
-        return { type: 'nodata', message: 'No data available.' };
-    }
-
-    const effectiveChartType = widget.displayMode === 'table' ? ChartType.TABLE : widget.chartType;
-    const subtotalSettings = { rows: false, columns: false, grandTotal: true, ...widget.subtotalSettings };
-
-    const controlFilterValues = controlFilters ? Object.values(controlFilters).filter(cf => cf.id !== widget.id) : [];
-    const allFilters = [...globalFilters, ...(widget.shelves.filters || []), ...(crossFilter ? [crossFilter.filter] : []), ...controlFilterValues];
-    let filteredData: any[] = applyFilters(data, allFilters);
-
-    if (widget.drillPath && widget.drillPath.length > 0) {
-        widget.drillPath.forEach(level => {
-            filteredData = filteredData.filter(row => row[level.fieldName] === level.value);
-        });
-    }
-
-    if (widget.forecasting?.enabled && [ChartType.LINE, ChartType.AREA, ChartType.BAR].includes(effectiveChartType)) {
-        // Forecasting logic is now handled in mockApiService to simulate backend processing
-    }
-
-    if (filteredData.length === 0) {
-        return { type: 'nodata', message: 'No data matches the current filters.' };
-    }
-
-    switch (effectiveChartType) {
+    const values = widget.shelves.values || [];
+    const first = values[0];
+    switch (chartType) {
+        case ChartType.TABLE: return processTable(rows, widget);
+        case ChartType.TREEMAP: return processTreemap(rows, widget);
         case ChartType.GAUGE: {
-            const valuePill = (widget.shelves.values || [])[0];
-            if (!valuePill) return { type: 'nodata', message: 'Please add a measure to the Gauge chart.' };
-
-            const value = aggregate(filteredData.map(row => row[valuePill.name]), valuePill.aggregation);
-
-            return {
-                type: 'chart',
-                labels: [valuePill.simpleName],
-                datasets: [{
-                    label: valuePill.simpleName,
-                    data: [value],
-                    valuePillName: valuePill.name
-                }],
-                chartType: ChartType.GAUGE
-            };
-        }
-        case ChartType.SANKEY: {
-            const dimensionPills = widget.shelves.rows || [];
-            const valuePill = (widget.shelves.values || [])[0];
-
-            if (dimensionPills.length < 2 || !valuePill) {
-                return { type: 'nodata', message: 'Sankey charts require at least two dimensions on Rows and one measure on Values.' };
-            }
-
-            const nodesSet = new Set<string>();
-            dimensionPills.forEach(pill => {
-                filteredData.forEach(row => {
-                    const value = row[pill.name];
-                    if (value !== null && value !== undefined && value !== '') {
-                        nodesSet.add(String(value));
-                    }
-                });
-            });
-            const nodes = Array.from(nodesSet).map(name => ({ name }));
-
-            const linksMap = new Map<string, number>();
-            for (let i = 0; i < dimensionPills.length - 1; i++) {
-                const sourcePill = dimensionPills[i];
-                const targetPill = dimensionPills[i + 1];
-
-                const grouped = groupByTyped(filteredData, row => `${row[sourcePill.name]}|${row[targetPill.name]}`);
-
-                grouped.forEach((groupData, key) => {
-                    const [source, target] = String(key).split('|');
-                    if (source === 'null' || target === 'null' || source === '' || target === '') return;
-
-                    const value = aggregate(groupData.map(r => r[valuePill.name]), valuePill.aggregation);
-                    if (source && target && value !== null) {
-                        const linkKey = `${source}|${target}`;
-                        linksMap.set(linkKey, (linksMap.get(linkKey) || 0) + value);
-                    }
-                });
-            }
-
-            const links = Array.from(linksMap.entries()).map(([key, value]) => {
-                const [source, target] = key.split('|');
-                return { source, target, value };
-            });
-
-            return { type: 'sankey', nodes, links };
+            if (!first) return nodata('Please add a measure to the Gauge chart.');
+            const acc = accumulateRows(rows, first);
+            const datasets = [{ label: first.simpleName, data: [resolveAggregate(acc, first.aggregation, acc.sum)], valuePillName: first.name }];
+            return { type: 'chart', labels: [first.simpleName], datasets, chartType };
         }
         case ChartType.KPI: {
-            const primaryPill = (widget.shelves.values || [])[0];
-            if (!primaryPill) return { type: 'nodata', message: 'Please add a measure to the KPI.' };
-
-            const primaryValue = aggregate(filteredData.map(row => row[primaryPill.name]), primaryPill.aggregation);
-            return {
-                type: 'kpi',
-                primaryValue: {
-                    value: primaryValue,
-                    label: `${primaryPill.aggregation}(${primaryPill.simpleName})`,
-                    formatted: formatValue(primaryValue, primaryPill.formatting),
-                }
-            };
+            if (!first) return nodata('Please add a measure to the KPI.');
+            const acc = accumulateRows(rows, first);
+            const value = resolveAggregate(acc, first.aggregation, acc.sum);
+            const label = `${first.aggregation}(${first.simpleName})`;
+            return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) } };
+        }
+        case ChartType.SCATTER:
+        case ChartType.BUBBLE:
+            return processScatter(rows, widget, chartType);
+        case ChartType.SANKEY: {
+            const pills = widget.shelves.rows || [];
+            if (pills.length < 2 || !first) return nodata('A Sankey chart needs at least two fields on Rows and a number field on Values.');
+            return processSankey(rows, pills, first);
         }
         case ChartType.HEATMAP: {
-            const rowPill = (widget.shelves.rows || [])[0];
-            const colPill = (widget.shelves.columns || [])[0];
-            const valuePill = (widget.shelves.values || [])[0];
-            if (!rowPill || !colPill || !valuePill) return { type: 'nodata', message: 'Heatmap requires a row, a column, and a value.' };
-
-            const rowLabels = _.uniq(filteredData.map(r => r[rowPill.name])).sort();
-            const colLabels = _.uniq(filteredData.map(r => r[colPill.name])).sort();
-
-            const grouped = _.groupBy(filteredData, r => `${r[rowPill.name]}|${r[colPill.name]}`);
-
-            const matrix = rowLabels.map(rowLabel => {
-                return colLabels.map(colLabel => {
-                    const group = grouped[`${rowLabel}|${colLabel}`];
-                    return group && Array.isArray(group) ? aggregate(group.map(g => g[valuePill.name]), valuePill.aggregation) : null;
-                });
+            const rowPill = widget.shelves.rows?.[0];
+            const colPill = widget.shelves.columns?.[0];
+            if (!rowPill || !colPill || !first) return nodata('A heatmap needs a field on Rows, one on Columns and a number field on Values.');
+            const columns = findPivotColumns(rows, [colPill], true);
+            const total = accumulateRows(rows, first).sum;
+            const groups = groupRows(rows, row => row[rowPill.name] ?? 'null');
+            const rowLabels = _.sortBy(Array.from(groups.keys()));
+            const matrix = rowLabels.map(label => {
+                const { cells } = accumulateCells(groups.get(label)!, [first], columns);
+                return cells!.map(cell => (cell[0] ? resolveAggregate(cell[0], first.aggregation, total) : null));
             });
-
-            return { type: 'heatmap', rowLabels, colLabels, data: matrix, valuePill };
-        }
-        case ChartType.TABLE: {
-            const rowPills = widget.shelves.rows || [];
-            const colPills = widget.shelves.columns || [];
-            const valuePills = widget.shelves.values || [];
-
-            if (rowPills.length === 0 && valuePills.length === 0) {
-                return { type: 'nodata', message: 'Add at least one field to Rows or Values.' };
-            }
-
-            const pivotMeasureLayout = widget.tableSettings?.pivotMeasureLayout || 'horizontal';
-
-            if (pivotMeasureLayout === 'vertical' && colPills.length > 0) {
-                // --- VERTICAL PIVOT LAYOUT ---
-                const allValueFields = [...(widget.shelves.values || []), ...(widget.shelves.values2 || [])];
-                const allColPills = widget.shelves.columns || [];
-                const allRowPills = widget.shelves.rows || [];
-
-                const uniqueColValues = _.uniqBy(filteredData.map(row => {
-                    const values: { [key: string]: any } = {};
-                    allColPills.forEach(p => values[p.name] = row[p.name]);
-                    return values;
-                }), JSON.stringify);
-
-                const headerRows: HeaderCell[][] = [[]];
-                allRowPills.forEach(p => headerRows[0].push({ label: p.simpleName, key: p.name, rowSpan: 2, colSpan: 1 }));
-
-                allValueFields.forEach(vf => {
-                    headerRows[0].push({ label: vf.simpleName, key: `group-${vf.name}`, rowSpan: 1, colSpan: uniqueColValues.length + (subtotalSettings.columns !== false ? 1 : 0), isMeasureGroup: true });
-                });
-
-                headerRows.push([]); // second row of headers
-                allValueFields.forEach(vf => {
-                    uniqueColValues.forEach(cv => {
-                        const label = allColPills.map(p => cv[p.name]).join(' - ');
-                        headerRows[1].push({ label, key: `${vf.name}|${label}`, rowSpan: 1, colSpan: 1 });
-                    });
-                    if (subtotalSettings.columns !== false) {
-                        headerRows[1].push({ label: 'Total', key: `${vf.name}|row_total`, rowSpan: 1, colSpan: 1 });
-                    }
-                });
-
-                const columnOrder = [
-                    ...allRowPills.map(p => p.name),
-                    ...allValueFields.flatMap(vf => [
-                        ...uniqueColValues.map(cv => `${vf.name}|${allColPills.map(p => cv[p.name]).join(' - ')}`),
-                        ...(subtotalSettings.columns !== false ? [`${vf.name}|row_total`] : [])
-                    ])
-                ];
-
-                const rows: TableRow[] = [];
-                // This logic is simplified for brevity. A full implementation would handle nested subtotals.
-                const groupedByRow = groupByTyped(filteredData, item => allRowPills.map(p => item[p.name]).join('|'));
-
-                Array.from(groupedByRow.keys()).forEach(rowKey => {
-                    const groupData = groupedByRow.get(rowKey) || [];
-                    const dataRow: TableRow = { type: 'data', values: {}, level: 0, path: rowKey };
-
-                    allRowPills.forEach((p, i) => {
-                        dataRow.values[p.name] = rowKey.split('|')[i];
-                    });
-
-                    allValueFields.forEach(vf => {
-                        uniqueColValues.forEach(cv => {
-                            const filteredGroup = groupData.filter(row => allColPills.every(p => row[p.name] === cv[p.name]));
-                            const key = `${vf.name}|${allColPills.map(p => cv[p.name]).join(' - ')}`;
-                            dataRow.values[key] = aggregate(filteredGroup.map(r => r[vf.name]), vf.aggregation);
-                        });
-                        if (subtotalSettings.columns !== false) {
-                            dataRow.values[`${vf.name}|row_total`] = aggregate(groupData.map(r => r[vf.name]), vf.aggregation);
-                        }
-                    });
-                    rows.push(dataRow);
-                });
-
-                if (subtotalSettings.grandTotal !== false) {
-                    const grandTotalRow: TableRow = { type: 'grandtotal', values: {} };
-                    grandTotalRow.values[allRowPills[0]?.name || ''] = 'Grand Total';
-
-                    allValueFields.forEach(vf => {
-                        uniqueColValues.forEach(cv => {
-                            const filteredGroup = filteredData.filter(row => allColPills.every(p => row[p.name] === cv[p.name]));
-                            const key = `${vf.name}|${allColPills.map(p => cv[p.name]).join(' - ')}`;
-                            grandTotalRow.values[key] = aggregate(filteredGroup.map(r => r[vf.name]), vf.aggregation);
-                        });
-                        if (subtotalSettings.columns !== false) {
-                            grandTotalRow.values[`${vf.name}|row_total`] = aggregate(filteredData.map(r => r[vf.name]), vf.aggregation);
-                        }
-                    });
-                    rows.push(grandTotalRow);
-                }
-
-                return { type: 'table', headerRows, rows, columnOrder };
-
-            } else {
-                // --- HORIZONTAL PIVOT LAYOUT (OR FLAT TABLE) ---
-                let uniqueColumnValues = colPills.length > 0
-                    ? _.uniqWith(filteredData.map(row => {
-                        const values: { [key: string]: any } = {};
-                        colPills.forEach(p => { values[p.name] = row[p.name]; });
-                        return values;
-                    }), _.isEqual)
-                    : [];
-
-                if (colPills.length > 0 && colPills[0]) {
-                    uniqueColumnValues = _.orderBy(uniqueColumnValues, colPills.map(p => p.name));
-                }
-
-                const headerRows: HeaderCell[][] = [[]];
-                const isPivot = colPills.length > 0 && valuePills.length > 0;
-                const isMultiMeasurePivot = isPivot && valuePills.length > 1;
-                const isSingleMeasurePivot = isPivot && valuePills.length === 1;
-
-                if (isPivot) {
-                    headerRows.push([]);
-                }
-
-                rowPills.forEach(rp => {
-                    headerRows[0].push({ label: rp.simpleName, key: rp.name, rowSpan: isPivot ? 2 : 1, colSpan: 1 });
-                });
-
-                if (isSingleMeasurePivot) {
-                    const measure = valuePills[0];
-                    headerRows[0].push({ label: measure.simpleName, key: `group-${measure.name}`, rowSpan: 1, colSpan: uniqueColumnValues.length, isMeasureGroup: true });
-                    uniqueColumnValues.forEach(cv => {
-                        const label = colPills.map(p => cv[p.name]).join(' - ');
-                        const key = `${measure.name}|${colPills.map(p => cv[p.name]).join('|')}`;
-                        headerRows[1].push({ label, key, colSpan: 1, rowSpan: 1 });
-                    });
-                } else if (isMultiMeasurePivot) {
-                    uniqueColumnValues.forEach(cv => {
-                        const label = colPills.map(p => cv[p.name]).join(' - ');
-                        headerRows[0].push({ label, key: `group-${label}`, colSpan: valuePills.length, rowSpan: 1, isMeasureGroup: true });
-                    });
-                    uniqueColumnValues.forEach((cv) => {
-                        const colValueKey = colPills.map(p => cv[p.name]).join('|');
-                        valuePills.forEach(vp => {
-                            const fullKey = `${vp.name}|${colValueKey}`;
-                            headerRows[1].push({ label: vp.simpleName, key: fullKey, colSpan: 1, rowSpan: 1 });
-                        });
-                    });
-                } else { // Not a pivot table, just list value pills
-                    valuePills.forEach(vp => {
-                        headerRows[0].push({ label: vp.simpleName, key: vp.name, colSpan: 1, rowSpan: 1 });
-                    });
-                }
-
-                const shouldAddGrandTotal = isPivot && subtotalSettings.columns !== false;
-                if (shouldAddGrandTotal) {
-                    if (isSingleMeasurePivot) {
-                        headerRows[0].push({ label: 'Grand Total', key: `value|grand_total`, rowSpan: 2, colSpan: 1 });
-                    } else { // Multi-measure
-                        headerRows[0].push({ label: 'Grand Total', key: 'grand_total_header', rowSpan: 1, colSpan: valuePills.length, isMeasureGroup: true });
-                        valuePills.forEach(vp => {
-                            headerRows[1].push({ label: vp.simpleName, key: `${vp.name}|grand_total`, colSpan: 1, rowSpan: 1 });
-                        });
-                    }
-                }
-
-                const columnOrder: string[] = [
-                    ...rowPills.map(p => p.name),
-                ];
-                if (colPills.length > 0) {
-                    columnOrder.push(...uniqueColumnValues.flatMap(cv => valuePills.map(vp => `${vp.name}|${colPills.map(p => cv[p.name]).join('|')}`)));
-                } else {
-                    columnOrder.push(...valuePills.map(vp => vp.name));
-                }
-
-                if (shouldAddGrandTotal) {
-                    columnOrder.push(...valuePills.map(vp => `${vp.name}|grand_total`));
-                }
-
-                const rows: TableRow[] = [];
-                const processGroup = (data: any[], level: number, path: string) => {
-                    if (rowPills.length > 0 && level >= rowPills.length) {
-                        return; // Base case for multi-level hierarchies
-                    }
-
-                    const groupPill = rowPills[level];
-                    const grouped = rowPills.length > 0 ? groupByTyped(data, item => item[groupPill.name]) : new Map([['all', data]]);
-                    const isLastLevel = level === rowPills.length - 1;
-
-                    grouped.forEach((groupData, groupKey) => {
-                        const currentPath = path ? `${path}|${groupKey}` : String(groupKey);
-                        const isLeafNode = isLastLevel || rowPills.length === 0;
-
-                        if (isLeafNode) {
-                            const dataRow: TableRow = { type: 'data', values: {}, level: level, path: currentPath };
-                            if (rowPills.length > 0) {
-                                rowPills.forEach((p, i) => {
-                                    dataRow.values[p.name] = currentPath.split('|')[i];
-                                });
-                            }
-
-                            valuePills.forEach(vp => {
-                                if (colPills.length > 0) {
-                                    uniqueColumnValues.forEach(cv => {
-                                        const filteredGroup = groupData.filter(row => colPills.every(p => row[p.name] === cv[p.name]));
-                                        const key = `${vp.name}|${colPills.map(p => cv[p.name]).join('|')}`;
-                                        const value = aggregate(filteredGroup.map(r => r[vp.name]), vp.aggregation);
-                                        dataRow.values[key] = value;
-                                    });
-                                    if (shouldAddGrandTotal) {
-                                        const rowTotalValue = aggregate(groupData.map(r => r[vp.name]), vp.aggregation);
-                                        dataRow.values[`${vp.name}|grand_total`] = rowTotalValue;
-                                    }
-                                } else {
-                                    dataRow.values[vp.name] = aggregate(groupData.map(r => r[vp.name]), vp.aggregation);
-                                }
-                            });
-                            rows.push(dataRow);
-                        }
-
-                        if (!isLeafNode) { // It's a parent group, process subtotals and recurse
-                            if (subtotalSettings.rows) {
-                                const subtotalRow: TableRow = { type: 'subtotal', values: {}, level, path: currentPath, isExpandable: true };
-                                rowPills.forEach((p, i) => subtotalRow.values[p.name] = (i === level) ? groupKey : null);
-
-                                valuePills.forEach(vp => {
-                                    if (colPills.length > 0) {
-                                        uniqueColumnValues.forEach(cv => {
-                                            const filteredGroup = groupData.filter(row => colPills.every(p => row[p.name] === cv[p.name]));
-                                            const key = `${vp.name}|${colPills.map(p => cv[p.name]).join('|')}`;
-                                            subtotalRow.values[key] = aggregate(filteredGroup.map(r => r[vp.name]), vp.aggregation);
-                                        });
-                                        if (shouldAddGrandTotal) {
-                                            const rowTotalValue = aggregate(groupData.map(r => r[vp.name]), vp.aggregation);
-                                            subtotalRow.values[`${vp.name}|grand_total`] = rowTotalValue;
-                                        }
-                                    } else {
-                                        subtotalRow.values[vp.name] = aggregate(groupData.map(r => r[vp.name]), vp.aggregation);
-                                    }
-                                });
-                                rows.push(subtotalRow);
-                            }
-                            processGroup(groupData, level + 1, currentPath);
-                        }
-                    });
-                };
-
-                if (rowPills.length > 0) {
-                    filteredData = _.orderBy(filteredData, rowPills.map(p => p.name));
-                }
-                processGroup(filteredData, 0, '');
-
-                // Grand Total
-                if (subtotalSettings.grandTotal !== false) {
-                    const grandTotalRow: TableRow = { type: 'grandtotal', values: {} };
-                    if (rowPills.length > 0) {
-                        grandTotalRow.values[rowPills[0].name] = 'Grand Total';
-                        for (let i = 1; i < rowPills.length; i++) {
-                            grandTotalRow.values[rowPills[i].name] = null;
-                        }
-                    } else if (columnOrder.length > 0) {
-                        const firstColumnKey = columnOrder[0];
-                        grandTotalRow.values[firstColumnKey] = 'Grand Total';
-                    }
-
-                    valuePills.forEach(vp => {
-                        if (colPills.length > 0) {
-                            uniqueColumnValues.forEach(colValues => {
-                                const key = `${vp.name}|${colPills.map(p => colValues[p.name]).join('|')}`;
-                                const groupForTotal = filteredData.filter(r => colPills.every(p => r[p.name] === colValues[p.name]));
-                                const colTotal = aggregate(groupForTotal.map(r => r[vp.name]), vp.aggregation);
-                                grandTotalRow.values[key] = colTotal;
-                            });
-                            if (shouldAddGrandTotal) {
-                                const grandTotalValue = aggregate(filteredData.map(r => r[vp.name]), vp.aggregation);
-                                grandTotalRow.values[`${vp.name}|grand_total`] = grandTotalValue;
-                            }
-                        } else {
-                            grandTotalRow.values[vp.name] = aggregate(filteredData.map(r => r[vp.name]), vp.aggregation);
-                        }
-                    });
-
-                    rows.push(grandTotalRow);
-                }
-
-                return { type: 'table', headerRows, rows, columnOrder };
-            }
+            return { type: 'heatmap', rowLabels, colLabels: columns.tuples.map(([value]) => value), data: matrix, valuePill: first };
         }
         default: {
-            if (effectiveChartType === ChartType.TREEMAP) {
-                const categoryPills = widget.shelves.rows || [];
-                const valuePill = (widget.shelves.values || [])[0];
-
-                if (categoryPills.length === 0 || !valuePill) {
-                    return { type: 'nodata', message: 'Treemap requires at least one dimension on Rows and one measure on Values.' };
-                }
-
-                const createNestedData = (data: any[], level: number): any[] => {
-                    if (level >= categoryPills.length) {
-                        return [];
-                    }
-                    const pill = categoryPills[level];
-                    const grouped = groupByTyped(data, item => item[pill.name]);
-
-                    return Array.from(grouped.entries()).map(([name, groupData]) => {
-                        const children = createNestedData(groupData, level + 1);
-                        const aggregatedValue = aggregate(groupData.map(item => item[valuePill.name]), valuePill.aggregation) || 0;
-
-                        const node: { name: string; value: number; children?: any[] } = {
-                            name: String(name),
-                            value: aggregatedValue,
-                        };
-
-                        if (children.length > 0) {
-                            node.children = children;
-                        }
-
-                        return node;
-                    });
-                };
-
-                const treemapData = createNestedData(filteredData, 0);
-
-                return {
-                    type: 'chart',
-                    labels: [],
-                    datasets: [{
-                        label: valuePill.simpleName,
-                        data: treemapData,
-                        valuePillName: valuePill.name
-                    }],
-                    chartType: ChartType.TREEMAP
-                };
-            }
-
-            const rowPills = widget.shelves.rows || [];
-            const colPills = widget.shelves.columns || [];
-            const valuePills = [...(widget.shelves.values || []), ...(widget.shelves.values2 || [])];
-
-            if (valuePills.length === 0) return { type: 'nodata', message: 'Please add a measure to the Values shelf.' };
-
-            if (effectiveChartType === ChartType.SCATTER || effectiveChartType === ChartType.BUBBLE) {
-                const xPill = (widget.shelves.columns || [])[0];
-                const yPill = (widget.shelves.rows || [])[0];
-                const sizePill = (widget.shelves.values || [])[0];
-                const catPill = (widget.shelves.category || [])[0];
-
-                if (!xPill || !yPill || (effectiveChartType === ChartType.BUBBLE && !sizePill)) {
-                    return { type: 'nodata', message: 'Scatter/Bubble charts require measures on X, Y, and (for Bubble) Values shelves.' };
-                }
-
-                const labels = catPill ? _.uniq(filteredData.map(r => r[catPill.name])) : ['All'];
-                const datasets = labels.map(label => {
-                    const dataForLabel = catPill ? filteredData.filter(r => r[catPill.name] === label) : filteredData;
-                    return {
-                        label: String(label),
-                        data: dataForLabel
-                            .map(r => ({
-                                x: r[xPill.name],
-                                y: r[yPill.name],
-                                r: effectiveChartType === ChartType.BUBBLE && sizePill ? r[sizePill.name] : 5,
-                                category: catPill ? r[catPill.name] : 'All'
-                            }))
-                            .filter(d => d.x != null && d.y != null)
-                    };
-                });
-                return { type: 'chart', labels, datasets, chartType: effectiveChartType };
-            }
-
-            if (effectiveChartType === ChartType.BOXPLOT) {
-                const catPill = (widget.shelves.rows || [])[0];
-                const valPill = (widget.shelves.values || [])[0];
-                if (!valPill) return { type: 'nodata', message: 'Box Plot requires a measure on the Values shelf.' };
-
-                let labels: any[];
-                let groupedData: Map<any, any[]>;
-
-                if (catPill) {
-                    labels = _.uniq(filteredData.map(r => r[catPill.name])).sort();
-                    groupedData = groupByTyped(filteredData, item => item[catPill.name]);
-                } else {
-                    labels = [valPill.simpleName];
-                    groupedData = new Map([[valPill.simpleName, filteredData]]);
-                }
-
-                const datasets = [{
-                    label: valPill.simpleName,
-                    data: labels.map(l => {
-                        const group = groupedData.get(l) || [];
-                        const values = group.map(i => i[valPill.name]).filter(v => typeof v === 'number' && isFinite(v));
-                        if (values.length === 0) return null;
-                        const sorted = values.sort((a, b) => a - b);
-                        const q1 = sorted[Math.floor(sorted.length * 0.25)];
-                        const median = sorted[Math.floor(sorted.length * 0.5)];
-                        const q3 = sorted[Math.floor(sorted.length * 0.75)];
-                        return { min: sorted[0], q1, median, q3, max: sorted[sorted.length - 1] };
-                    }),
-                    valuePillName: valPill.name
-                }];
-                return { type: 'chart', labels, datasets, chartType: effectiveChartType };
-            }
-
-            if (rowPills.length > 0 && colPills.length > 0) {
-                // Handle multiple dimensions on rows and columns for stacked/grouped charts
-                const getRowKey = (item: any) => rowPills.map(p => item[p.name]).join(' | ');
-                const groupedByRow = groupByTyped(filteredData, getRowKey);
-                const rowLabels = _.sortBy(Array.from(groupedByRow.keys()));
-
-                const getColKey = (item: any) => colPills.map(p => item[p.name]).join(' | ');
-                const colLabels = _.sortBy(_.uniq(filteredData.map(getColKey)));
-
-                const datasets = valuePills.flatMap(valuePill => {
-                    return colLabels.map(colLabel => {
-                        const dataForCol = rowLabels.map(rowLabel => {
-                            const group = groupedByRow.get(rowLabel) || [];
-                            const finalGroup = group.filter(r => getColKey(r) === colLabel);
-                            return aggregate(finalGroup.map(r => r[valuePill.name]), valuePill.aggregation);
-                        });
-                        const displayColLabel = colLabel.replace(/ \| /g, ' - ');
-                        return {
-                            label: valuePills.length > 1 ? `${valuePill.simpleName} - ${displayColLabel}` : displayColLabel,
-                            data: dataForCol,
-                            valuePillName: valuePill.name
-                        };
-                    });
-                });
-                return { type: 'chart', labels: rowLabels, datasets, chartType: effectiveChartType };
-            } else {
-                const dimensionPills = rowPills.length > 0 ? rowPills : colPills;
-                if (dimensionPills.length === 0) {
-                    // No dimensions, just show aggregated values
-                    const labels = valuePills.map(p => p.simpleName);
-                    const data = valuePills.map(p => aggregate(filteredData.map(r => r[p.name]), p.aggregation));
-                    const datasets = [{ label: 'Total', data, valuePillName: valuePills[0]?.name }];
-                    return { type: 'chart', labels, datasets, chartType: effectiveChartType };
-                }
-                // Single dimension
-                const dimensionPill = dimensionPills[0];
-                const groupedData = groupByTyped(filteredData, item => item[dimensionPill.name]);
-                let labels = _.sortBy(Array.from(groupedData.keys()));
-
-                if (widget.sort && widget.sort.length > 0) {
-                    const sortConfig = widget.sort[0];
-                    const sortPill = valuePills.find(p => p.name === sortConfig.fieldName || p.simpleName === sortConfig.fieldName);
-                    if (sortPill) {
-                        const aggregatedForSort = labels.map(label => ({
-                            label,
-                            value: aggregate(groupedData.get(label)!.map(r => r[sortPill.name]), sortPill.aggregation)
-                        }));
-                        labels = _.orderBy(aggregatedForSort, 'value', sortConfig.order).map(item => item.label);
-                    } else if (sortConfig.fieldName === dimensionPill.name) {
-                        labels = _.orderBy(labels, [], [sortConfig.order]);
-                    }
-                }
-
-                const datasets = valuePills.map(valuePill => {
-                    const data = labels.map(label => {
-                        const group = groupedData.get(label) || [];
-                        return aggregate(group.map(item => item[valuePill.name]), valuePill.aggregation);
-                    });
-                    return { label: valuePill.simpleName, data, valuePillName: valuePill.name };
-                });
-                return { type: 'chart', labels, datasets, chartType: effectiveChartType };
-            }
+            const valuePills = [...values, ...(widget.shelves.values2 || [])];
+            if (valuePills.length === 0) return nodata('Add a number field to Values.');
+            if (chartType === ChartType.BOXPLOT) return processBoxPlot(rows, widget, chartType);
+            return processSeries(rows, widget, chartType, valuePills);
         }
     }
 };

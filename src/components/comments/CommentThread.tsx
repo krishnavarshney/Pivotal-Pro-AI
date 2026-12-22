@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Send, X, Check, MoreHorizontal, Trash2 } from 'lucide-react';
-import { DashboardComment, DashboardCommentMessage } from '../../utils/types';
-import { useAuth } from '../../contexts/AuthProvider';
-import { cn } from '../ui/utils';
+import { motion } from 'framer-motion';
+import { Send, X, Check, Trash2 } from 'lucide-react';
+import { DashboardComment } from '../../utils/types';
 import { formatDistanceToNow } from 'date-fns';
 
 interface CommentThreadProps {
@@ -15,7 +13,6 @@ interface CommentThreadProps {
 }
 
 export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, onReply, onResolve, onDelete }) => {
-    const { user } = useAuth();
     const [replyText, setReplyText] = useState('');
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -58,7 +55,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
 
             {/* Messages */}
             <div className="flex-grow overflow-y-auto p-4 space-y-4">
-                {comment.messages.map((msg, index) => (
+                {comment.messages.map((msg) => (
                     <div key={msg.id} className="flex gap-3">
                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white text-xs font-bold shadow-lg flex-shrink-0">
                             {msg.author.charAt(0).toUpperCase()}

@@ -1,4 +1,4 @@
-import React, { useState, FC, ReactNode } from 'react';
+import { useState, FC, ReactNode } from 'react';
 import { Palette, Bot, BarChart, Settings, AlertTriangle, User } from 'lucide-react';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { cn } from '../components/ui/utils';
@@ -63,7 +63,7 @@ export const SettingsView: FC = () => {
                         ))}
                     </nav>
                 </aside>
-                <main className="flex-grow p-4 md:p-8 overflow-y-auto">
+                <div className="flex-grow p-4 md:p-8 overflow-y-auto">
                     <AnimatePresence mode="wait">
                         <MotionDiv
                             key={activeTab}
@@ -76,7 +76,7 @@ export const SettingsView: FC = () => {
                             {renderContent()}
                         </MotionDiv>
                     </AnimatePresence>
-                </main>
+                </div>
             </div>
         </div>
     );

@@ -82,7 +82,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
         );
     };
 
-    const getLegendProps = () => {
+    const getLegendProps = (): any => {
         if (chartSettings?.showLegend === false) return { content: () => null };
 
         const position = chartSettings?.legendPosition || 'bottom';
@@ -122,16 +122,16 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
 
         const customizedLegendPayload = datasets.map((ds, i) => ({
             value: ds.label,
-            type: 'square',
+            type: 'square' as const,
             id: ds.label,
             color: chartColors[i % chartColors.length],
             inactive: hiddenSeries.includes(ds.label)
         }));
     
         const pieLegendPayload = chartData.map((entry, index) => ({
-            value: entry.name,
-            type: 'square',
-            id: entry.name,
+            value: String(entry.name),
+            type: 'square' as const,
+            id: String(entry.name),
             color: chartColors[index % chartColors.length],
             inactive: hiddenSeries.includes(entry.name as string)
         }));
@@ -243,7 +243,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                 );
             case ChartType.RADAR:
                 return (
-                    <RadarChart cx="50%" cy="50%" outerRadius="80%" data={chartData} {...commonProps}>
+                    <RadarChart cx="50%" cy="50%" outerRadius="80%" {...commonProps}>
                         <PolarGrid stroke={gridColor} />
                         <PolarAngleAxis dataKey="name" tick={{ fill: tickColor, fontSize: 12 }} />
                         <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={{ fill: tickColor, fontSize: 12 }}/>

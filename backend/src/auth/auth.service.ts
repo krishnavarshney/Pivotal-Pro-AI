@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -12,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   AuthLoginDto,
   AuthRegisterDto,
+  ChangePasswordDto,
   CompleteProfileDto,
 } from './dto/auth.dto';
 import { TwilioService } from './twilio.service';
@@ -108,6 +110,31 @@ export class AuthService {
         throw new ConflictException('Email already in use');
       throw error;
     }
+  }
+
+  updateName(userId: string, name: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { name },
+      select: { id: true, name: true, email: true, role: true },
+    });
+  }
+
+  // shortcut: other devices stay signed in until their session ends (7 days). Ending them needs a token version on the user.
+  async changePassword(
+    userId: string,
+    { currentPassword, newPassword }: ChangePasswordDto,
+  ) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+    // 400, because the app treats 401 as an expired session
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash)))
+      throw new BadRequestException('The current password is not right.');
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await bcrypt.hash(newPassword, 10) },
+    });
   }
 
   async deleteAccount(userId: string) {

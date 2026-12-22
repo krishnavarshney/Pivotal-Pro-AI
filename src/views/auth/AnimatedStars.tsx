@@ -1,4 +1,4 @@
-import React, { useState, useEffect, FC } from 'react';
+import { useState, useEffect, FC } from 'react';
 
 export const AnimatedStars: FC<{isAuth?: boolean}> = ({isAuth = false}) => {
     const [stars, setStars] = useState<Array<{ top: string; left: string; size: string; delay: string }>>([]);

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay, DialogFooter } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { Sparkle } from 'phosphor-react';
+import { Sparkles as Sparkle } from 'lucide-react';
 
 export const AiInsightStarterModal: React.FC<{
     isOpen: boolean;

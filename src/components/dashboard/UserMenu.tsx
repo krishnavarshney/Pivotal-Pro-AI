@@ -1,4 +1,4 @@
-import React, { FC, useState } from 'react';
+import { FC, useState } from 'react';
 import { Settings, ShieldCheck, LogOut } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useAuth } from '../../contexts/AuthProvider';

@@ -1,16 +1,14 @@
-import React, { FC } from 'react';
+import { FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
-import { Button } from '../ui/Button';
-import { ArrowClockwise, Timer } from 'phosphor-react';
+import { Timer } from 'lucide-react';
 
 export const PerformanceAnalyzerModal: FC = () => {
     const {
         isPerformanceAnalyzerOpen,
         closePerformanceAnalyzer,
         activePage,
-        performanceTimings,
-        triggerWidgetRefetch
+        performanceTimings
     } = useDashboard();
 
     if (!isPerformanceAnalyzerOpen || !activePage) return null;
@@ -37,11 +35,6 @@ export const PerformanceAnalyzerModal: FC = () => {
                         );
                     })}
                      {activePage.widgets.length === 0 && <p className="text-muted-foreground text-center">No widgets on this page to analyze.</p>}
-                </div>
-                <div className="p-4 border-t border-border flex justify-end">
-                    <Button onClick={triggerWidgetRefetch}>
-                        <ArrowClockwise size={16} /> Re-run Analysis
-                    </Button>
                 </div>
             </DialogContent>
         </Dialog>

@@ -7,7 +7,7 @@ import { cn } from './utils';
 
 const DialogContext = createContext({
     open: false,
-    onOpenChange: (open: boolean) => {}
+    onOpenChange: (_open: boolean) => {}
 });
 
 export const Dialog: FC<{ open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }> = ({ open, onOpenChange, children }) => {
@@ -53,6 +53,8 @@ export const DialogContent: FC<{ children: ReactNode; className?: string; contai
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 className={cn("relative flex w-full flex-col rounded-xl text-card-foreground shadow-lg glass-panel", className)}
+                role="dialog"
+                aria-modal="true"
             >
                 {children}
                 {!hideCloseButton && (

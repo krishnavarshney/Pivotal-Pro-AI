@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  Patch,
   Post,
   Req,
   Res,
@@ -16,8 +17,10 @@ import { UserId } from './current-user.decorator';
 import {
   AuthLoginDto,
   AuthRegisterDto,
+  ChangePasswordDto,
   CompleteProfileDto,
   SendOtpDto,
+  UpdateProfileDto,
   VerifyOtpDto,
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -57,6 +60,24 @@ export class AuthController {
   @Get('profile')
   getProfile(@Req() req: Request) {
     return req.user;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('profile')
+  updateProfile(@UserId() userId: string, @Body() dto: UpdateProfileDto) {
+    return this.authService.updateName(userId, dto.name);
+  }
+
+  @AuthThrottle()
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  @Post('password')
+  async changePassword(
+    @UserId() userId: string,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    await this.authService.changePassword(userId, dto);
+    return { message: 'Password changed' };
   }
 
   @HttpCode(200)

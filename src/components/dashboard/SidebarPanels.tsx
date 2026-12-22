@@ -1,10 +1,9 @@
-import React, { useState, FC } from 'react';
+import { useState, FC } from 'react';
 import Slider from 'rc-slider';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { DashboardPage, Parameter } from '../../utils/types';
+import { DashboardPage } from '../../utils/types';
 import { Plus, X, MoreVertical, FileText, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Tooltip } from '../ui/Tooltip';
 import { inputClasses, cn } from '../ui/utils';
 import { Popover } from '../ui/Popover';
 import { useSidebar } from '../ui/sidebar';
@@ -53,16 +52,17 @@ export const ParametersPanel: FC = () => {
 }
 
 export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> = ({ page, onNavigate }) => {
-    const { activePageId, setActivePageId, removePage, openConfirmationModal, renamePage } = useDashboard();
+    const { activePageId, setActivePageId, currentView, setView, removePage, openConfirmationModal, renamePage } = useDashboard();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const { isCollapsed } = useSidebar();
-    const isActive = page.id === activePageId;
+    const isActive = page.id === activePageId && currentView === 'dashboard';
     const MotionDiv = motion.div as any;
 
     const handleSelectPage = () => {
         if (isEditing) return;
         setActivePageId(page.id);
+        setView('dashboard');
         onNavigate?.();
     };
 

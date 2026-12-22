@@ -1,5 +1,5 @@
 
-import React, { FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import { cn } from './utils';
 
 export const Card: FC<{ children: ReactNode, className?: string, onClick?: () => void }> = ({ children, className, onClick }) => (

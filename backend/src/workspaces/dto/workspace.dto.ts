@@ -24,7 +24,7 @@ export class UpdateWorkspaceDto {
   @MaxLength(200)
   name?: string;
 
-  /** Relationships, parameters, modeler/studio layouts and templates. Replaced as a whole. */
+  /** Relationships, parameters, modeler/studio layouts and templates. Only the keys sent are replaced. */
   @IsOptional()
   @IsObject()
   settings?: Record<string, any>;

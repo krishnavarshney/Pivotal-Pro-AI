@@ -1,13 +1,13 @@
-import React, { useMemo, useState, ReactNode, FC } from 'react';
+import { useMemo, useState, ReactNode, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Plus, Sparkle, FileText, Database, Home, Table2, BookOpen, SlidersHorizontal, Share2, Settings, MessageSquare, BrainCircuit, Lightbulb, ChevronsUpDown, LogOut, ShieldCheck } from 'lucide-react';
+import { Plus, FileText, Database, Home, Table2, BookOpen, SlidersHorizontal, Share2, Settings, MessageSquare, BrainCircuit, Lightbulb, ChevronsUpDown, LogOut, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
 import { Popover } from '../ui/Popover';
 import { cn } from '../ui/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar, SidebarHeader, SidebarContent, useSidebar, SidebarFooter } from '../ui/sidebar.tsx';
-import { PageMenuItem, ParametersPanel } from './SidebarPanels';
+import { PageMenuItem } from './SidebarPanels';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { CurrentView } from '../../utils/types';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -23,7 +23,7 @@ const WorkspaceSwitcher: FC = () => {
     const [isOpen, setIsOpen] = useState(false);
 
     const activeWorkspace = useMemo(() => {
-        return workspaces.find(ws => ws.pages.some(p => p.id === activePage?.id));
+        return workspaces.find(ws => ws.pages.some(p => p.id === activePage?.id)) ?? workspaces[0];
     }, [workspaces, activePage]);
 
     if (isCollapsed) {
@@ -146,7 +146,7 @@ const SidebarInternalContent: FC = () => {
     const { isCollapsed, setMobileOpen } = useSidebar();
     
     const activeWorkspace = useMemo(() => {
-        return workspaces.find(ws => ws.pages.some(p => p.id === activePage?.id));
+        return workspaces.find(ws => ws.pages.some(p => p.id === activePage?.id)) ?? workspaces[0];
     }, [workspaces, activePage]);
 
 

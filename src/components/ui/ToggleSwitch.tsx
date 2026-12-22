@@ -1,4 +1,4 @@
-import React, { FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import { cn, labelClasses } from './utils';
 
 export const ToggleSwitch: FC<{ label: ReactNode; enabled: boolean; onChange: (enabled: boolean) => void; disabled?: boolean; }> = ({ label, enabled, onChange, disabled = false }) => (

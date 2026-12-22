@@ -31,7 +31,7 @@ export const NlpFilterBar: FC = () => {
                     "pl-10 h-9 w-full transition-all duration-300",
                     isFocused && "animate-border-glow shadow-lg shadow-primary/10"
                 )}
-                style={{'--glow-color': 'hsl(var(--primary-values))'} as React.CSSProperties}
+                style={{'--glow-color': 'var(--primary)'} as React.CSSProperties}
             />
         </form>
     );

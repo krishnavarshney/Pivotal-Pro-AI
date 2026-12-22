@@ -1,5 +1,6 @@
-import React, { useState, useCallback, useMemo } from 'react';
-import { Pill, ValueFormat, Field, TransformationType, Template, DashboardPage, AdvancedAnalysisResult, DashboardComment, WidgetState, FieldType, AggregationType, Connector } from '../utils/types';
+import { v4 as newId } from 'uuid';
+import { useState, useMemo } from 'react';
+import { Pill, ValueFormat, Field, Template, DashboardPage, AdvancedAnalysisResult, DashboardComment, WidgetState, FieldType, AggregationType, Connector } from '../utils/types';
 import _ from 'lodash';
 
 export const useModalManager = () => {
@@ -32,12 +33,10 @@ export const useModalManager = () => {
     const [focusedWidgetId, setFocusedWidgetId] = useState<string | null>(null);
     const [dataLineageModalState, setDataLineageModalState] = useState<{ isOpen: boolean; widgetId: string | null; }>({ isOpen: false, widgetId: null });
     const [isPerformanceAnalyzerOpen, setPerformanceAnalyzerOpen] = useState(false);
-    const [isTemplateModalOpen, setTemplateModalOpen] = useState(false);
     const [isAiInsightStarterModalOpen, setAiInsightStarterModalOpen] = useState(false);
     const [isAddDataSourceModalOpen, setAddDataSourceModalOpen] = useState(false);
     const [dataSourceConnectionModalState, setDataSourceConnectionModalState] = useState<{ isOpen: boolean; connector: Connector | null }>({ isOpen: false, connector: null });
     const [nlpDisambiguationModalState, setNlpDisambiguationModalState] = useState<{ isOpen: boolean; term: string; fields: string[] }>({ isOpen: false, term: '', fields: [] });
-    const [isGettingStartedModalOpen, setGettingStartedModalOpen] = useState(false);
 
 
     const toggleFieldInEditorShelves = (field: Field) => {
@@ -59,7 +58,7 @@ export const useModalManager = () => {
             } else {
                 // Add the field intelligently
                 const newPill: Pill = {
-                    id: _.uniqueId('pill_'),
+                    id: newId(),
                     name: field.name,
                     simpleName: field.simpleName,
                     type: field.type,
@@ -91,12 +90,6 @@ export const useModalManager = () => {
         });
     };
 
-    const openGettingStartedModal = useCallback(() => setGettingStartedModalOpen(true), []);
-    const closeGettingStartedModal = useCallback(() => {
-        setGettingStartedModalOpen(false);
-        localStorage.setItem('hasSeenGettingStartedModal', 'true');
-    }, []);
-
     return useMemo(() => ({
         isWidgetEditorModalOpen,
         editingWidgetState,
@@ -111,7 +104,6 @@ export const useModalManager = () => {
         inputModalState,
         isParameterModalOpen,
         isAddControlModalOpen,
-        isTemplateModalOpen,
         templatePreviewModalState,
         fieldMappingModalState,
         createTemplateModalState,
@@ -167,8 +159,6 @@ export const useModalManager = () => {
         openAddControlModal: () => setAddControlModalOpen(true),
         closeAddControlModal: () => setAddControlModalOpen(false),
 
-        openTemplateModal: () => setTemplateModalOpen(true),
-        closeTemplateModal: () => setTemplateModalOpen(false),
 
         openTemplatePreviewModal: (template: Template) => setTemplatePreviewModalState({ isOpen: true, template }),
         closeTemplatePreviewModal: () => setTemplatePreviewModalState({ isOpen: false, template: null }),
@@ -224,17 +214,14 @@ export const useModalManager = () => {
         openNlpDisambiguationModal: (term: string, fields: string[]) => setNlpDisambiguationModalState({ isOpen: true, term, fields }),
         closeNlpDisambiguationModal: () => setNlpDisambiguationModalState({ isOpen: false, term: '', fields: [] }),
 
-        isGettingStartedModalOpen,
-        openGettingStartedModal,
-        closeGettingStartedModal,
     }), [
         isWidgetEditorModalOpen, editingWidgetState, widgetEditorAIPrompt, filterConfigModalState, isPageFiltersModalOpen,
         selectFieldModalState, isChatModalOpen, addFieldModalState, valueFormatModalState, confirmationModalState,
-        inputModalState, isParameterModalOpen, isAddControlModalOpen, isTemplateModalOpen, templatePreviewModalState,
+        inputModalState, isParameterModalOpen, isAddControlModalOpen, templatePreviewModalState,
         fieldMappingModalState, createTemplateModalState, isCommandPaletteOpen, addToStoryModalState, splitColumnModalState,
         mergeColumnsModalState, advancedAnalysisModalState, activeCommentThread, whatIfConfigModalState, isGenerateStoryModalOpen,
         focusedWidgetId, dataLineageModalState, isPerformanceAnalyzerOpen, isAiInsightStarterModalOpen, isAddDataSourceModalOpen,
-        dataSourceConnectionModalState, nlpDisambiguationModalState, isGettingStartedModalOpen, openGettingStartedModal, closeGettingStartedModal
+        dataSourceConnectionModalState, nlpDisambiguationModalState
     ]);
 };
 

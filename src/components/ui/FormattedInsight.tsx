@@ -1,4 +1,4 @@
-import React, { useMemo, FC } from 'react';
+import { useMemo, FC } from 'react';
 import { cn } from './utils';
 
 export const FormattedInsight: FC<{ text: string, className?: string }> = ({ text, className }) => {

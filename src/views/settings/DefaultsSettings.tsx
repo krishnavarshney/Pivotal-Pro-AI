@@ -1,26 +1,15 @@
 import React from 'react';
+import { Section } from '../../components/common/Section';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType } from '../../utils/types';
 import { COLOR_PALETTES } from '../../utils/constants';
-import { cn, inputClasses } from '../../components/ui/utils';
-
-const SectionCard: React.FC<{title: string, description?: string, children: React.ReactNode, className?: string}> = ({title, description, children, className}) => (
-    <div className={cn("bg-card rounded-xl border border-border shadow-sm", className)}>
-        <div className="p-6">
-            <h3 className="text-lg font-semibold font-display text-foreground">{title}</h3>
-            {description && <p className="text-muted-foreground mt-1 text-sm">{description}</p>}
-        </div>
-        <div className="p-6 border-t border-border">
-            {children}
-        </div>
-    </div>
-);
+import { inputClasses } from '../../components/ui/utils';
 
 export const DefaultsSettings: React.FC = () => {
     const { dashboardDefaults, setDashboardDefaults } = useDashboard();
     
     return (
-        <SectionCard title="Dashboard Defaults" description="Set default options for new widgets and pages to streamline your workflow.">
+        <Section title="Dashboard Defaults" description="Set default options for new widgets and pages to streamline your workflow.">
             <div className="space-y-4">
                 <div>
                     <label className="text-sm font-medium text-muted-foreground">Default Color Palette</label>
@@ -35,6 +24,6 @@ export const DefaultsSettings: React.FC = () => {
                     </select>
                 </div>
             </div>
-        </SectionCard>
+        </Section>
     );
 };

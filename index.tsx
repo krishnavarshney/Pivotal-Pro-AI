@@ -5,9 +5,26 @@ import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { DashboardProvider } from './src/contexts/DashboardProvider';
 import { SidebarProvider } from './src/components/ui/sidebar.tsx';
-import { AuthProvider } from './src/contexts/AuthProvider';
+import { AuthProvider, useAuth } from './src/contexts/AuthProvider';
 import { DataProvider } from './src/contexts/DataProvider';
+import 'react-grid-layout/css/styles.css';
+import 'react-resizable/css/styles.css';
+import 'rc-slider/assets/index.css';
 import './src/styles.css';
+
+/** The key drops everything held in memory when somebody signs out or another account signs in. */
+const SignedInState = () => {
+  const { user } = useAuth();
+  return (
+    <DataProvider key={user?.id ?? 'signed-out'}>
+      <DashboardProvider>
+        <SidebarProvider>
+          <App />
+        </SidebarProvider>
+      </DashboardProvider>
+    </DataProvider>
+  );
+};
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -19,13 +36,7 @@ root.render(
   <React.StrictMode>
     <AuthProvider>
         <DndProvider backend={HTML5Backend}>
-          <DataProvider>
-            <DashboardProvider>
-                <SidebarProvider>
-                    <App />
-                </SidebarProvider>
-            </DashboardProvider>
-          </DataProvider>
+            <SignedInState />
         </DndProvider>
     </AuthProvider>
   </React.StrictMode>

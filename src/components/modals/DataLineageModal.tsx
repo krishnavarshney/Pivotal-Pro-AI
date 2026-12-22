@@ -1,10 +1,10 @@
-import React, { FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { Badge } from '../ui/Badge';
-import { Database, Funnel, GitBranch, PuzzlePiece, ShareNetwork, Table } from 'phosphor-react';
-import { WidgetState, Transformation, FilterCondition } from '../../utils/types';
+import { Database, Filter as Funnel, GitBranch, Puzzle as PuzzlePiece, Share2 as ShareNetwork, Table } from 'lucide-react';
+import { WidgetState, Transformation } from '../../utils/types';
 
 const LineageNode: FC<{ icon: ReactNode; title: string; children: ReactNode; }> = ({ icon, title, children }) => (
     <div className="bg-card rounded-lg border shadow-sm">

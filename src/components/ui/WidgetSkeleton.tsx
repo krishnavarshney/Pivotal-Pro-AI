@@ -1,8 +1,7 @@
 import { FC } from 'react';
 import { ChartType } from '../../utils/types';
-import { cn } from './utils';
 import { motion } from 'framer-motion';
-import { BarChart3, LineChart, PieChart, Table2, Gauge, Database, Sparkles } from 'lucide-react';
+import { BarChart3, LineChart, PieChart, Table2, Gauge, Database } from 'lucide-react';
 
 const LoadingIcon: FC<{ chartType?: ChartType }> = ({ chartType }) => {
     const getIcon = () => {
@@ -67,9 +66,9 @@ const LineSkeleton = () => (
         <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 80">
             <defs>
                 <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.3" />
-                    <stop offset="50%" stopColor="hsl(var(--primary))" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0.3" />
+                    <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.3" />
+                    <stop offset="50%" stopColor="var(--primary)" stopOpacity="0.6" />
+                    <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.3" />
                 </linearGradient>
             </defs>
             <motion.path
@@ -77,8 +76,8 @@ const LineSkeleton = () => (
                 stroke="url(#lineGradient)"
                 strokeWidth="3"
                 fill="none"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
+                initial={{ pathLength: 0 } as any}
+                animate={{ pathLength: 1 } as any}
                 transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
             />
         </svg>

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import _ from 'lodash';
 import { UndoableState } from '../utils/types';
 
@@ -17,7 +17,7 @@ export const useHistoryState = <T extends UndoableState>(initialState: T, maxHis
             const currentState = history[pointer];
             const resolvedState = typeof newState === 'function' ? (newState as (prevState: T) => T)(currentState) : newState;
 
-            if (_.isEqual(resolvedState, currentState)) {
+            if (!fromImport && _.isEqual(resolvedState, currentState)) {
                 return current; // No change, don't add to history
             }
 

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo, FC } from 'react';
+import { useState, useEffect, FC } from 'react';
 import _ from 'lodash';
-import { useDashboard } from '../../contexts/DashboardProvider';
+import { useDistinctValues } from '../../hooks/useDistinctValues';
 import { Pill, FilterConfig, FilterCondition, FieldType } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
@@ -13,12 +13,8 @@ import { notificationService } from '../../services/notificationService';
 
 export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill: Pill | null; onSave: (p: Pill) => void; onBack?: () => void }> = ({ isOpen, onClose, pill, onSave, onBack }) => {
     const [config, setConfig] = useState<FilterConfig>({ condition: FilterCondition.IS_ONE_OF, values: [] });
-    const { blendedData } = useDashboard();
     
-    const allValuesForField = useMemo(() => {
-        if (!pill) return [];
-        return _.sortBy(_.uniq(blendedData.map(row => row[pill.name]).filter(v => v !== null && v !== undefined)));
-    }, [blendedData, pill]);
+    const allValuesForField = useDistinctValues(pill?.name);
 
     useEffect(() => {
         if (pill) {

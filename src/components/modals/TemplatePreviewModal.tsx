@@ -6,7 +6,7 @@ import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { cn } from '../ui/utils';
-import { CheckCircle, Clock, ChartBar, ChartLine, ChartLineUp, ChartPie, DotsNine, Table, GridFour, MapTrifold, Barricade, ChartBarHorizontal, Package, Funnel, ShareNetwork, CirclesFour, SlidersHorizontal, NumberSquareOne } from 'phosphor-react';
+import { CheckCircle, BarChart3 as ChartBar, LineChart as ChartLine, TrendingUp as ChartLineUp, PieChart as ChartPie, ScatterChart as DotsNine, Table, LayoutDashboard as GridFour, LayoutGrid as Barricade, BarChartHorizontal as ChartBarHorizontal, Package, Filter as Funnel, Share2 as ShareNetwork, CircleDot as CirclesFour, SlidersHorizontal, SquareSigma as NumberSquareOne } from 'lucide-react';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -27,7 +27,6 @@ const chartIcons: Record<string, React.ReactElement> = {
     [ChartType.TABLE]: <Table size={24} />,
     [ChartType.KPI]: <NumberSquareOne size={24} />,
     [ChartType.TREEMAP]: <GridFour size={24} />,
-    [ChartType.MAP]: <MapTrifold size={24} />,
     [ChartType.DUAL_AXIS]: <ChartBarHorizontal size={24} />,
     [ChartType.HEATMAP]: <Barricade size={24} />,
     [ChartType.BOXPLOT]: <Package size={24} />,
@@ -116,13 +115,13 @@ export const TemplatePreviewModal: React.FC<{
                             <ul className="space-y-3">
                                 {widgetsToShow.map((widget: any) => (
                                     <li key={widget.id} className="flex items-center gap-3 text-sm text-foreground">
-                                        <CheckCircle size={18} weight="fill" className="text-green-500 flex-shrink-0" />
+                                        <CheckCircle size={18} className="text-green-500 flex-shrink-0" />
                                         <span>{widget.title}</span>
                                     </li>
                                 ))}
                                 {remainingWidgets > 0 && (
                                      <li className="flex items-center gap-3 text-sm text-muted-foreground">
-                                        <CheckCircle size={18} weight="fill" className="text-green-500/50 flex-shrink-0" />
+                                        <CheckCircle size={18} className="text-green-500/50 flex-shrink-0" />
                                         <span>+ {remainingWidgets} more</span>
                                     </li>
                                 )}

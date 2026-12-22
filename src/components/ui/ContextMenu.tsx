@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useLayoutEffect, CSSProperties, FC } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect, CSSProperties, FC } from 'react';
 import ReactDOM from 'react-dom';
 import { motion } from 'framer-motion';
 import { ContextMenuItem } from '../../utils/types';

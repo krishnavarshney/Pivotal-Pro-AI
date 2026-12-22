@@ -1,12 +1,19 @@
-import React, { useRef, useEffect, FC, MouseEvent, useMemo } from 'react';
-// FIX: Changed to default import for echarts-for-react to resolve module compatibility issue.
-import ReactECharts from 'echarts-for-react';
-import * as echarts from 'echarts';
-import { useDashboard } from '../../contexts/DashboardProvider';
-import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
-import { formatValue } from '../../utils/dataProcessing/formatting';
-import { COLOR_PALETTES } from '../../utils/constants';
+import { FC, memo, useMemo } from 'react';
 import _ from 'lodash';
+import ReactECharts from 'echarts-for-react/lib/core';
+import * as echarts from 'echarts/core';
+import { BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart } from 'echarts/charts';
+import { DataZoomComponent, GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import { useDashboard } from '../../contexts/DashboardProvider';
+import { COLOR_PALETTES } from '../../utils/constants';
+import { formatValue } from '../../utils/dataProcessing/formatting';
+import { ChartType, ProcessedData, WidgetState } from '../../utils/types';
+
+echarts.use([
+    BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart,
+    DataZoomComponent, GridComponent, LegendComponent, RadarComponent, TooltipComponent, CanvasRenderer,
+]);
 
 interface ChartProps {
     widget: WidgetState;
@@ -15,377 +22,178 @@ interface ChartProps {
     onElementContextMenu: (event: globalThis.MouseEvent, index?: number) => void;
 }
 
-export const EChartsComponent: FC<ChartProps> = React.memo(({ widget, data, onElementClick, onElementContextMenu }) => {
+const WITHOUT_AXES = [ChartType.PIE, ChartType.TREEMAP, ChartType.FUNNEL, ChartType.SANKEY, ChartType.GAUGE, ChartType.RADAR];
+const MAX_VISIBLE_LABELS = 20;
+const SHORT_NUMBER = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 });
+
+/** A canvas cannot read CSS variables, so these repeat the light and dark theme. */
+const LIGHT = { text: '#334155', muted: '#4a5568', line: '#e2e8f0', panel: '#ffffff' };
+const DARK = { text: '#e2e8f0', muted: '#a0aec0', line: 'rgba(113, 113, 122, 0.3)', panel: '#1e293b' };
+
+// Labels come from uploaded files, and tooltips are HTML
+const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
+
+const buildOption = (widget: WidgetState, data: ChartProps['data'], isDark: boolean) => {
+    const { chartType, chartSettings, shelves } = widget;
+    const theme = isDark ? DARK : LIGHT;
+    const { colors } = COLOR_PALETTES[widget.colorPalette as keyof typeof COLOR_PALETTES] || COLOR_PALETTES['Pivotal Pro'];
+    const base = {
+        color: colors,
+        animation: chartSettings?.animation !== false,
+        animationDuration: 300,
+        textStyle: { color: theme.text, fontFamily: 'Inter, system-ui, sans-serif' },
+        tooltip: { show: chartSettings?.showTooltip !== false, confine: true, backgroundColor: theme.panel, borderColor: theme.line, textStyle: { color: theme.text } },
+    };
+    if (data.type === 'sankey') {
+        return { ...base, series: [{ type: 'sankey', data: data.nodes, links: data.links, emphasis: { focus: 'adjacency' }, label: { color: theme.text }, lineStyle: { color: 'gradient', curveness: 0.5 } }] };
+    }
+
+    const { labels } = data;
+    // These show one measure
+    const datasets = [ChartType.PIE, ChartType.FUNNEL, ChartType.GAUGE].includes(chartType) ? data.datasets.slice(0, 1) : data.datasets;
+    const pills = [...(shelves.values || []), ...(shelves.values2 || [])];
+    const isPoints = chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE;
+    const isHorizontal = chartType === ChartType.BAR && Boolean(shelves.rows?.length) && !shelves.columns?.length;
+    const hasAxes = !WITHOUT_AXES.includes(chartType);
+    const isStacked = (widget.isStacked ?? chartType === ChartType.AREA) && datasets.length > 1;
+    const showLabels = Boolean(chartSettings?.showLabels);
+    const formatFor = (index: number) => {
+        const pill = pills.find(p => p.name === datasets[index]?.valuePillName) || pills[0];
+        return (value: any) => formatValue(value, pill?.formatting || { decimalPlaces: 0 }, pill?.aggregation);
+    };
+
+    const itemsWithLegend = chartType === ChartType.PIE || chartType === ChartType.FUNNEL;
+    const hasLegend = chartSettings?.showLegend !== false && chartType !== ChartType.TREEMAP && chartType !== ChartType.GAUGE && (datasets.length > 1 || itemsWithLegend);
+    const position = chartSettings?.legendPosition || 'bottom';
+    const hasZoom = hasAxes && !isPoints && labels.length > MAX_VISIBLE_LABELS;
+    // A line stays readable with many points, bars do not
+    const isLine = chartType === ChartType.LINE || chartType === ChartType.AREA;
+    const legend = {
+        show: hasLegend,
+        type: 'scroll',
+        textStyle: { color: theme.text },
+        ...(position === 'top' && { top: 0, left: 'center' }),
+        ...(position === 'bottom' && { bottom: 0, left: 'center' }),
+        ...(position === 'left' && { left: 0, top: 'middle', orient: 'vertical' }),
+        ...(position === 'right' && { right: 0, top: 'middle', orient: 'vertical' }),
+    };
+    const legendSpace = (side: string) => (hasLegend && position === side ? (side === 'left' || side === 'right' ? 130 : 30) : 0);
+
+    const axisText = { color: theme.muted, hideOverlap: true };
+    const splitLine = { show: chartSettings?.showGrid !== false, lineStyle: { color: theme.line } };
+    const measureAxis = (pillIndex: number, pillShelf = shelves.values) => ({
+        type: 'value',
+        axisLabel: { ...axisText, formatter: (value: number) => (pillShelf?.[pillIndex]?.formatting ? formatValue(value, pillShelf[pillIndex].formatting) : SHORT_NUMBER.format(value)) },
+        splitLine,
+    });
+    const categoryAxis = { type: 'category', data: labels, axisLabel: { ...axisText, width: 140, overflow: 'truncate', rotate: !isHorizontal && labels.length > 6 ? 30 : 0 }, ...(isHorizontal && { inverse: true }) };
+
+    let axes = {};
+    if (isPoints) {
+        const pointAxis = (name?: string) => ({ type: 'value', scale: true, name, nameLocation: 'middle', nameGap: 30, nameTextStyle: { color: theme.muted }, axisLabel: axisText, splitLine });
+        axes = { xAxis: pointAxis(shelves.columns?.[0]?.simpleName), yAxis: { ...pointAxis(shelves.rows?.[0]?.simpleName), nameGap: 55 } };
+    } else if (hasAxes) {
+        const hasSecondAxis = chartType === ChartType.DUAL_AXIS && Boolean(shelves.values2?.length);
+        const measures = hasSecondAxis ? [measureAxis(0), { ...measureAxis(0, shelves.values2), splitLine: { show: false } }] : measureAxis(0);
+        axes = isHorizontal ? { xAxis: measures, yAxis: categoryAxis } : { xAxis: categoryAxis, yAxis: measures };
+    }
+
+    const largest = _.max(datasets.flatMap(ds => ds.data.map((d: any) => (typeof d === 'number' ? d : d?.r)))) || 1;
+    const named = (values: any[]) => labels.map((name, i) => ({ name: String(name), value: values[i] }));
+    const series = datasets.map((ds, index) => {
+        const format = formatFor(index);
+        const common = { name: ds.label, emphasis: { focus: 'series' }, ...(isStacked && { stack: 'total' }), label: { show: showLabels, color: theme.text, formatter: (p: any) => format(p.value) } };
+        const line = { ...common, type: 'line', data: ds.data, smooth: 0.3, smoothMonotone: 'x', showSymbol: labels.length === 1 || showLabels, connectNulls: true, sampling: 'lttb' };
+        switch (chartType) {
+            case ChartType.LINE: return line;
+            case ChartType.AREA: return { ...line, areaStyle: { opacity: 0.3 }, ...(isStacked && { data: ds.data.map((v: any) => v ?? 0) }) };
+            case ChartType.DUAL_AXIS: return index < (shelves.values || []).length ? { ...common, stack: undefined, type: 'bar', data: ds.data } : { ...line, stack: undefined, yAxisIndex: 1 };
+            case ChartType.SCATTER:
+            case ChartType.BUBBLE:
+                return {
+                    name: ds.label, type: 'scatter', data: ds.data.map((d: any) => [d.x, d.y, d.r]), itemStyle: { opacity: 0.7 },
+                    symbolSize: chartType === ChartType.BUBBLE ? (value: number[]) => 5 + 35 * Math.sqrt(Math.max(0, value[2]) / largest) : 8,
+                };
+            case ChartType.PIE: return { name: ds.label, type: 'pie', radius: ['40%', '70%'], label: { show: showLabels, color: theme.text }, data: named(ds.data) };
+            case ChartType.FUNNEL: return { name: ds.label, type: 'funnel', left: '10%', width: '80%', top: 10, bottom: 40, max: largest, label: { position: 'inside', color: '#fff', textBorderColor: 'rgba(0,0,0,0.45)', textBorderWidth: 2, formatter: (p: any) => `${p.name}: ${format(p.value)}` }, data: named(ds.data) };
+            case ChartType.TREEMAP: return { name: ds.label, type: 'treemap', roam: false, label: { formatter: '{b}' }, upperLabel: { show: true, height: 20 }, itemStyle: { borderColor: theme.panel, gapWidth: 1 }, data: ds.data };
+            case ChartType.BOXPLOT: return { name: ds.label, type: 'boxplot', data: ds.data.map((d: any) => (d ? [d.min, d.q1, d.median, d.q3, d.max] : [])) };
+            case ChartType.GAUGE: {
+                // Room above the value, at a round number
+                const value = ds.data[0] || 0;
+                const step = 10 ** Math.floor(Math.log10(Math.abs(value) || 1));
+                return {
+                    type: 'gauge', min: 0, max: Math.ceil((Math.abs(value) * 1.2) / step) * step, data: [{ value, name: ds.label }],
+                    detail: { formatter: format, fontSize: 22, color: theme.text }, title: { offsetCenter: [0, '80%'], color: theme.muted },
+                    progress: { show: true, width: 16 }, axisLine: { lineStyle: { width: 16, color: [[1, theme.line]] } },
+                    axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, pointer: { show: false },
+                };
+            }
+            default: return { ...common, type: 'bar', data: ds.data, barMaxWidth: 60 };
+        }
+    });
+
+    const isShared = hasAxes && !isPoints && chartType !== ChartType.BOXPLOT;
+    const describe = (p: any): string => {
+        const format = formatFor(chartType === ChartType.RADAR ? p.dataIndex : p.seriesIndex);
+        if (isPoints) return [shelves.columns?.[0], shelves.rows?.[0], chartType === ChartType.BUBBLE && shelves.values?.[0]].map((pill, i) => (pill ? `${safe(pill.simpleName)}: <strong>${formatValue(p.value[i], pill.formatting)}</strong>` : '')).filter(Boolean).join('<br/>');
+        if (chartType === ChartType.BOXPLOT) return ['Lowest', 'Lower quarter', 'Middle', 'Upper quarter', 'Highest'].map((name, i) => `${name}: <strong>${format(p.value[i + 1])}</strong>`).join('<br/>');
+        if (chartType === ChartType.RADAR) return labels.map((label, i) => `${safe(label)}: <strong>${format(p.value[i])}</strong>`).join('<br/>');
+        const name = chartType === ChartType.TREEMAP || itemsWithLegend ? p.name : p.seriesName;
+        return `${p.marker || ''}${safe(name)}: <strong>${format(p.value)}</strong>`;
+    };
+    const tooltip = {
+        ...base.tooltip,
+        trigger: isShared ? 'axis' : 'item',
+        axisPointer: { type: chartType === ChartType.BAR ? 'shadow' : 'line' },
+        formatter: (params: any) => {
+            const items = (Array.isArray(params) ? params : [params]).filter((p: any) => p.value != null);
+            if (items.length === 0) return '';
+            const title = items[0].axisValueLabel ?? (isPoints || chartType === ChartType.RADAR ? items[0].name || items[0].seriesName : chartType === ChartType.BOXPLOT ? items[0].name : '');
+            return (title ? `<strong>${safe(title)}</strong><br/>` : '') + items.map(describe).join('<br/>');
+        },
+    };
+
+    if (chartType === ChartType.RADAR) {
+        return {
+            ...base, tooltip, legend,
+            radar: { indicator: labels.map(name => ({ name: String(name), max: largest * 1.1 })), axisName: { color: theme.muted } },
+            series: [{ type: 'radar', data: datasets.map(ds => ({ name: ds.label, value: ds.data })), areaStyle: { opacity: 0.2 } }],
+        };
+    }
+    return {
+        ...base, tooltip, legend, ...axes, series,
+        ...(hasAxes && {
+            grid: { top: 16 + legendSpace('top'), right: 16 + legendSpace('right') + (hasZoom && isHorizontal ? 24 : 0), left: 8 + legendSpace('left') + (isPoints ? 24 : 0), bottom: 8 + legendSpace('bottom') + (hasZoom && !isHorizontal ? 28 : 0) + (isPoints ? 24 : 0), containLabel: true },
+        }),
+        ...(hasZoom && {
+            dataZoom: [{
+                type: 'slider', start: 0, end: isLine ? 100 : (MAX_VISIBLE_LABELS / labels.length) * 100, brushSelect: false, showDetail: false, borderColor: theme.line,
+                ...(isHorizontal ? { yAxisIndex: 0, right: legendSpace('right'), width: 16 } : { xAxisIndex: 0, bottom: 4 + legendSpace('bottom'), height: 16 }),
+            }],
+        }),
+    };
+};
+
+export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, onElementClick, onElementContextMenu }) => {
     const { themeConfig } = useDashboard();
-    const echartsRef = useRef<any>(null);
-    const containerRef = useRef<HTMLDivElement>(null);
+    const isDark = themeConfig.mode === 'dark';
 
-    useEffect(() => {
-        const container = containerRef.current;
-        if (!container) {
-            return;
-        }
+    const option = useMemo(() => buildOption(widget, data, isDark), [widget, data, isDark]);
 
-        const debouncedResize = _.debounce(() => {
-            echartsRef.current?.getEchartsInstance?.()?.resize();
-        }, 150);
-
-        const resizeObserver = new ResizeObserver(debouncedResize);
-        resizeObserver.observe(container);
-        
-        const timeoutId = setTimeout(debouncedResize, 300);
-
-        return () => {
-            resizeObserver.disconnect();
-            debouncedResize.cancel();
-            clearTimeout(timeoutId);
-        };
-    }, []);
-
-    const { chartType, colorPalette, isStacked, chartSettings } = widget;
-
-    const isChartData = data.type === 'chart';
-    // Use useMemo for derived data to ensure stability
-    const labels = useMemo(() => isChartData ? (data as any).labels : [], [isChartData, data]);
-    const datasets = useMemo(() => isChartData ? (data as any).datasets : [], [isChartData, data]);
-
-    const paletteName = colorPalette as keyof typeof COLOR_PALETTES || 'Pivotal Pro';
-    const { colors: chartColors } = COLOR_PALETTES[paletteName];
-
-    // FIX: Ensure widget.shelves.values is always an array to prevent "not iterable" error.
-    const allValuePills = useMemo(() => [...(widget.shelves?.values || []), ...(widget.shelves?.values2 || [])], [widget.shelves]);
-    
-    const isCartesian = ![ChartType.PIE, ChartType.TREEMAP, ChartType.FUNNEL, ChartType.SANKEY, ChartType.MAP, ChartType.GAUGE, ChartType.RADAR].includes(chartType);
-    const isHorizontal = chartType === ChartType.BAR && (widget.shelves?.rows || []).length > 0 && (widget.shelves?.columns || []).length === 0;
-    
-    const options = useMemo(() => {
-        const getEchartsLegendOptions = () => {
-            const position = chartSettings?.legendPosition || 'bottom';
-            const baseOptions = {
-                show: chartSettings?.showLegend !== false,
-                type: 'scroll',
-                textStyle: { color: themeConfig.mode === 'dark' ? '#e2e8f0' : '#334155' },
-            };
-    
-            switch(position) {
-                case 'top':
-                    return { ...baseOptions, top: '5%', left: 'center' };
-                case 'left':
-                    return { ...baseOptions, left: 10, top: 'center', orient: 'vertical' };
-                case 'right':
-                    return { ...baseOptions, right: 10, top: 'center', orient: 'vertical' };
-                case 'bottom':
-                default:
-                    return { ...baseOptions, bottom: '2%', left: 'center' };
-            }
-        }
-    
-        const baseOptions = {
-            color: chartColors,
-            grid: { top: 20, right: 60, bottom: 60, left: '3%', containLabel: true },
-            toolbox: {
-                show: true,
-                orient: 'vertical',
-                right: 10,
-                top: 'center',
-                feature: {
-                    dataView: { 
-                        show: true, 
-                        readOnly: false, 
-                        title: 'Data View',
-                        backgroundColor: 'hsl(var(--card))',
-                        textColor: 'hsl(var(--card-foreground))',
-                        textareaColor: 'hsl(var(--background))',
-                        textareaBorderColor: 'hsl(var(--border))',
-                        buttonColor: 'hsl(var(--primary))',
-                        buttonTextColor: 'hsl(var(--primary-foreground))'
-                    },
-                    magicType: { 
-                        show: isCartesian && [ChartType.BAR, ChartType.LINE, ChartType.AREA].includes(chartType), 
-                        type: ['line', 'bar', 'stack'],
-                        title: { line: 'Line', bar: 'Bar', stack: 'Stack' }
-                    },
-                    restore: { show: true, title: 'Restore' },
-                    saveAsImage: { show: true, title: 'Save Image', backgroundColor: 'hsl(var(--background))' }
-                },
-                iconStyle: {
-                    borderColor: themeConfig.mode === 'dark' ? '#e2e8f0' : '#334155'
-                }
-            },
-            tooltip: {
-                backgroundColor: themeConfig.mode === 'dark' ? '#2d3748' : '#ffffff',
-                borderColor: themeConfig.mode === 'dark' ? '#4a5568' : '#e2e8f0',
-                textStyle: { color: themeConfig.mode === 'dark' ? '#e2e8f0' : '#1a202c' },
-                formatter: (params: any) => {
-                    const paramsArray = Array.isArray(params) ? params : [params];
-                    if (paramsArray.length === 0 || !paramsArray[0]) return '';
-                
-                    const firstParam = paramsArray[0];
-                    const title = firstParam.axisValueLabel || firstParam.name;
-                    let tooltipText = `<strong>${title}</strong><br/>`;
-                
-                    paramsArray.forEach((param: any) => {
-                        if (!param || (param.value == null && param.data?.value == null)) return;
-                
-                        const seriesDataset = datasets[param.seriesIndex ?? 0];
-                        if (!seriesDataset) return;
-                        
-                        const valuePill = allValuePills.find(p => p.name === seriesDataset.valuePillName);
-                        const formatting = valuePill?.formatting || { decimalPlaces: 0 };
-                        const aggregation = valuePill?.aggregation;
-                        const seriesName = param.seriesName || param.name || seriesDataset.label;
-                
-                        let value = param.value;
-                        
-                        if (Array.isArray(value) && value.length >= 5) { // Boxplot
-                            tooltipText += `${param.marker} ${seriesName}<br/>Max: <strong>${formatValue(value[4], formatting)}</strong><br/>Q3: <strong>${formatValue(value[3], formatting)}</strong><br/>Median: <strong>${formatValue(value[2], formatting)}</strong><br/>Q1: <strong>${formatValue(value[1], formatting)}</strong><br/>Min: <strong>${formatValue(value[0], formatting)}</strong><br/>`;
-                        } else if (typeof param.data === 'object' && param.data !== null && 'value' in param.data) { // Pie, Treemap, Funnel, Gauge
-                            const dataValue = Array.isArray(param.data.value) ? param.data.value[1] : param.data.value;
-                            tooltipText += `${param.marker} ${seriesName} - <strong>${formatValue(dataValue, formatting, aggregation)}</strong><br/>`;
-                        } else { // Standard charts like bar, line, scatter
-                            const displayValue = isHorizontal && Array.isArray(value) ? value[0] : Array.isArray(value) ? value[1] : value;
-                            tooltipText += `${param.marker} ${seriesName} - <strong>${formatValue(displayValue, formatting, aggregation)}</strong><br/>`;
-                        }
-                    });
-                    return tooltipText;
-                },
-            },
-            legend: getEchartsLegendOptions(),
-            xAxis: isCartesian ? {
-                type: isHorizontal ? 'value' : 'category',
-                data: isHorizontal ? undefined : labels,
-                axisLabel: { 
-                    color: themeConfig.mode === 'dark' ? '#a0aec0' : '#4a5568', 
-                    rotate: isHorizontal ? 0 : 30, 
-                    interval: 'auto', 
-                    hideOverlap: true,
-                    ...(isHorizontal && { formatter: (val: number) => formatValue(val, (widget.shelves?.values || [])[0]?.formatting) })
-                },
-            } : undefined,
-            yAxis: isCartesian ? [
-                {
-                    type: isHorizontal ? 'category' : 'value',
-                    data: isHorizontal ? labels : undefined,
-                    axisLabel: { 
-                        color: themeConfig.mode === 'dark' ? '#a0aec0' : '#4a5568', 
-                        ...(!isHorizontal && { formatter: (val: number) => formatValue(val, (widget.shelves?.values || [])[0]?.formatting) })
-                    },
-                    splitLine: { lineStyle: { color: themeConfig.mode === 'dark' ? 'rgba(113, 113, 122, 0.3)' : '#e2e8f0' } },
-                },
-            ] : undefined,
-            dataZoom: isCartesian && labels.length > 20 ? [
-                {
-                    type: 'slider',
-                    show: true,
-                    start: 0,
-                    end: (20 / labels.length) * 100,
-                    bottom: '8%',
-                    height: 20,
-                    backgroundColor: 'hsla(var(--muted-foreground) / 0.1)',
-                    borderColor: 'hsl(var(--border))',
-                    handleStyle: { color: 'hsl(var(--background))', borderColor: 'hsl(var(--primary))' },
-                    textStyle: { color: 'hsl(var(--muted-foreground))' },
-                    ...(isHorizontal && { yAxisIndex: 0, top: '15%', bottom: '20%', width: 20, right: '2%', left: 'auto' })
-                }
-            ] : [],
-        };
-    
-        let options: any = _.cloneDeep(baseOptions);
-    
-        if (isCartesian) {
-            options.tooltip.trigger = 'axis';
-            if (chartType === ChartType.BAR) {
-                options.tooltip.axisPointer = { type: 'shadow' };
-            } else if ([ChartType.LINE, ChartType.AREA, ChartType.DUAL_AXIS, ChartType.BOXPLOT, ChartType.SCATTER].includes(chartType)) {
-                options.tooltip.axisPointer = { type: 'cross', crossStyle: { color: 'hsl(var(--muted-foreground))' } };
-            } else {
-                 options.tooltip.axisPointer = { type: 'shadow' };
-            }
-        } else {
-            options.tooltip.trigger = 'item';
-        }
-    
-    
-        if (chartType === ChartType.MAP) {
-            options.series = [];
-            options.xAxis = undefined;
-            options.yAxis = undefined;
-            options.dataZoom = [];
-            options.graphic = {
-                elements: [{
-                    type: 'text',
-                    left: 'center',
-                    top: 'center',
-                    style: {
-                        text: 'Map charts are not yet supported in this application.',
-                        font: '14px "Inter", sans-serif',
-                        fill: themeConfig.mode === 'dark' ? '#a0aec0' : '#4a5568',
-                        align: 'center',
-                    }
-                }]
-            };
-        } else if (chartType === ChartType.SANKEY) {
-            options = {
-                ...options,
-                tooltip: { trigger: 'item', triggerOn: 'mousemove' },
-                series: [{
-                    type: 'sankey',
-                    data: (data as any).nodes,
-                    links: (data as any).links,
-                    emphasis: { focus: 'adjacency' },
-                    lineStyle: { color: 'gradient', curveness: 0.5 }
-                }]
-            };
-        } else { // Handle all other chart types
-            const isMultiSeries = datasets.length > 1;
-            const shouldStack = (isStacked ?? (chartType === ChartType.AREA)) && isMultiSeries;
-    
-            const series = isChartData ? datasets.map((ds: any) => {
-                let chartSpecificProps: any = {};
-                
-                switch (chartType) {
-                    case ChartType.BAR: chartSpecificProps = { type: 'bar', ...(shouldStack && { stack: 'total' }), emphasis: { focus: 'series' }, barWidth: '60%' }; break;
-                    case ChartType.LINE: chartSpecificProps = { type: 'line', smooth: true, showSymbol: false, emphasis: { focus: 'series' }, connectNulls: true, ...(shouldStack && { stack: 'total' }) }; break;
-                    case ChartType.AREA: chartSpecificProps = { type: 'line', areaStyle: {}, smooth: true, showSymbol: false, emphasis: { focus: 'series' }, ...(shouldStack && { stack: 'total' }), connectNulls: true }; break;
-                    case ChartType.SCATTER: 
-                        chartSpecificProps = { 
-                            type: 'scatter', 
-                            data: ds.data.map((d: any) => d ? [d.x, d.y] : null).filter(Boolean)
-                        }; 
-                        break;
-                    case ChartType.BUBBLE: 
-                        chartSpecificProps = { 
-                            type: 'scatter', 
-                            symbolSize: (val: number[]) => Math.max(5, Math.sqrt(val[2] || 0) / 2), 
-                            data: ds.data.map((d: any) => d ? [d.x, d.y, d.r] : null).filter(Boolean)
-                        }; 
-                        break;
-                    case ChartType.PIE:
-                        chartSpecificProps = {
-                            type: 'pie', radius: ['40%', '70%'], avoidLabelOverlap: false,
-                            label: { show: false, position: 'center' },
-                            emphasis: { label: { show: true, fontSize: '20', fontWeight: 'bold' } },
-                            labelLine: { show: false },
-                            data: labels.map((l: any, j: number) => ({ name: l, value: ds.data[j] })),
-                        };
-                        break;
-                    case ChartType.TREEMAP:
-                        chartSpecificProps = {
-                            type: 'treemap',
-                            label: { show: true, formatter: '{b}', color: '#fff', fontSize: 14 },
-                            upperLabel: { show: true, height: 20, color: '#fff', fontSize: 16, fontWeight: 'bold' },
-                            itemStyle: { borderColor: 'hsl(var(--background))', borderWidth: 2, gapWidth: 2 },
-                            data: ds.data,
-                        };
-                        break;
-                    case ChartType.FUNNEL:
-                         chartSpecificProps = {
-                            type: 'funnel',
-                            left: '10%', top: 60, bottom: 60, width: '80%', min: 0, max: 100, minSize: '0%',
-                            maxSize: '100%', sort: 'descending', gap: 2,
-                            label: { show: true, position: 'inside', formatter: '{b}: {c}%' },
-                            labelLine: { length: 10, lineStyle: { width: 1, type: 'solid' } },
-                            itemStyle: { borderWidth: 0 },
-                            emphasis: { label: { fontSize: 20 } },
-                            data: labels.map((l: any, j: number) => ({ name: l, value: ds.data[j] }))
-                        };
-                        break;
-                     case ChartType.BOXPLOT:
-                        chartSpecificProps = {
-                            type: 'boxplot',
-                            data: ds.data.map((d: any) => d ? [d.min, d.q1, d.median, d.q3, d.max] : null)
-                        };
-                        break;
-                    case ChartType.RADAR:
-                        chartSpecificProps = { type: 'radar' };
-                        break;
-                    case ChartType.GAUGE:
-                        chartSpecificProps = {
-                            type: 'gauge',
-                            data: [{
-                                value: ds.data[0],
-                                name: ds.label
-                            }],
-                            detail: {
-                                formatter: (value: number) => {
-                                    const pill = (widget.shelves?.values || [])[0];
-                                    return pill ? formatValue(value, pill.formatting, pill.aggregation) : formatValue(value);
-                                },
-                                fontSize: 24,
-                                fontWeight: 'bold',
-                                color: 'auto'
-                            },
-                            progress: { show: true, width: 18 },
-                            axisLine: { lineStyle: { width: 18 } },
-                            axisTick: { show: false },
-                            splitLine: { show: false },
-                            axisLabel: { show: false },
-                            pointer: { show: false },
-                            title: { show: true, offsetCenter: [0, '80%'], fontSize: 14 }
-                        };
-                        break;
-                    default: chartSpecificProps = { type: 'bar' };
-                }
-    
-                let finalData = ds.data;
-                if (shouldStack && [ChartType.AREA, ChartType.LINE].includes(chartType)) {
-                    finalData = ds.data.map((val: any) => val ?? 0);
-                }
-                
-                const seriesData = isHorizontal ? finalData.map((val: any, i: number) => ([val, labels[i]])) : finalData;
-                return { name: ds.label, data: seriesData, ...chartSpecificProps };
-            }) : [];
-            
-            if (chartType === ChartType.RADAR) {
-                const maxValues = datasets.map((ds: any) => Math.max(...ds.data.filter((v: any) => v !== null).map((v: any) => Number(v))));
-                const overallMax = Math.max(...maxValues, 0);
-                options.radar = { indicator: labels.map((l: string) => ({ name: l, max: overallMax > 0 ? overallMax * 1.1 : 100 })) };
-                options.series = [{
-                    type: 'radar',
-                    data: datasets.map((ds: any) => ({ value: ds.data, name: ds.label })),
-                }];
-            } else {
-                options.series = series;
-            }
-    
-            if (chartType === ChartType.DUAL_AXIS && widget.shelves?.values2?.length > 0) {
-                options.yAxis.push({
-                    type: 'value',
-                    axisLabel: { color: themeConfig.mode === 'dark' ? '#a0aec0' : '#4a5568', formatter: (val: number) => formatValue(val, (widget.shelves?.values2 || [])[0]?.formatting)},
-                    splitLine: { show: false },
-                });
-                
-                options.series = [
-                    ...(widget.shelves?.values || []).map((_pill, i) => _.omit({ ...series[i], type: 'bar' }, 'stack')),
-                    ...(widget.shelves?.values2 || []).map((_, i) => ({ ...series[(widget.shelves?.values || []).length + i], type: 'line', yAxisIndex: 1, smooth: true })),
-                ];
-            }
-        }
-        return options;
-    }, [widget, data, themeConfig, chartColors, allValuePills, isCartesian, isHorizontal, labels, datasets, chartType, colorPalette, isStacked, chartSettings]);
-    
-    const onEvents = useMemo(() => ({
-        'click': (params: any) => onElementClick(params ? params.dataIndex : null),
-        'contextmenu': (params: any) => {
-            if (params?.event?.event) {
+    const onEvents = useMemo(() => {
+        // Scatter plots have one series per category, every other chart has one item per category
+        const indexOf = (params: any) => (widget.chartType === ChartType.SCATTER || widget.chartType === ChartType.BUBBLE ? params.seriesIndex : params.dataIndex);
+        return {
+            click: (params: any) => onElementClick(indexOf(params)),
+            contextmenu: (params: any) => {
                 params.event.event.preventDefault();
-                onElementContextMenu(params.event.event, params.dataIndex);
-            }
-        }
-    }), [onElementClick, onElementContextMenu]);
+                onElementContextMenu(params.event.event, indexOf(params));
+            },
+        };
+    }, [widget.chartType, onElementClick, onElementContextMenu]);
 
     return (
-        <div ref={containerRef} className="w-full h-full">
-            <ReactECharts
-                ref={echartsRef}
-                echarts={echarts}
-                option={options}
-                style={{ height: '100%', width: '100%' }}
-                theme={themeConfig.mode}
-                notMerge={false}
-                lazyUpdate={true}
-                onEvents={onEvents}
-            />
-        </div>
+        <ReactECharts echarts={echarts} option={option as any} style={{ height: '100%', width: '100%' }} notMerge lazyUpdate onEvents={onEvents} />
     );
 });

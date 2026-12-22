@@ -6,7 +6,7 @@ import { Sheet, SheetContent } from '../ui/Sheet';
 import { FieldsPanel } from './WidgetEditorPanel/FieldsPanel';
 import { ConfigurationPanel } from './WidgetEditorPanel/ConfigurationPanel';
 import { LivePreviewPanel } from './WidgetEditorPanel/LivePreviewPanel';
-import { Save, X, Columns3, Settings, Pencil } from 'lucide-react';
+import { Columns3, Settings } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AiPromptBar } from './WidgetEditorPanel/AiPromptBar';
 

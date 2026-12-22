@@ -1,25 +1,12 @@
 import React, { useState } from 'react';
+import { Section } from '../../components/common/Section';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ThemeConfig } from '../../utils/types';
-import { CheckCircle, Sun, Moon, Palette, PencilSimple } from 'phosphor-react';
-import { Button } from '../../components/ui/Button';
+import { CheckCircle, Sun, Moon, Palette, Pencil as PencilSimple } from 'lucide-react';
 import { cn, inputClasses } from '../../components/ui/utils';
 import { ColorPicker } from '../../components/ui/ColorPicker';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../../components/ui/Sheet';
 import Slider from 'rc-slider';
-import { motion, AnimatePresence } from 'framer-motion';
-
-const SectionCard: React.FC<{title: string, description?: string, children: React.ReactNode, className?: string}> = ({title, description, children, className}) => (
-    <div className={cn("bg-card rounded-xl border border-border shadow-sm", className)}>
-        <div className="p-6">
-            <h3 className="text-lg font-semibold font-display text-foreground">{title}</h3>
-            {description && <p className="text-muted-foreground mt-1 text-sm">{description}</p>}
-        </div>
-        <div className="p-6 border-t border-border">
-            {children}
-        </div>
-    </div>
-);
 
 const THEME_CATEGORIES = {
   "Professional": [
@@ -53,7 +40,7 @@ const ThemeOptionCard: React.FC<{ name: string; isSelected: boolean; onClick: ()
             isSelected ? 'border-primary bg-primary/10 shadow-lg' : 'border-border bg-card hover:border-primary/50'
         )}
     >
-        {isSelected && <CheckCircle size={20} weight="fill" className="absolute top-3 right-3 text-primary" />}
+        {isSelected && <CheckCircle size={20} className="absolute top-3 right-3 text-primary" />}
         <h3 className="text-md font-bold text-foreground">{name}</h3>
         <div className="flex items-center gap-2 mt-3">{children}</div>
     </div>
@@ -62,7 +49,6 @@ const ThemeOptionCard: React.FC<{ name: string; isSelected: boolean; onClick: ()
 export const AppearanceSettings: React.FC = () => {
     const { themeConfig, setThemeName, toggleThemeMode, setThemeConfig } = useDashboard();
     const [isCustomizerOpen, setCustomizerOpen] = useState(false);
-    const MotionDiv = motion.div as any;
 
     const handleCustomThemeChange = (prop: keyof NonNullable<ThemeConfig['custom']>, value: any) => {
         setThemeConfig(prev => ({
@@ -77,7 +63,7 @@ export const AppearanceSettings: React.FC = () => {
 
     return (
         <div className="space-y-8">
-            <SectionCard title="Color Mode" description="Choose between light and dark appearances for the application.">
+            <Section title="Color Mode" description="Choose between light and dark appearances for the application.">
                 <div className="flex items-center justify-between p-2 bg-secondary rounded-lg">
                     <label className="text-sm font-medium text-foreground">Interface Mode</label>
                     <div className="flex items-center bg-background rounded-lg p-1 shadow-inner">
@@ -89,9 +75,9 @@ export const AppearanceSettings: React.FC = () => {
                         </button>
                     </div>
                 </div>
-            </SectionCard>
+            </Section>
             
-            <SectionCard title="Experience Changer" description="Select a pre-defined theme or create your own for a personalized look.">
+            <Section title="Experience Changer" description="Select a pre-defined theme or create your own for a personalized look.">
                 <div className="space-y-6">
                     {Object.entries(THEME_CATEGORIES).map(([category, themes]) => (
                         <div key={category}>
@@ -114,7 +100,7 @@ export const AppearanceSettings: React.FC = () => {
                         </ThemeOptionCard>
                     </div>
                 </div>
-            </SectionCard>
+            </Section>
 
             <Sheet open={isCustomizerOpen} onOpenChange={setCustomizerOpen}>
                 <SheetContent className="w-[400px]">

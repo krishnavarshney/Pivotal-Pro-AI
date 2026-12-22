@@ -1,4 +1,4 @@
-import React, { FC, useMemo } from 'react';
+import { FC, useMemo } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { ViewHeader } from '../components/common/ViewHeader';
@@ -24,7 +24,7 @@ const MiniatureLayout: FC<{ widgets: WidgetState[], layouts: { [key: string]: Wi
         );
     }
     return (
-        <div className="w-full h-full bg-grid overflow-hidden relative pointer-events-none">
+        <div className="w-full h-full overflow-hidden relative pointer-events-none">
             <ResponsiveGridLayout
                 layouts={layouts}
                 breakpoints={{ lg: 1200 }}
@@ -39,7 +39,7 @@ const MiniatureLayout: FC<{ widgets: WidgetState[], layouts: { [key: string]: Wi
                 className="opacity-70"
             >
                 {(widgets || []).map(widget => (
-                    <div key={widget.id} className="bg-card/80 rounded-sm border border-border/50" />
+                    <div key={widget.id} className="bg-primary/20 rounded-sm" />
                 ))}
             </ResponsiveGridLayout>
         </div>
@@ -143,7 +143,7 @@ export const DashboardHomeView: FC = () => {
                     <Plus size={16} /> Create New Page
                 </Button>
             </ViewHeader>
-            <main className="flex-grow p-6 overflow-y-auto bg-secondary/30">
+            <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                 <div className="space-y-8">
                     {_.map(_.groupBy(allPagesWithWorkspaces, 'workspace.name'), (pages, workspaceName) => (
                         <div key={workspaceName}>
@@ -156,7 +156,7 @@ export const DashboardHomeView: FC = () => {
                         </div>
                     ))}
                 </div>
-            </main>
+            </div>
         </div>
     );
 };

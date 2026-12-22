@@ -1,6 +1,8 @@
-import React, { createContext, useState, useContext, useEffect, useCallback, FC, ReactNode } from 'react';
+import { createContext, useState, useContext, useEffect, useCallback, FC, ReactNode } from 'react';
 import { User, AuthContextProps } from '../utils/types';
 import * as authService from '../services/authService';
+import { SESSION_EXPIRED } from '../services/http';
+import { flushPendingSaves } from '../services/pendingSaves';
 
 const AuthContext = createContext<AuthContextProps | null>(null);
 
@@ -14,56 +16,34 @@ export const useAuth = (): AuthContextProps => {
 
 export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
     const revalidate = useCallback(async () => {
-        try {
-            const currentUser = await authService.getMe();
-            setUser(currentUser);
-            setIsAuthenticated(true);
-        } catch (error) {
-            // User is not authenticated or token is invalid, clear state
-            logout();
-        }
+        setUser(await authService.getMe().catch(() => null));
         setIsLoading(false);
     }, []);
 
     useEffect(() => {
-        revalidate();
+        void revalidate();
+        const onExpired = () => setUser(null);
+        window.addEventListener(SESSION_EXPIRED, onExpired);
+        return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
     }, [revalidate]);
 
-    const login = async (email: string, password: string):Promise<void> => {
-        const { user: loggedInUser } = await authService.login(email, password);
-        setUser(loggedInUser);
-        setIsAuthenticated(true);
-    };
-
-    const signup = async (name: string, email: string, password: string):Promise<void> => {
-        const { user: newUser } = await authService.signup(name, email, password);
-        setUser(newUser);
-        setIsAuthenticated(true);
-    };
-
-    const logout = () => {
-        authService.logout();
+    const login = async (email: string, password: string) => setUser(await authService.login(email, password));
+    const signup = async (name: string, email: string, password: string) => setUser(await authService.signup(name, email, password));
+    const logout = async () => {
+        await flushPendingSaves();
+        await authService.logout();
         setUser(null);
-        setIsAuthenticated(false);
     };
-
-    const value = {
-        user,
-        isAuthenticated,
-        isLoading,
-        login,
-        signup,
-        logout,
-        revalidate,
-        token: null,
+    const deleteAccount = async () => {
+        await authService.deleteAccount();
+        setUser(null);
     };
 
     return (
-        <AuthContext.Provider value={value}>
+        <AuthContext.Provider value={{ user, isAuthenticated: user !== null, isLoading, login, signup, logout, deleteAccount, revalidate }}>
             {children}
         </AuthContext.Provider>
     );

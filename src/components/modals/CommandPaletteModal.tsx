@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, FC, ReactNode } from 'react';
+import { useState, useEffect, useMemo, useRef, FC, ReactNode } from 'react';
 import _ from 'lodash';
 import { 
     Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Command, Palette

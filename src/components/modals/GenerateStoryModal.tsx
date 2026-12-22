@@ -1,10 +1,11 @@
+import { notificationService } from '../../services/notificationService';
 
 import React, { useState } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { StoryTone, DashboardPage } from '../../utils/types';
+import { StoryTone } from '../../utils/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay, DialogFooter } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { BookOpen, Sparkle } from 'phosphor-react';
+import { Sparkles as Sparkle } from 'lucide-react';
 import { cn, inputClasses } from '../ui/utils';
 
 export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
@@ -17,7 +18,7 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
     
     const handleGenerate = () => {
         if (!selectedPageId || !title.trim()) {
-            alert("Please select a page and provide a title.");
+            notificationService.error("Please select a page and provide a title.");
             return;
         }
         generateStoryFromPage(selectedPageId, title.trim(), tone);

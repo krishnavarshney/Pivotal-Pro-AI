@@ -1,140 +1,141 @@
-import _ from 'lodash';
 import { DataSource, Field, Relationship } from '../types';
 
-// --- DATA BLENDING ENGINE ---
-export const prefixKeys = (obj: any, prefix: string): any => {
-    if (!obj) return {};
-    return Object.keys(obj).reduce((acc, key) => {
-        acc[`${prefix}.${key}`] = obj[key];
-        return acc;
-    }, {} as { [key: string]: any });
-};
+type Row = { [key: string]: any };
+type Fields = { dimensions: Field[]; measures: Field[] };
 
-function groupByTyped<T>(collection: readonly T[], iteratee: (item: T) => any): Map<any, T[]> {
-    const map = new Map<any, T[]>();
-    for (const item of collection) {
-        const key = iteratee(item);
-        if (key === undefined || key === null) continue;
-        let group = map.get(key);
-        if (!group) {
-            group = [];
-            map.set(key, group);
-        }
-        group.push(item);
-    }
-    return map;
+/** Sources linked by relationships form one dataset. An unlinked source is a dataset of its own. */
+export interface Dataset {
+    id: string;
+    name: string;
+    sources: DataSource[];
+    fields: Fields;
+    /** Field names in this dataset, used to find the dataset a widget belongs to. */
+    fieldNames: Set<string>;
+    getRows: () => Row[];
 }
 
-export const blendData = (
-    dataSources: Map<string, DataSource>,
-    relationships: Relationship[]
-): { blendedData: any[]; blendedFields: { dimensions: Field[]; measures: Field[] } } => {
-    if (dataSources.size === 0) {
-        return { blendedData: [], blendedFields: { dimensions: [], measures: [] } };
-    }
+const prefixFields = (source: DataSource): Fields => ({
+    dimensions: source.fields.dimensions.map(f => ({ ...f, name: `${source.name}.${f.name}` })),
+    measures: source.fields.measures.map(f => ({ ...f, name: `${source.name}.${f.name}` })),
+});
 
-    // If no relationships or just one source, return the prefixed data from the first source
-    if (relationships.length === 0 || dataSources.size === 1) {
-        const firstSource = dataSources.values().next().value;
-        if (!firstSource || !firstSource.data) return { blendedData: [], blendedFields: { dimensions: [], measures: [] } };
+const columnsOf = (source: DataSource): string[] => {
+    const names = new Set([...source.fields.dimensions, ...source.fields.measures].map(f => f.name));
+    if (source.data[0]) Object.keys(source.data[0]).forEach(key => names.add(key));
+    return Array.from(names);
+};
 
-        const prefix = firstSource.name;
-        const blendedData = firstSource.data.map(row => prefixKeys(row, prefix));
-        const blendedFields = {
-            dimensions: firstSource.fields.dimensions.map(f => ({ ...f, name: `${prefix}.${f.name}`, simpleName: f.simpleName })),
-            measures: firstSource.fields.measures.map(f => ({ ...f, name: `${prefix}.${f.name}`, simpleName: f.simpleName })),
-        };
-        return { blendedData, blendedFields };
-    }
+const prefixCache = new WeakMap<any[], { name: string; rows: Row[] }>();
 
-    // --- Advanced Blending with Relationships ---
+/** Column names become `source.column`, so joined sources cannot collide. Cached per source. */
+const prefixRows = (source: DataSource): Row[] => {
+    const cached = prefixCache.get(source.data);
+    if (cached?.name === source.name) return cached.rows;
+    const columns = columnsOf(source).map(column => [column, `${source.name}.${column}`]);
+    const rows = source.data.map(row => {
+        const prefixed: Row = {};
+        for (const [column, name] of columns) prefixed[name] = row[column];
+        return prefixed;
+    });
+    prefixCache.set(source.data, { name: source.name, rows });
+    return rows;
+};
 
-    // Determine the "base" source, ideally the one that appears most often on the "left" side of relationships.
-    const sourceFrequency = _.countBy(relationships.map(r => r.sourceAId));
-    const baseSourceId = _.maxBy(Object.keys(sourceFrequency), id => sourceFrequency[id]) || relationships[0].sourceAId;
-    const baseSource = dataSources.get(baseSourceId);
+const nullRow = (source: DataSource): Row => Object.fromEntries(columnsOf(source).map(c => [`${source.name}.${c}`, null]));
 
-    if (!baseSource) {
-        console.error(`Base data source for blending not found. Aborting.`);
-        return { blendedData: [], blendedFields: { dimensions: [], measures: [] } };
-    }
+const flip = (type: Relationship['type']): Relationship['type'] => (type === 'left' ? 'right' : type === 'right' ? 'left' : type);
 
-    let currentBlendedData = baseSource.data.map(row => prefixKeys(row, baseSource.name));
-    const joinedSourceIds = new Set([baseSourceId]);
+/** Joins the sources one relationship at a time, starting from the one used most as a left side. */
+const joinSources = (sources: DataSource[], relationships: Relationship[]): Row[] => {
+    const byId = new Map(sources.map(s => [s.id, s]));
+    const uses = new Map<string, number>();
+    relationships.forEach(r => uses.set(r.sourceAId, (uses.get(r.sourceAId) ?? 0) + 1));
+    const base = sources.reduce((best, s) => ((uses.get(s.id) ?? 0) > (uses.get(best.id) ?? 0) ? s : best));
 
-    const allFields = {
-        dimensions: baseSource.fields.dimensions.map(f => ({ ...f, name: `${baseSource.name}.${f.name}`, simpleName: f.simpleName })),
-        measures: baseSource.fields.measures.map(f => ({ ...f, name: `${baseSource.name}.${f.name}`, simpleName: f.simpleName })),
-    };
+    let rows = prefixRows(base);
+    let emptyLeft = nullRow(base);
+    const joined = new Set([base.id]);
+    const pending = [...relationships];
 
-    // Sequentially apply joins. A more advanced version might build a join tree.
-    for (const rel of relationships) {
-        const sourceA = dataSources.get(rel.sourceAId);
-        const sourceB = dataSources.get(rel.sourceBId);
+    while (pending.length > 0) {
+        // Take the next link that touches what is already joined, whatever order they were drawn in
+        const next = pending.findIndex(r => joined.has(r.sourceAId) || joined.has(r.sourceBId));
+        const [relationship] = pending.splice(next, 1);
+        const aJoined = joined.has(relationship.sourceAId);
+        if (aJoined && joined.has(relationship.sourceBId)) continue;
 
-        if (!sourceA || !sourceB) continue;
+        const left = byId.get(aJoined ? relationship.sourceAId : relationship.sourceBId)!;
+        const right = byId.get(aJoined ? relationship.sourceBId : relationship.sourceAId)!;
+        const leftKey = `${left.name}.${aJoined ? relationship.fieldA : relationship.fieldB}`;
+        const rightKey = `${right.name}.${aJoined ? relationship.fieldB : relationship.fieldA}`;
+        const type = aJoined ? relationship.type : flip(relationship.type);
 
-        // Determine which source is already in the blend and which is new
-        const isAJoined = joinedSourceIds.has(rel.sourceAId);
-        const isBJoined = joinedSourceIds.has(rel.sourceBId);
-
-        if (isAJoined && isBJoined) continue; // Skip joins between already blended sources
-
-        if (!isAJoined && !isBJoined) {
-            console.warn(`Skipping disconnected relationship: ${sourceA.name} <-> ${sourceB.name}`);
-            continue;
+        const rightRows = prefixRows(right);
+        const matches = new Map<any, Row[]>();
+        for (const row of rightRows) {
+            const key = row[rightKey];
+            if (key === undefined || key === null) continue;
+            const group = matches.get(key);
+            if (group) group.push(row);
+            else matches.set(key, [row]);
         }
 
-        const existingSource = isAJoined ? sourceA : sourceB;
-        const newSource = isAJoined ? sourceB : sourceA;
-        const existingField = isAJoined ? rel.fieldA : rel.fieldB;
-        const newField = isAJoined ? rel.fieldB : rel.fieldA;
-
-        // Adjust join type if we reversed the sources
-        let joinType = rel.type;
-        if (!isAJoined) {
-            if (joinType === 'left') joinType = 'right';
-            else if (joinType === 'right') joinType = 'left';
-        }
-
-        const fullExistingFieldName = `${existingSource.name}.${existingField}`;
-        const newSourceDataMap = groupByTyped(newSource.data, row => row[newField]);
-
-        const nextBlendedData: any[] = [];
-        const newSourcePrefixedNulls = [...newSource.fields.dimensions, ...newSource.fields.measures]
-            .reduce((acc, f) => ({ ...acc, [`${newSource.name}.${f.name}`]: null }), {});
-
-        currentBlendedData.forEach(existingRow => {
-            const joinValue = existingRow[fullExistingFieldName];
-            const matchingNewRows = newSourceDataMap.get(joinValue);
-
-            if (matchingNewRows) {
-                matchingNewRows.forEach(newRow => {
-                    nextBlendedData.push({ ...existingRow, ...prefixKeys(newRow, newSource.name) });
-                });
-            } else if (joinType === 'left' || joinType === 'full') {
-                nextBlendedData.push({ ...existingRow, ...newSourcePrefixedNulls });
+        const result: Row[] = [];
+        const emptyRight = nullRow(right);
+        const seen = new Set<any>();
+        for (const row of rows) {
+            const key = row[leftKey];
+            const found = matches.get(key);
+            if (found) {
+                seen.add(key);
+                for (const match of found) result.push({ ...row, ...match });
+            } else if (type === 'left' || type === 'full') {
+                result.push({ ...row, ...emptyRight });
             }
-        });
-
-        if (joinType === 'right' || joinType === 'full') {
-            const joinedNewSourceKeys = new Set(currentBlendedData.map(row => row[fullExistingFieldName]));
-            newSource.data.forEach(newRow => {
-                if (!joinedNewSourceKeys.has(newRow[newField])) {
-                    const existingSourcePrefixedNulls = Object.keys(currentBlendedData[0] || {})
-                        .reduce((acc, key) => ({ ...acc, [key]: null }), {});
-                    nextBlendedData.push({ ...existingSourcePrefixedNulls, ...prefixKeys(newRow, newSource.name) });
-                }
-            });
+        }
+        if (type === 'right' || type === 'full') {
+            for (const row of rightRows) if (!seen.has(row[rightKey])) result.push({ ...emptyLeft, ...row });
         }
 
-        currentBlendedData = nextBlendedData;
-
-        // Add new fields to the schema and mark the new source as joined
-        allFields.dimensions.push(...newSource.fields.dimensions.map(f => ({ ...f, name: `${newSource.name}.${f.name}`, simpleName: f.simpleName })));
-        allFields.measures.push(...newSource.fields.measures.map(f => ({ ...f, name: `${newSource.name}.${f.name}`, simpleName: f.simpleName })));
-        joinedSourceIds.add(newSource.id);
+        rows = result;
+        emptyLeft = { ...emptyLeft, ...emptyRight };
+        joined.add(right.id);
     }
+    return rows;
+};
 
-    return { blendedData: currentBlendedData, blendedFields: allFields };
+export const buildDatasets = (dataSources: Map<string, DataSource>, relationships: Relationship[]): Dataset[] => {
+    const links = relationships.filter(r => dataSources.has(r.sourceAId) && dataSources.has(r.sourceBId) && r.sourceAId !== r.sourceBId);
+    const visited = new Set<string>();
+    const datasets: Dataset[] = [];
+
+    for (const start of dataSources.keys()) {
+        if (visited.has(start)) continue;
+        const ids = [start];
+        visited.add(start);
+        for (const id of ids) {
+            for (const { sourceAId, sourceBId } of links) {
+                const other = sourceAId === id ? sourceBId : sourceBId === id ? sourceAId : null;
+                if (other && !visited.has(other)) {
+                    visited.add(other);
+                    ids.push(other);
+                }
+            }
+        }
+
+        const sources = ids.map(id => dataSources.get(id)!);
+        const parts = sources.map(prefixFields);
+        const fields = { dimensions: parts.flatMap(p => p.dimensions), measures: parts.flatMap(p => p.measures) };
+        let rows: Row[] | null = null;
+        datasets.push({
+            id: start,
+            name: sources.map(s => s.name).join(' + '),
+            sources,
+            fields,
+            fieldNames: new Set([...fields.dimensions, ...fields.measures].map(f => f.name)),
+            // Joined on first use, so datasets nobody looks at cost nothing
+            getRows: () => (rows ??= sources.length === 1 ? prefixRows(sources[0]) : joinSources(sources, links.filter(r => ids.includes(r.sourceAId)))),
+        });
+    }
+    return datasets;
 };

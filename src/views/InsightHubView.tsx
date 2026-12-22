@@ -1,4 +1,4 @@
-import React, { useState, useMemo, FC, ReactNode } from 'react';
+import { useState, useMemo, FC, ReactNode } from 'react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { Insight, InsightStatus, InsightType } from '../utils/types';
@@ -316,7 +316,7 @@ export const InsightHubView: FC = () => {
                     </div>
                 </aside>
                 
-                <main className="flex-grow p-4 md:p-8 overflow-y-auto bg-secondary/20">
+                <div className="flex-grow p-4 md:p-8 overflow-y-auto bg-secondary/20">
                     <div className="max-w-7xl mx-auto">
                         <AnimatePresence mode="wait">
                             {filteredInsights.length > 0 ? (
@@ -340,7 +340,7 @@ export const InsightHubView: FC = () => {
                             )}
                         </AnimatePresence>
                     </div>
-                </main>
+                </div>
             </div>
         </div>
     );

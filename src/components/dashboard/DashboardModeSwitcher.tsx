@@ -1,4 +1,4 @@
-import React, { FC, useState } from 'react';
+import { FC, useState } from 'react';
 import { Eye, Pencil, MessageSquare, Info } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Popover } from '../ui/Popover';

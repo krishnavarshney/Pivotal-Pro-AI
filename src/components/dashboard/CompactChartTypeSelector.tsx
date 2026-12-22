@@ -1,4 +1,4 @@
-import React, { FC, ReactElement } from 'react';
+import { FC, ReactElement } from 'react';
 import { 
     BarChart, LineChart, AreaChart, PieChart, AppWindow, Dot, Table, Grid, 
     BarChartHorizontal, Construction, Box, Filter, Share2, Radar, GaugeCircle 

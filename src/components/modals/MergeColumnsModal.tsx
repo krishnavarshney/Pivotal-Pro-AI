@@ -1,5 +1,6 @@
+import { notificationService } from '../../services/notificationService';
 
-import React, { useState, FC } from 'react';
+import { useState, FC } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { Field } from '../../utils/types';
 import { Button } from '../ui/Button';
@@ -20,8 +21,8 @@ export const MergeColumnsModal: FC<{ isOpen: boolean; onClose: () => void; onCon
     };
 
     const handleSave = () => {
-        if (selectedColumns.length < 2) { alert("Please select at least two columns to merge."); return; }
-        if (!newFieldName.trim()) { alert("Please provide a name for the new merged column."); return; }
+        if (selectedColumns.length < 2) { notificationService.error("Please select at least two columns to merge."); return; }
+        if (!newFieldName.trim()) { notificationService.error("Please provide a name for the new merged column."); return; }
         onConfirm({ newFieldName: newFieldName.trim(), columnsToMerge: selectedColumns, separator, deleteOriginals });
         onClose();
     };

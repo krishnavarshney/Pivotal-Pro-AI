@@ -1,5 +1,5 @@
 
-import React, { FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import { AdvancedAnalysisResult } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { FormattedInsight } from '../ui/FormattedInsight';

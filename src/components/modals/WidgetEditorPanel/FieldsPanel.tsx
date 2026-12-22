@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, FC } from 'react';
+import { useState, useMemo, useEffect, FC } from 'react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { Field, FieldType, DND_ITEM_TYPE, FieldDragItem } from '../../../utils/types';
 import { Search, Type, Hash, Clock } from 'lucide-react';
@@ -10,7 +10,7 @@ import { getEmptyImage } from 'react-dnd-html5-backend';
 import _ from 'lodash';
 
 const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
-    const { editingWidgetState, toggleFieldInEditorShelves, blendedData } = useDashboard();
+    const { editingWidgetState, toggleFieldInEditorShelves } = useDashboard();
     
     const isChecked = useMemo(() => {
         if (!editingWidgetState) return false;
@@ -53,7 +53,7 @@ const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
             />
             <div ref={drag as any} className="flex-grow flex items-center gap-2 cursor-grab truncate">
                 {getIcon()}
-                <FieldInfoPopover field={field} isDragging={isDragging} blendedData={blendedData}>
+                <FieldInfoPopover field={field} isDragging={isDragging}>
                     <span className="font-medium text-sm text-foreground truncate cursor-help">{field.simpleName}</span>
                 </FieldInfoPopover>
             </div>
@@ -63,10 +63,7 @@ const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
 
 
 export const FieldsPanel: FC = () => {
-    const { 
-        blendedFields, 
-        blendedData
-    } = useDashboard();
+    const { blendedFields } = useDashboard();
     const [fieldSearch, setFieldSearch] = useState('');
 
     const filteredFields = useMemo(() => {

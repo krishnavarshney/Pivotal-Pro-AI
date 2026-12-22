@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useMemo, useRef, FC, ReactNode } from 'react';
+import { v4 as newId } from 'uuid';
+import { useState, useEffect, useMemo, useRef, FC } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { useAuth } from '../contexts/AuthProvider';
-import { Story, StoryPage, StoryPageType, WidgetState, ChartType, WidgetLayout } from '../utils/types';
+import { Story, StoryPage, StoryPageType, WidgetState } from '../utils/types';
 import { Button } from '../components/ui/Button';
 import { textareaClasses, inputClasses, cn } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 // FIX: Replaced missing lucide-react icons with their correct counterparts.
-import { Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, Copy as CopyIcon, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
+import { Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
 import { SelectWidgetForStoryModal } from '../components/modals/SelectWidgetForStoryModal';
 import { DataProcessor } from '../components/common/DataProcessor';
 // FIX: Corrected framer-motion import for Variants and aliased motion components.
@@ -15,13 +16,11 @@ import { motion, AnimatePresence, Reorder, type Variants } from 'framer-motion';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { Popover } from '../components/ui/Popover';
 import { Responsive, WidthProvider } from 'react-grid-layout';
-import Lottie from 'lottie-react';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 const MotionDiv = motion.div as any;
 const MotionReorder = Reorder as any;
 
-const storyAnimation = {"v":"5.9.6","fr":30,"ip":0,"op":90,"w":800,"h":600,"nm":"Data Story Animation","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"Slide","sr":1,"ks":{"o":{"a":0,"k":100,"ix":11},"r":{"a":0,"k":0,"ix":10},"p":{"a":0,"k":[400,300,0],"ix":2},"a":{"a":0,"k":[0,0,0],"ix":1},"s":{"a":0,"k":[100,100,100],"ix":6}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ix":1,"ks":{"a":0,"k":{"i":[[0,0],[0,0],[0,0],[0,0]],"o":[[0,0],[0,0],[0,0],[0,0]],"v":[[-300,-200],[300,-200],[300,200],[-300,200]],"c":true},"ix":2},"nm":"Path 1","mn":"ADBE Vector Shape - Group","hd":false},{"ty":"rc","d":1,"s":{"a":0,"k":[600,400],"ix":2},"p":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":20,"ix":4},"nm":"Rectangle Path 1","mn":"ADBE Vector Shape - Rect","hd":false},{"ty":"fl","c":{"a":0,"k":[1,1,1,1],"ix":4},"o":{"a":0,"k":100,"ix":5},"r":1,"bm":0,"nm":"Fill 1","mn":"ADBE Vector Graphic - Fill","hd":false},{"ty":"tr","p":{"a":0,"k":[400,300],"ix":2},"a":{"a":0,"k":[0,0],"ix":1},"s":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":0,"ix":6},"o":{"a":0,"k":100,"ix":7}}],"nm":"Rectangle 1","np":3,"cix":2,"bm":0,"ix":1,"mn":"ADBE Vector Group","hd":false}],"ip":0,"op":90,"st":0,"bm":0,"sc":"#ffffff"},{"ddd":0,"ind":2,"ty":4,"nm":"Chart Group","sr":1,"ks":{"o":{"a":0,"k":100,"ix":11},"r":{"a":0,"k":0,"ix":10},"p":{"a":1,"k":[{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":0,"s":[150,300,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":30,"s":[250,300,0]},{"t":60,"s":[600,300,0]}],"ix":2},"a":{"a":0,"k":[0,0,0],"ix":1},"s":{"a":1,"k":[{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":0,"s":[50,50,100]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":30,"s":[80,80,100]},{"t":60,"s":[20,20,100]}],"ix":6}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"gr","it":[{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[20,50],"ix":2},"p":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":5,"ix":4},"nm":"Rectangle Path 1","mn":"ADBE Vector Shape - Rect","hd":false},{"ty":"fl","c":{"a":0,"k":[0.290196090937,0.278431385756,0.898039221764,1],"ix":4},"o":{"a":0,"k":100,"ix":5},"r":1,"bm":0,"nm":"Fill 1","mn":"ADBE Vector Graphic - Fill","hd":false},{"ty":"tr","p":{"a":0,"k":[-40,0],"ix":2}}],"nm":"Bar 1","np":2,"cix":2,"bm":0,"ix":1,"mn":"ADBE Vector Group","hd":false},{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[20,80],"ix":2},"p":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":5,"ix":4},"nm":"Rectangle Path 1","mn":"ADBE Vector Shape - Rect","hd":false},{"ty":"fl","c":{"a":0,"k":[0,0.658823549747,0.709803938866,1],"ix":4},"o":{"a":0,"k":100,"ix":5},"r":1,"bm":0,"nm":"Fill 1","mn":"ADBE Vector Graphic - Fill","hd":false},{"ty":"tr","p":{"a":0,"k":[0,0],"ix":2}}],"nm":"Bar 2","np":2,"cix":2,"bm":0,"ix":2,"mn":"ADBE Vector Group","hd":false},{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[20,30],"ix":2},"p":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":5,"ix":4},"nm":"Rectangle Path 1","mn":"ADBE Vector Shape - Rect","hd":false},{"ty":"fl","c":{"a":0,"k":[0.96862745285,0.721568644047,0,1],"ix":4},"o":{"a":0,"k":100,"ix":5},"r":1,"bm":0,"nm":"Fill 1","mn":"ADBE Vector Graphic - Fill","hd":false},{"ty":"tr","p":{"a":0,"k":[40,0],"ix":2}}],"nm":"Bar 3","np":2,"cix":2,"bm":0,"ix":3,"mn":"ADBE Vector Group","hd":false}],"nm":"Bar Chart","np":3,"cix":2,"bm":0,"ix":1,"mn":"ADBE Vector Group","hd":false}],"nm":"Group 1","np":1,"cix":2,"bm":0,"ix":1,"mn":"ADBE Vector Group","hd":false}],"ip":0,"op":90,"st":0,"bm":0},{"ddd":0,"ind":3,"ty":4,"nm":"Text Group","sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":0.167,"y":0.167},"t":45,"s":0},{"t":60,"s":100}],"ix":11},"r":{"a":0,"k":0,"ix":10},"p":{"a":0,"k":[400,300,0],"ix":2},"a":{"a":0,"k":[0,0,0],"ix":1},"s":{"a":0,"k":[100,100,100],"ix":6}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[150,10],"ix":2},"p":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":2,"ix":4},"nm":"Rectangle Path 1","mn":"ADBE Vector Shape - Rect","hd":false},{"ty":"fl","c":{"a":0,"k":[0.8,0.8,0.8,1],"ix":4},"o":{"a":0,"k":100,"ix":5},"r":1,"bm":0,"nm":"Fill 1","mn":"ADBE Vector Graphic - Fill","hd":false},{"ty":"tr","p":{"a":0,"k":[100,-100],"ix":2}}],"nm":"Line 1","np":2,"cix":2,"bm":0,"ix":1,"mn":"ADBE Vector Group","hd":false},{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[200,10],"ix":2},"p":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":2,"ix":4},"nm":"Rectangle Path 1","mn":"ADBE Vector Shape - Rect","hd":false},{"ty":"fl","c":{"a":0,"k":[0.8,0.8,0.8,1],"ix":4},"o":{"a":0,"k":100,"ix":5},"r":1,"bm":0,"nm":"Fill 1","mn":"ADBE Vector Graphic - Fill","hd":false},{"ty":"tr","p":{"a":0,"k":[100,-70],"ix":2}}],"nm":"Line 2","np":2,"cix":2,"bm":0,"ix":2,"mn":"ADBE Vector Group","hd":false},{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[180,10],"ix":2},"p":{"a":0,"k":[0,0],"ix":3},"r":{"a":0,"k":2,"ix":4},"nm":"Rectangle Path 1","mn":"ADBE Vector Shape - Rect","hd":false},{"ty":"fl","c":{"a":0,"k":[0.8,0.8,0.8,1],"ix":4},"o":{"a":0,"k":100,"ix":5},"r":1,"bm":0,"nm":"Fill 1","mn":"ADBE Vector Graphic - Fill","hd":false},{"ty":"tr","p":{"a":0,"k":[100,-40],"ix":2}}],"nm":"Line 3","np":2,"cix":2,"bm":0,"ix":3,"mn":"ADBE Vector Group","hd":false}],"nm":"Text Lines","np":3,"cix":2,"bm":0,"ix":1,"mn":"ADBE Vector Group","hd":false}],"ip":0,"op":90,"st":0,"bm":0}]}
 
 // --- Sub-components for Editor & Presenter ---
 
@@ -104,7 +103,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
     const toggleFullscreen = () => {
         if (!presenterRef.current) return;
         if (!document.fullscreenElement) {
-            presenterRef.current.requestFullscreen().catch(err => alert(`Error: ${err.message}`));
+            presenterRef.current.requestFullscreen().catch(() => undefined);
         } else {
             document.exitFullscreen();
         }
@@ -222,7 +221,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                     />
                 </div>
             </header>
-            <main className="flex-grow flex min-h-0 relative p-6">
+            <div className="flex-grow flex min-h-0 relative p-6">
                 <AnimatePresence initial={false} custom={direction}>
                     <MotionDiv
                         key={currentPageIndex}
@@ -237,7 +236,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                          {currentPage && renderSlide(currentPage)}
                     </MotionDiv>
                 </AnimatePresence>
-            </main>
+            </div>
             <AnimatePresence>
                 {showNotes && currentPage?.presenterNotes && (
                     <motion.aside
@@ -289,8 +288,8 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
         setEditingStory(current => current ? { ...current, story: updater(current.story) } : null);
     };
 
-    const addStoryPage = (pageType: StoryPageType, widgetId?: string) => {
-        const newPageId = _.uniqueId('spage_');
+    const addStoryPage = (pageType: StoryPageType) => {
+        const newPageId = newId();
         let newPage: StoryPage;
         const pageNumber = story.pages.length + 1;
 
@@ -362,7 +361,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
 
     return (
         <div className="h-full flex flex-col bg-background text-foreground">
-            <ViewHeader icon={<Pencil size={24} />} title={story.title} showBackToDashboard={false}>
+            <ViewHeader icon={<Pencil size={24} />} title="Edit story" showBackToDashboard={false}>
                 <input type="text" value={story.title} onChange={e => updateStory(s => ({...s, title: e.target.value}))} className={cn(inputClasses, 'h-9 text-lg font-bold bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0')} />
                 <div className="flex-grow"></div>
                 <Button variant="outline" onClick={onBack}><ArrowLeft size={16}/> Back</Button>
@@ -372,7 +371,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                 <aside className="border-r border-border flex flex-col p-4 gap-4">
                     <Popover isOpen={isNewSlideMenuOpen} onClose={() => setIsNewSlideMenuOpen(false)} trigger={<Button className="w-full" onClick={() => setIsNewSlideMenuOpen(true)}><Plus/>Add Slide</Button>} contentClassName="w-72 p-2">{({close}) => <NewSlideMenu onSelect={type => {addStoryPage(type); close();}} />}</Popover>
                     <div className="flex-grow overflow-y-auto space-y-2 -mr-2 pr-2">
-                        <MotionReorder.Group axis="y" values={story.pages} onReorder={(pages) => updateStory(s => ({...s, pages}))} className="space-y-2">
+                        <MotionReorder.Group axis="y" values={story.pages} onReorder={(pages: any) => updateStory(s => ({...s, pages}))} className="space-y-2">
                             {story.pages.map((page, index) => (
                                 <MotionReorder.Item key={page.id} value={page} className="bg-card rounded-lg cursor-grab active:cursor-grabbing flex items-center group">
                                     <div className="p-3 text-muted-foreground"><span className="font-mono text-xs">{index+1}</span></div>
@@ -383,7 +382,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                         </MotionReorder.Group>
                     </div>
                 </aside>
-                <main className="bg-secondary/30 p-6 flex items-center justify-center">{renderCanvas()}</main>
+                <div className="bg-secondary/30 p-6 flex items-center justify-center">{renderCanvas()}</div>
                 <aside className="border-l border-border p-4 overflow-y-auto">{renderProperties()}</aside>
             </div>
              <SelectWidgetForStoryModal isOpen={isWidgetSelectorOpen} onClose={() => setWidgetSelectorOpen(false)} onSelect={widgetSelectorCallback} />
@@ -397,7 +396,7 @@ const EmptyState: FC = () => {
 
     const handleNewStory = () => {
         const now = new Date().toISOString();
-        const newStory: Story = { id: _.uniqueId('story_'), title: 'Untitled Story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
+        const newStory: Story = { id: newId(), title: 'Untitled Story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
         setEditingStory({ story: newStory });
     };
 
@@ -412,14 +411,11 @@ const EmptyState: FC = () => {
     };
     
     return (
-        <main className="flex-grow flex items-center justify-center text-center p-6 bg-secondary/30">
+        <div className="flex-grow flex items-center justify-center text-center p-6 bg-secondary/30">
             <motion.div variants={containerVariants} initial="hidden" animate="visible" className="max-w-3xl">
-                <motion.div variants={itemVariants} className="w-48 h-48 mx-auto -mb-8">
-                    <Lottie animationData={storyAnimation} loop={true} />
-                </motion.div>
-                <motion.h2 variants={itemVariants} className="text-4xl font-bold font-display text-foreground">Transform Insights into a Narrative</motion.h2>
+                <motion.h2 variants={itemVariants} className="text-4xl font-bold font-display text-foreground">Present your charts as a story</motion.h2>
                 <motion.p variants={itemVariants} className="mt-4 max-w-xl mx-auto text-muted-foreground">
-                    Weave your charts and KPIs into a compelling, slide-by-slide presentation. Guide your audience through your analysis, add context with annotations, and share your findings with impact.
+                    Put your widgets on slides, write down what each one shows, and present them full screen.
                 </motion.p>
                 <motion.div variants={itemVariants} className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
                     <div className="bg-card p-4 rounded-lg border border-border">
@@ -443,7 +439,7 @@ const EmptyState: FC = () => {
                     <Button size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> Create New Story</Button>
                 </motion.div>
             </motion.div>
-        </main>
+        </div>
     );
 };
 
@@ -454,7 +450,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
     
     const handleNewStory = () => {
         const now = new Date().toISOString();
-        const newStory: Story = { id: _.uniqueId('story_'), title: 'Untitled Story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
+        const newStory: Story = { id: newId(), title: 'Untitled Story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
         setEditingStory({ story: newStory });
     };
 
@@ -473,7 +469,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                 <Button variant="outline" onClick={openGenerateStoryModal}><Sparkle size={16}/> Generate with AI</Button>
                 <Button onClick={handleNewStory}><Plus size={16} /> New Story</Button>
             </ViewHeader>
-            <main className="flex-grow p-6 overflow-y-auto bg-secondary/30">
+            <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {stories.map(story => (
                          <MotionDiv key={story.id} layout initial={{opacity:0, scale:0.9}} animate={{opacity:1, scale:1}} className="bg-card rounded-xl border shadow-sm flex flex-col group transition-shadow hover:shadow-lg">
@@ -492,7 +488,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                          </MotionDiv>
                     ))}
                 </div>
-            </main>
+            </div>
         </div>
     );
 };

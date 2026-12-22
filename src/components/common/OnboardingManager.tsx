@@ -1,11 +1,10 @@
-import React, { useLayoutEffect, useRef, useState, useCallback, FC } from 'react';
+import { useLayoutEffect, useRef, useState, useCallback, FC } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { TOURS } from '../../utils/onboardingTours';
 import { Button } from '../ui/Button';
 import { X, ArrowRight, ArrowLeft } from 'lucide-react';
-import { OnboardingStep } from '../../utils/types';
 
 export const OnboardingManager: FC = () => {
     const { onboardingState, advanceOnboardingStep, exitOnboarding, startOnboardingTour } = useDashboard();

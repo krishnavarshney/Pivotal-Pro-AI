@@ -1,5 +1,5 @@
-import React, { useState, useMemo, memo, FC } from 'react';
-import _ from 'lodash';
+import { useState, useMemo, memo, FC } from 'react';
+import { v4 as newId } from 'uuid';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Field, Pill, AggregationType, FieldType } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
@@ -10,23 +10,24 @@ import { ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 
 const MicroVisualization: FC<{ field: Field }> = memo(({ field }) => {
-    const { blendedData } = useDashboard();
+    const { getRowsFor } = useDashboard();
+    const rows = getRowsFor(field.name);
     const data = useMemo(() => {
-        const columnData = blendedData.map(row => row[field.name]);
+        const columnData = rows.map(row => row[field.name]);
         if (field.type === FieldType.MEASURE) {
             const histogram = createHistogramData(columnData as number[], 10);
             return histogram.data.map((value, i) => ({ name: `bin${i}`, value }));
         }
         const stats = calculateDimensionStats(columnData);
         return stats.topValues.slice(0, 5).map(item => ({ name: item.value, value: item.count }));
-    }, [blendedData, field]);
+    }, [rows, field]);
 
     if (!data || data.length === 0) return <div className="h-8 w-16 bg-secondary rounded" />;
     return (
         <div className="h-8 w-20">
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data}>
-                    <Bar dataKey="value" fill="hsl(var(--primary))" radius={2} />
+                    <Bar dataKey="value" fill="var(--primary)" radius={2} />
                 </BarChart>
             </ResponsiveContainer>
         </div>
@@ -35,7 +36,7 @@ const MicroVisualization: FC<{ field: Field }> = memo(({ field }) => {
 
 
 export const SelectFieldForFilterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
-    const { blendedFields, setGlobalFilters, openFilterConfigModal, openSelectFieldModal } = useDashboard();
+    const { blendedFields, setGlobalFilters, openFilterConfigModal, openSelectFieldModal, selectFieldModalState } = useDashboard();
     const [searchTerm, setSearchTerm] = useState('');
     
     const allFields = useMemo(() => [...blendedFields.dimensions, ...blendedFields.measures], [blendedFields]);
@@ -46,20 +47,16 @@ export const SelectFieldForFilterModal: FC<{ isOpen: boolean; onClose: () => voi
 
     const handleSelectField = (field: Field) => {
         const newPill: Pill = {
-            id: _.uniqueId('filter_'),
+            id: newId(),
             name: field.name,
             simpleName: field.simpleName,
             type: field.type,
             aggregation: field.type === FieldType.MEASURE ? AggregationType.SUM : AggregationType.COUNT,
         };
+        // Without a receiver the filter applies to the whole page
+        const { onSave = (configured: Pill) => setGlobalFilters(current => [...current, configured]) } = selectFieldModalState;
         onClose();
-        openFilterConfigModal(
-            newPill, 
-            (configuredPill) => {
-                setGlobalFilters(current => [...current, configuredPill]);
-            },
-            openSelectFieldModal // onBack handler
-        );
+        openFilterConfigModal(newPill, onSave, () => openSelectFieldModal(onSave));
     };
     
     return (

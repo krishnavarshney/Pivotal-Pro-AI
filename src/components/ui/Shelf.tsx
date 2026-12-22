@@ -1,4 +1,4 @@
-import React, { FC, ReactNode, MouseEvent } from 'react';
+import { FC, ReactNode, MouseEvent } from 'react';
 import { useDrop } from 'react-dnd';
 import { Pill, WidgetState, FieldDragItem, DND_ITEM_TYPE, ShelfPillDragItem } from '../../utils/types';
 import { ShelfPill } from './Pill';
@@ -65,7 +65,7 @@ export const Shelf: FC<{
                         index={index}
                         shelfId={shelfId}
                         onRemove={() => onRemovePill(index)}
-                        onMovePill={onMovePill}
+                        onMovePill={onMovePill as any}
                         onClick={() => onPillClick(pill, index)}
                         onContextMenu={(e) => onPillContextMenu(e, pill, index)}
                     />

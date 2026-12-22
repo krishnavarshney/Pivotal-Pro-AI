@@ -1,5 +1,5 @@
 
-import React, { useState, FC } from 'react';
+import { useState, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Parameter } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';

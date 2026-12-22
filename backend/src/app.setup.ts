@@ -27,14 +27,11 @@ export function configureApp(app: NestExpressApplication) {
             "'self'",
             "'unsafe-inline'",
             'https://fonts.googleapis.com',
-            'https://rsms.me',
           ],
           fontSrc: [
             "'self'",
             'data:',
             'https://fonts.gstatic.com',
-            'https://assets.vercel.com',
-            'https://rsms.me',
           ],
           imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
           // The browser talks to the user's own Ollama directly
@@ -76,7 +73,7 @@ function serveFrontend(app: NestExpressApplication) {
   app.use(express.static(root, { index: false }));
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (
-      req.method !== 'GET' ||
+      !['GET', 'HEAD'].includes(req.method) ||
       req.path === '/api' ||
       req.path.startsWith('/api/')
     )

@@ -1,6 +1,6 @@
 
 
-import React, { FC } from 'react';
+import { FC } from 'react';
 import { Plus } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';

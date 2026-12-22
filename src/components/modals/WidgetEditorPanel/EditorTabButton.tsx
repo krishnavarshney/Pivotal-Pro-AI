@@ -1,11 +1,11 @@
-import React, { FC, Dispatch, SetStateAction, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '../../ui/utils';
 
 interface EditorTabButtonProps {
     tabId: string;
     activeTab: string;
-    setActiveTab: Dispatch<SetStateAction<string>>;
+    setActiveTab: (tab: any) => void;
     icon: ReactNode;
     children: ReactNode;
 }

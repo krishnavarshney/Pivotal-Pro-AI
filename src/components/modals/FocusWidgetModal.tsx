@@ -4,16 +4,11 @@ import { DataProcessor } from '../common/DataProcessor';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkle, Table, Settings, Download, RefreshCw, FileText, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Pill, ProcessedData, WidgetState, Field } from '../../utils/types';
+import { Pill, WidgetState } from '../../utils/types';
 import { cn } from '../ui/utils';
 import { FormattedInsight } from '../ui/FormattedInsight';
 import { applyFilters } from '../../utils/dataProcessing/filtering';
-import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
-import html2canvas from 'html2canvas';
-import Papa from 'papaparse';
 import _ from 'lodash';
-import { WidgetSkeleton } from '../ui/WidgetSkeleton';
-import { notificationService } from '../../services/notificationService';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 
 const InspectorTabButton: FC<{ icon: React.ReactNode; label: string; isActive: boolean; onClick: () => void; }> = ({ icon, label, isActive, onClick }) => (
@@ -42,8 +37,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             const result = await getWidgetAnalysisText(widget);
             setSummary(result);
         } catch (e) {
-            setError('Failed to generate summary.');
-            console.error(e);
+            setError((e as Error).message);
         } finally {
             setIsLoading(false);
         }
@@ -90,8 +84,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
                 size="lg" 
                 onClick={generateSummary} 
                 disabled={isLoading} 
-                className="w-full animate-border-glow"
-                style={{'--glow-color': 'hsl(var(--primary-values))'} as React.CSSProperties}
+                className="w-full"
             >
                 <Sparkle size={16} /> Generate AI Insights
             </Button>
@@ -100,11 +93,12 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 };
 
 const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
-    const { blendedData, globalFilters, crossFilter, controlFilters, blendedFields } = useDashboard();
+    const { getWidgetDataset, globalFilters, crossFilter, controlFilters } = useDashboard();
+    const { rows, dataset } = getWidgetDataset(widget);
 
     const { data, headers } = useMemo(() => {
         const allFilters = [...globalFilters, ...(widget.shelves.filters || []), ...(crossFilter ? [crossFilter.filter] : []), ...Object.values(controlFilters)];
-        const filteredData = applyFilters(blendedData, allFilters);
+        const filteredData = applyFilters(rows, allFilters.filter(f => dataset?.fieldNames.has(f.name)));
         
         // FIX: Explicitly filter out undefined shelves and ensure type safety to resolve 'unknown' type errors.
         const allPillNames = new Set(
@@ -112,7 +106,7 @@ const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
                 .filter((shelf): shelf is Pill[] => Array.isArray(shelf))
                 .flatMap(shelf => shelf.map(pill => pill.name))
         );
-        const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
+        const allFields = dataset ? [...dataset.fields.dimensions, ...dataset.fields.measures] : [];
 
         const displayHeaders = Array.from(allPillNames).map(name => {
             const field = allFields.find(f => f.name === name);
@@ -122,7 +116,7 @@ const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
         const displayData = filteredData.slice(0, 200).map(row => _.pick(row, Array.from(allPillNames)));
 
         return { data: displayData, headers: displayHeaders };
-    }, [widget, blendedData, globalFilters, crossFilter, controlFilters, blendedFields]);
+    }, [widget, rows, dataset, globalFilters, crossFilter, controlFilters]);
 
     if (data.length === 0) {
         return <p className="text-muted-foreground text-sm text-center p-4">No underlying data to display for this configuration.</p>;
@@ -174,59 +168,17 @@ const PropertiesTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 };
 
 const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
-     const { blendedData, globalFilters, crossFilter, parameters, controlFilters } = useDashboard();
-     
-     const handleExportPNG = () => {
-        const element = document.getElementById(`focus-widget-panel-${widget.id}`);
-        if(element) {
-            html2canvas(element, { scale: 2, useCORS: true, backgroundColor: 'transparent' }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = `${widget.title.replace(/ /g, '_')}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            });
-        }
-    };
-    
-    const handleExportCSV = () => {
-        const processed = processWidgetData(blendedData, widget, globalFilters, crossFilter, parameters, controlFilters);
-        let dataToExport: any[] = [];
-        let headers: string[] = [];
-        
-        if (processed.type === 'table') {
-            headers = processed.columnOrder.map(key => {
-                const header = processed.headerRows[processed.headerRows.length - 1].find(h => h.key === key);
-                return header?.label || key;
-            });
-            dataToExport = processed.rows.map(row => {
-                const rowData: Record<string, any> = {};
-                processed.columnOrder.forEach((key, i) => {
-                    rowData[headers[i]] = row.values[key];
-                });
-                return rowData;
-            });
-        } else if (processed.type === 'chart') {
-            headers = ['Category', ...processed.datasets.map(ds => ds.label)];
-            dataToExport = processed.labels.map((label, index) => {
-                const row: Record<string, any> = { 'Category': label };
-                processed.datasets.forEach(ds => {
-                    row[ds.label] = ds.data[index];
-                });
-                return row;
-            });
-        } else {
-            notificationService.error("Export not available for this widget type.");
-            return;
-        }
+    const { exportWidget } = useDashboard();
 
-        const csv = Papa.unparse(dataToExport, { header: true });
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const handleExportPNG = async () => {
+        const element = document.getElementById(`focus-widget-panel-${widget.id}`);
+        if (!element) return;
+        const { default: html2canvas } = await import('html2canvas-pro');
+        const canvas = await html2canvas(element, { scale: 2, backgroundColor: null });
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.setAttribute('download', `${widget.title.replace(/ /g, '_')}.csv`);
-        document.body.appendChild(link);
+        link.download = `${widget.title.replace(/ /g, '_')}.png`;
+        link.href = canvas.toDataURL('image/png');
         link.click();
-        document.body.removeChild(link);
     };
 
     return (
@@ -234,7 +186,7 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             <Button variant="outline" className="w-full justify-start" onClick={handleExportPNG}>
                 <ImageIcon size={16}/> Export as PNG
             </Button>
-            <Button variant="outline" className="w-full justify-start" onClick={handleExportCSV}>
+            <Button variant="outline" className="w-full justify-start" onClick={() => exportWidget(widget, 'CSV')}>
                 <FileText size={16}/> Export data as CSV
             </Button>
         </div>

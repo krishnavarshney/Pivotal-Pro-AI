@@ -1,4 +1,4 @@
-import React, { FC, useState } from 'react';
+import { FC, useState } from 'react';
 import { Bookmark, Trash2 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Bookmark as BookmarkType } from '../../utils/types';

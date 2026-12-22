@@ -1,6 +1,6 @@
 import _ from 'lodash';
 import { DataSource, Field, Transformation, TransformationType, FieldType, Parameter, CreateCategoricalPayload, FilterCondition, SplitColumnPayload, MergeColumnsPayload } from '../types';
-import { evaluateFormulaForRow } from './formulaEngine';
+import { evaluateFormula } from './formulaEngine';
 
 export const applyTransformsToFields = (
     source: DataSource,
@@ -123,14 +123,14 @@ export const applyTransformsToFields = (
 export const applyTransformsToData = (
     data: any[],
     transformations: Transformation[],
-    originalFields: Field[],
     parameters: Parameter[]
 ): any[] => {
     if (!transformations.length) {
         return data;
     }
 
-    let transformedData = _.cloneDeep(data);
+    // Steps assign whole cells and never change a value in place, so copying the rows is enough
+    let transformedData = data.map(row => ({ ...row }));
 
     for (const t of transformations) {
         switch (t.type) {
@@ -191,20 +191,29 @@ export const applyTransformsToData = (
                             row[fieldName] = value;
                         }
                     });
-                } else if (strategy === 'remove_row') {
+                } else if (strategy === 'remove_row' || strategy === 'drop') {
                     transformedData = transformedData.filter(row => row[fieldName] !== null && row[fieldName] !== undefined && row[fieldName] !== '');
+                } else if (strategy === 'mean') {
+                    const mean = _.mean(transformedData.map(row => row[fieldName]).filter(v => typeof v === 'number'));
+                    transformedData.forEach(row => {
+                        if (row[fieldName] === null || row[fieldName] === undefined || row[fieldName] === '') row[fieldName] = isNaN(mean) ? null : mean;
+                    });
                 }
                 break;
             }
             case TransformationType.REMOVE_DUPLICATES: {
-                transformedData = _.uniqWith(transformedData, _.isEqual);
+                const columns = Array.from(new Set(transformedData.flatMap(row => Object.keys(row))));
+                const seen = new Set<string>();
+                transformedData = transformedData.filter(row => {
+                    const key = JSON.stringify(columns.map(column => row[column]));
+                    return !seen.has(key) && seen.add(key);
+                });
                 break;
             }
             case TransformationType.CREATE_CALCULATED_FIELD: {
                 const { fieldName, formula } = t.payload;
-                transformedData.forEach(row => {
-                    row[fieldName] = evaluateFormulaForRow(formula, row, parameters);
-                });
+                const results = evaluateFormula(formula, transformedData, parameters);
+                transformedData.forEach((row, i) => { row[fieldName] = results[i]; });
                 break;
             }
             case TransformationType.CREATE_CATEGORICAL_COLUMN: {

@@ -1,4 +1,4 @@
-import React, { FC } from 'react';
+import { FC } from 'react';
 import { Copy, FileText, MessageSquare, BookOpen, Trash2, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';

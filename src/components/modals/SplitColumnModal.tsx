@@ -1,5 +1,6 @@
+import { notificationService } from '../../services/notificationService';
 
-import React, { useState, useEffect, FC } from 'react';
+import { useState, useEffect, FC } from 'react';
 import { Columns } from 'lucide-react';
 import { Field } from '../../utils/types';
 import { Button } from '../ui/Button';
@@ -20,7 +21,7 @@ export const SplitColumnModal: FC<{ isOpen: boolean; onClose: () => void; field:
     if (!isOpen || !field) return null;
 
     const handleSave = () => {
-        if (!delimiter) { alert("Please enter a delimiter."); return; }
+        if (!delimiter) { notificationService.error("Please enter a delimiter."); return; }
         onConfirm({ fieldName: field.name, delimiter, newColumnNames });
         onClose();
     };

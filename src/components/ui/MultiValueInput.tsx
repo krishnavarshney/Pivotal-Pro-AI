@@ -1,7 +1,6 @@
-import React, { useState, useMemo, FC } from 'react';
+import { useState, useMemo, FC } from 'react';
 import { formatValue } from '../../utils/dataProcessing/formatting';
-import { MagnifyingGlass } from 'phosphor-react';
-import { inputClasses } from './utils';
+import { Search as MagnifyingGlass } from 'lucide-react';
 
 export const MultiValueInput: FC<{
     options: any[];

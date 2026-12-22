@@ -7,8 +7,7 @@ import { Button } from '../ui/Button';
 import { textareaClasses } from '../ui/utils';
 import { ChatBubble } from '../ui/ChatBubble';
 // FIX: Changed 'PaperPlaneTilt' import from 'lucide-react' to 'phosphor-react'.
-import { Sparkle, Trash2, X, Brain } from 'lucide-react';
-import { PaperPlaneTilt } from 'phosphor-react';
+import { Send as PaperPlaneTilt, Sparkle, Trash2, X, Brain } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { WidgetState, AiChatMessage } from '../../utils/types';
 
@@ -140,7 +139,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                             onClick={handleSend}
                             disabled={!input.trim()}
                         >
-                            <PaperPlaneTilt size={16} weight="fill" />
+                            <PaperPlaneTilt size={16} />
                         </Button>
                     </div>
                 </footer>

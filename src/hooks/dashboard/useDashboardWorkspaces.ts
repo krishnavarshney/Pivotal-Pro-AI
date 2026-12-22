@@ -1,184 +1,76 @@
-import { useState, useEffect, SetStateAction, Dispatch } from 'react';
-import { v4 as uuidv4 } from 'uuid';
-import { Workspace, DashboardPage, UndoableState } from '../../utils/types';
-import { dashboardApiService } from '../../services/dashboardApiService';
+import { useState, useEffect, SetStateAction, useRef } from 'react';
+import { v4 as newId } from 'uuid';
+import { Workspace, UndoableState } from '../../utils/types';
+import { createWorkspace, loadWorkspaces, WorkspaceSync } from '../../services/workspaceService';
 import { notificationService } from '../../services/notificationService';
+import { useAutosave } from '../useAutosave';
 
-const createDefaultPage = async (workspaceId: string): Promise<DashboardPage> => {
-    const id = uuidv4();
-    console.log(`Creating default page with ID: ${id}`);
-    const newPage: DashboardPage = {
-        id,
-        name: 'New Page 1',
-        widgets: [],
-        layouts: {},
-        globalFilters: [],
-        comments: [],
-        bookmarks: [],
-        collapsedRows: [],
-        workspaceId,
-    };
-    try {
-        const savedPage = await dashboardApiService.createPage(newPage);
-        return savedPage;
-    } catch (error) {
-        console.error('Failed to save default page to backend:', error);
-        throw error;
-    }
-};
-
-const createDefaultWorkspace = async (): Promise<Workspace> => {
-    const newWorkspace: Workspace = {
-        id: uuidv4(),
-        name: 'Default Workspace',
-        pages: [],
-    };
-    try {
-        const savedWorkspace = await dashboardApiService.saveWorkspace(newWorkspace);
-        const defaultPage = await createDefaultPage(savedWorkspace.id);
-        return { ...savedWorkspace, pages: [defaultPage] };
-    } catch (error) {
-        console.error('Failed to save default workspace to backend:', error);
-        const defaultPage = await createDefaultPage(newWorkspace.id);
-        return { ...newWorkspace, pages: [defaultPage] };
-    }
-};
+type SetUndoableState = (update: (previous: UndoableState) => UndoableState, replaceHistory?: boolean) => void;
 
 export const useDashboardWorkspaces = (
-    isAuthenticated: boolean,
-    isAuthLoading: boolean,
-    setDashboardUndoableState: Dispatch<SetStateAction<UndoableState>>,
+    userId: string | undefined,
     workspaces: Workspace[],
-    initialDashboardState: any
+    setUndoableState: SetUndoableState,
+    openWorkspace: (workspace: Workspace) => Promise<void>,
 ) => {
-    const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
     const [activePageId, setActivePageId] = useState<string | null>(null);
     const [isWorkspacesLoading, setIsWorkspacesLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadedFor, setLoadedFor] = useState<string | null>(null);
+    const sync = useRef(new WorkspaceSync());
+
+    const load = async (isCurrent: () => boolean = () => true) => {
+        setIsWorkspacesLoading(true);
+        setLoadError(null);
+        try {
+            let loaded = await loadWorkspaces();
+            if (!isCurrent()) return;
+            if (loaded.length === 0) {
+                const workspace: Workspace = { id: newId(), name: 'My workspace', settings: {}, pages: [] };
+                await createWorkspace(workspace.id, workspace.name);
+                loaded = [workspace];
+            }
+            sync.current.reset(loaded);
+            // Replaces the history, so undo can never go back to the empty state before loading
+            setUndoableState(prev => ({ ...prev, workspaces: loaded }), true);
+            setLoadedFor(userId!);
+            void openWorkspace(loaded[0]);
+        } catch (error) {
+            if (!isCurrent()) return;
+            setLoadError((error as Error).message);
+            notificationService.error('Your dashboards could not be loaded.');
+        } finally {
+            if (isCurrent()) setIsWorkspacesLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const initializeWorkspace = async () => {
-            if (isAuthenticated && !isAuthLoading) {
-                setIsWorkspacesLoading(true);
-                try {
-                    const fetchedWorkspaces = await dashboardApiService.getWorkspaces();
-                    if (fetchedWorkspaces && fetchedWorkspaces.length > 0) {
-                        console.log('Loaded workspaces from backend:', fetchedWorkspaces);
-
-                        const transformedWorkspaces = fetchedWorkspaces.map(workspace => ({
-                            ...workspace,
-                            pages: (workspace.pages || []).map((page: any) => {
-                                const parsedLayouts = typeof page.layouts === 'string' ? JSON.parse(page.layouts) : (page.layouts || {});
-                                const widgets = (page.widgets || []).map((widget: any) => ({
-                                    ...widget,
-                                    // Ensure id, pageId, title are preserved (though they should be in widget already)
-                                    id: widget.id,
-                                    pageId: widget.pageId,
-                                    title: widget.title,
-                                }));
-
-                                const ensuredLayouts: any = {};
-                                const breakpoints = ['lg', 'md', 'sm', 'xs', 'xxs'];
-
-                                breakpoints.forEach(bp => {
-                                    const existingLayouts = parsedLayouts[bp] || [];
-                                    const layoutMap = new Map(existingLayouts.map((l: any) => [l.i, l]));
-
-                                    widgets.forEach((widget: any, index: any) => {
-                                        if (!layoutMap.has(widget.id)) {
-                                            let defaultHeight = 8;
-                                            if (widget.chartType === 'Table') {
-                                                defaultHeight = 12;
-                                            } else if (widget.chartType === 'KPI') {
-                                                defaultHeight = 4;
-                                            }
-
-                                            layoutMap.set(widget.id, {
-                                                i: widget.id,
-                                                x: 0,
-                                                y: index * defaultHeight,
-                                                w: 12,
-                                                h: defaultHeight,
-                                                minW: 2,
-                                                minH: 2
-                                            });
-                                        }
-                                    });
-
-                                    ensuredLayouts[bp] = Array.from(layoutMap.values());
-                                });
-
-                                return {
-                                    ...page,
-                                    layouts: ensuredLayouts,
-                                    widgets
-                                };
-                            })
-                        }));
-
-                        setDashboardUndoableState(prev => ({
-                            ...prev,
-                            workspaces: transformedWorkspaces,
-                        }));
-                    } else {
-                        console.log('Initializing workspace: no existing workspaces found.');
-                        const defaultWorkspace = await createDefaultWorkspace();
-                        setDashboardUndoableState(prevState => ({
-                            ...prevState,
-                            workspaces: [defaultWorkspace],
-                        }));
-                    }
-                } catch (error) {
-                    console.error("Failed to initialize workspace from backend:", error);
-                    notificationService.error("Failed to load dashboard data.");
-
-                    if (!initialDashboardState?.workspaces?.length) {
-                        try {
-                            const defaultWorkspace = await createDefaultWorkspace();
-                            setDashboardUndoableState(prevState => ({
-                                ...prevState,
-                                workspaces: [defaultWorkspace],
-                            }));
-                        } catch (createError) {
-                            console.error("Failed to create fallback workspace:", createError);
-                        }
-                    }
-                } finally {
-                    setIsWorkspacesLoading(false);
-                }
-            }
+        if (!userId) return;
+        let isCurrent = true;
+        void load(() => isCurrent);
+        return () => {
+            isCurrent = false;
         };
-        initializeWorkspace();
-    }, [isAuthenticated, isAuthLoading, setDashboardUndoableState, initialDashboardState]);
+        // Runs once per account. `load` only uses stable setters.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [userId]);
 
-    useEffect(() => {
-        if (workspaces && workspaces.length > 0) {
-            if (!activeWorkspaceId || !workspaces.some(ws => ws.id === activeWorkspaceId)) {
-                setActiveWorkspaceId(workspaces[0].id);
-            }
-        }
-    }, [workspaces, activeWorkspaceId]);
-
-    useEffect(() => {
-        const allPages = workspaces.flatMap(ws => ws.pages || []);
-        const activePageExists = allPages.some(p => p.id === activePageId);
-        if (activePageId && !activePageExists) {
-            setActivePageId(allPages[0]?.id || null);
-        }
-    }, [workspaces, activePageId]);
+    useAutosave(workspaces, loadedFor, value => sync.current.save(value));
 
     const setWorkspaces = (updater: SetStateAction<Workspace[]>) => {
-        setDashboardUndoableState(prev => ({
+        setUndoableState(prev => ({
             ...prev,
             workspaces: typeof updater === 'function' ? updater(prev.workspaces) : updater,
         }));
     };
 
     return {
-        activeWorkspaceId,
-        setActiveWorkspaceId,
+        activeWorkspaceId: workspaces[0]?.id ?? null,
         activePageId,
         setActivePageId,
         setWorkspaces,
         isWorkspacesLoading,
+        loadError,
+        reload: () => load(),
     };
 };

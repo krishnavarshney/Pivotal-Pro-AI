@@ -1,5 +1,6 @@
+import { v4 as newId } from 'uuid';
 
-import React, { useState, useRef, useEffect, FC } from 'react';
+import { useState, useRef, useEffect, FC } from 'react';
 import _ from 'lodash';
 import { motion } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -7,7 +8,7 @@ import { useAuth } from '../../contexts/AuthProvider';
 import { DashboardComment, DashboardCommentMessage } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { textareaClasses } from '../ui/utils';
-import { X, PaperPlaneTilt } from 'phosphor-react';
+import { X, Send as PaperPlaneTilt } from 'lucide-react';
 
 function formatTimeAgo(dateString: string) {
     const date = new Date(dateString);
@@ -45,7 +46,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment | null; onClose:
         if (!newMessage.trim() || !comment || !user) return;
         
         const message: DashboardCommentMessage = {
-            id: _.uniqueId('msg_'),
+            id: newId(),
             author: user.name,
             text: newMessage.trim(),
             timestamp: new Date().toISOString(),
@@ -109,7 +110,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment | null; onClose:
                             className={`${textareaClasses} pr-10`}
                         />
                         <Button size="icon" className="absolute right-2 bottom-2 h-8 w-8" onClick={handleSend} disabled={!newMessage.trim()}>
-                            <PaperPlaneTilt size={16} weight="fill"/>
+                            <PaperPlaneTilt size={16}/>
                         </Button>
                     </div>
                 </footer>

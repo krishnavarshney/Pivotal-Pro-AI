@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, FC, MouseEvent } from 'react';
+import { useRef, useEffect, FC } from 'react';
 import ApexChart from 'react-apexcharts';
 import { ApexOptions } from 'apexcharts';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -15,7 +15,7 @@ interface ChartProps {
 }
 
 export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementClick, onElementContextMenu }) => {
-    const { crossFilter, themeConfig } = useDashboard();
+    const { themeConfig } = useDashboard();
     const chartWrapperRef = useRef<HTMLDivElement>(null);
     
     useEffect(() => {
@@ -41,8 +41,6 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const paletteName = colorPalette as keyof typeof COLOR_PALETTES || 'Pivotal Pro';
     const { colors: chartColors } = COLOR_PALETTES[paletteName];
 
-    const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
-    const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;
 
     // --- Intelligent Configuration ---
     const isHorizontal = chartType === ChartType.BAR && (widget.shelves.rows || []).length > 0 && (widget.shelves.columns || []).length === 0;
@@ -56,13 +54,13 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             foreColor: themeConfig.mode === 'dark' ? '#e2e8f0' : '#334155',
             stacked: shouldStack,
             events: {
-                click: (event, chartContext, config) => {
+                click: (_event, _chart, config) => {
                     onElementClick(config.dataPointIndex < 0 ? null : config.dataPointIndex);
                 },
-                dataPointSelection: (event, chartContext, config) => {
+                dataPointSelection: (_event, _chart, config) => {
                     onElementClick(config.dataPointIndex < 0 ? null : config.dataPointIndex);
                 },
-                markerClick: (event, chartContext, { dataPointIndex }) => {
+                markerClick: (_event, _chart, { dataPointIndex }) => {
                     onElementClick(dataPointIndex < 0 ? null : dataPointIndex);
                 },
             },

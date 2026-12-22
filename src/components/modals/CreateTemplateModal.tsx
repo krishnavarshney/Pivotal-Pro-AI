@@ -1,7 +1,8 @@
+import { notificationService } from '../../services/notificationService';
 import React, { useState } from 'react';
-import { PuzzlePiece } from 'phosphor-react';
+import { Puzzle as PuzzlePiece } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { DashboardPage, Template } from '../../utils/types';
+import { DashboardPage } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
 import { inputClasses, textareaClasses } from '../ui/utils';
@@ -18,7 +19,7 @@ export const CreateTemplateModal: React.FC<{
 
     const handleSave = () => {
         if (!page || !name.trim()) {
-            alert("Template name is required.");
+            notificationService.error("Template name is required.");
             return;
         }
         createTemplateFromPage(page, {

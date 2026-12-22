@@ -1,4 +1,4 @@
-import React, { FC } from 'react';
+import { FC } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { DataProcessor } from '../../common/DataProcessor';

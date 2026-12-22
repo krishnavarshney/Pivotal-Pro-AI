@@ -1,27 +1,27 @@
+import { v4 as newId } from 'uuid';
 import React, { useState, useEffect, useMemo } from 'react';
 import _ from 'lodash';
+import { useDistinctValues } from '../../hooks/useDistinctValues';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Pill, FilterConfig, FilterCondition, FieldType, Field, AggregationType } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
 import { inputClasses, cn } from '../ui/utils';
 import { MultiValueInput } from '../ui/MultiValueInput';
-import { Funnel, MagnifyingGlass, TextT, Hash, Clock, X, CaretDown, CheckCircle } from 'phosphor-react';
+import { Filter as Funnel, Search as MagnifyingGlass, Type as TextT, Hash, Clock, X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+
+const toNumber = (text: string) => (text === '' ? undefined : Number(text));
 
 const FilterCard: React.FC<{
     pill: Pill;
     onChange: (newConfig: FilterConfig) => void;
     onRemove: () => void;
 }> = ({ pill, onChange, onRemove }) => {
-    const [isExpanded, setExpanded] = useState(pill.filter ? Object.values(pill.filter).every(v => v !== undefined) === false : true);
-    const { blendedData } = useDashboard();
+    const [isExpanded, setExpanded] = useState(!pill.filter?.values?.length);
     const MotionSection = motion.section as any;
 
-    const allValuesForField = useMemo(() => {
-        if (!pill) return [];
-        return _.sortBy(_.uniq(blendedData.map(row => row[pill.name]).filter(v => v !== null && v !== undefined)));
-    }, [blendedData, pill]);
+    const allValuesForField = useDistinctValues(pill.name);
 
     const isMultiValue = [FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF].includes(pill.filter?.condition || FilterCondition.IS_ONE_OF);
     const isRangeValue = pill.filter?.condition === FilterCondition.BETWEEN;
@@ -59,9 +59,9 @@ const FilterCard: React.FC<{
                         {conditionOptions.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                     <div className="flex gap-2">
-                         <input type="number" value={config.values[0] || ''} onChange={e => onChange({ ...config, values: [parseFloat(e.target.value), config.values[1]] })} className={inputClasses} />
+                         <input type="number" value={config.values[0] ?? ''} onChange={e => onChange({ ...config, values: [toNumber(e.target.value), config.values[1]] })} className={inputClasses} />
                         {isRangeValue && <span className="p-2">and</span>}
-                        {isRangeValue && <input type="number" value={config.values[1] || ''} onChange={e => onChange({ ...config, values: [config.values[0], parseFloat(e.target.value)] })} className={inputClasses} />}
+                        {isRangeValue && <input type="number" value={config.values[1] ?? ''} onChange={e => onChange({ ...config, values: [config.values[0], toNumber(e.target.value)] })} className={inputClasses} />}
                     </div>
                 </div>
             );
@@ -127,7 +127,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
     const handleAddField = (field: Field) => {
         const newPill: Pill = {
-            id: _.uniqueId('filter_'),
+            id: newId(),
             name: field.name,
             simpleName: field.simpleName,
             type: field.type,

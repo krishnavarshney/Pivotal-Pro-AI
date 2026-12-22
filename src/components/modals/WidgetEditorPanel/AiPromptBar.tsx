@@ -14,7 +14,7 @@ export const AiPromptBar: React.FC = () => {
         populateEditorFromAI, 
         widgetEditorAIPrompt, 
         setWidgetEditorAIPrompt,
-        blendedData
+        getSampleRows
     } = useDashboard();
     
     const [aiPrompt, setAiPrompt] = useState('');
@@ -32,7 +32,7 @@ export const AiPromptBar: React.FC = () => {
             const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
             const explicitPrompt = `Generate a visualization for: ${prompt}`;
             const chatHistory: AiChatMessage[] = [{ id: '1', role: 'user', content: explicitPrompt }];
-            const { chartSuggestion } = await aiService.getChatResponse(aiConfig, chatHistory, allFields, blendedData.slice(0, 5));
+            const { chartSuggestion } = await aiService.getChatResponse(aiConfig, chatHistory, allFields, getSampleRows(5));
             if (chartSuggestion) {
                 populateEditorFromAI(chartSuggestion);
                 notificationService.success("AI suggestion applied.");
@@ -44,7 +44,7 @@ export const AiPromptBar: React.FC = () => {
         } finally {
             setIsGenerating(false);
         }
-    }, [aiConfig, blendedFields, blendedData, populateEditorFromAI]);
+    }, [aiConfig, blendedFields, getSampleRows, populateEditorFromAI]);
     
     useEffect(() => {
         if (widgetEditorAIPrompt) {
@@ -76,7 +76,7 @@ export const AiPromptBar: React.FC = () => {
                     "pl-10 h-11 w-full transition-all duration-300 !bg-card/50",
                     isFocused && "animate-border-glow !bg-card shadow-lg shadow-primary/10"
                 )}
-                style={{'--glow-color': 'hsl(var(--primary-values))'} as React.CSSProperties}
+                style={{'--glow-color': 'var(--primary)'} as React.CSSProperties}
                 disabled={isGenerating}
             />
         </form>

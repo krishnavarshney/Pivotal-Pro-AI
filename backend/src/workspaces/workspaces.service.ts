@@ -37,9 +37,17 @@ export class WorkspacesService {
     return workspace;
   }
 
-  async update(userId: string, id: string, data: UpdateWorkspaceDto) {
+  async update(userId: string, id: string, dto: UpdateWorkspaceDto) {
     await this.assertOwner(userId, id);
-    return this.prisma.workspace.update({ where: { id }, data });
+    if (dto.settings) {
+      // Merged by the database, so two saves at the same moment both survive
+      await this.prisma
+        .$executeRaw`UPDATE "Workspace" SET settings = COALESCE(settings, '{}'::jsonb) || ${JSON.stringify(dto.settings)}::jsonb WHERE id = ${id}`;
+    }
+    return this.prisma.workspace.update({
+      where: { id },
+      data: { name: dto.name },
+    });
   }
 
   async remove(userId: string, id: string) {

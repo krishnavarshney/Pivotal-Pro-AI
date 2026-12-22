@@ -187,7 +187,7 @@ export class AiService {
     if (provider === 'gemini' && envKey)
       return { apiKey: envKey, providerId: ENV_KEY };
     throw new BadRequestException(
-      `No ${provider} API key is set up. Add your own in Settings, under AI.`,
+      'No AI key is set up yet. Add your own in Settings, under AI Provider.',
     );
   }
 

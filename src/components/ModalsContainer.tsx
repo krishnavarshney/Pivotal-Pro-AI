@@ -1,45 +1,51 @@
-import React, { FC } from 'react';
+import { ComponentType, FC, lazy, Suspense } from 'react';
 import { useDashboard } from '../contexts/DashboardProvider';
-import { FilterConfigModal } from './modals/FilterConfigModal';
-import { SelectFieldForFilterModal } from './modals/SelectFieldForFilterModal';
-import { AddFieldModal } from './modals/AddFieldModal';
-import { ValueFormatModal } from './modals/ValueFormatModal';
-import { ConfirmationModal } from './modals/ConfirmationModal';
-import { ParameterModal } from './modals/ParameterModal';
-import { InputModal } from './modals/InputModal';
-import { AddControlModal } from './modals/AddControlModal';
-import { TemplatePreviewModal } from './modals/TemplatePreviewModal';
-import { CommentThreadModal } from './modals/CommentThreadModal';
-import { SplitColumnModal } from './modals/SplitColumnModal';
-import { MergeColumnsModal } from './modals/MergeColumnsModal';
-import { FieldMappingModal } from './modals/FieldMappingModal';
-import { CommandPaletteModal } from './modals/CommandPaletteModal';
-import { AdvancedAnalysisModal } from './modals/AdvancedAnalysisModal';
-import { AddToStoryModal } from './modals/AddToStoryModal';
-import { CreateTemplateModal } from './modals/CreateTemplateModal';
-import { PerformanceAnalyzerModal } from './modals/PerformanceAnalyzerModal';
-import { DataLineageModal } from './modals/DataLineageModal';
-import { ChatModal } from './modals/ChatModal';
-import { PageFiltersModal } from './modals/PageFiltersModal';
-import { WhatIfAnalysisModal } from './modals/WhatIfAnalysisModal';
-import { GenerateStoryModal } from './modals/GenerateStoryModal';
-import { FocusWidgetModal } from './modals/FocusWidgetModal';
-import { TemplateSelectionModal } from './modals/TemplateSelectionModal';
-import { AiInsightStarterModal } from './modals/AiInsightStarterModal';
-import { AddDataSourceModal } from './modals/AddDataSourceModal';
-import { DataSourceConnectionModal } from './modals/DataSourceConnectionModal';
-import { WidgetEditorModal } from './modals/WidgetEditorModal';
-import { NlpDisambiguationModal } from './modals/NlpDisambiguationModal';
-import { GettingStartedGuideModal } from './modals/GettingStartedGuideModal';
 
+
+/** Each dialog is downloaded and mounted when it opens, so closed ones cost nothing and always start fresh. */
+const modal = <Name extends string, Props>(load: () => Promise<Record<Name, ComponentType<Props>>>, name: Name) =>
+    lazy<ComponentType<any>>(async () => ({ default: (await load())[name] as ComponentType<any> }));
+
+const FilterConfigModal = modal(() => import('./modals/FilterConfigModal'), 'FilterConfigModal');
+const SelectFieldForFilterModal = modal(() => import('./modals/SelectFieldForFilterModal'), 'SelectFieldForFilterModal');
+const AddFieldModal = modal(() => import('./modals/AddFieldModal'), 'AddFieldModal');
+const ValueFormatModal = modal(() => import('./modals/ValueFormatModal'), 'ValueFormatModal');
+const ConfirmationModal = modal(() => import('./modals/ConfirmationModal'), 'ConfirmationModal');
+const ParameterModal = modal(() => import('./modals/ParameterModal'), 'ParameterModal');
+const InputModal = modal(() => import('./modals/InputModal'), 'InputModal');
+const AddControlModal = modal(() => import('./modals/AddControlModal'), 'AddControlModal');
+const TemplatePreviewModal = modal(() => import('./modals/TemplatePreviewModal'), 'TemplatePreviewModal');
+const CommentThreadModal = modal(() => import('./modals/CommentThreadModal'), 'CommentThreadModal');
+const SplitColumnModal = modal(() => import('./modals/SplitColumnModal'), 'SplitColumnModal');
+const MergeColumnsModal = modal(() => import('./modals/MergeColumnsModal'), 'MergeColumnsModal');
+const FieldMappingModal = modal(() => import('./modals/FieldMappingModal'), 'FieldMappingModal');
+const CommandPaletteModal = modal(() => import('./modals/CommandPaletteModal'), 'CommandPaletteModal');
+const AdvancedAnalysisModal = modal(() => import('./modals/AdvancedAnalysisModal'), 'AdvancedAnalysisModal');
+const AddToStoryModal = modal(() => import('./modals/AddToStoryModal'), 'AddToStoryModal');
+const CreateTemplateModal = modal(() => import('./modals/CreateTemplateModal'), 'CreateTemplateModal');
+const PerformanceAnalyzerModal = modal(() => import('./modals/PerformanceAnalyzerModal'), 'PerformanceAnalyzerModal');
+const DataLineageModal = modal(() => import('./modals/DataLineageModal'), 'DataLineageModal');
+const ChatModal = modal(() => import('./modals/ChatModal'), 'ChatModal');
+const PageFiltersModal = modal(() => import('./modals/PageFiltersModal'), 'PageFiltersModal');
+const WhatIfAnalysisModal = modal(() => import('./modals/WhatIfAnalysisModal'), 'WhatIfAnalysisModal');
+const GenerateStoryModal = modal(() => import('./modals/GenerateStoryModal'), 'GenerateStoryModal');
+const FocusWidgetModal = modal(() => import('./modals/FocusWidgetModal'), 'FocusWidgetModal');
+const AiInsightStarterModal = modal(() => import('./modals/AiInsightStarterModal'), 'AiInsightStarterModal');
+const AddDataSourceModal = modal(() => import('./modals/AddDataSourceModal'), 'AddDataSourceModal');
+const DataSourceConnectionModal = modal(() => import('./modals/DataSourceConnectionModal'), 'DataSourceConnectionModal');
+const WidgetEditorModal = modal(() => import('./modals/WidgetEditorModal'), 'WidgetEditorModal');
+const NlpDisambiguationModal = modal(() => import('./modals/NlpDisambiguationModal'), 'NlpDisambiguationModal');
 
 export const ModalsContainer: FC = () => {
     const {
         filterConfigModalState,
+        isWidgetEditorModalOpen,
+        isPerformanceAnalyzerOpen,
+        dataLineageModalState,
+        focusedWidgetId,
         closeFilterConfigModal,
         isPageFiltersModalOpen,
         closePageFiltersModal,
-        // FIX: Replaced `selectFieldModalOpen` with `selectFieldModalState` to align with the updated context provider.
         selectFieldModalState,
         closeSelectFieldModal,
         isChatModalOpen,
@@ -78,8 +84,6 @@ export const ModalsContainer: FC = () => {
         closeWhatIfConfigModal,
         isGenerateStoryModalOpen,
         closeGenerateStoryModal,
-        isTemplateModalOpen,
-        closeTemplateModal,
         isAiInsightStarterModalOpen,
         closeAiInsightStarterModal,
         handleGenerateAiDashboard,
@@ -92,45 +96,43 @@ export const ModalsContainer: FC = () => {
         nlpDisambiguationModalState,
         closeNlpDisambiguationModal,
         resolveNlpAmbiguity,
-        isGettingStartedModalOpen,
-        closeGettingStartedModal
     } = useDashboard();
 
     return (
         <>
-            <GettingStartedGuideModal isOpen={isGettingStartedModalOpen} onClose={closeGettingStartedModal} />
-            <WidgetEditorModal />
-            <FilterConfigModal 
+        <Suspense fallback={null}>
+            {isWidgetEditorModalOpen && <WidgetEditorModal />}
+            {filterConfigModalState.isOpen && <FilterConfigModal 
                  isOpen={filterConfigModalState.isOpen}
                  onClose={closeFilterConfigModal}
                  pill={filterConfigModalState.pill}
                  onSave={filterConfigModalState.onSave || (() => {})}
                  onBack={filterConfigModalState.onBack}
-            />
-            <PageFiltersModal isOpen={isPageFiltersModalOpen} onClose={closePageFiltersModal} />
-            <SelectFieldForFilterModal isOpen={selectFieldModalState.isOpen} onClose={closeSelectFieldModal} />
-            <ChatModal isOpen={isChatModalOpen} onClose={closeChatModal} />
-            <AddFieldModal 
+            />}
+            {isPageFiltersModalOpen && <PageFiltersModal isOpen={isPageFiltersModalOpen} onClose={closePageFiltersModal} />}
+            {selectFieldModalState.isOpen && <SelectFieldForFilterModal isOpen={selectFieldModalState.isOpen} onClose={closeSelectFieldModal} />}
+            {isChatModalOpen && <ChatModal isOpen={isChatModalOpen} onClose={closeChatModal} />}
+            {addFieldModalState.isOpen && <AddFieldModal 
                 isOpen={addFieldModalState.isOpen}
                 onClose={closeAddFieldModal}
                 sourceId={addFieldModalState.sourceId}
                 initialStep={addFieldModalState.initialStep}
-            />
-            <ValueFormatModal 
+            />}
+            {valueFormatModalState.isOpen && <ValueFormatModal 
                 isOpen={valueFormatModalState.isOpen}
                 onClose={closeValueFormatModal}
                 pill={valueFormatModalState.pill}
                 onSave={valueFormatModalState.onSave || (() => {})}
-            />
-            <ConfirmationModal 
+            />}
+            {confirmationModalState?.isOpen && <ConfirmationModal 
                 isOpen={!!confirmationModalState?.isOpen}
                 onClose={closeConfirmationModal}
                 title={confirmationModalState?.title || ''}
                 message={confirmationModalState?.message || ''}
                 onConfirm={confirmationModalState?.onConfirm || (() => {})}
-            />
-            <ParameterModal isOpen={isParameterModalOpen} onClose={closeParameterModal} />
-            <InputModal
+            />}
+            {isParameterModalOpen && <ParameterModal isOpen={isParameterModalOpen} onClose={closeParameterModal} />}
+            {inputModalState?.isOpen && <InputModal
                 isOpen={!!inputModalState?.isOpen}
                 onClose={closeInputModal}
                 title={inputModalState?.title || ''}
@@ -140,84 +142,84 @@ export const ModalsContainer: FC = () => {
                 onConfirm={inputModalState?.onConfirm || (() => {})}
                 inputType={inputModalState?.inputType}
                 actionLabel={inputModalState?.actionLabel}
-            />
-            <AddControlModal isOpen={isAddControlModalOpen} onClose={closeAddControlModal} />
-            <TemplatePreviewModal
+            />}
+            {isAddControlModalOpen && <AddControlModal isOpen={isAddControlModalOpen} onClose={closeAddControlModal} />}
+            {templatePreviewModalState.isOpen && <TemplatePreviewModal
                 isOpen={templatePreviewModalState.isOpen}
                 onClose={closeTemplatePreviewModal}
                 template={templatePreviewModalState.template}
-            />
-            <FieldMappingModal 
+            />}
+            {fieldMappingModalState.isOpen && <FieldMappingModal 
                 isOpen={fieldMappingModalState.isOpen}
                 onClose={closeFieldMappingModal}
                 template={fieldMappingModalState.template}
                 onBack={fieldMappingModalState.onBack}
-            />
-            <CommandPaletteModal isOpen={isCommandPaletteOpen} onClose={closeCommandPalette} />
-            <CommentThreadModal
+            />}
+            {isCommandPaletteOpen && <CommandPaletteModal isOpen={isCommandPaletteOpen} onClose={closeCommandPalette} />}
+            {activeCommentThread && <CommentThreadModal
                 comment={activeCommentThread}
                 onClose={() => setActiveCommentThread(null)}
-            />
-            <SplitColumnModal
+            />}
+            {splitColumnModalState?.isOpen && <SplitColumnModal
                 isOpen={splitColumnModalState?.isOpen ?? false}
                 onClose={closeSplitColumnModal}
                 field={splitColumnModalState?.field || null}
                 onConfirm={splitColumnModalState?.onConfirm || (() => {})}
-            />
-            <MergeColumnsModal
+            />}
+            {mergeColumnsModalState?.isOpen && <MergeColumnsModal
                 isOpen={mergeColumnsModalState?.isOpen ?? false}
                 onClose={closeMergeColumnsModal}
                 onConfirm={mergeColumnsModalState?.onConfirm || (() => {})}
                 availableFields={mergeColumnsModalState?.availableFields || []}
-            />
-            <AdvancedAnalysisModal
+            />}
+            {advancedAnalysisModalState.isOpen && <AdvancedAnalysisModal
                 isOpen={advancedAnalysisModalState.isOpen}
                 onClose={closeAdvancedAnalysisModal}
                 result={advancedAnalysisModalState.result}
                 title={advancedAnalysisModalState.title}
-            />
-            <AddToStoryModal
+            />}
+            {addToStoryModalState.isOpen && <AddToStoryModal
                 isOpen={addToStoryModalState.isOpen}
                 onClose={closeAddToStoryModal}
                 widgetId={addToStoryModalState.widgetId}
-            />
-            <CreateTemplateModal 
+            />}
+            {createTemplateModalState.isOpen && <CreateTemplateModal 
                 isOpen={createTemplateModalState.isOpen}
                 onClose={closeCreateTemplateModal}
                 page={createTemplateModalState.page}
-            />
-            <WhatIfAnalysisModal 
+            />}
+            {whatIfConfigModalState.isOpen && <WhatIfAnalysisModal 
                 isOpen={whatIfConfigModalState.isOpen}
                 onClose={closeWhatIfConfigModal}
                 widgetId={whatIfConfigModalState.widgetId}
-            />
-            <GenerateStoryModal 
+            />}
+            {isGenerateStoryModalOpen && <GenerateStoryModal 
                 isOpen={isGenerateStoryModalOpen}
                 onClose={closeGenerateStoryModal}
-            />
-            <AiInsightStarterModal
+            />}
+            {isAiInsightStarterModalOpen && <AiInsightStarterModal
                 isOpen={isAiInsightStarterModalOpen}
                 onClose={closeAiInsightStarterModal}
                 onConfirm={handleGenerateAiDashboard}
-            />
-            <TemplateSelectionModal isOpen={isTemplateModalOpen} onClose={closeTemplateModal} />
-            <PerformanceAnalyzerModal />
-            <DataLineageModal />
-            <FocusWidgetModal />
-            <AddDataSourceModal isOpen={isAddDataSourceModalOpen} onClose={closeAddDataSourceModal} />
-            <DataSourceConnectionModal
+            />}
+            {isPerformanceAnalyzerOpen && <PerformanceAnalyzerModal />}
+            {dataLineageModalState.isOpen && <DataLineageModal />}
+            {focusedWidgetId && <FocusWidgetModal />}
+            {isAddDataSourceModalOpen && <AddDataSourceModal isOpen={isAddDataSourceModalOpen} onClose={closeAddDataSourceModal} />}
+            {dataSourceConnectionModalState.isOpen && <DataSourceConnectionModal
                 isOpen={dataSourceConnectionModalState.isOpen}
                 onClose={closeDataSourceConnectionModal}
                 connector={dataSourceConnectionModalState.connector}
-            />
-             <NlpDisambiguationModal
+            />}
+            {nlpDisambiguationModalState.isOpen && <NlpDisambiguationModal
                 isOpen={nlpDisambiguationModalState.isOpen}
                 onClose={closeNlpDisambiguationModal}
                 onResolve={resolveNlpAmbiguity}
                 term={nlpDisambiguationModalState.term}
                 fields={nlpDisambiguationModalState.fields}
-            />
-            <input type="file" accept=".csv,.xlsx,.xls,.parquet" onChange={(e) => handleImportDashboard(e)} ref={importInputRef} className="hidden" />
+            />}
+        </Suspense>
+            <input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" onChange={(e) => handleImportDashboard(e)} ref={importInputRef} className="hidden" />
         </>
     );
 };
