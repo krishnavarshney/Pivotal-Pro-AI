@@ -76,3 +76,10 @@ it('leaves section headers and filter controls out of the count', () => {
     const template = { ...byName('Weekly Sales Review'), page: { ...page, widgets: [...extra, page.widgets![0]] as DashboardPage['widgets'] } };
     expect(countFit(template, [field('Weight', FieldType.MEASURE)])).toEqual({ fits: 0, total: 1 });
 });
+
+it('only takes a date column for a date field', () => {
+    const undated = sample.filter(f => f.type !== FieldType.DATETIME);
+    expect(suggestMappings(byName('Weekly Sales Review'), undated).has('date')).toBe(false);
+    // Every chart but Sales Trend
+    expect(countFit(byName('Weekly Sales Review'), undated)).toEqual({ fits: 6, total: 7 });
+});

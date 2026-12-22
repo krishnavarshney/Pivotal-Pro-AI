@@ -47,7 +47,8 @@ const GENERIC = new Set(['id', 'name', 'date', 'code', 'number', 'no', 'amount',
 export const suggestMappings = (template: Template, fields: Field[], anyNumber = true): Map<string, string> => {
     const mappings = new Map<string, string>();
     for (const { id, displayName, type } of template.requiredFields) {
-        const candidates = fields.filter(f => (f.type === FieldType.MEASURE) === (type === FieldType.MEASURE));
+        // A date axis needs real dates, so no other column stands in for one
+        const candidates = fields.filter(f => type === FieldType.DATETIME ? f.type === type : (f.type === FieldType.MEASURE) === (type === FieldType.MEASURE));
         // A saved page's id is "table.column", and the table name says nothing about the column
         const key = words(id.endsWith(`.${displayName}`) ? displayName : id);
         const wanted = new Set([...key, ...words(displayName)]);
