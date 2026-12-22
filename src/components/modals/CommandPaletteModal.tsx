@@ -139,7 +139,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
             // The sidebar and the tabs switch these off too while there is no data
             ...(dataSources.size > 0 ? [
                 { id: 'view-studio', category: 'Navigation', title: 'Clean', context: 'Data', description: 'Rename, fix and add columns.', icon: <Pencil />, action: () => setView('studio') },
-                { id: 'view-modeler', category: 'Navigation', title: 'Join', context: 'Data', description: 'Link sources that share a field.', icon: <Share />, action: () => setView('modeler') },
+                { id: 'view-modeler', category: 'Navigation', title: 'Join', context: 'Data', description: 'Join sources that share a field.', icon: <Share />, action: () => setView('modeler') },
                 { id: 'view-explorer', category: 'Navigation', title: 'Browse', context: 'Data', description: 'Search, sort and filter every row.', icon: <Table />, action: () => setView('explorer') },
             ] satisfies SearchableItem[] : []),
             { id: 'view-insights', category: 'Navigation', title: 'Find what changed', description: 'See what stands out in your data.', icon: <Lightbulb />, action: () => setView('insightHub') },

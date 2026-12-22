@@ -63,6 +63,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                 containerClassName="w-[95%] max-w-3xl"
                 className="max-h-[85vh] h-[85vh] flex flex-col p-0"
                 hideCloseButton
+                label="Ask AI"
             >
                 <header className="flex-shrink-0 flex items-center justify-between p-4 glass-header border-b border-border/50">
                     <div className="flex items-center gap-3">
@@ -70,7 +71,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                             <Sparkle size={22} className="text-primary"/>
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-foreground font-display">AI Assistant</h3>
+                            <h3 className="text-lg font-bold text-foreground font-display">Ask AI</h3>
                             <p className="text-sm text-muted-foreground">Ask questions about your data.</p>
                         </div>
                     </div>

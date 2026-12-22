@@ -161,7 +161,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%] max-w-4xl" className="h-[80vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Funnel size={20} /> Page Filters</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Funnel size={20} /> Page filters</DialogTitle>
                 </DialogHeader>
 
                 {!isReady ? (

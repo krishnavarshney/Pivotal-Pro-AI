@@ -338,7 +338,7 @@ export const ConfigurationPanel: React.FC = () => {
         { id: 'rows', title: isBubbleOrScatter ? 'Y axis (number)' : 'Rows', helpText: 'Fields on this shelf create rows in a table or points along the Y-axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
         { id: 'values', title: isBubbleChart ? 'Bubble size (number)' : 'Values (numbers)', helpText: 'Fields on this shelf determine the numeric values for your visualization, like bar height or line position.', condition: () => !isScatterChart, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
         { id: 'values2', title: 'Second axis (numbers)', helpText: 'For Dual Axis charts, this creates a second Y-axis for comparing numbers with different scales.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
-        { id: 'filters', title: 'Filters', helpText: 'Apply filters to this widget only. To filter the whole page, use Page Filters on the page itself.', condition: () => true, canDrop: () => true },
+        { id: 'filters', title: 'Filters', helpText: 'Apply filters to this widget only. To filter the whole page, use Page filters on the page itself.', condition: () => true, canDrop: () => true },
     ].filter(shelf => !shelf.condition || shelf.condition());
 
     return (
