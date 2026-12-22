@@ -66,6 +66,20 @@ test('upload two files, join them, filter, and find everything again after a rel
     await total(page, '15');
 });
 
+test('upload a file, read its summary, and create the page it suggests', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('visits.csv', 'Day,Region,Product,Sales\n2024-01-05,East,Lamp,10\n2024-03-05,East,Desk,30\n2024-06-30,West,Lamp,5\n2024-06-30,West,Lamp,5\n'));
+    await expect(page.getByText('4 rows · 4 columns')).toBeVisible();
+    await expect(page.getByText('1 row is an exact copy of an earlier row.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Suggested page' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const grid = page.locator('#dashboard-grid');
+    await expect(grid.getByRole('heading')).toHaveText(['Sales', 'Sales by Day', 'Sales by Product', 'Sales by Region']);
+    await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
+    await expect(grid.getByRole('figure', { name: /Sales by Region/ })).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
+});
+
 test('one account never sees the data of another', async ({ page }) => {
     const email = await signUp(page);
     await upload(page, ORDERS);

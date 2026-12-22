@@ -17,6 +17,7 @@ const VIEWS: Record<string, ComponentType> = {
     studio: lazy(() => import('./DataStudioView').then(m => ({ default: m.DataStudioView }))),
     modeler: lazy(() => import('./DataModelerView').then(m => ({ default: m.DataModelerView }))),
     settings: lazy(() => import('./SettingsView').then(m => ({ default: m.SettingsView }))),
+    summary: lazy(() => import('./DataSummaryView').then(m => ({ default: m.DataSummaryView }))),
     templates: lazy(() => import('./TemplateLibraryView').then(m => ({ default: m.TemplateLibraryView }))),
     predictive: lazy(() => import('./PredictiveStudioView').then(m => ({ default: m.PredictiveStudioView }))),
     insightHub: lazy(() => import('./InsightHubView').then(m => ({ default: m.InsightHubView }))),

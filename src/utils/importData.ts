@@ -30,13 +30,13 @@ const IS_YEAR = /(^|[ _-])year$/i;
 export const isIdentifier = (name: string): boolean => IS_LABEL.test(name) || ENDS_IN_ID.test(name);
 
 /** Whole numbers that are a name or a year belong with the categories. The type can be changed in Data Studio. */
-const isLabel = (name: string, values: any[]): boolean => {
+export const isLabel = (name: string, values: any[]): boolean => {
     const numbers = values.filter(value => value !== null);
     if (!numbers.every(Number.isInteger)) return false;
     return isIdentifier(name) || (IS_YEAR.test(name) && numbers.every(value => value >= 1800 && value <= 2200));
 };
 
-const isBlank = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+export const isBlank = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)?$/;
 const SLASH_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
@@ -64,6 +64,10 @@ export const dateReader = (values: unknown[]): ((value: any) => string) | null =
         return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
     };
 };
+
+/** True when every value looks like a date, and no row settles which number is the day. */
+export const hasUnclearDates = (values: unknown[]): boolean =>
+    values.length > 0 && values.every(value => typeof value === 'string' && SLASH_DATE.test(value.trim())) && dateReader(values) === null;
 
 /**
  * Gives every row the same columns and decides per column, not per cell, whether it is numeric.

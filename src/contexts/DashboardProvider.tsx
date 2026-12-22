@@ -194,12 +194,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const importInputRef = useRef<HTMLInputElement>(null);
 
-    // New data usually means a new dashboard, so offer the templates
-    const offerTemplates = (isLoaded: boolean) => {
-        if (isLoaded) setView('templates');
-        return isLoaded;
+    const showSummary = (sourceId: string | null) => {
+        if (sourceId) setView('summary', { sourceId });
+        return sourceId;
     };
-    const addDataSourceFromFile = async (file: File) => offerTemplates(await dataContext.addDataSourceFromFile(file));
+    const addDataSourceFromFile = async (file: File) => showSummary(await dataContext.addDataSourceFromFile(file));
 
     const handleImportDashboard = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -526,11 +525,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const value: DashboardContextProps = {
         ...dataContext,
         addDataSourceFromFile,
-        loadSampleData: async key => offerTemplates(await dataContext.loadSampleData(key)),
+        loadSampleData: async key => showSummary(await dataContext.loadSampleData(key)),
         createDataSourceFromConnection: async config => {
-            const isConnected = await dataContext.createDataSourceFromConnection(config);
-            if (isConnected) modalManager.closeDataSourceConnectionModal();
-            return offerTemplates(isConnected);
+            const sourceId = await dataContext.createDataSourceFromConnection(config);
+            if (sourceId) modalManager.closeDataSourceConnectionModal();
+            return showSummary(sourceId);
         },
         isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
