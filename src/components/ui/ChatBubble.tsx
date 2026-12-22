@@ -22,7 +22,7 @@ const ChartPreview: FC<{ suggestion: AiWidgetSuggestion }> = ({ suggestion }) =>
     );
 
     return (
-        <div className="mt-3 bg-secondary/50 p-3 rounded-lg border border-border/50">
+        <div className="mt-3 bg-card p-3 rounded-lg border border-border/50">
             <h4 className="font-semibold text-xs mb-2 text-foreground">{widget.title}</h4>
             <div className="h-48 w-full">
                 <DataProcessor widget={widget} />

@@ -1,0 +1,331 @@
+import _ from 'lodash';
+import { AggregationType, ChartType, Field, FieldType, Insight, InsightType, Pill, WidgetState } from './types';
+import { toGroupValue } from './dataProcessing/aggregation';
+import { formatValue } from './dataProcessing/formatting';
+import { formatPeriod, toPeriod } from './dataProcessing/periods';
+import { findTrend, isRiseGood } from './dataProcessing/trend';
+import { generateTitle } from './dataProcessing/widgetProcessor';
+import { isIdentifier } from './importData';
+
+type Row = Record<string, any>;
+
+/** Its id stays the same for the same finding, so a saved or dismissed one is recognised next time. */
+export type LocalInsight = Pick<Insight, 'id' | 'title' | 'description' | 'type'> & { widget: WidgetState };
+
+const MAX_FINDINGS = 8;
+const MAX_GROUPS = 50;
+const MIN_ROWS = 20;
+
+const RATE = /^(prices?|rates?|ratios?|percent(age)?s?|pct|discounts?|scores?|ratings?|ages?|temperatures?|average|avg|mean|median|length|width|height|latitude|longitude)$/i;
+
+/** Numbers to average and never to add up. Read from the words of the field name. */
+export const isRate = (name: string): boolean => name.includes('%') || _.words(name).some(word => RATE.test(word));
+
+interface NumberColumn {
+    field: Field;
+    isRate: boolean;
+    pill: Pill;
+    /** NaN where the cell is empty */
+    values: Float64Array;
+}
+
+interface Category {
+    field: Field;
+    /** Position 0 stands for an empty cell */
+    names: any[];
+    codes: Uint8Array;
+}
+
+interface Candidate {
+    finding: LocalInsight;
+    isRate: boolean;
+    /** How striking it is. Only compared within one check. */
+    effect: number;
+    /** Something that happens all the time. It comes after what does not. */
+    isUsual?: boolean;
+}
+
+/** Two decimals would turn 0.081 and 0.1 into a change that does not match its percentage. */
+const show = (value: number) => formatValue(value, { maximumFractionDigits: Math.abs(value) < 1 ? 3 : 2 });
+const showPercent = (fraction: number) => `${formatValue(fraction * 100, { maximumFractionDigits: 0 })}%`;
+
+const toPill = ({ name, simpleName, type }: Field, aggregation = AggregationType.COUNT): Pill => ({ id: name, name, simpleName, type, aggregation });
+
+const toWidget = (chartType: ChartType, shelves: Partial<WidgetState['shelves']>, sort?: WidgetState['sort']): WidgetState => {
+    const widget: WidgetState = {
+        id: 'new', title: '', chartType, displayMode: 'chart',
+        shelves: { columns: [], rows: [], values: [], filters: [], ...shelves },
+        subtotalSettings: { rows: false, columns: false, grandTotal: true },
+        ...(sort && { sort }),
+    };
+    return { ...widget, title: generateTitle(widget) };
+};
+
+const readNumbers = (rows: Row[], field: Field): NumberColumn => {
+    const rate = isRate(field.simpleName);
+    const values = new Float64Array(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+        const value = rows[i][field.name];
+        values[i] = typeof value === 'number' && isFinite(value) ? value : NaN;
+    }
+    return { field, isRate: rate, pill: toPill(field, rate ? AggregationType.AVERAGE : AggregationType.SUM), values };
+};
+
+/** Returns null for a field that does not sort the rows into a few groups. */
+const readCategory = (rows: Row[], field: Field): Category | null => {
+    if (isIdentifier(field.simpleName)) return null;
+    const names: any[] = [null];
+    const known = new Map<any, number>([[null, 0], [undefined, 0], ['', 0]]);
+    const codes = new Uint8Array(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+        const value = toGroupValue(rows[i][field.name]);
+        let code = known.get(value);
+        if (code === undefined) {
+            if (names.length > MAX_GROUPS) return null;
+            code = names.push(value) - 1;
+            known.set(value, code);
+        }
+        codes[i] = code;
+    }
+    return names.length > 2 ? { field, names, codes } : null;
+};
+
+const totalsOf = ({ values }: NumberColumn, { names, codes }: Category): Float64Array => {
+    const totals = new Float64Array(names.length);
+    for (let i = 0; i < values.length; i++) if (values[i] === values[i]) totals[codes[i]] += values[i];
+    return totals;
+};
+
+const correlate = (a: Float64Array, b: Float64Array): { r: number; rows: number } => {
+    // Running means keep the precision that plain sums lose on large numbers
+    let rows = 0, meanA = 0, meanB = 0, varA = 0, varB = 0, both = 0;
+    for (let i = 0; i < a.length; i++) {
+        const x = a[i], y = b[i];
+        if (x !== x || y !== y) continue;
+        rows++;
+        const dx = x - meanA, dy = y - meanB;
+        meanA += dx / rows;
+        meanB += dy / rows;
+        varA += dx * (x - meanA);
+        varB += dy * (y - meanB);
+        both += dx * (y - meanB);
+    }
+    return { r: varA > 0 && varB > 0 ? both / Math.sqrt(varA * varB) : 0, rows };
+};
+
+/** One row per date gives findTrend the same totals from far fewer rows. */
+const totalsPerDate = (dates: any[], date: Field, numbers: NumberColumn[]): Row[] => {
+    const byDate = new Map<any, Row>();
+    for (let i = 0; i < dates.length; i++) {
+        let row = byDate.get(dates[i]);
+        if (!row) byDate.set(dates[i], (row = { [date.name]: dates[i] }));
+        for (const { field, values } of numbers) if (!isNaN(values[i])) row[field.name] = (row[field.name] ?? 0) + values[i];
+    }
+    return [...byDate.values()];
+};
+
+const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categories: Category[]): Candidate[] => {
+    const dates = rows.map(row => toGroupValue(row[date.name]));
+    const totals = totalsPerDate(dates, date, numbers.filter(number => !number.isRate));
+    let periods: any[] | null = null;
+    return numbers.flatMap(({ field, isRate: rate, pill, values }) => {
+        const trend = findTrend(rate ? rows : totals, date.name, pill);
+        if (!trend) return [];
+        const { current, previous, grain, points } = trend;
+        // From 0 there is no percentage, but it is a change all the same
+        const change = trend.change ?? (current.value === previous.value ? 0 : Infinity);
+        if (Math.abs(change) < 0.1) return [];
+        const difference = current.value - previous.value;
+        const verb = difference > 0 ? 'rose' : 'fell';
+        const label = rate ? `Average ${field.simpleName}` : field.simpleName;
+
+        // Averages do not add up, so no group can be said to explain part of their change
+        let driver = '';
+        if (!rate) {
+            periods ??= dates.map(value => toPeriod(value, grain));
+            const members: number[] = [];
+            periods.forEach((period, i) => { if ((period === current.period || period === previous.period) && !isNaN(values[i])) members.push(i); });
+            let bestSurprise = -Infinity;
+            for (const { field: category, names, codes } of categories) {
+                const before = new Float64Array(names.length);
+                const after = new Float64Array(names.length);
+                for (const i of members) (periods[i] === current.period ? after : before)[codes[i]] += values[i];
+                const shares = names.map((_name, code) => (code === 0 ? -Infinity : (after[code] - before[code]) / difference));
+                const [first, second] = [...shares].sort((a, b) => b - a);
+                if (first < 1 / 3 || first - second < 1e-9) continue;
+                const code = shares.indexOf(first);
+                // A group that always brings in half the sales also explains half of any change. One that moved more than its size says more.
+                const surprise = first - (previous.value ? before[code] / previous.value : 0);
+                if (surprise <= bestSurprise) continue;
+                bestSurprise = surprise;
+                driver = ` In ${category.simpleName}, ${names[code]} ${verb} most, from ${show(before[code])} to ${show(after[code])}.`;
+            }
+        }
+
+        const last = points.findIndex(({ period }) => period === current.period);
+        const steps = points.slice(1, last).flatMap(({ value }, i) => (value === null || points[i].value === null ? [] : Math.abs(value - points[i].value!)));
+        const asBig = steps.filter(step => step >= Math.abs(difference)).length;
+        const isUsual = steps.length >= 3 && asBig * 4 >= steps.length;
+
+        const when = (period: string) => `${grain === 'hour' || grain === 'minute' ? 'at' : grain === 'day' ? 'on' : 'in'} ${formatPeriod(period)}`;
+        const crosses = current.value * previous.value < 0;
+        // A percentage means little from 0 or from a negative number, and nobody can picture 2,275%
+        const title = previous.value > 0 && current.value >= 0 && Math.abs(change) <= 10 ? `${label} ${verb} ${showPercent(Math.abs(change))}`
+            : crosses ? `${label} ${verb} ${difference > 0 ? 'above' : 'below'} 0`
+            : `${label} ${verb} from ${show(previous.value)} to ${show(current.value)}`;
+        const isBad = difference > 0 !== isRiseGood(field.simpleName);
+        return [{
+            isRate: rate, isUsual,
+            effect: Math.abs(change) * (isBad ? 1.5 : 1),
+            finding: {
+                id: `change|${field.name}|${current.period}`, type: InsightType.TREND, title,
+                description: `${label} went from ${show(previous.value)} ${when(previous.period)} to ${show(current.value)} ${when(current.period)}.${driver}${isUsual ? ` Changes this big are common here: ${asBig} of ${steps.length} earlier ones from ${grain} to ${grain}.` : ''}`,
+                widget: toWidget(ChartType.LINE, { rows: [{ ...toPill(date), dateGrain: grain }], values: [pill] }),
+            },
+        }];
+    });
+};
+
+const byGroup = (category: Field, { field, pill }: NumberColumn, order: 'asc' | 'desc') =>
+    toWidget(ChartType.BAR, { rows: [toPill(category)], values: [pill] }, [{ fieldName: field.name, order }]);
+
+/** Reads the totals per group once for both checks: one group holds much of the total, or groups end below 0. */
+const findGroups = (numbers: NumberColumn[], categories: Category[]) => {
+    const shares: Candidate[] = [];
+    const losses: Candidate[] = [];
+    for (const number of numbers.filter(n => !n.isRate)) {
+        const { field, values } = number;
+        const [shareStart, lossStart] = [shares.length, losses.length];
+        const turnover = values.reduce((sum, value) => (value === value ? sum + Math.abs(value) : sum), 0);
+        const hasBothSigns = values.some(value => value < 0) && values.some(value => value > 0);
+        for (const category of categories) {
+            const totals = totalsOf(number, category);
+            const named = totals.subarray(1);
+            const total = _.sum(totals);
+            const [lowest, highest] = [Math.min(...named), Math.max(...named)];
+            const nameOf = (value: number) => String(category.names[named.indexOf(value) + 1]);
+            const groups = `${named.length} ${category.field.simpleName} values`;
+
+            if (named.length >= 3 && totals.every(value => value >= 0) && total > 0 && highest / total >= 0.4) {
+                const name = nameOf(highest);
+                shares.push({
+                    isRate: false, effect: highest / total - 1 / named.length,
+                    finding: {
+                        id: `share|${field.name}|${category.field.name}|${name}`, type: InsightType.DISTRIBUTION,
+                        title: `${name} makes up ${showPercent(highest / total)} of ${field.simpleName}`,
+                        description: `That is ${show(highest)} of ${show(total)} in total, the most of ${groups}.`,
+                        widget: byGroup(category.field, number, 'desc'),
+                    },
+                });
+            }
+            if (hasBothSigns && lowest < 0) {
+                const name = nameOf(lowest);
+                const count = named.filter(value => value < 0).length;
+                losses.push({
+                    isRate: false, effect: (-lowest / turnover) * (1 - 1 / named.length),
+                    finding: {
+                        id: `loss|${field.name}|${category.field.name}|${name}`, type: InsightType.ANOMALY,
+                        title: `${field.simpleName} is below 0 for ${name}${count > 1 ? ` and ${count - 1} more` : ''}`,
+                        description: `${count} of ${groups} ${count > 1 ? 'have' : 'has'} a total ${field.simpleName} below 0. The lowest is ${name} at ${show(lowest)}.`,
+                        widget: byGroup(category.field, number, 'asc'),
+                    },
+                });
+            }
+        }
+        // The same number seen through one field after another is one finding, told again
+        for (const [list, start] of [[shares, shareStart], [losses, lossStart]] as const) {
+            const best = _.maxBy(list.slice(start), 'effect');
+            list.length = start;
+            if (best) list.push(best);
+        }
+    }
+    return { shares, losses };
+};
+
+const findOutliers = (numbers: NumberColumn[], categories: Category[]): Candidate[] => numbers.flatMap(({ field, isRate: rate, values }) => {
+    const sorted = values.filter(value => value === value).sort();
+    if (sorted.length < MIN_ROWS) return [];
+    const [low, high] = [sorted[Math.floor(sorted.length / 4)], sorted[Math.floor((sorted.length * 3) / 4)]];
+    const range = high - low;
+    if (range <= 0) return [];
+    const members: number[] = [];
+    let extreme = -1;
+    const distance = (i: number) => Math.max(low - values[i], values[i] - high);
+    for (let i = 0; i < values.length; i++) {
+        if (!(distance(i) > 3 * range)) continue;
+        members.push(i);
+        if (extreme < 0 || distance(i) > distance(extreme)) extreme = i;
+    }
+    if (extreme < 0) return [];
+
+    // The group of the extreme row in which such values are most common for its size
+    let telling: { category: Category; rate: number } | null = null;
+    for (const category of categories) {
+        const code = category.codes[extreme];
+        if (code === 0) continue;
+        let size = 0;
+        for (const other of category.codes) if (other === code) size++;
+        const share = members.filter(i => category.codes[i] === code).length / size;
+        if (!telling || share > telling.rate) telling = { category, rate: share };
+    }
+    const where = telling && `${telling.category.field.simpleName}: ${telling.category.names[telling.category.codes[extreme]]}`;
+    const value = values[extreme];
+    const isOne = members.length === 1;
+    const isHigh = value > high;
+    return [{
+        isRate: rate, effect: distance(extreme) / range,
+        finding: {
+            id: `outlier|${field.name}|${value}`, type: InsightType.OUTLIER,
+            title: `${formatValue(members.length)} unusual ${isOne ? 'value' : 'values'} in ${field.simpleName}`,
+            description: `${formatValue(members.length)} of ${formatValue(sorted.length)} ${field.simpleName} values ${isOne ? 'is' : 'are'} far outside the usual range. ${isOne ? 'It' : 'The most extreme'} is ${show(value)}${where ? ` (${where})` : ''}. Half of all values are between ${show(low)} and ${show(high)}.`,
+            widget: telling
+                ? toWidget(ChartType.BAR, { rows: [toPill(telling.category.field)], values: [toPill(field, isHigh ? AggregationType.MAX : AggregationType.MIN)] }, [{ fieldName: field.name, order: isHigh ? 'desc' : 'asc' }])
+                : toWidget(ChartType.BOXPLOT, { values: [toPill(field)] }),
+        },
+    }];
+});
+
+const findRelations = (allNumbers: NumberColumn[]) => {
+    const pairs = allNumbers.flatMap((a, i) => allNumbers.slice(i + 1).map(b => ({ a, b, ...correlate(a.values, b.values) }))).filter(pair => pair.rows >= MIN_ROWS);
+    // Such as an amount repeated in cents. Every finding about it would be there twice.
+    const copies = new Set(pairs.filter(({ r }) => Math.abs(r) > 0.999999).map(({ b }) => b));
+    const relations = pairs
+        // This close, one was calculated from the other and there is nothing to learn
+        .filter(({ a, b, r }) => Math.abs(r) >= 0.7 && Math.abs(r) <= 0.995 && !copies.has(a) && !copies.has(b))
+        .map(({ a, b, r, rows }): Candidate => {
+            const [x, y] = [a.field.simpleName, b.field.simpleName];
+            const isSame = r > 0;
+            return {
+                isRate: a.isRate && b.isRate, effect: Math.abs(r),
+                finding: {
+                    id: `relation|${a.field.name}|${b.field.name}|${isSame ? 'same' : 'opposite'}`, type: InsightType.CORRELATION,
+                    title: `${x} and ${y} move ${isSame ? 'together' : 'in opposite directions'}`,
+                    description: `When ${x} is higher, ${y} is usually ${isSame ? 'higher too' : 'lower'}. The correlation is ${formatValue(r)} over ${formatValue(rows)} rows, where ${isSame ? '1' : '-1'} is a perfect match.`,
+                    widget: toWidget(ChartType.SCATTER, { columns: [toPill(a.field)], rows: [toPill(b.field)] }),
+                },
+            };
+        });
+    return { relations, numbers: allNumbers.filter(number => !copies.has(number)) };
+};
+
+/** The best finding of each check comes before the second of another. Averages come after totals. */
+const rank = (checks: [weight: number, found: Candidate[]][]): LocalInsight[] =>
+    _.orderBy(checks.flatMap(([weight, found]) =>
+        _.orderBy(found, ['isUsual', 'isRate', 'effect'], ['asc', 'asc', 'desc']).map(({ finding, isRate: rate, isUsual }, i) => ({ finding, score: weight - i * 1.5 - (rate ? 1 : 0) - (isUsual ? 2.5 : 0) }))), 'score', 'desc')
+        .slice(0, MAX_FINDINGS).map(({ finding }) => finding);
+
+/** What a person would want to know about this data first. Every number in a sentence is counted from all the rows. */
+export const findInsights = (rows: Row[], fields: { dimensions: Field[]; measures: Field[] }): LocalInsight[] => {
+    if (rows.length === 0) return [];
+    const { relations, numbers } = findRelations(fields.measures.map(field => readNumbers(rows, field)));
+    const categories = fields.dimensions.filter(field => field.type === FieldType.DIMENSION).flatMap(field => readCategory(rows, field) ?? []);
+    const date = fields.dimensions.find(field => field.type === FieldType.DATETIME);
+    const { shares, losses } = findGroups(numbers, categories);
+    return rank([
+        [5, date ? findChanges(rows, date, numbers, categories) : []],
+        [4.5, losses],
+        [3, shares],
+        [2.5, findOutliers(numbers, categories)],
+        [2.2, relations],
+    ]);
+};

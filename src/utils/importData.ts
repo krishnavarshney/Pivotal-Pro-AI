@@ -26,11 +26,14 @@ const IS_LABEL = /(^|[^a-z])(id|ids|zip|zip ?code|post ?code|postal ?code|pin ?c
 const ENDS_IN_ID = /[a-z](Id|ID)$/;
 const IS_YEAR = /(^|[ _-])year$/i;
 
+/** Order numbers, postcodes and the like tell rows apart. They do not group them. */
+export const isIdentifier = (name: string): boolean => IS_LABEL.test(name) || ENDS_IN_ID.test(name);
+
 /** Whole numbers that are a name or a year belong with the categories. The type can be changed under Clean. */
 const isLabel = (name: string, values: any[]): boolean => {
     const numbers = values.filter(value => value !== null);
     if (!numbers.every(Number.isInteger)) return false;
-    return IS_LABEL.test(name) || ENDS_IN_ID.test(name) || (IS_YEAR.test(name) && numbers.every(value => value >= 1800 && value <= 2200));
+    return isIdentifier(name) || (IS_YEAR.test(name) && numbers.every(value => value >= 1800 && value <= 2200));
 };
 
 const isBlank = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');

@@ -482,9 +482,8 @@ export const getProactiveInsights = async (
     1. **Title**: A short, catchy, human-readable headline (do not use file names or technical jargon).
     2. **Summary**: A clear explanation of the finding.
     3. **Type**: Classify as 'Anomaly', 'Trend', 'Correlation', 'Outlier', or 'Distribution'.
-    4. **Confidence**: A score between 0 and 100.
-    5. **Involved Fields**: List the field names used.
-    6. **Suggested Chart Prompt**: A natural language command to visualize this insight (e.g., "Show Sales by Region as a Bar Chart", "Plot Revenue over Time"). This prompt MUST be understandable by a chart generation AI.
+    4. **Involved Fields**: List the field names used.
+    5. **Suggested Chart Prompt**: A natural language command to visualize this insight (e.g., "Show Sales by Region as a Bar Chart", "Plot Revenue over Time"). This prompt MUST be understandable by a chart generation AI.
     
     Return a JSON array of these insights.`;
 
@@ -505,11 +504,10 @@ export const getProactiveInsights = async (
                 title: { type: Type.STRING },
                 summary: { type: Type.STRING },
                 type: { type: Type.STRING, enum: Object.values(InsightType) },
-                confidence: { type: Type.NUMBER },
                 involvedFields: { type: Type.ARRAY, items: { type: Type.STRING } },
                 suggestedChartPrompt: { type: Type.STRING, description: "A natural language command to generate a chart for this insight." }
             },
-            required: ["title", "summary", "type", "confidence", "involvedFields", "suggestedChartPrompt"]
+            required: ["title", "summary", "type", "involvedFields", "suggestedChartPrompt"]
         }
     };
 

@@ -535,18 +535,19 @@ export interface Insight {
     title: string;
     description: string;
     type: InsightType;
-    confidence: number;
     status: InsightStatus;
     dataSource: string;
     timestamp: string; // ISO string
-    suggestedChartPrompt: string;
+    /** Set on findings from AI. The chart is made from this text. */
+    suggestedChartPrompt?: string;
+    /** Set on findings calculated in the browser. The chart is ready. */
+    widget?: WidgetState;
 }
 
 export interface ProactiveInsight {
     title: string;
     summary: string;
     type: InsightType;
-    confidence: number;
     involvedFields: string[];
     suggestedChartPrompt: string;
 }
@@ -883,7 +884,6 @@ export interface DashboardContextProps extends DataContextProps {
     isAiReady: boolean;
     aiChatHistory: AiChatMessage[];
     insights: Insight[];
-    isGeneratingInsights: boolean;
     themeConfig: ThemeConfig;
     chartLibrary: ChartLibrary;
     dashboardDefaults: DashboardDefaults;
@@ -933,8 +933,7 @@ export interface DashboardContextProps extends DataContextProps {
     setChatContext: Dispatch<SetStateAction<ChatContext>>;
     setInsights: Dispatch<SetStateAction<Insight[]>>;
     generateNewInsights: () => Promise<void>;
-    updateInsightStatus: (id: string, status: InsightStatus) => void;
-    exploreInsight: (prompt: string) => void;
+    updateInsightStatus: (insight: Insight, status: InsightStatus) => void;
     inspectInsight: (insight: Insight) => Promise<void>;
     setThemeConfig: Dispatch<SetStateAction<ThemeConfig>>;
     toggleThemeMode: () => void;
@@ -985,12 +984,12 @@ export interface DashboardContextProps extends DataContextProps {
     // FIX: Added 'runWidgetAnalysis' to the interface.
     runWidgetAnalysis: (widget: WidgetState, tone?: StoryTone) => Promise<void>;
     generateStoryFromPage: (pageId: string, title: string, tone: StoryTone) => Promise<void>;
-    generateStoryFromInsights: (insights: Insight[]) => Promise<void>;
     createPageFromTemplate: (template: Template, mappings: Map<string, string>) => void;
     createTemplateFromPage: (page: DashboardPage, templateDetails: Omit<Template, 'id' | 'page' | 'requiredFields'>) => void;
     handleGenerateAiDashboard: () => Promise<void>;
     addPredictiveModel: (model: PredictiveModelResult) => void;
     openWidgetEditorModal: (widgetId?: string | null) => void;
+    openEditorWith: (widget: WidgetState) => void;
     openWidgetEditorForNewWidget: (chartType?: ChartType) => void;
     saveEditingWidget: () => void;
     // FIX: Changed suggestion type to AiWidgetSuggestion.

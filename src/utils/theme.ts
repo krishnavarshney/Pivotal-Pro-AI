@@ -32,6 +32,7 @@ const mix = (top: string, under: string, share: number) => {
 const FONTS = { sans: "'Inter', sans-serif", serif: "'Playfair Display', serif", mono: "'Space Mono', monospace" };
 // Pivotal Pro's own button colours, for light and for dark surfaces
 const BRAND = ['#0b6b50', '#45c49a'];
+const DANGER = ['#b81e1e', '#f87171'];
 
 /** The CSS variables a custom theme sets on top of Pivotal Pro */
 export const customThemeVars = ({ primary, accent, background, card, foreground, radius, font }: CustomThemeConfig = {}) => {
@@ -52,6 +53,13 @@ export const customThemeVars = ({ primary, accent, background, card, foreground,
         set(mix(text, page, 0.72), '--muted-foreground');
         set(mix(text, page, 0.15), '--border');
         set(mix(text, page, 0.25), '--input');
+
+        // The base red can vanish on a chosen page. Where neither red reads, the sign still says it is a loss.
+        // A page and card at opposite ends cannot both be served, and figures sit on the card.
+        const onCard = [...DANGER, cardText, text].filter(c => contrast(c, surface) >= 4.5);
+        const danger = onCard.find(c => contrast(c, page) >= 4.5) || onCard[0] || cardText;
+        set(danger, '--destructive');
+        set(textOn(danger), '--destructive-foreground');
     }
     const button = primary || (page && (BRAND.find(c => contrast(c, page) >= 4.5 && contrast(c, vars['--card']) >= 4.5) || vars['--foreground']));
     set(button, '--primary', '--ring');
@@ -61,4 +69,18 @@ export const customThemeVars = ({ primary, accent, background, card, foreground,
     if (radius !== undefined) vars['--radius'] = `${radius}rem`;
     set(font && FONTS[font], '--font-sans', '--font-display');
     return vars;
+};
+
+/** Charts draw on a canvas, so a custom theme hands them the colours of the card they sit on. */
+export const chartSurface = ({ name, mode, custom }: ThemeConfig) => {
+    const vars = name === 'custom' ? customThemeVars(custom) : {};
+    const panel = vars['--card'];
+    if (!panel) return { mode };
+    const text = vars['--card-foreground'];
+    const muted = contrast(vars['--muted-foreground'], panel) >= 4.5 ? vars['--muted-foreground'] : text;
+    return {
+        mode: textOn(panel) === '#ffffff' ? 'dark' as const : 'light' as const,
+        // The page's border colour glares on a card at the other end, so gridlines get their own
+        colors: { text, muted, line: mix(text, panel, 0.15), panel },
+    };
 };
