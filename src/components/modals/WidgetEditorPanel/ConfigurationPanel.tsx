@@ -1,5 +1,5 @@
 import { v4 as newId } from 'uuid';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import _ from 'lodash';
 import { Settings, Paintbrush, Sliders, Columns, List, Hash, Filter, Check, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
@@ -188,18 +188,17 @@ export const ConfigurationPanel: React.FC = () => {
             }
         };
         
-        const displayOptions = useMemo(() => {
-            if (!targetField) return [];
-            if (targetField.type === FieldType.MEASURE) return ['range'];
-            if (targetField.type === FieldType.DATETIME) return ['datepicker'];
-            return ['list', 'dropdown', 'tabs'];
-        }, [targetField]);
+        // Not a hook: this branch is skipped for other widgets, and the number of hooks must not change
+        const displayOptions = !targetField ? []
+            : targetField.type === FieldType.MEASURE ? ['range']
+            : targetField.type === FieldType.DATETIME ? ['datepicker']
+            : ['list', 'dropdown', 'tabs'];
         
         return (
             <div className="p-4 space-y-4">
                 <div>
                     <Label>Field to Filter</Label>
-                    <Select value={localWidget.targetId || ''} onValueChange={handleFieldChange}>
+                    <Select value={targetField?.name ?? ''} onValueChange={handleFieldChange}>
                         <SelectTrigger>
                             <SelectValue placeholder="Select a field..." />
                         </SelectTrigger>
