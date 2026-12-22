@@ -3,6 +3,7 @@ import { Section } from '../../components/common/Section';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ThemeConfig } from '../../utils/types';
 import { THEME_DEFINITIONS } from '../../utils/constants';
+import { isCardUnused } from '../../utils/theme';
 import { CheckCircle, Sun, Moon, Palette, Pencil as PencilSimple } from 'lucide-react';
 import { cn, inputClasses } from '../../components/ui/utils';
 import { ColorPicker } from '../../components/ui/ColorPicker';
@@ -93,7 +94,9 @@ export const AppearanceSettings: React.FC = () => {
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Primary Color</label><ColorPicker color={themeConfig.custom?.primary} onChange={c => handleCustomThemeChange('primary', c)} /></div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Accent Color</label><ColorPicker color={themeConfig.custom?.accent} onChange={c => handleCustomThemeChange('accent', c)} /></div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Background Color</label><ColorPicker color={themeConfig.custom?.background} onChange={c => handleCustomThemeChange('background', c)} /></div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card Background</label><ColorPicker color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card Background</label><ColorPicker color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} />
+                                {isCardUnused(themeConfig.custom) && <p role="status" className="text-sm text-muted-foreground mt-2">Not used: the text colour cannot be read on this card.</p>}
+                            </div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Foreground Color</label><ColorPicker color={themeConfig.custom?.foreground} onChange={c => handleCustomThemeChange('foreground', c)} /></div>
                         </div>
                         <div className="space-y-4">
