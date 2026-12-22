@@ -200,6 +200,31 @@ describe('KPI trend', () => {
         expect(compared(data)).toEqual(['month', '2023-05', 10, '2023-04', 0]);
     });
 
+    /** One row an hour, both ends included. */
+    const hourly = (day: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => on(`${day} ${String(from + i).padStart(2, '0')}:00:00`, 10));
+    const days = (...numbers: number[]) => numbers.map(n => `2023-03-0${n}`);
+
+    it('does not compare a day that is not over with a whole one', () => {
+        expect(trend([...hourly('2023-03-06', 9, 17), on('2023-03-07 09:00:00', 10), on('2023-03-07 11:00:00', 10)])).toBeNull();
+        const sixDays = days(1, 2, 3, 4, 5, 6).flatMap(day => hourly(day, 8, day.endsWith('6') ? 10 : 17));
+        expect(compared(sixDays)).toEqual(['day', '2023-03-05', 100, '2023-03-04', 100]);
+    });
+
+    it('does not compare a day that had already started when the data begins', () => {
+        const data = days(1, 2, 3, 4, 5).flatMap(day => hourly(day, day.endsWith('1') ? 15 : 8, 17));
+        expect(trend(data)!.points.map(p => p.period)).toEqual(days(2, 3, 4, 5));
+    });
+
+    it('does not compare an hour that is not over', () => {
+        const data = ['09', '10', '11', '12'].flatMap(hour => (hour === '12' ? ['00', '15'] : ['00', '15', '30', '45', '55']).map(minute => on(`2023-03-06 ${hour}:${minute}:00`, 10)));
+        expect(compared(data)).toEqual(['hour', '2023-03-06 11', 50, '2023-03-06 10', 50]);
+    });
+
+    it('compares the same days for averages as for sums', () => {
+        const weekdays = each('2023-01-02', '2023-03-06', weekday => weekday > 0 && weekday < 6);
+        expect(trend(weekdays, AggregationType.AVERAGE)!.grain).toBe('month');
+    });
+
     it('needs two periods', () => {
         expect(trend([on('2023-01-05', 1)])).toBeNull();
         expect(trend([on('', 1)])).toBeNull();
