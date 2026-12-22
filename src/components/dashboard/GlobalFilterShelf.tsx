@@ -79,7 +79,7 @@ export const GlobalFilterShelf: FC = () => {
                      )}
                      </AnimatePresence>
                 </div>
-                <NlpFilterBar />
+                <div className="max-sm:hidden flex-grow flex justify-end"><NlpFilterBar /></div>
             </div>
         </div>
     );

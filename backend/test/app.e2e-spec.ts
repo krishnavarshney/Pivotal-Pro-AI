@@ -86,7 +86,10 @@ describe('API', () => {
       .send({ id: pageId, workspaceId, name: 'Page 1' })
       .expect(201);
   });
-  afterAll(() => app.close());
+  afterAll(async () => {
+    await prisma.$executeRaw`TRUNCATE "SystemConfig"`; // sign-ups are closed by now
+    await app.close();
+  });
 
   describe('auth', () => {
     it('sets an HttpOnly cookie, ignores email case, and never returns the password hash', async () => {
@@ -349,7 +352,7 @@ describe('API', () => {
 
     it('explains a missing key', async () => {
       const res = await generate(alice).expect(400);
-      expect(res.body.message).toMatch(/openai API key/);
+      expect(res.body.message).toMatch(/No AI key/);
     });
 
     it('limits shared keys per day and to the listed models, but not own keys', async () => {
@@ -399,9 +402,7 @@ describe('API', () => {
       await alice.patch('/api/auth/profile').send({ name: 'Al' }).expect(200);
       expect((await alice.get('/api/auth/profile')).body.name).toBe('Al');
       const change = (currentPassword: string, newPassword: string) =>
-        alice
-          .post('/api/auth/password')
-          .send({ currentPassword, newPassword });
+        alice.post('/api/auth/password').send({ currentPassword, newPassword });
       await change('wrong', 'a new password').expect(400);
       await change('correct horse', 'a new password').expect(200);
       const login = (password: string) =>

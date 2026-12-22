@@ -1,0 +1,17 @@
+# Decisions
+
+**One service instead of two (December 2026).** The API serves the built frontend. One free host, no CORS, and the login cookie stays on one site. The API's history was merged into `backend/`.
+
+**No Redis, no S3.** Neither was needed: rate limits live in memory and datasets live in Postgres. Revisit when there is more than one server instance.
+
+**Calculations in the browser.** 100,000 rows pivot in about 0.1 seconds there, and it costs the free server nothing. The price is that all rows are downloaded.
+
+**Datasets are stored gzipped, as one block.** They are only ever read whole. This also makes 1 GB of free storage go much further.
+
+**Only changes are saved.** Moving one widget sends one small request, not the whole workspace.
+
+**Predictions are real local models.** They used to be written by the AI, which invents numbers. Now they are calculated and tested on rows the model has not seen.
+
+**Render and Neon for free hosting.** Render deletes its own free databases after 30 days. Neon does not.
+
+**`xlsx` stays at 0.18.5.** The fixed version is only on SheetJS's own server, not on npm. Files are opened in the browser of the person who chose them.

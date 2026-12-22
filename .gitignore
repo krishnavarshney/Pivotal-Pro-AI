@@ -24,7 +24,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# Agent skills are restored from skills-lock.json with `npx skills experimental_install`
+# Agent skills are restored from skills-lock.json with `npx skills install`
 .claude/skills
 .agents
 coverage
+test-results
+playwright-report

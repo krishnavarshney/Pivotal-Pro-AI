@@ -1,102 +1,58 @@
-<p align="center">
-  <img src="https://dummyimage.com/1200x260/0d1117/ffffff&text=Pivotal-Pro+AI" />
-</p>
+# Pivotal Pro AI
 
-<p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/Vite-Frontend%20Bundler-yellow?style=for-the-badge&logo=vite" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/TypeScript-5.x-3178c6?style=for-the-badge&logo=typescript" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/TailwindCSS-Styling-38b2ac?style=for-the-badge&logo=tailwindcss" /></a>
-</p>
-  <strong>A Premium, Next-Generation Business Intelligence Platform</strong>
-  <br />
-  <p>Experience the future of analytics. Pivotal Pro AI combines state-of-the-art AI with a stunning, glassmorphic design to turn your data into actionable insights instantly.</p>
+Upload a spreadsheet, build charts and pivot tables from it, and arrange them into dashboards and presentations. Free to run for yourself or a small group.
 
-</div>
+- **Data:** CSV, Excel and JSON APIs. Clean columns, add calculated fields, join files.
+- **Dashboards:** 15 chart types and pivot tables, page filters, cross-filtering, templates, comments, bookmarks, themes, PDF export.
+- **Predictions:** linear and logistic regression, forecasts and what-if sliders. These run in your browser and need no AI key.
+- **AI (optional):** chat, suggested charts and summaries with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer.
 
----
+## Run it on your computer
 
-## 🚀 Key Features
+With Docker:
 
-Pivotal Pro AI is designed to "wow" users with both its intelligence and its aesthetics.
+```bash
+cp .env.example .env      # then fill in JWT_SECRET
+docker compose up --build # http://localhost:3000
+```
 
--   **✨ Premium Design System**
-    -   **Glassmorphism & Vibrancy**: A modern, visually rich interface with smooth gradients and translucent elements.
-    -   **Micro-Animations**: Delightful interactions powered by Framer Motion that make the UI feel alive.
-    -   **Theming Engine**: Switch between curated professional themes or customize your own.
+For development you need Node 22 and Postgres:
 
--   **🤖 AI-Powered Analytics (Configure Cloud Models (Gemini, OpenAI, Anthropic) / Offline Models - Ollama)**
-    -   **Insight Starter**: Let AI analyze your dataset and automatically generate a complete, multi-widget dashboard.
-    -   **AI Chat Assistant**: A conversational interface to ask questions, get summaries, and request new charts.
-    -   **Natural Language to Chart**: Describe the chart you want in plain English, and the AI will build it.
-    -   **Advanced Analysis**: Run anomaly detection, key influencer analysis, and "what-if" scenarios on your data.
-    -   **Predictive Studio**: Build and analyze predictive models like Linear Regression to forecast outcomes.
-
--   **📊 Intuitive Dashboarding**
-    -   **Drag & Drop Canvas**: Freely arrange and resize widgets on a responsive grid.
-    -   **Rich Visualization Library**: Bar, Line, Area, Pie, Table, KPI, Scatter, Bubble, Treemap, Heatmap, Sankey, and more.
-    -   **Deep Interactivity**: Page-level filters, cross-filtering between widgets, and interactive controls like sliders.
-    -   **Data Stories**: Weave your visualizations into a compelling, slide-by-slide narrative for presentations.
-
--   **🛠️ Advanced Data Preparation**
-    -   **Data Studio**: An interactive ETL-like environment to clean, prepare, and transform your data with a live preview.
-    -   **Calculated Fields**: A powerful formula engine (similar to Excel/DAX) to create new metrics. AI can also suggest formulas from natural language.
-    -   **Data Modeler**: A visual canvas to define relationships (joins) between multiple data sources.
-
--   **🎨 Customizable & Collaborative**
-    -   **Theming Engine**: Switch between multiple professional themes (including light/dark modes) or create your own custom theme.
-    -   **Commenting**: Drop comments directly onto widgets to collaborate with your team.
-    -   **Templating**: Save any dashboard as a reusable template to accelerate future work.
-    -   **Command Palette**: A `Cmd/Ctrl+K` interface for lightning-fast navigation and actions.
-
-## 💻 Tech Stack
-
--   **Framework**: React 19 with Vite
--   **Language**: TypeScript
--   **Styling**: Tailwind CSS with a custom CSS variable-based theming system
--   **UI Components**: Radix UI primitives, shadcn/ui concepts, and custom components
--   **State Management**: React Context API (`DashboardProvider` with `useReducer` and `useMemo` for performance)
--   **AI Integration**: Google Gemini API (`gemini-2.5-flash`) via a secure backend proxy
--   **Data Visualization**: ECharts, with ApexCharts & Recharts as swappable alternatives
--   **Drag & Drop**: React DnD
--   **Animation**: Framer Motion
-
-## 🏃‍♀️ Running Locally
-
-This project is configured to run locally using Vite.
-
-**1. Prerequisites:**
-- Node.js (v18 or later recommended)
-- npm or yarn
-
-**2. Installation:**
 ```bash
 npm install
+cp .env.example backend/.env   # then fill in JWT_SECRET
+npm run migrate -w backend
+npm run dev                    # http://localhost:5173
 ```
 
-**3. Set Up Environment Variables:**
-Create a `.env` file in the root of the project. You will need a Google Gemini API key.
+## Publish it for free
 
-```
-# .env
-API_KEY=your_gemini_api_key_here
-```
-> **Note:** The Vite configuration (`vite.config.ts`) uses this key in a **server-side proxy only**. It is never exposed to the client browser.
+1. Create a free Postgres database on [Neon](https://neon.com) and copy its connection string.
+2. On [Render](https://render.com), choose New, Blueprint, and pick this repository. It reads `render.yaml`.
+3. Paste the connection string when Render asks for `DATABASE_URL`.
+4. Sign up in your new app, then make yourself admin. Run this on your computer: `DATABASE_URL="..." npm run make-admin -- you@example.com`
 
-**4. Run the Development Server:**
+What free means in practice:
+
+- The site sleeps after 15 minutes without visitors. The next visit takes about a minute.
+- Neon's free database holds 1 GB. Each account may use 25 MB (compressed), so about 40 full accounts fit. An admin can close sign-ups.
+- Do not use Render's own free Postgres. It is deleted after 30 days.
+- Leave `GEMINI_API_KEY` empty unless you want to pay for everyone's AI use.
+
+## Check a change
+
 ```bash
-npm run dev
+npm run typecheck && npm run lint && npm test
+npm run test:e2e       # API tests. Empties the database in DATABASE_URL, so give it a separate one.
+npm run build && npm run test:journey   # a real browser going through the app
 ```
-The application will be available at `http://localhost:5173` (or another port if 5173 is in use).
 
-## 🏛️ Project Architecture
+## Known limits
 
--   **State Management**: The application's state is centralized in `src/contexts/DashboardProvider.tsx`. This provider uses a combination of `useState` and `useMemo` to manage data, UI state, and business logic, which is then made available globally via the `useDashboard` hook.
--   **AI Service Proxy**: To protect the Gemini API key, the Vite dev server includes a custom middleware that proxies all AI-related requests from the frontend. The frontend calls its own backend (`/api/gemini/generateContent`), and the middleware securely adds the API key and forwards the request to Google.
--   **Modular Structure**: The project is organized into `views` (top-level pages), `components` (reusable UI elements), `services` (API communication), `hooks`, and `utils` to maintain a clean and scalable codebase.
+- Files up to 10 MB compressed, which is roughly 1 million small rows. All rows are held in the browser's memory.
+- Dates cannot be grouped by month or year yet. Add a calculated field for that.
+- Excel files are read with `xlsx` 0.18.5, the last version on npm, which has two known security flaws. A crafted file could affect the browser tab of the person opening it, not the server.
+- Changing a password does not sign out other devices. They stay signed in for up to 7 days.
+- There is no password reset by email. An admin cannot recover a password either.
 
----
-
-<div align="center">
-  <p>Made with ❤️ and lots of data.</p>
-</div>
+[AGENTS.md](AGENTS.md) explains the code.

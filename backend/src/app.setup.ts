@@ -28,11 +28,7 @@ export function configureApp(app: NestExpressApplication) {
             "'unsafe-inline'",
             'https://fonts.googleapis.com',
           ],
-          fontSrc: [
-            "'self'",
-            'data:',
-            'https://fonts.gstatic.com',
-          ],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
           // The browser talks to the user's own Ollama directly
           connectSrc: [

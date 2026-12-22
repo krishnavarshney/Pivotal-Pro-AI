@@ -58,11 +58,11 @@ export const DashboardHeader: FC = () => {
 
                 <div className="flex items-center gap-1 p-1 border border-border rounded-lg bg-card">
                     <DashboardModeSwitcher />
-                    <BookmarkMenu />
+                    <div className="max-sm:hidden"><BookmarkMenu /></div>
                     <ActionsPopover />
                 </div>
                 
-                <NotificationBell />
+                <div className="max-sm:hidden"><NotificationBell /></div>
                 
                 <UserMenu />
             </div>
