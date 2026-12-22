@@ -101,7 +101,7 @@ export const useDashboardExport = (
 
     const exportWidgets = async (widgets: WidgetState[], format: 'PDF' | 'CSV' | 'XLSX') => {
         if (!activePage || widgets.length === 0) return;
-        const title = activePage.name.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Dashboard';
+        const title = activePage.name.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Page';
         const visible = widgets.filter(widget => widget.displayMode !== 'section' && widget.displayMode !== 'control');
         setLoadingState({ isLoading: true, message: `Exporting as ${format}...` });
         try {

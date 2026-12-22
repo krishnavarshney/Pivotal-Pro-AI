@@ -1,5 +1,5 @@
 import { FC, useState } from 'react';
-import { Save, Upload, Download, Timer, RotateCw, MoreVertical } from 'lucide-react';
+import { Save, Upload, Download, Timer, Trash2, MoreVertical } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Popover } from '../ui/Popover';
@@ -9,7 +9,7 @@ export const ActionsPopover: FC = () => {
     const { 
         activePage,
         openCreateTemplateModal,
-        importInputRef,
+        openAddDataSourceModal,
         handleExportDashboard,
         openPerformanceAnalyzer,
         resetDashboard,
@@ -19,13 +19,13 @@ export const ActionsPopover: FC = () => {
     if (!activePage) return null;
 
     const actions = [
-        { label: 'Save Page as Template', icon: <Save size={16} />, onClick: () => openCreateTemplateModal(activePage) },
+        { label: 'Save page as template', icon: <Save size={16} />, onClick: () => openCreateTemplateModal(activePage) },
         { label: '---', onClick: () => {} },
-        { label: 'Import Dashboard', icon: <Upload size={16} />, onClick: () => importInputRef.current?.click() },
-        { label: 'Export Dashboard', icon: <Download size={16} />, onClick: handleExportDashboard },
+        { label: 'Add data', icon: <Upload size={16} />, onClick: openAddDataSourceModal },
+        { label: 'Export page as PDF', icon: <Download size={16} />, onClick: handleExportDashboard },
         { label: '---', onClick: () => {} },
-        { label: 'Performance Analyzer', icon: <Timer size={16} />, onClick: openPerformanceAnalyzer },
-        { label: 'Reset Dashboard', icon: <RotateCw size={16} />, onClick: resetDashboard, isDestructive: true },
+        { label: 'Performance', icon: <Timer size={16} />, onClick: openPerformanceAnalyzer },
+        { label: 'Delete all pages', icon: <Trash2 size={16} />, onClick: resetDashboard, isDestructive: true },
     ];
 
     return (
@@ -33,7 +33,7 @@ export const ActionsPopover: FC = () => {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             trigger={
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open dashboard actions menu" className="h-7 w-7">
+                <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open page actions menu" className="h-7 w-7">
                     <span className="icon-hover-anim"><MoreVertical /></span>
                 </Button>
             }

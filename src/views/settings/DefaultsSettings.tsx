@@ -9,7 +9,7 @@ export const DefaultsSettings: React.FC = () => {
     const { dashboardDefaults, setDashboardDefaults } = useDashboard();
     
     return (
-        <Section title="Dashboard Defaults" description="Set default options for new widgets and pages to streamline your workflow.">
+        <Section title="Defaults" description="What new widgets start with.">
             <div className="space-y-4">
                 <div>
                     <label className="text-sm font-medium text-muted-foreground">Default Color Palette</label>

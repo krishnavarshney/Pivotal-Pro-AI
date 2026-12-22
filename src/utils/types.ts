@@ -731,7 +731,7 @@ export type AdvancedAnalysisType = 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CL
 export interface SearchableItem {
     id: string;
     /** The category for grouping items in the command palette. */
-    category: 'Actions' | 'Navigation' | 'Dashboards' | 'Widgets' | 'Quick Settings';
+    category: 'Actions' | 'Navigation' | 'Pages' | 'Widgets' | 'Quick Settings';
     title: string;
     description?: string;
     context?: string;
@@ -752,7 +752,7 @@ export interface AuthContextProps {
 }
 
 
-// --- Predictive Studio Types ---
+// --- Predict Types ---
 export enum PredictiveModelType {
     LINEAR_REGRESSION = 'Linear Regression',
     LOGISTIC_REGRESSION = 'Logistic Regression (Binary)',
@@ -832,7 +832,7 @@ export interface UploadProgress {
 }
 
 export interface DataContextProps {
-    /** As imported. Steps from the Data Studio are applied in `transformedSources`. */
+    /** As imported. Steps from Clean are applied in `transformedSources`. */
     dataSources: Map<string, DataSource>;
     transformedSources: Map<string, DataSource>;
     /** Linked sources form one dataset, every other source is its own. */

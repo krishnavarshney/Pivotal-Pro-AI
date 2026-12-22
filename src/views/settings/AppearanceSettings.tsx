@@ -63,7 +63,7 @@ export const AppearanceSettings: React.FC = () => {
                 </div>
             </Section>
             
-            <Section title="Experience Changer" description="Select a pre-defined theme or create your own for a personalized look.">
+            <Section title="Theme" description="Pick a theme or make your own.">
                 <div className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {THEME_DEFINITIONS.map(theme => (
@@ -73,10 +73,10 @@ export const AppearanceSettings: React.FC = () => {
                         ))}
                     </div>
                     <div>
-                        <h4 className="text-sm font-semibold text-muted-foreground mb-3">Customization</h4>
-                        <ThemeOptionCard name="Custom Theme" isSelected={themeConfig.name === 'custom'} onClick={() => { setThemeName('custom'); setCustomizerOpen(true); }}>
+                        <h4 className="text-sm font-semibold text-muted-foreground mb-3">Your own</h4>
+                        <ThemeOptionCard name="Custom theme" isSelected={themeConfig.name === 'custom'} onClick={() => { setThemeName('custom'); setCustomizerOpen(true); }}>
                             <span className="w-10 h-6 rounded-full bg-gradient-to-br from-red-500 via-yellow-500 to-blue-500 border border-border"></span>
-                            <span className="text-sm text-muted-foreground">Fine-tune your personal theme.</span>
+                            <span className="text-sm text-muted-foreground">Choose the colors, corners and font.</span>
                             <PencilSimple size={16} className="ml-auto text-muted-foreground"/>
                         </ThemeOptionCard>
                     </div>
@@ -86,7 +86,7 @@ export const AppearanceSettings: React.FC = () => {
             <Sheet open={isCustomizerOpen} onOpenChange={setCustomizerOpen}>
                 <SheetContent className="w-[400px]">
                     <SheetHeader>
-                        <SheetTitle className="flex items-center gap-2"><Palette /> Customize Your Theme</SheetTitle>
+                        <SheetTitle className="flex items-center gap-2"><Palette /> Custom theme</SheetTitle>
                     </SheetHeader>
                     <div className="p-6 space-y-6 overflow-y-auto">
                          <div className="space-y-4">

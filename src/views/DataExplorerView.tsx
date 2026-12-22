@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'reac
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Field, FieldType, Pill } from '../utils/types';
-import { Search, Filter, X, Check, Database, List, Columns } from 'lucide-react';
+import { Search, Filter, X, Check, List, Columns } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { inputClasses, cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
@@ -13,7 +13,7 @@ import { calculateNumericStats, calculateDimensionStats, createHistogramData } f
 import { applyFilters } from '../utils/dataProcessing/filtering';
 import { ResponsiveContainer, BarChart, Bar, AreaChart, Area, YAxis, Cell, Tooltip as RechartsTooltip } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ViewHeader } from '../components/common/ViewHeader';
+import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
 import { Badge } from '../components/ui/Badge';
 
@@ -418,7 +418,7 @@ export const DataExplorerView: FC = () => {
 
     return (
         <div className="flex flex-col h-full bg-background text-foreground">
-            <ViewHeader icon={<Database size={24} />} title="Data explorer">
+            <DataHeader>
                 <DatasetSelector />
                 <div className="relative flex-1 min-w-40 max-w-md">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -430,7 +430,7 @@ export const DataExplorerView: FC = () => {
                         <Button variant="outline" size="icon" onClick={() => setFiltersOpen(true)} aria-label="Filters"><Filter size={16} /></Button>
                     </>
                 )}
-            </ViewHeader>
+            </DataHeader>
             <div className="flex-grow flex min-h-0">
                 {!isMobile && schemaPanel}
                 <div className="flex-grow min-w-0 flex flex-col bg-card">

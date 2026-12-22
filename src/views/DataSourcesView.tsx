@@ -1,6 +1,6 @@
 import { FC, useMemo, useState } from 'react';
-import { Cloud, Database, FileSpreadsheet, Link as LinkIcon, Plus, RefreshCw, Server, Trash2 } from 'lucide-react';
-import { ViewHeader } from '../components/common/ViewHeader';
+import { Cloud, Database, FileSpreadsheet, Link as LinkIcon, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { DataHeader } from '../components/common/DataHeader';
 import { Button } from '../components/ui/Button';
 import { inputClasses } from '../components/ui/utils';
 import { useDashboard } from '../contexts/DashboardProvider';
@@ -31,7 +31,7 @@ const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
             </div>
             <div className="flex items-center gap-2">
                 {source.type === 'api' && <Button variant="outline" size="sm" onClick={() => refreshApiDataSource(source)}><RefreshCw size={14} /> Refresh</Button>}
-                <Button variant="outline" size="sm" onClick={() => setView('studio', { sourceId: source.id })}>Clean and edit</Button>
+                <Button variant="outline" size="sm" onClick={() => setView('studio', { sourceId: source.id })} aria-label={`Clean ${source.name}`}>Clean</Button>
                 <Button
                     variant="ghost" size="icon" aria-label={`Delete ${source.name}`}
                     onClick={() => openConfirmationModal({ title: `Delete ${source.name}?`, message: 'Widgets that use it stop working. It cannot be undone.', onConfirm: () => void removeDataSource(source.id) })}
@@ -50,12 +50,12 @@ export const DataSourcesView: FC = () => {
 
     return (
         <div className="h-full flex flex-col bg-background">
-            <ViewHeader icon={<Server size={24} />} title="Data sources">
+            <DataHeader>
                 <Button onClick={openAddDataSourceModal}><Plus size={16} /> Add data</Button>
-            </ViewHeader>
+            </DataHeader>
             <div className="flex-grow p-6 overflow-y-auto">
                 <div className="max-w-4xl mx-auto space-y-6">
-                    {dataSources.size > 5 && <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" aria-label="Search data sources" className={`${inputClasses} max-w-xs`} />}
+                    {dataSources.size > 5 && <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" aria-label="Search sources" className={`${inputClasses} max-w-xs`} />}
                     {sources.length > 0 ? (
                         <ul className="bg-card border border-border rounded-xl divide-y divide-border">
                             {sources.map(source => <SourceRow key={source.id} source={source} />)}

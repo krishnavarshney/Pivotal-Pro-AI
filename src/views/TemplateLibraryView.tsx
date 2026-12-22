@@ -74,7 +74,7 @@ export const TemplateLibraryView: React.FC = () => {
 
     return (
         <div className="h-full flex flex-col bg-background">
-            <ViewHeader icon={<ListBullets size={24} />} title="Templates" showBackToDashboard={true}>
+            <ViewHeader icon={<ListBullets size={24} />} title="New page" showBackToDashboard={true}>
                 {allTemplates.length >= 8 && (
                     <div className="relative w-full max-w-xs">
                         <MagnifyingGlass size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/>

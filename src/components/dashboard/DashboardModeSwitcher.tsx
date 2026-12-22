@@ -12,7 +12,7 @@ export const DashboardModeSwitcher: FC = () => {
     const [isOpen, setIsOpen] = useState(false);
 
     const modes = [
-        { id: 'view', label: 'View Mode', icon: <Eye size={16}/>, description: "Interact with the dashboard." },
+        { id: 'view', label: 'View Mode', icon: <Eye size={16}/>, description: "Click, filter and explore." },
         { id: 'edit', label: 'Edit Mode', icon: <Pencil size={16}/>, description: "Add, move, and resize widgets." },
         { id: 'comment', label: 'Comment Mode', icon: <MessageSquare size={16}/>, description: "Leave comments on widgets." },
     ];
@@ -25,8 +25,8 @@ export const DashboardModeSwitcher: FC = () => {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             trigger={
-                <Tooltip content="Dashboard Mode" placement="bottom">
-                    <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} className="h-9 w-9 p-0" aria-label="Change dashboard mode">
+                <Tooltip content="Page mode" placement="bottom">
+                    <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} className="h-9 w-9 p-0" aria-label="Change page mode">
                         <span className="relative">
                             <span className="icon-hover-anim">{activeMode.icon}</span>
                             {isSpecialModeActive && <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}

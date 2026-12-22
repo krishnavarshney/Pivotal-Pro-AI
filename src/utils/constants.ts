@@ -41,7 +41,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     {
         id: 'blank',
         name: 'Blank Canvas',
-        description: 'Start with a clean slate and build your dashboard from scratch.',
+        description: 'An empty page to build yourself.',
         page: {},
         requiredFields: []
     },
@@ -138,7 +138,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
     },
     {
         id: 'operations_kpi',
-        name: 'Operations KPI Dashboard',
+        name: 'Operations KPIs',
         description: 'Ticket count and average satisfaction score, tickets over time, by priority and by agent, and a list of tickets.',
         requiredFields: [
             { id: 'ticket_id', displayName: 'Ticket ID', description: 'Unique identifier for each ticket.', required: true, type: FieldType.DIMENSION },
@@ -149,7 +149,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
             { id: 'csat_score', displayName: 'CSAT Score', description: 'Customer satisfaction score (1-5).', required: true, type: FieldType.MEASURE },
         ],
         page: {
-            name: 'Operations KPI Dashboard',
+            name: 'Operations KPIs',
             widgets: [
                 { id: 'ok_w1', title: 'Total Tickets', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'ok_p1', name: '{{ticket_id}}', simpleName: 'Ticket ID', type: FieldType.DIMENSION, aggregation: AggregationType.COUNT }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },
                 { id: 'ok_w2', title: 'Average CSAT', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'ok_p2', name: '{{csat_score}}', simpleName: 'CSAT Score', type: FieldType.MEASURE, aggregation: AggregationType.AVERAGE }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },
@@ -181,7 +181,7 @@ export const DASHBOARD_TEMPLATES: Template[] = [
             { id: 'salary', displayName: 'Salary', description: 'The employee\'s annual salary.', required: true, type: FieldType.MEASURE },
         ],
         page: {
-            name: 'HR Analytics Dashboard',
+            name: 'HR Analytics',
             widgets: [
                 { id: 'hr_w1', title: 'Total Headcount', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'hr_p1', name: '{{employee_id}}', simpleName: 'Employee ID', type: FieldType.DIMENSION, aggregation: AggregationType.COUNT }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },
                 { id: 'hr_w2', title: 'Average Salary', chartType: ChartType.KPI, displayMode: 'chart', shelves: { columns: [], rows: [], filters: [], values: [{ id: 'hr_p2', name: '{{salary}}', simpleName: 'Salary', type: FieldType.MEASURE, aggregation: AggregationType.AVERAGE }] }, subtotalSettings: { rows: false, columns: false, grandTotal: true } },

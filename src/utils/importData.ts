@@ -26,7 +26,7 @@ const IS_LABEL = /(^|[^a-z])(id|ids|zip|zip ?code|post ?code|postal ?code|pin ?c
 const ENDS_IN_ID = /[a-z](Id|ID)$/;
 const IS_YEAR = /(^|[ _-])year$/i;
 
-/** Whole numbers that are a name or a year belong with the categories. The type can be changed in Data Studio. */
+/** Whole numbers that are a name or a year belong with the categories. The type can be changed under Clean. */
 const isLabel = (name: string, values: any[]): boolean => {
     const numbers = values.filter(value => value !== null);
     if (!numbers.every(Number.isInteger)) return false;

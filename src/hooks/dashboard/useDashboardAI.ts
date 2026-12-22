@@ -423,7 +423,7 @@ export const useDashboardAI = ({
 
             const suggestion: AiDashboardSuggestion = await aiService.generateAiDashboard(aiConfig, simpleFields, dataSample);
 
-            setLoadingState({ isLoading: true, message: 'Building your new dashboard...' });
+            setLoadingState({ isLoading: true, message: 'Building your new page...' });
 
             const source = activeDataset?.sources[0];
             if (source && suggestion.calculatedFields?.length) {
@@ -453,9 +453,9 @@ export const useDashboardAI = ({
                 layouts: remappedLayouts,
             });
 
-            notificationService.success("Your new AI-generated dashboard is ready!");
+            notificationService.success("Your new page is ready.");
         } catch (e) {
-            notificationService.error(`AI dashboard generation failed: ${(e as Error).message}`);
+            notificationService.error(`The page could not be made. ${(e as Error).message}`);
         } finally {
             setLoadingState({ isLoading: false, message: '' });
         }
@@ -534,7 +534,7 @@ export const useDashboardAI = ({
                     const newWidget = createWidgetFromSuggestionObject(suggestion);
                     saveWidget(newWidget);
                     setView('dashboard');
-                    notificationService.success('Insight added to dashboard!');
+                    notificationService.success('Insight added to the page.');
                 } else {
                     notificationService.error('Failed to generate widget from insight.');
                 }

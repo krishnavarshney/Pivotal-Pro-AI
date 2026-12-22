@@ -5,11 +5,11 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 export const EditablePageName: FC = () => {
     const { activePage, updatePage } = useDashboard();
     const [isEditing, setIsEditing] = useState(false);
-    const [value, setValue] = useState(activePage?.name || 'Dashboard');
+    const [value, setValue] = useState(activePage?.name || 'Page');
     const inputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        setValue(activePage?.name || 'Dashboard');
+        setValue(activePage?.name || 'Page');
     }, [activePage?.name]);
 
     useEffect(() => {
@@ -27,7 +27,7 @@ export const EditablePageName: FC = () => {
     };
 
     const handleCancel = () => {
-        setValue(activePage?.name || 'Dashboard');
+        setValue(activePage?.name || 'Page');
         setIsEditing(false);
     };
 
@@ -40,7 +40,7 @@ export const EditablePageName: FC = () => {
     };
 
     if (!activePage) {
-        return <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground">Dashboard</h1>;
+        return <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground">Page</h1>;
     }
 
     return (

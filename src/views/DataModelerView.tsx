@@ -11,7 +11,7 @@ import { Relationship, DataSource, Field, DND_ITEM_TYPE, RelationshipFieldDragIt
 import { Button } from '../components/ui/Button';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn } from '../components/ui/utils';
-import { ViewHeader } from '../components/common/ViewHeader';
+import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
 import { HelpIcon } from '../components/ui/HelpIcon';
 
@@ -25,8 +25,8 @@ const ModelerSidebarContent: FC<{
 }> = ({ allSources, canvasSourceIds, onAddSource }) => (
     <>
         <div className="p-4 border-b border-border flex-shrink-0">
-            <h3 className="text-base font-bold text-foreground">Data Sources</h3>
-            <p className="text-sm text-muted-foreground">Add tables to the canvas to build relationships.</p>
+            <h3 className="text-base font-bold text-foreground">Sources</h3>
+            <p className="text-sm text-muted-foreground">Add sources to the canvas to join them.</p>
         </div>
         <div className="flex-grow overflow-y-auto">
             {allSources.map((source: DataSource) => (
@@ -50,7 +50,7 @@ const ModelerSidebar: FC<{
     onAddSource: (id: string) => void;
 }> = ({ allSources, canvasSourceIds, onAddSource }) => {
     return (
-        <aside className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
+        <aside id="data-modeler-sources" className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
             <ModelerSidebarContent allSources={allSources} canvasSourceIds={canvasSourceIds} onAddSource={onAddSource} />
         </aside>
     );
@@ -65,10 +65,10 @@ const JoinInspector: FC<{
 }> = ({ relationship, sources, onUpdate, onRemove }) => {
     if (!relationship) {
         return (
-            <div className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col items-center justify-center p-6 text-center h-full">
+            <div id="data-modeler-inspector" className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col items-center justify-center p-6 text-center h-full">
                 <GitBranch size={48} strokeWidth={1} className="text-muted-foreground mb-4" />
-                <h3 className="font-semibold text-foreground">Join Inspector</h3>
-                <p className="text-sm text-muted-foreground mt-1">Select a join line on the canvas to see its details and configure its properties.</p>
+                <h3 className="font-semibold text-foreground">Join details</h3>
+                <p className="text-sm text-muted-foreground mt-1">Select a join line on the canvas to see and change it.</p>
             </div>
         );
     }
@@ -79,9 +79,9 @@ const JoinInspector: FC<{
     if (!sourceA || !sourceB) return <div>Error: Source not found for relationship.</div>;
 
     return (
-        <aside className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col">
+        <aside id="data-modeler-inspector" className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col">
              <div className="p-4 border-b border-border flex-shrink-0">
-                <h3 className="text-base font-bold text-foreground">Join Properties</h3>
+                <h3 className="text-base font-bold text-foreground">Join details</h3>
              </div>
              <div className="flex-grow p-4 space-y-6">
                 <div className="p-4 bg-secondary rounded-lg border border-border">
@@ -247,7 +247,7 @@ const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: Relation
 
 // --- Main View ---
 export const DataModelerView: FC = () => {
-    const { dataSources, relationships, setRelationships, setView, dataModelerLayout, setDataModelerLayout } = useDashboard();
+    const { dataSources, relationships, setRelationships, dataModelerLayout, setDataModelerLayout } = useDashboard();
     const [selectedRelationshipId, setSelectedRelationshipId] = useState<string | null>(null);
     const canvasRef = useRef<HTMLDivElement>(null);
     const fieldRefs = useRef(new Map<string, HTMLDivElement | null>());
@@ -335,17 +335,15 @@ export const DataModelerView: FC = () => {
     
     return (
         <div className="h-full flex flex-col bg-secondary/30">
-            <ViewHeader icon={<Share2 size={24} />} title="Data Modeler" showBackToDashboard={!isMobile}>
+            <DataHeader>
                  <HelpIcon helpText="Drag fields between tables to create joins. Click on a join line to edit its properties like join type (inner, left, etc.). This model defines how your data sources are connected for analysis." />
-                 {isMobile ? (
+                 {isMobile && (
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="icon" aria-label="Data sources" onClick={() => setSourcesOpen(true)}><Database size={16}/></Button>
+                        <Button variant="outline" size="icon" aria-label="Sources" onClick={() => setSourcesOpen(true)}><Database size={16}/></Button>
                         <Button variant="outline" size="icon" aria-label="Joins" onClick={() => setInspectorOpen(true)} disabled={relationships.length === 0}><GitBranch size={16}/></Button>
                     </div>
-                ) : (
-                    <Button variant="secondary" onClick={() => setView('dashboard')}>Close</Button>
                 )}
-            </ViewHeader>
+            </DataHeader>
             <div className="flex-grow flex min-h-0">
                 {!isMobile && <ModelerSidebar allSources={Array.from(dataSources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />}
                 {isMobile && (
@@ -355,13 +353,13 @@ export const DataModelerView: FC = () => {
                         </SheetContent>
                     </Sheet>
                 )}
-                <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
+                <div id="data-modeler-canvas" ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
                             <div className="text-center p-8 bg-card rounded-lg shadow-xl">
                                  <Share2 size={48} className="mx-auto text-primary" strokeWidth={1} />
-                                <h2 className="mt-4 text-xl font-bold font-display text-foreground">Visual Join Canvas</h2>
-                                <p className="mt-2 max-w-sm mx-auto text-muted-foreground">Add data sources from the left panel to begin creating relationships between your tables.</p>
+                                <h2 className="mt-4 text-xl font-bold font-display text-foreground">No sources on the canvas</h2>
+                                <p className="mt-2 max-w-sm mx-auto text-muted-foreground">Add two sources from the Sources list, then drag a field onto the matching field of the other.</p>
                             </div>
                         </div>
                     ) : (
