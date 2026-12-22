@@ -37,7 +37,7 @@ export const TOURS: Record<string, OnboardingStep[]> = {
         {
             elementId: 'onboarding-widget-editor-preview',
             title: 'Live Preview',
-            content: 'As you configure your widget, a live preview will appear here instantly. Click "Save Widget" when you\'re done.',
+            content: 'As you configure your widget, a live preview will appear here instantly. Click "Save widget" when you\'re done.',
             placement: 'left',
         },
     ],

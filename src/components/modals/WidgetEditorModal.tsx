@@ -1,13 +1,13 @@
-import React, { useState, FC, useEffect, useRef } from 'react';
+import { useState, FC, KeyboardEvent, useRef } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogOverlay } from '../ui/Dialog';
-import { Sheet, SheetContent } from '../ui/Sheet';
 import { FieldsPanel } from './WidgetEditorPanel/FieldsPanel';
 import { ConfigurationPanel } from './WidgetEditorPanel/ConfigurationPanel';
 import { LivePreviewPanel } from './WidgetEditorPanel/LivePreviewPanel';
-import { Columns3, Settings } from 'lucide-react';
+import { X } from 'lucide-react';
+import { cn } from '../ui/utils';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AiPromptBar } from './WidgetEditorPanel/AiPromptBar';
 
@@ -38,45 +38,67 @@ const DesktopLayout: FC = () => {
     );
 };
 
-const MobileLayout: FC<{
-    mobilePanel: 'fields' | 'config' | null;
-    setMobilePanel: React.Dispatch<React.SetStateAction<'fields' | 'config' | null>>;
-}> = ({ mobilePanel, setMobilePanel }) => {
-     const { editingWidgetState } = useDashboard();
+const STEPS = ['fields', 'chart', 'preview'] as const;
+type Step = typeof STEPS[number];
 
-    if (editingWidgetState?.displayMode === 'section') {
-        return (
-            <div className="flex-grow flex min-h-0">
-                <ConfigurationPanel />
-            </div>
-        )
-    }
+const MobileLayout: FC<{ step: Step; setStep: (step: Step) => void; onSave: () => void }> = ({ step, setStep, onSave }) => {
+    const { editingWidgetState, isAiReady } = useDashboard();
+    const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({});
+    // A section and a control have nothing to pick or preview, only settings
+    const hasSteps = editingWidgetState?.displayMode !== 'section' && editingWidgetState?.displayMode !== 'control';
+    const next = STEPS[STEPS.indexOf(step) + 1];
+
+    const goTo = (target: Step) => {
+        setStep(target);
+        // "Next" is gone on the last step, so focus must not stay on it
+        tabs.current[target]?.focus();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+        const index = STEPS.indexOf(step);
+        const target = { ArrowLeft: index + 2, ArrowRight: index + 1, Home: 0, End: 2 }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        goTo(STEPS[target % STEPS.length]);
+    };
+
+    const panel = (id: Step) => ({ role: 'tabpanel', id: `editor-panel-${id}`, 'aria-labelledby': `editor-tab-${id}`, hidden: step !== id, className: 'h-full' });
 
     return (
         <>
-            <div className="p-2 border-b border-border flex-shrink-0 flex items-center justify-center gap-2">
-                <Button variant="outline" onClick={() => setMobilePanel('fields')} className="flex-1">
-                    <span className="icon-hover-anim"><Columns3 size={16} /></span> Fields
-                </Button>
-                <Button variant="outline" onClick={() => setMobilePanel('config')} className="flex-1">
-                    <span className="icon-hover-anim"><Settings size={16} /></span> Configuration
-                </Button>
+            {hasSteps ? (
+                <>
+                    <div role="tablist" aria-label="Steps" onKeyDown={handleKeyDown} className="flex flex-shrink-0 border-b border-border">
+                        {STEPS.map(id => (
+                            <button
+                                key={id} ref={element => { tabs.current[id] = element; }} type="button" role="tab" id={`editor-tab-${id}`}
+                                aria-selected={step === id} aria-controls={`editor-panel-${id}`} tabIndex={step === id ? 0 : -1} onClick={() => setStep(id)}
+                                className={cn("flex-1 h-11 border-b-2 text-sm font-semibold", step === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground")}
+                            >
+                                {_.capitalize(id)}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex-grow min-h-0">
+                        {/* Fields and Chart stay mounted: the title follows the fields from inside the Chart panel */}
+                        <div {...panel('fields')}>
+                            <div className="h-full flex flex-col">
+                                {isAiReady && <div className="flex flex-shrink-0 p-4 pb-0 bg-secondary/50"><AiPromptBar /></div>}
+                                <div className="flex-grow min-h-0"><FieldsPanel /></div>
+                            </div>
+                        </div>
+                        <div {...panel('chart')}><ConfigurationPanel /></div>
+                        {/* Mounted only when shown, because a chart cannot measure a hidden box */}
+                        <div {...panel('preview')}>{step === 'preview' && <LivePreviewPanel />}</div>
+                    </div>
+                </>
+            ) : (
+                <div className="flex-grow min-h-0"><ConfigurationPanel /></div>
+            )}
+            <div className="flex flex-shrink-0 gap-2 p-3 border-t border-border">
+                {hasSteps && next && <Button variant="outline" onClick={() => goTo(next)} className="flex-1 h-11">Next: {_.capitalize(next)}</Button>}
+                <Button onClick={onSave} className="flex-1 h-11">Save widget</Button>
             </div>
-            <div className="flex-grow bg-background">
-                <LivePreviewPanel />
-            </div>
-
-            <Sheet open={mobilePanel === 'fields'} onOpenChange={(open) => !open && setMobilePanel(null)}>
-                <SheetContent side="left" className="w-[300px] p-0 flex flex-col">
-                    <FieldsPanel />
-                </SheetContent>
-            </Sheet>
-
-            <Sheet open={mobilePanel === 'config'} onOpenChange={(open) => !open && setMobilePanel(null)}>
-                <SheetContent side="left" className="w-[300px] p-0 flex flex-col">
-                    <ConfigurationPanel />
-                </SheetContent>
-            </Sheet>
         </>
     );
 };
@@ -85,18 +107,8 @@ const MobileLayout: FC<{
 export const WidgetEditorModal: FC = () => {
     const { isWidgetEditorModalOpen, closeWidgetEditorModal, saveEditingWidget, editingWidgetState, widgets, openConfirmationModal, isAiReady } = useDashboard();
     const opened = useRef(editingWidgetState);
-    const [mobilePanel, setMobilePanel] = useState<'fields' | 'config' | null>(null);
+    const [step, setStep] = useState<Step>(() => editingWidgetState && editingWidgetState.id !== 'new' ? 'preview' : 'fields');
     const isMobile = useMediaQuery('(max-width: 1023px)');
-    const [isReady, setIsReady] = useState(false);
-
-    useEffect(() => {
-        if (isWidgetEditorModalOpen) {
-            const timer = setTimeout(() => setIsReady(true), 100);
-            return () => clearTimeout(timer);
-        } else {
-            setIsReady(false);
-        }
-    }, [isWidgetEditorModalOpen]);
 
     if (!editingWidgetState) return null;
 
@@ -117,39 +129,37 @@ export const WidgetEditorModal: FC = () => {
         ? (isSectionEditor ? 'Create New Section' : 'Create Widget')
         : (isSectionEditor ? 'Edit Section' : 'Edit Widget');
     
-    const containerClassName = isSectionEditor
-        ? "w-full max-w-xl"
-        : "w-[95vw] max-w-[1600px]";
-        
-    const contentClassName = isSectionEditor
-        ? "h-auto max-h-[80vh] flex flex-col p-0 gap-0"
-        : "h-[90vh] flex flex-col p-0 gap-0";
+    const containerClassName = isMobile
+        ? "left-0 top-0 translate-x-0 translate-y-0 w-full max-w-none h-[100dvh]"
+        : isSectionEditor ? "w-full max-w-xl" : "w-[95vw] max-w-[1600px]";
+
+    const contentClassName = cn("flex flex-col p-0 gap-0", isMobile ? "h-[100dvh] rounded-none" : isSectionEditor ? "h-auto max-h-[80vh]" : "h-[90vh]");
+    const showAiBar = !isSectionEditor && isAiReady;
 
     return (
         <Dialog open={isWidgetEditorModalOpen} onOpenChange={close}>
             <DialogOverlay />
             <DialogContent containerClassName={containerClassName} className={contentClassName} hideCloseButton label={title}>
-                <header className="flex-shrink-0 grid grid-cols-3 items-center p-4 h-[65px] border-b border-border glass-header rounded-t-xl">
-                    <div className="justify-self-start">
-                        <h2 className="text-lg font-semibold text-foreground font-display">{title}</h2>
-                    </div>
-                    <div className="justify-self-center w-full">
-                        {!isSectionEditor && isAiReady && <AiPromptBar />}
-                    </div>
-                    <div className="justify-self-end flex items-center gap-2">
-                        <Button variant="outline" onClick={close}>Cancel</Button>
-                        <Button onClick={saveEditingWidget}>Save Widget</Button>
-                    </div>
-                </header>
-                {!isReady ? (
-                    <div className="flex-grow flex items-center justify-center">
-                        <div className="flex flex-col items-center gap-4">
-                            <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin"></div>
-                            <p className="text-muted-foreground animate-pulse">Loading editor...</p>
-                        </div>
-                    </div>
+                {isMobile ? (
+                    <>
+                        <header className="flex-shrink-0 flex items-center justify-between gap-2 py-1 pl-4 pr-1 border-b border-border glass-header">
+                            <h2 className="truncate text-lg font-semibold text-foreground font-display">{title}</h2>
+                            <Button variant="ghost" size="icon" className="h-11 w-11 flex-shrink-0" onClick={close} aria-label="Close"><X size={20} /></Button>
+                        </header>
+                        <MobileLayout step={step} setStep={setStep} onSave={saveEditingWidget} />
+                    </>
                 ) : (
-                    isMobile ? <MobileLayout mobilePanel={mobilePanel} setMobilePanel={setMobilePanel} /> : <DesktopLayout />
+                    <>
+                        <header className={cn("flex-shrink-0 items-center p-4 h-[65px] border-b border-border glass-header rounded-t-xl", showAiBar ? "grid grid-cols-3" : "flex justify-between gap-4")}>
+                            <h2 className="justify-self-start text-lg font-semibold text-foreground font-display">{title}</h2>
+                            {showAiBar && <div className="justify-self-center w-full"><AiPromptBar /></div>}
+                            <div className="justify-self-end flex items-center gap-2">
+                                <Button variant="outline" onClick={close}>Cancel</Button>
+                                <Button onClick={saveEditingWidget}>Save widget</Button>
+                            </div>
+                        </header>
+                        <DesktopLayout />
+                    </>
                 )}
             </DialogContent>
         </Dialog>
