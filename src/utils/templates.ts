@@ -41,7 +41,7 @@ const words = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) || [];
 const NOT_AMOUNTS = new Set(['id', 'code', 'zip', 'postal', 'phone', 'year', 'number', 'no', 'index', 'latitude', 'longitude']);
 
 /** A first guess by name, so most templates need no manual mapping. */
-export const suggestMappings = (template: Template, fields: Field[]): Map<string, string> => {
+export const suggestMappings = (template: Template, fields: Field[], anyNumber = true): Map<string, string> => {
     const mappings = new Map<string, string>();
     for (const { id, displayName, type } of template.requiredFields) {
         const candidates = fields.filter(f => (f.type === FieldType.MEASURE) === (type === FieldType.MEASURE));
@@ -50,12 +50,19 @@ export const suggestMappings = (template: Template, fields: Field[]): Map<string
             const own = words(field.simpleName);
             return own.filter(word => wanted.has(word)).length / Math.max(own.length, 1);
         };
-        const best = _.maxBy(candidates, score);
+        // A saved page names its own columns, also ones `words` cannot read
+        const best = candidates.find(f => f.name === id) ?? _.maxBy(candidates, score);
         const taken = new Set(mappings.values());
         // Any number column is a better start than an empty form, and the user confirms it
-        const fallback = type === FieldType.MEASURE ? candidates.find(f => !taken.has(f.name) && !words(f.simpleName).some(word => NOT_AMOUNTS.has(word))) : undefined;
-        const match = best && score(best) > 0 ? best : fallback;
+        const fallback = anyNumber && type === FieldType.MEASURE ? candidates.find(f => !taken.has(f.name) && !words(f.simpleName).some(word => NOT_AMOUNTS.has(word))) : undefined;
+        const match = best && (best.name === id || score(best) > 0) ? best : fallback;
         if (match) mappings.set(id, match.name);
     }
     return mappings;
 };
+
+/** How many of a template's charts this data can fill. Guesses of "any number column" do not count. */
+export const countFit = (template: Template, fields: Field[]): { fits: number; total: number } => ({
+    fits: fillTemplate(template.page, suggestMappings(template, fields, false), fields).widgets!.length,
+    total: template.page.widgets?.length ?? 0,
+});
