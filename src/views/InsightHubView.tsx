@@ -5,6 +5,7 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { Button } from '../components/ui/Button';
 import { cn } from '../components/ui/utils';
+import { notificationService } from '../services/notificationService';
 import { findInsights } from '../utils/insights';
 import { Insight, InsightStatus, InsightType } from '../utils/types';
 
@@ -29,7 +30,7 @@ const Finding: FC<{ insight: Insight; source?: string; canChart: boolean; onDism
                 {source && <p className="mt-1 text-xs text-muted-foreground break-words">{source}</p>}
                 <div className="mt-3 flex flex-wrap gap-1 sm:gap-2">
                     {canChart && <Button size="sm" variant="outline" onClick={() => void inspectInsight(insight)}><BarChart3 size={16} className="max-sm:hidden" /> Make a chart</Button>}
-                    <Button size="sm" variant="ghost" className="max-sm:px-2" aria-pressed={isSaved} onClick={() => updateInsightStatus(insight, isSaved ? InsightStatus.NEW : InsightStatus.SAVED)}>
+                    <Button size="sm" variant="ghost" className="max-sm:px-2" onClick={() => updateInsightStatus(insight, isSaved ? InsightStatus.NEW : InsightStatus.SAVED)}>
                         <Bookmark size={16} className={cn(isSaved && 'fill-current text-primary')} /> {isSaved ? 'Saved' : 'Save'}
                     </Button>
                     <Button size="sm" variant="ghost" className="max-sm:px-2" onClick={onDismiss}><X size={16} className="max-sm:hidden" /> Dismiss</Button>
@@ -68,6 +69,10 @@ export const InsightHubView: FC = () => {
         updateInsightStatus(insight, InsightStatus.DISMISSED);
         // The button that had the focus is gone
         listRef.current?.focus();
+        notificationService.success('Finding dismissed.', {
+            duration: 10_000,
+            action: { label: 'Undo', onClick: () => { updateInsightStatus(insight, insight.status); listRef.current?.focus(); } },
+        });
     };
 
     const empty = tab === 'saved' ? <Message title="Nothing saved yet">Save a finding to keep it here.</Message>
