@@ -27,7 +27,7 @@ describe('findInsights', () => {
         const [change] = ofType(found, InsightType.TREND);
         expect(change.title).toBe('Sales fell 20%');
         expect(change.description).toBe('Sales went from 900 in Feb 2024 to 720 in Mar 2024. In Region, West fell most, from 300 to 135.');
-        expect(change.widget).toMatchObject({ id: 'new', title: 'Sales by Day', chartType: ChartType.LINE, shelves: { rows: [{ name: 'f.csv.Day' }], values: [{ name: 'f.csv.Sales', aggregation: AggregationType.SUM }] } });
+        expect(change.widget).toMatchObject({ id: 'new', title: 'Sales by Day', chartType: ChartType.LINE, shelves: { rows: [{ name: 'f.csv.Day', dateGrain: 'month' }], values: [{ name: 'f.csv.Sales', aggregation: AggregationType.SUM }] } });
         // The change spread evenly over four regions has nobody to name
         const even = setup(monthly({ A: [100, 80], B: [100, 80], C: [100, 80], D: [100, 80] }), ['Day'], ['Region'], ['Sales']).found;
         expect(ofType(even, InsightType.TREND)[0].description).toBe('Sales went from 1,200 in Jan 2024 to 960 in Feb 2024.');
@@ -36,6 +36,14 @@ describe('findInsights', () => {
         expect(wild.map(f => f.type)).toEqual([InsightType.ANOMALY, InsightType.TREND]);
         expect(wild[1].description).toMatch(/ Changes this big are common here: 3 of 7 earlier ones from month to month\.$/);
         expect(ofType(setup(monthly({ A: [100, 95] }), ['Day'], ['Region'], ['Sales']).found, InsightType.TREND)).toEqual([]);
+    });
+
+    it('shows both values where a percentage says little', () => {
+        const titleOf = (values: number[]) => ofType(setup(monthly({ A: values }), ['Day'], ['Region'], ['Sales']).found, InsightType.TREND)[0]?.title;
+        expect(titleOf([2, 40])).toBe('Sales rose from 6 to 120');
+        expect(titleOf([5, 0, 20])).toBe('Sales rose from 0 to 60');
+        expect(titleOf([-20, -5])).toBe('Sales rose from -60 to -15');
+        expect(titleOf([0, 0])).toBeUndefined();
     });
 
     it('averages a price, and leaves out a percentage that means nothing', () => {

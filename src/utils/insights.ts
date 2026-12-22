@@ -113,12 +113,28 @@ const correlate = (a: Float64Array, b: Float64Array): { r: number; rows: number 
     return { r: varA > 0 && varB > 0 ? both / Math.sqrt(varA * varB) : 0, rows };
 };
 
+/** One row per date gives findTrend the same totals from far fewer rows. */
+const totalsPerDate = (dates: any[], date: Field, numbers: NumberColumn[]): Row[] => {
+    const byDate = new Map<any, Row>();
+    for (let i = 0; i < dates.length; i++) {
+        let row = byDate.get(dates[i]);
+        if (!row) byDate.set(dates[i], (row = { [date.name]: dates[i] }));
+        for (const { field, values } of numbers) if (!isNaN(values[i])) row[field.name] = (row[field.name] ?? 0) + values[i];
+    }
+    return [...byDate.values()];
+};
+
 const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categories: Category[]): Candidate[] => {
+    const dates = rows.map(row => toGroupValue(row[date.name]));
+    const totals = totalsPerDate(dates, date, numbers.filter(number => !number.isRate));
     let periods: any[] | null = null;
     return numbers.flatMap(({ field, isRate: rate, pill, values }) => {
-        const trend = findTrend(rows, date.name, pill);
-        if (!trend || trend.change === null || Math.abs(trend.change) < 0.1) return [];
-        const { current, previous, change, grain, points } = trend;
+        const trend = findTrend(rate ? rows : totals, date.name, pill);
+        if (!trend) return [];
+        const { current, previous, grain, points } = trend;
+        // From 0 there is no percentage, but it is a change all the same
+        const change = trend.change ?? (current.value === previous.value ? 0 : Infinity);
+        if (Math.abs(change) < 0.1) return [];
         const difference = current.value - previous.value;
         const verb = difference > 0 ? 'rose' : 'fell';
         const label = rate ? `Average ${field.simpleName}` : field.simpleName;
@@ -126,7 +142,7 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
         // Averages do not add up, so no group can be said to explain part of their change
         let driver = '';
         if (!rate) {
-            periods ??= rows.map(row => toPeriod(toGroupValue(row[date.name]), grain));
+            periods ??= dates.map(value => toPeriod(value, grain));
             const members: number[] = [];
             periods.forEach((period, i) => { if ((period === current.period || period === previous.period) && !isNaN(values[i])) members.push(i); });
             let bestSurprise = -Infinity;
@@ -139,7 +155,7 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
                 if (first < 1 / 3 || first - second < 1e-9) continue;
                 const code = shares.indexOf(first);
                 // A group that always brings in half the sales also explains half of any change. One that moved more than its size says more.
-                const surprise = first - before[code] / previous.value;
+                const surprise = first - (previous.value ? before[code] / previous.value : 0);
                 if (surprise <= bestSurprise) continue;
                 bestSurprise = surprise;
                 driver = ` In ${category.simpleName}, ${names[code]} ${verb} most, from ${show(before[code])} to ${show(after[code])}.`;
@@ -153,9 +169,10 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
 
         const when = (period: string) => `${grain === 'hour' || grain === 'minute' ? 'at' : grain === 'day' ? 'on' : 'in'} ${formatPeriod(period)}`;
         const crosses = current.value * previous.value < 0;
-        const title = previous.value > 0 && current.value >= 0 ? `${label} ${verb} ${showPercent(Math.abs(change))}`
+        // A percentage means little from 0 or from a negative number, and nobody can picture 2,275%
+        const title = previous.value > 0 && current.value >= 0 && Math.abs(change) <= 10 ? `${label} ${verb} ${showPercent(Math.abs(change))}`
             : crosses ? `${label} ${verb} ${difference > 0 ? 'above' : 'below'} 0`
-            : `${label} ${verb} to ${show(current.value)}`;
+            : `${label} ${verb} from ${show(previous.value)} to ${show(current.value)}`;
         const isBad = difference > 0 !== isRiseGood(field.simpleName);
         return [{
             isRate: rate, isUsual,
@@ -163,7 +180,7 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
             finding: {
                 id: `change|${field.name}|${current.period}`, type: InsightType.TREND, title,
                 description: `${label} went from ${show(previous.value)} ${when(previous.period)} to ${show(current.value)} ${when(current.period)}.${driver}${isUsual ? ` Changes this big are common here: ${asBig} of ${steps.length} earlier ones from ${grain} to ${grain}.` : ''}`,
-                widget: toWidget(ChartType.LINE, { rows: [toPill(date)], values: [pill] }),
+                widget: toWidget(ChartType.LINE, { rows: [{ ...toPill(date), dateGrain: grain }], values: [pill] }),
             },
         }];
     });
