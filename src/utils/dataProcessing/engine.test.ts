@@ -195,8 +195,21 @@ describe('KPI trend', () => {
         expect(compared(each('2023-01-01', '2023-03-13', (_weekday, day) => day !== '2023-03-12'))![0]).toBe('month');
     });
 
-    it('keeps an empty month inside monthly data as 0', () => {
-        const data = ['01', '02', '03', '05'].map(month => on(`2023-${month}-01`, 10));
+    it('does not compare a month, quarter or year with an empty one', () => {
+        const months = (...numbers: number[]) => numbers.map(n => on(`2023-${String(n).padStart(2, '0')}-01`, 10));
+        for (const aggregation of [AggregationType.SUM, AggregationType.AVERAGE]) {
+            expect(trend(months(1, 2, 3, 5), aggregation)).toBeNull();
+            expect(trend([2018, 2019, 2020, 2021, 2023].map(year => on(`${year}-12-31`, 10)), aggregation)).toBeNull();
+        }
+        // By quarter or year, the missing one would only show as a smaller total
+        expect(trend(months(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12))).toBeNull();
+        const quarters = [2019, 2020, 2021, 2022, 2023].flatMap(year => ['03-31', '06-30', '09-30', '12-31'].map(day => on(`${year}-${day}`, 10)));
+        expect(compared(quarters)).toEqual(['quarter', '2023-Q4', 10, '2023-Q3', 10]);
+        expect(trend(quarters.filter(({ day }) => day !== '2023-09-30'))).toBeNull();
+    });
+
+    it('compares with a month whose rows add up to 0', () => {
+        const data = [on('2023-01-01', 5), on('2023-02-01', 5), on('2023-03-01', 5), on('2023-04-01', 0), on('2023-05-01', 10)];
         expect(compared(data)).toEqual(['month', '2023-05', 10, '2023-04', 0]);
     });
 
@@ -274,9 +287,38 @@ describe('KPI trend', () => {
         });
     });
 
-    it('keeps an empty month before an unfinished one as 0', () => {
-        const data = [on('2023-01-31', 10), on('2023-02-28', 10), on('2023-04-02', 10)];
-        expect(compared(data)).toEqual(['month', '2023-03', 0, '2023-02', 10]);
+    describe('mostly empty periods call for a longer one, also when they are the last', () => {
+        /** A row every 10 minutes from 9:00 until 17:50, with its value by hour. */
+        const shop = (day: string, sales: (hour: number) => number) => Array.from({ length: 54 }, (_, i) => {
+            const hour = 9 + Math.floor(i / 6);
+            return on(`${day} ${String(hour).padStart(2, '0')}:${i % 6}0:00`, sales(hour));
+        });
+        const monday = shop('2023-03-06', () => 10);
+        const tuesday = shop('2023-03-07', hour => (hour === 17 ? 5 : 20));
+
+        it('two shop days and the next morning: Tuesday against Monday, not its last two hours', () => {
+            expect(compared([...monday, ...tuesday, on('2023-03-08 09:00:00', 10)])).toEqual(['day', '2023-03-07', 990, '2023-03-06', 540]);
+        });
+
+        it('one shop day and the next morning: nothing to compare', () => {
+            expect(compared([...monday, on('2023-03-07 09:00:00', 10)])).toBeNull();
+        });
+
+        it('whole days in June and one morning in August: nothing to compare, July is empty', () => {
+            const june = each('2023-06-03', '2023-06-22').flatMap(({ day }) => hourly(day, 8, 17));
+            expect(compared([...june, on('2023-08-25 08:00:00', 10)])).toBeNull();
+        });
+    });
+
+    it('stops at a day without rows for averages as well as sums', () => {
+        const data = [...each('2023-03-01', '2023-03-04', (_weekday, day) => day !== '2023-03-03'), on('2023-03-05', null)];
+        expect(trend(data)).toBeNull();
+        expect(trend(data, AggregationType.AVERAGE)).toBeNull();
+    });
+
+    it('passes over an empty month before an unfinished one', () => {
+        const data = ['01-01', '01-31', '02-01', '02-28', '04-02'].map(day => on(`2023-${day}`, 10));
+        expect(compared(data)).toEqual(['month', '2023-02', 20, '2023-01', 20]);
     });
 
     it('needs two periods', () => {
