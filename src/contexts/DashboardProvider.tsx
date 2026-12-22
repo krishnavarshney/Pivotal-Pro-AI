@@ -29,6 +29,7 @@ import { saveWorkspaceSettings } from '../services/workspaceService';
 import { useAutosave } from '../hooks/useAutosave';
 import { usePreference } from '../hooks/usePreference';
 import { extractTemplate, fillTemplate } from '../utils/templates';
+import { resolveTheme } from '../utils/theme';
 
 const EMPTY_STATE: UndoableState = {
     workspaces: [],
@@ -91,7 +92,8 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     // --- UI State ---
-    const [themeConfig, setThemeConfig] = usePreference<ThemeConfig>('pivotalProTheme', EMPTY_STATE.themeConfig);
+    const [savedTheme, setThemeConfig] = usePreference<ThemeConfig>('pivotalProTheme', EMPTY_STATE.themeConfig);
+    const themeConfig = useMemo(() => resolveTheme(savedTheme), [savedTheme]);
     const [chartLibrary, setChartLibrary] = usePreference<ChartLibrary>('pivotalProChartLibrary', 'echarts');
     const [dashboardDefaults, setDashboardDefaults] = usePreference<DashboardDefaults>('pivotalProDefaults', EMPTY_STATE.dashboardDefaults);
     const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: ContextMenuItem[] } | null>(null);

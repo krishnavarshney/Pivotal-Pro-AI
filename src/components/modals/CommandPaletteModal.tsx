@@ -96,16 +96,15 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
         ];
 
         const quickSettingItems: SearchableItem[] = [
-            ...THEME_DEFINITIONS.flatMap(theme =>
-                (['light', 'dark'] as const).map((mode): SearchableItem => ({
-                    id: `theme-${theme.id}-${mode}`,
-                    category: 'Quick Settings',
-                    title: `Theme: Set to ${theme.name} (${_.capitalize(mode)})`,
-                    description: `Change the application's appearance to the ${theme.name} theme in ${mode} mode.`,
-                    icon: <Palette />,
-                    action: () => setThemeConfig(c => ({ ...c, name: theme.id, mode: mode })),
-                }))
-            ),
+            // Light or dark stays as it is; the toggle below changes that
+            ...THEME_DEFINITIONS.map((theme): SearchableItem => ({
+                id: `theme-${theme.id}`,
+                category: 'Quick Settings',
+                title: `Theme: ${theme.name}`,
+                description: `Use the ${theme.name} theme.`,
+                icon: <Palette />,
+                action: () => setThemeConfig(c => ({ ...c, name: theme.id })),
+            })),
             ...Object.keys(COLOR_PALETTES).map((paletteName): SearchableItem => ({
                 id: `palette-${paletteName}`,
                 category: 'Quick Settings',

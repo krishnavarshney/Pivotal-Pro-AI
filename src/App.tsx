@@ -11,6 +11,7 @@ import { AuthView } from './views/auth/AuthView';
 import { OnboardingManager } from './components/common/OnboardingManager';
 import { UploadProgressModal } from './components/ui/UploadProgressModal';
 import { useData } from './contexts/DataContext';
+import { customThemeVars } from './utils/theme';
 
 const UIManagers: FC = () => {
     const { loadingState, contextMenu, closeContextMenu } = useDashboard();
@@ -77,7 +78,11 @@ const App: FC = () => {
     useEffect(() => {
         const body = document.body;
         body.classList.toggle('dark', themeConfig.mode === 'dark');
-        body.dataset.theme = themeConfig.name;
+        const isCustom = themeConfig.name === 'custom';
+        body.dataset.theme = isCustom ? 'pivotal-pro' : themeConfig.name;
+        const vars = isCustom ? customThemeVars(themeConfig.custom) : {};
+        Object.entries(vars).forEach(([name, value]) => body.style.setProperty(name, value));
+        return () => Object.keys(vars).forEach(name => body.style.removeProperty(name));
     }, [themeConfig]);
     
     useEffect(() => {
