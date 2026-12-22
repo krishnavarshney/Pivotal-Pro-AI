@@ -34,16 +34,6 @@ export const THEME_DEFINITIONS = [
     { id: 'pivotal-pro', name: 'Pivotal Pro' },
     { id: 'graphite', name: 'Graphite' },
     { id: 'executive', name: 'Executive' },
-    { id: 'bauhaus', name: 'Bauhaus' },
-    { id: 'neobrutalist', name: 'Neobrutalist' },
-    { id: 'evergreen', name: 'Evergreen' },
-    { id: 'synthwave', name: 'Synthwave' },
-    { id: 'playful', name: 'Playful' },
-    { id: 'terracotta', name: 'Terracotta' },
-    { id: 'amethyst', name: 'Amethyst' },
-    { id: 'sakura', name: 'Sakura' },
-    { id: 'geist-minimal', name: 'Geist Minimal' },
-    { id: 'industrial', name: 'Industrial' },
 ];
 
 
