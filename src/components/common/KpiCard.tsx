@@ -1,0 +1,65 @@
+import { FC } from 'react';
+import { ProcessedData, WidgetState } from '../../utils/types';
+import { formatCompact, formatValue } from '../../utils/dataProcessing/formatting';
+import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { isRiseGood, Trend } from '../../utils/dataProcessing/trend';
+
+/** Plain SVG, so that a card does not load a chart library. */
+const Sparkline: FC<{ points: Trend['points'] }> = ({ points }) => {
+    const known = points.flatMap((point, i) => (point.value === null ? [] : [{ i, value: point.value }]));
+    if (known.length < 3) return null;
+    const values = known.map(p => p.value);
+    const min = Math.min(...values);
+    const range = Math.max(...values) - min;
+    const at = ({ i, value }: (typeof known)[number]) => `${(i / (points.length - 1)) * 100},${range ? 22 - ((value - min) / range) * 20 : 12}`;
+    // An unknown period breaks the line
+    const line = known.map((point, n) => `${n > 0 && known[n - 1].i === point.i - 1 ? 'L' : 'M'}${at(point)}`).join('');
+    return (
+        <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
+            className="hidden [@container(min-height:80px)]:block mt-1 h-5 w-full max-w-[12rem] mx-auto overflow-visible text-muted-foreground">
+            <path d={line} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+            {/* A line of no length stays a round dot when the drawing is stretched */}
+            <path d={`M${at(known[known.length - 1])}h0`} strokeWidth={5} vectorEffect="non-scaling-stroke" />
+        </svg>
+    );
+};
+
+export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget: WidgetState }> = ({ data: { primaryValue, trend }, widget }) => {
+    const pill = widget.shelves.values![0];
+    const format = (value: number | null) => formatValue(value, pill.formatting, pill.aggregation);
+    const compact = formatCompact(primaryValue.value, pill.formatting, pill.aggregation);
+
+    const renderChange = ({ current, previous, change }: Trend) => {
+        const difference = current.value - previous.value;
+        const rise = widget.kpiSettings?.riseIs ?? (isRiseGood(pill.simpleName) ? 'good' : 'bad');
+        const tone = difference === 0 || rise === 'neutral' ? 'text-muted-foreground'
+            : (difference > 0) === (rise === 'good') ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400';
+        const period = formatPeriod(current.period);
+        const direction = difference > 0 ? 'Up' : 'Down';
+        const size = change === null ? 0 : Math.abs(change) * 100;
+        return (
+            <p className={`text-xs font-medium truncate ${tone}`} title={`${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`}>
+                {difference === 0 ? `No change in ${period}` : change === null ? `${direction} from 0 in ${period}` : (
+                    <>
+                        <span aria-hidden>{difference > 0 ? '▲' : '▼'}</span><span className="sr-only">{direction}</span>
+                        {' '}{size < 0.05 ? '<0.1%' : formatValue(size, { decimalPlaces: 1, suffix: '%' })} in {period}
+                    </>
+                )}
+            </p>
+        );
+    };
+
+    return (
+        <div className="h-full overflow-hidden flex items-center justify-center [container-type:size]">
+            <div className="text-center px-3 w-full">
+                {/* Sized from the widget and the length of the number, so it always fits */}
+                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive dark:text-red-400' : 'text-foreground'}`}
+                    style={{ fontSize: `clamp(1rem, min(${150 / Math.max(5, compact.length)}cqw, 36cqh), 4rem)` }}>
+                    <span aria-hidden>{compact}</span><span className="sr-only">{primaryValue.formatted}</span>
+                </p>
+                {trend && renderChange(trend)}
+                {trend && <Sparkline points={trend.points} />}
+            </div>
+        </div>
+    );
+};
