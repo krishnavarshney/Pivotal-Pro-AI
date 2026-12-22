@@ -79,9 +79,8 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     // Mostly empty periods, also when they are the last, mean the data is recorded less often than this
     if (complete.filter(period => groups.has(period)).length * 2 < complete.length) return null;
 
-    // A day or less without rows is a day off or a gap, neither a 0 nor something to rise from
-    const short = !MONTHS[grain];
-    const periods = short ? _.dropRightWhile(complete, period => !groups.has(period)) : complete;
+    // No rows can mean a day off or not recorded: a 0 on the line, but never compared
+    const periods = _.dropRightWhile(complete, period => !groups.has(period));
     const isSum = value.aggregation === AggregationType.SUM || value.aggregation === AggregationType.COUNT;
     const points = periods.map(period => {
         const group = groups.get(period);
@@ -91,7 +90,7 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     for (let i = points.length - 1; i > 0; i--) {
         const [previous, current] = [points[i - 1], points[i]];
         // Before the values, so that averages stop at the same gap as sums
-        if (short && !groups.has(previous.period)) return null;
+        if (!groups.has(previous.period)) return null;
         if (previous.value === null || current.value === null) continue;
         return {
             grain, points,
