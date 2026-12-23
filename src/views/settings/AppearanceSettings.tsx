@@ -2,20 +2,13 @@ import React, { useState } from 'react';
 import { Section } from '../../components/common/Section';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ThemeConfig } from '../../utils/types';
-import { THEME_DEFINITIONS } from '../../utils/constants';
+import { getPalette, THEME_DEFINITIONS } from '../../utils/constants';
 import { isCardUnused } from '../../utils/theme';
 import { CheckCircle, Sun, Moon, Palette, Pencil as PencilSimple } from 'lucide-react';
 import { cn, inputClasses } from '../../components/ui/utils';
 import { ColorPicker } from '../../components/ui/ColorPicker';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../../components/ui/Sheet';
 import Slider from 'rc-slider';
-
-// A few of each theme's own colours, to tell them apart
-const SWATCHES: Record<string, string[]> = {
-    'pivotal-pro': ['#0b6b50', '#2a6fbb', '#e0761b', '#b07f00', '#d6457a'],
-    graphite: ['hsl(240 10% 3.9%)', 'hsl(240 3.8% 42%)', 'hsl(240 5.9% 90%)', 'hsl(0 0% 100%)'],
-    executive: ['hsl(217 38% 35%)', 'hsl(40 96% 77%)', 'hsl(39 33% 97%)', 'hsl(20 14% 15%)'],
-};
 
 const ThemeOptionCard: React.FC<{ name: string; isSelected: boolean; onClick: () => void; children: React.ReactNode; }> = ({ name, isSelected, onClick, children }) => (
     <button
@@ -69,7 +62,7 @@ export const AppearanceSettings: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {THEME_DEFINITIONS.map(theme => (
                             <ThemeOptionCard key={theme.id} name={theme.name} isSelected={themeConfig.name === theme.id} onClick={() => setThemeName(theme.id)}>
-                                {SWATCHES[theme.id].map(color => <span key={color} className="w-6 h-6 rounded-full border border-border" style={{backgroundColor: color}}></span>)}
+                                {getPalette(undefined, themeConfig.mode === 'dark', theme.id).slice(0, 5).map(color => <span key={color} className="w-6 h-6 rounded-full border border-border" style={{backgroundColor: color}}></span>)}
                             </ThemeOptionCard>
                         ))}
                     </div>

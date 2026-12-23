@@ -59,7 +59,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
     const [hiddenSeries, setHiddenSeries] = useState<string[]>([]);
 
     const { mode, colors } = chartSurface(themeConfig);
-    const chartColors = getPalette(colorPalette, mode === 'dark');
+    const chartColors = getPalette(colorPalette, mode === 'dark', themeConfig.name);
 
     const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
     const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;

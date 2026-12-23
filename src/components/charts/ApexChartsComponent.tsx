@@ -40,7 +40,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const { labels, datasets } = data;
 
     const { mode, colors } = chartSurface(themeConfig);
-    const chartColors = getPalette(colorPalette, mode === 'dark');
+    const chartColors = getPalette(colorPalette, mode === 'dark', themeConfig.name);
 
 
     // --- Intelligent Configuration ---

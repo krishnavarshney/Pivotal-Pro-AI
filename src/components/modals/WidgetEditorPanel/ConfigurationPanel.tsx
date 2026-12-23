@@ -10,7 +10,7 @@ import { ToggleSwitch } from '../../ui/ToggleSwitch';
 import { Shelf } from '../../ui/Shelf';
 import { HelpIcon } from '../../ui/HelpIcon';
 import { ColorPicker } from '../../ui/ColorPicker';
-import { COLOR_PALETTES } from '../../../utils/constants';
+import { COLOR_PALETTES, paletteLabel } from '../../../utils/constants';
 import { EditorTabButton } from './EditorTabButton';
 import { motion, AnimatePresence } from 'framer-motion';
 import { switchChartType } from '../../../utils/chartShelves';
@@ -414,7 +414,7 @@ export const ConfigurationPanel: React.FC = () => {
                                 <div>
                                     <label className="text-sm font-medium text-muted-foreground">Color palette</label>
                                     <select value={localWidget.colorPalette} onChange={e => handleUpdate({ colorPalette: e.target.value })} className={`${inputClasses} mt-1`}>
-                                        {Object.keys(COLOR_PALETTES).map(name => <option key={name} value={name}>{name}</option>)}
+                                        {Object.keys(COLOR_PALETTES).map(name => <option key={name} value={name}>{paletteLabel(name)}</option>)}
                                     </select>
                                 </div>
                                 {localWidget.displayMode === 'chart' && (

@@ -21,10 +21,10 @@ export const contrast = (a: string, b: string) => {
 };
 
 /** Black or white, whichever reads better on a hex colour */
-const textOn = (hex: string) => contrast(hex, '#000000') > contrast(hex, '#ffffff') ? '#000000' : '#ffffff';
+export const textOn = (hex: string) => contrast(hex, '#000000') > contrast(hex, '#ffffff') ? '#000000' : '#ffffff';
 
 /** `share` of one hex colour over another, as color-mix(in srgb) would */
-const mix = (top: string, under: string, share: number) => {
+export const mix = (top: string, under: string, share: number) => {
     const below = channels(under);
     return '#' + channels(top).map((v, i) => Math.round(v * share + below[i] * (1 - share)).toString(16).padStart(2, '0')).join('');
 };

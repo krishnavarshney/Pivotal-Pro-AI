@@ -2,7 +2,7 @@ import React from 'react';
 import { Section } from '../../components/common/Section';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType } from '../../utils/types';
-import { COLOR_PALETTES } from '../../utils/constants';
+import { COLOR_PALETTES, paletteLabel } from '../../utils/constants';
 import { inputClasses } from '../../components/ui/utils';
 
 export const DefaultsSettings: React.FC = () => {
@@ -14,7 +14,7 @@ export const DefaultsSettings: React.FC = () => {
                 <div>
                     <label className="text-sm font-medium text-muted-foreground">Default color palette</label>
                     <select value={dashboardDefaults.colorPalette} onChange={e => setDashboardDefaults(d => ({ ...d, colorPalette: e.target.value }))} className={`${inputClasses} mt-1`}>
-                        {Object.keys(COLOR_PALETTES).map(name => <option key={name} value={name}>{name}</option>)}
+                        {Object.keys(COLOR_PALETTES).map(name => <option key={name} value={name}>{paletteLabel(name)}</option>)}
                     </select>
                 </div>
                     <div>

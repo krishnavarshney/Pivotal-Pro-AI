@@ -13,7 +13,8 @@ import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, Table
 import { WidgetSkeleton } from '../ui/WidgetSkeleton';
 import { WidgetTable } from './WidgetTable';
 import { KpiCard } from './KpiCard';
-import { chartSurface } from '../../utils/theme';
+import { getPalette } from '../../utils/constants';
+import { chartSurface, mix, textOn } from '../../utils/theme';
 
 // Each library is large, and a dashboard uses one
 const CHARTS = {
@@ -31,7 +32,7 @@ const Message: FC<{ children: string }> = ({ children }) => (
 
 const NO_ROWS: string[] = [];
 
-const HeatmapComponent: FC<{ data: ProcessedData, theme: 'light' | 'dark' }> = ({ data, theme }) => {
+const HeatmapComponent: FC<{ data: ProcessedData, strongest: string, card: string }> = ({ data, strongest, card }) => {
     if (data.type !== 'heatmap') return null;
 
     const { rowLabels, colLabels, data: matrix, valuePill } = data;
@@ -40,24 +41,8 @@ const HeatmapComponent: FC<{ data: ProcessedData, theme: 'light' | 'dark' }> = (
     const min = _.min(allValues) ?? 0;
     const max = _.max(allValues) ?? 0;
 
-    const getHslColor = (value: number | null) => {
-        if (value === null) return 'transparent';
-        if (min === max) return theme === 'dark' ? 'hsl(210, 50%, 50%)' : 'hsl(215, 90%, 60%)';
-
-        const percentage = (value - min) / (max - min);
-        const hue = theme === 'dark' ? 210 : 215; // Blue
-        const saturation = theme === 'dark' ? 60 : 85;
-        const lightness = theme === 'dark' ? (15 + percentage * 45) : (95 - percentage * 55);
-        return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
-    };
-    
-     const getTextColor = (value: number | null) => {
-        if (value === null) return 'inherit';
-        if (min === max) return 'white';
-        const percentage = (value - min) / (max - min);
-        if (theme === 'light') return percentage > 0.6 ? 'white' : 'black';
-        return percentage < 0.5 ? 'white' : 'black';
-    };
+    // One hue, stronger for more. The chart's first colour over the card it sits on.
+    const getColor = (value: number) => mix(strongest, card, min === max ? 1 : 0.1 + 0.9 * (value - min) / (max - min));
 
     return (
         <div className="overflow-auto h-full p-4" tabIndex={0} role="region" aria-label="Heatmap">
@@ -79,7 +64,7 @@ const HeatmapComponent: FC<{ data: ProcessedData, theme: 'light' | 'dark' }> = (
                                 return (
                                     <TableCell 
                                         key={colIndex}
-                                        style={{ backgroundColor: getHslColor(value), color: getTextColor(value) }}
+                                        style={{ backgroundColor: value === null ? undefined : getColor(value), color: value === null ? undefined : textOn(getColor(value)) }}
                                         className="text-center font-medium"
                                         title={`${label} - ${colLabels[colIndex]}: ${formatValue(value, valuePill.formatting, valuePill.aggregation)}`}
                                     >
@@ -239,7 +224,11 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         switch (data.type) {
             case 'nodata': return <Message>{data.message}</Message>;
             case 'kpi': return <KpiCard data={data} widget={widget} />;
-            case 'heatmap': return <HeatmapComponent data={data} theme={chartSurface(themeConfig).mode} />;
+            case 'heatmap': {
+                const { mode, colors } = chartSurface(themeConfig);
+                const isDark = mode === 'dark';
+                return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, isDark, themeConfig.name)[0]} card={colors?.panel ?? (isDark ? '#1c2426' : '#ffffff')} />;
+            }
             case 'table': return (
                 <WidgetTable
                     widget={widget} data={data} collapsedRows={activePage?.collapsedRows || NO_ROWS}

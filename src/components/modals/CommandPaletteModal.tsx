@@ -10,7 +10,7 @@ import { SearchableItem } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
 import { cn } from '../ui/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { COLOR_PALETTES, THEME_DEFINITIONS } from '../../utils/constants';
+import { COLOR_PALETTES, paletteLabel, THEME_DEFINITIONS } from '../../utils/constants';
 
 interface ItemGroup {
     // FIX: Correctly type `title` to match `SearchableItem['category']` to resolve the type predicate error.
@@ -115,8 +115,8 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
             ...Object.keys(COLOR_PALETTES).map((paletteName): SearchableItem => ({
                 id: `palette-${paletteName}`,
                 category: 'Quick Settings',
-                title: `Colors: Set palette to ${paletteName}`,
-                description: `Change the default color palette for charts to ${paletteName}.`,
+                title: `Colors: Set palette to ${paletteLabel(paletteName)}`,
+                description: `Change the default color palette for charts to ${paletteLabel(paletteName)}.`,
                 icon: <Palette />,
                 action: () => setDashboardDefaults(d => ({ ...d, colorPalette: paletteName })),
             })),

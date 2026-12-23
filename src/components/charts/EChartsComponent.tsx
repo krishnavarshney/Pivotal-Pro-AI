@@ -10,7 +10,7 @@ import { getPalette } from '../../utils/constants';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { chartSurface } from '../../utils/theme';
-import { ChartType, ProcessedData, WidgetState } from '../../utils/types';
+import { ChartType, ProcessedData, ThemeConfig, WidgetState } from '../../utils/types';
 
 echarts.use([
     BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart,
@@ -37,12 +37,13 @@ const DARK = { text: '#e6ebea', muted: '#a3afad', line: 'rgba(140, 155, 152, 0.2
 // Labels come from uploaded files, and tooltips are HTML
 const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
 
-const buildOption = (widget: WidgetState, data: ChartProps['data'], { mode, colors }: ReturnType<typeof chartSurface>) => {
+const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig) => {
+    const { mode, colors } = chartSurface(themeConfig);
     const isDark = mode === 'dark';
     const { chartType, chartSettings, shelves } = widget;
     const theme = colors ?? (isDark ? DARK : LIGHT);
     const base = {
-        color: getPalette(widget.colorPalette, isDark),
+        color: getPalette(widget.colorPalette, isDark, themeConfig.name),
         animation: chartSettings?.animation !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         animationDuration: 300,
         textStyle: { color: theme.text, fontFamily: 'Inter, system-ui, sans-serif' },
@@ -186,7 +187,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], { mode, colo
 export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, onElementClick, onElementContextMenu }) => {
     const { themeConfig } = useDashboard();
 
-    const option = useMemo(() => buildOption(widget, data, chartSurface(themeConfig)), [widget, data, themeConfig]);
+    const option = useMemo(() => buildOption(widget, data, themeConfig), [widget, data, themeConfig]);
 
     const onEvents = useMemo(() => {
         // Scatter plots have one series per category, every other chart has one item per category
