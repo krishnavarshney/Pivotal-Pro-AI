@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { notificationService } from '../../../services/notificationService';
 import * as aiService from '../../../services/aiService';
@@ -12,8 +12,6 @@ export const AiPromptBar: React.FC = () => {
         blendedFields, 
         aiConfig, 
         populateEditorFromAI, 
-        widgetEditorAIPrompt, 
-        setWidgetEditorAIPrompt,
         getSampleRows
     } = useDashboard();
     
@@ -41,14 +39,6 @@ export const AiPromptBar: React.FC = () => {
         }
     }, [aiConfig, blendedFields, getSampleRows, populateEditorFromAI]);
     
-    useEffect(() => {
-        if (widgetEditorAIPrompt) {
-            setAiPrompt(widgetEditorAIPrompt);
-            handleGenerateClick(widgetEditorAIPrompt);
-            setWidgetEditorAIPrompt(null);
-        }
-    }, [widgetEditorAIPrompt, handleGenerateClick, setWidgetEditorAIPrompt]);
-
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         handleGenerateClick(aiPrompt);

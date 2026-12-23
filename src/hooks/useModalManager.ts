@@ -7,7 +7,6 @@ export const useModalManager = () => {
     // --- Modal States ---
     const [isWidgetEditorModalOpen, setWidgetEditorModalOpen] = useState(false);
     const [editingWidgetState, setEditingWidgetState] = useState<WidgetState | null>(null);
-    const [widgetEditorAIPrompt, setWidgetEditorAIPrompt] = useState<string | null>(null);
     const [filterConfigModalState, setFilterConfigModalState] = useState<{ isOpen: boolean; pill: Pill | null; onSave: ((p: Pill) => void) | null, onBack?: () => void }>({ isOpen: false, pill: null, onSave: null });
     const [isPageFiltersModalOpen, setPageFiltersModalOpen] = useState(false);
     // FIX: Changed `selectFieldModalOpen` to `selectFieldModalState` to match the required type in `DashboardContextProps`.
@@ -93,7 +92,6 @@ export const useModalManager = () => {
     return useMemo(() => ({
         isWidgetEditorModalOpen,
         editingWidgetState,
-        widgetEditorAIPrompt,
         filterConfigModalState,
         isPageFiltersModalOpen,
         selectFieldModalState,
@@ -123,7 +121,6 @@ export const useModalManager = () => {
         dataSourceConnectionModalState,
         nlpDisambiguationModalState,
         setEditingWidgetState,
-        setWidgetEditorAIPrompt,
 
         openWidgetEditorModal: () => setWidgetEditorModalOpen(true),
         closeWidgetEditorModal: () => { setWidgetEditorModalOpen(false); setEditingWidgetState(null); },
@@ -215,7 +212,7 @@ export const useModalManager = () => {
         closeNlpDisambiguationModal: () => setNlpDisambiguationModalState({ isOpen: false, term: '', fields: [] }),
 
     }), [
-        isWidgetEditorModalOpen, editingWidgetState, widgetEditorAIPrompt, filterConfigModalState, isPageFiltersModalOpen,
+        isWidgetEditorModalOpen, editingWidgetState, filterConfigModalState, isPageFiltersModalOpen,
         selectFieldModalState, isChatModalOpen, addFieldModalState, valueFormatModalState, confirmationModalState,
         inputModalState, isParameterModalOpen, isAddControlModalOpen, templatePreviewModalState,
         fieldMappingModalState, createTemplateModalState, isCommandPaletteOpen, addToStoryModalState, splitColumnModalState,

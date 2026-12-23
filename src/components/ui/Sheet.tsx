@@ -100,6 +100,3 @@ export const SheetHeader: FC<{ children: ReactNode; className?: string }> = ({ c
 export const SheetTitle: FC<{ children: ReactNode; className?: string }> = ({ children, className }) => (
      <h2 className={cn("text-lg font-semibold text-foreground", className)}>{children}</h2>
 );
-export const SheetDescription: FC<{ children: ReactNode; className?: string }> = ({ children, className }) => (
-    <p className={cn("text-sm text-muted-foreground", className)}>{children}</p>
-);

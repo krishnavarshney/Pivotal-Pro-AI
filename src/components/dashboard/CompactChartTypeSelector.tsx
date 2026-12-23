@@ -36,7 +36,7 @@ export const CompactChartTypeSelector: FC<{
                     <button
                         key={type}
                         type="button"
-                    aria-pressed={currentType === type}
+                        aria-pressed={currentType === type}
                         onClick={() => { onChange(type); onClose(); }}
                         className={`flex flex-col items-center justify-center p-2 rounded-lg transition-colors text-foreground ${currentType === type ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary' : 'hover:bg-accent'}`}
                         title={type}

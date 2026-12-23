@@ -34,11 +34,6 @@ export interface ShelfPillDragItem {
     shelfId: keyof WidgetState['shelves'] | 'globalFilters';
 }
 
-export interface StudioFieldDragItem {
-    field: Field;
-    sourceType: FieldType;
-}
-
 export interface RelationshipFieldDragItem {
     sourceId: string;
     sourceName: string;
@@ -504,18 +499,6 @@ export interface AiDataSuggestion {
     payload: any;
 }
 
-export interface AiInsightNextStep {
-    description: string;
-}
-
-export interface AiInsight {
-    id: string;
-    timestamp: string;
-    summary: string;
-    keyTakeaways: string[];
-    nextSteps: AiInsightNextStep[];
-}
-
 export enum InsightType {
     ANOMALY = 'Anomaly',
     TREND = 'Trend',
@@ -722,7 +705,6 @@ export interface AdvancedAnalysisResult {
     }[];
 }
 
-export type AdvancedAnalysisType = 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CLUSTERING' | 'WHAT_IF';
 
 export interface SearchableItem {
     id: string;
@@ -973,7 +955,6 @@ export interface DashboardContextProps extends DataContextProps {
     saveEditingWidget: () => void;
     // FIX: Changed suggestion type to AiWidgetSuggestion.
     populateEditorFromAI: (suggestion: AiWidgetSuggestion) => void;
-    openEditorWithAIPrompt: (prompt: string) => void;
     resolveNlpAmbiguity: (term: string, fieldSimpleName: string) => void;
     handleNlpFilterQuery: (query: string) => Promise<void>;
     setNewlyAddedPillId: Dispatch<SetStateAction<string | null>>;
@@ -989,7 +970,6 @@ export interface DashboardContextProps extends DataContextProps {
     // Modal Manager props
     isWidgetEditorModalOpen: boolean;
     editingWidgetState: WidgetState | null;
-    widgetEditorAIPrompt: string | null;
     filterConfigModalState: { isOpen: boolean; pill: Pill | null; onSave: ((p: Pill) => void) | null; onBack?: () => void };
     isPageFiltersModalOpen: boolean;
     selectFieldModalState: { isOpen: boolean, onSave?: (pill: Pill) => void };
@@ -1019,7 +999,6 @@ export interface DashboardContextProps extends DataContextProps {
     dataSourceConnectionModalState: { isOpen: boolean; connector: Connector | null };
     nlpDisambiguationModalState: { isOpen: boolean; term: string; fields: string[] };
     setEditingWidgetState: Dispatch<SetStateAction<WidgetState | null>>;
-    setWidgetEditorAIPrompt: Dispatch<SetStateAction<string | null>>;
     closeWidgetEditorModal: () => void;
     updateEditingWidget: (update: Partial<WidgetState> | ((prevState: WidgetState) => WidgetState)) => void;
     openFilterConfigModal: (pill: Pill, onSave: (p: Pill) => void, onBack?: () => void) => void;

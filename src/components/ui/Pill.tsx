@@ -4,9 +4,8 @@ import { useRef, useEffect, FC, MouseEvent } from 'react';
 import { useDrag, useDrop, DragSourceMonitor } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 import { Hash, Type, Clock, X, Link } from 'lucide-react';
-import { Field, FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
+import { FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
 import { Badge } from './Badge';
-import { FieldInfoPopover } from './FieldInfoPopover';
 import { cn } from './utils';
 
 export const FieldPillPreview: FC<{ item: FieldDragItem }> = ({ item }) => {
@@ -42,47 +41,6 @@ export const RelationshipFieldPreview: FC<{ item: RelationshipFieldDragItem }> =
     );
 };
 
-
-export const FieldPill: FC<{ field: Field }> = ({ field }) => {
-    const [{ isDragging }, drag, dragPreview] = useDrag(() => ({
-        type: DND_ITEM_TYPE.FIELD,
-        item: { name: field.name, simpleName: field.simpleName, type: field.type, isCalculated: field.isCalculated, formula: field.formula } as FieldDragItem,
-        collect: (monitor: DragSourceMonitor) => ({ isDragging: !!monitor.isDragging() }),
-    }));
-    
-    useEffect(() => {
-        dragPreview(getEmptyImage(), { captureDraggingState: true });
-    }, [dragPreview]);
-
-    const getBadgeVariant = () => {
-        switch(field.type) {
-            case FieldType.MEASURE: return 'measure';
-            case FieldType.DATETIME: return 'datetime';
-            default: return 'dimension';
-        }
-    }
-    
-    const getIcon = () => {
-        switch(field.type) {
-            case FieldType.MEASURE: return <Hash size={14} className="mr-1.5" />;
-            case FieldType.DATETIME: return <Clock size={14} className="mr-1.5" />;
-            default: return <Type size={14} className="mr-1.5" />;
-        }
-    }
-
-    return (
-        <div ref={drag as any} className={cn("w-full", isDragging ? 'opacity-0' : '')}>
-            <Badge variant={getBadgeVariant()} className="w-full justify-start cursor-grab text-sm px-3 py-1.5 rounded-lg">
-                 <FieldInfoPopover field={field} isDragging={isDragging}>
-                    <span className="flex items-center cursor-help">
-                        {getIcon()}
-                        {field.simpleName}
-                    </span>
-                </FieldInfoPopover>
-            </Badge>
-        </div>
-    );
-};
 
 export const ShelfPill: FC<{ 
     pill: Pill;

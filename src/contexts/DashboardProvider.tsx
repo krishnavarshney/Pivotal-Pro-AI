@@ -423,11 +423,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         openEditorWith(createWidgetFromSuggestionObject(suggestion));
     };
 
-    const openEditorWithAIPrompt = (prompt: string) => {
-        modalManager.setWidgetEditorAIPrompt(prompt);
-        openWidgetEditorForNewWidget();
-    };
-
     const clearPages = () => {
         setWorkspaces(wss => wss.map(ws => ({ ...ws, pages: [] })));
         setActivePageId(null);
@@ -562,7 +557,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         openWidgetEditorForNewWidget,
         saveEditingWidget,
         populateEditorFromAI,
-        openEditorWithAIPrompt,
         resolveNlpAmbiguity,
         handleNlpFilterQuery,
         setNewlyAddedPillId,
