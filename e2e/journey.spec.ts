@@ -155,6 +155,122 @@ test('Escape closes one layer at a time and never drops unsaved work', async ({ 
     await expect(editor).toHaveCount(0);
 });
 
+test('work is never lost: comments, deleted widgets, bookmarks and stories', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['Region', 'Sales']);
+    await total(page, '60');
+
+    const grid = page.locator('#dashboard-grid');
+    const deleteWidget = async (title: string) => {
+        const widget = grid.locator('.react-grid-item', { has: page.getByRole('heading', { name: title, exact: true }) });
+        await widget.hover();
+        await widget.getByRole('button', { name: 'Open widget menu' }).click();
+        await page.getByRole('menuitem', { name: 'Delete' }).click();
+    };
+
+    await test.step('a comment asks before it is dropped, and leaves no empty pin', async () => {
+        const comment = page.getByRole('dialog', { name: 'Comment' });
+        const question = page.getByRole('dialog', { name: 'Discard your comment?' });
+        const pins = page.getByRole('button', { name: /^Comment by/ });
+        const spot = page.locator('.cursor-crosshair').first();
+        await page.getByRole('button', { name: 'Change page mode' }).click();
+        await page.getByText('Comment mode').click();
+        await spot.click({ position: { x: 300, y: 500 } });
+        await expect(comment).toBeVisible();
+        await spot.click({ position: { x: 200, y: 600 } });
+        await expect(pins).toHaveCount(1);
+        await open(page, 'Data');
+        await expect(comment).toHaveCount(0);
+
+        await open(page, 'New page 1');
+        await expect(pins).toHaveCount(0);
+        await spot.click({ position: { x: 300, y: 500 } });
+        await comment.getByLabel('Your comment').fill('Why so low?');
+        await open(page, 'Data');
+        await question.getByRole('button', { name: 'Keep writing' }).click();
+        await expect(comment.getByLabel('Your comment')).toHaveValue('Why so low?');
+        await comment.getByRole('button', { name: 'Send' }).click();
+        await expect(comment.getByText('Why so low?')).toBeVisible();
+        await comment.getByLabel('Your reply').fill('Ask Li');
+        await open(page, 'Data');
+        await question.getByRole('button', { name: 'Discard' }).click();
+        await expect(comment).toHaveCount(0);
+
+        await open(page, 'New page 1');
+        await pins.click();
+        await expect(comment.getByText('Why so low?')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(comment).toHaveCount(0);
+        await page.getByRole('button', { name: 'Exit comment mode' }).click();
+    });
+
+    await test.step('a bookmark does not bring back the filter of a deleted control', async () => {
+        const dialog = page.getByRole('dialog');
+        await page.keyboard.press('/');
+        await dialog.getByText('Add a control').click();
+        await dialog.getByText('Filter by category or date').click();
+        await dialog.getByText('Region', { exact: true }).click();
+        await dialog.getByText('Dropdown', { exact: true }).click();
+        await page.getByLabel('Region', { exact: true }).selectOption('East');
+        await total(page, '40');
+        await page.getByRole('button', { name: 'Open bookmarks menu' }).click();
+        await page.getByText('Create bookmark from current state').click();
+        await dialog.getByRole('textbox').fill('Only East');
+        await dialog.getByRole('button', { name: 'Confirm' }).click();
+        await expect(page.getByText('Bookmark "Only East" added.')).toBeVisible();
+
+        await deleteWidget('Filter by Region');
+        await total(page, '60');
+        const bookmark = page.getByRole('button', { name: 'Only East', exact: true });
+        if (!(await bookmark.isVisible())) await page.getByRole('button', { name: 'Open bookmarks menu' }).click();
+        await bookmark.click();
+        await expect(page.getByText('Bookmark "Only East" applied.')).toBeVisible();
+        await total(page, '60');
+    });
+
+    await test.step('a story whose save fails keeps its slides', async () => {
+        await open(page, 'Stories');
+        await page.getByRole('button', { name: 'New story' }).click();
+        await page.getByRole('button', { name: 'Add slide' }).click();
+        await page.getByText('Text slide', { exact: true }).click();
+        await page.getByPlaceholder('Annotation or content...').fill('East sells most');
+        await page.route('**/stories', route => route.fulfill({ status: 500, body: '{}' }));
+        await page.getByRole('button', { name: 'Save & close' }).click();
+        await expect(page.getByText('The story is not saved.')).toBeVisible();
+        await expect(page.getByPlaceholder('Annotation or content...')).toHaveValue('East sells most');
+
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Discard your changes?' }).getByRole('button', { name: 'Keep editing' }).click();
+        await page.unroute('**/stories');
+        await page.getByRole('button', { name: 'Save & close' }).click();
+        await expect(page.getByRole('heading', { name: 'Untitled story' })).toBeVisible();
+        await expect(page.getByText('1 page', { exact: true })).toBeVisible();
+    });
+
+    await test.step('undo brings back a deleted widget on a phone, after another change too', async () => {
+        await open(page, 'New page 1');
+        await page.setViewportSize({ width: 390, height: 844 });
+        const title = 'Sales by Region';
+        await deleteWidget(title);
+        await expect(grid).toHaveCount(0);
+        await page.getByRole('button', { name: 'Open sidebar' }).click();
+        await page.getByRole('button', { name: 'Menu for New page 1' }).click();
+        await page.getByRole('button', { name: 'Rename' }).click();
+        await page.keyboard.type('Renamed');
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('button', { name: 'Renamed', exact: true })).toBeVisible();
+        await page.getByRole('button', { name: 'Undo', exact: true }).click();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('heading', { name: 'Renamed' })).toBeVisible();
+        await expect(grid.getByRole('heading', { name: title, exact: true })).toBeVisible();
+        await total(page, '60');
+    });
+});
+
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
