@@ -5,6 +5,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cn } from '../ui/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { Popover } from '../ui/Popover';
@@ -48,6 +49,10 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     } = useDashboard();
 
     const [isChartTypePopoverOpen, setChartTypePopoverOpen] = useState(false);
+    const [isMenuOpen, setMenuOpen] = useState(false);
+    // Without hover the toolbar would always lie over the title, so there the menu holds all of it
+    const isTouch = useMediaQuery('(hover: none)');
+    const hasChartType = widget.displayMode !== 'control' && widget.chartType !== ChartType.KPI;
     const [isEditingTitle, setIsEditingTitle] = useState(false);
     const [tempTitle, setTempTitle] = useState(widget.title);
     const widgetRef = useRef<HTMLDivElement>(null);
@@ -96,7 +101,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
 
     return (
         <MotionDiv ref={widgetRef} layoutId={`widget-container-${widget.id}`} onClick={handleWidgetClick} className="bg-card border border-border rounded-xl flex flex-col h-full w-full group/widget overflow-hidden relative">
-             <header className={cn("drag-handle flex items-center p-3 h-[52px] flex-shrink-0 gap-1", dashboardMode === 'edit' && 'cursor-move')}>
+             <header className={cn("drag-handle flex items-center p-3 h-[52px] flex-shrink-0 gap-1", isTouch && 'pr-12', dashboardMode === 'edit' && 'cursor-move')}>
                 {dashboardMode === 'edit' && <GripVertical size={16} className="flex-shrink-0 text-muted-foreground" aria-label="Drag to move" />}
                 
                 <div className="flex-grow flex items-center gap-1 group/title truncate nodrag" onClick={(e) => { e.stopPropagation(); if (!isEditingTitle) setIsEditingTitle(true); }}>
@@ -116,26 +121,26 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                             <h3 className="font-semibold text-foreground text-sm truncate">
                                 {widget.title}
                             </h3>
-                            <Pencil size={14} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" />
+                            {!isTouch && <Pencil size={14} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" />}
                         </div>
                     )}
                 </div>
                 
-                <div className="absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-card nodrag opacity-0 focus-within:opacity-100 group-hover/widget:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
-                     <div className="p-0.5 bg-secondary rounded-lg flex items-center">
-                        <Tooltip content="Chart View">
-                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('chart'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'chart' ? 'bg-background text-primary' : 'text-muted-foreground hover:bg-background/50')} aria-label="Switch to Chart View">
+                <div className={cn("absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-card nodrag transition-opacity", !isTouch && !isMenuOpen && !isChartTypePopoverOpen && 'opacity-0 focus-within:opacity-100 group-hover/widget:opacity-100')}>
+                     {hasChartType && !isTouch && <div className="p-0.5 bg-secondary rounded-lg flex items-center">
+                        <Tooltip content="Chart view">
+                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('chart'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'chart' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-background/50')} aria-pressed={widget.displayMode === 'chart'} aria-label="Switch to chart view">
                                 <BarChart size={16} />
                             </button>
                         </Tooltip>
-                         <Tooltip content="Table View">
-                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('table'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'table' ? 'bg-background text-primary' : 'text-muted-foreground hover:bg-background/50')} aria-label="Switch to Table View">
+                         <Tooltip content="Table view">
+                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('table'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'table' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-background/50')} aria-pressed={widget.displayMode === 'table'} aria-label="Switch to table view">
                                 <Table size={16} />
                             </button>
                         </Tooltip>
-                    </div>
+                    </div>}
                     <AnimatePresence>
-                        {widget.displayMode === 'chart' && widget.chartType !== ChartType.KPI && (
+                        {hasChartType && !isTouch && widget.displayMode === 'chart' && (
                             <MotionDiv initial={{opacity:0, width:0}} animate={{opacity:1, width:'auto'}} exit={{opacity:0, width:0}}>
                                 <Popover
                                     isOpen={isChartTypePopoverOpen}
@@ -158,7 +163,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                             </MotionDiv>
                         )}
                     </AnimatePresence>
-                    <WidgetMenu widget={widget} />
+                    <WidgetMenu widget={widget} onOpenChange={setMenuOpen} onChartTypeChange={isTouch && hasChartType ? changeChartType : undefined} />
                 </div>
             </header>
             <div className="flex-grow min-h-0 w-full">

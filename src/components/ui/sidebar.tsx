@@ -1,9 +1,9 @@
-import { createContext, useContext, useState, useEffect, forwardRef, SetStateAction, ReactNode, HTMLAttributes, ButtonHTMLAttributes } from "react";
+import { createContext, useContext, useState, useEffect, useRef, forwardRef, RefObject, SetStateAction, ReactNode, HTMLAttributes, ButtonHTMLAttributes } from "react";
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "./utils"
 import { useEscape } from "../../hooks/useLayer"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
-import { PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen, X } from 'lucide-react';
 
 // --- Context ---
 type SidebarContextProps = {
@@ -12,6 +12,9 @@ type SidebarContextProps = {
   isMobile: boolean
   isMobileOpen: boolean
   setMobileOpen: React.Dispatch<SetStateAction<boolean>>
+  /** Closes the phone menu without going anywhere, so focus returns to the button that opened it */
+  dismissMobile: () => void
+  mobileTriggerRef: RefObject<HTMLButtonElement | null>
 }
 
 const SidebarContext = createContext<SidebarContextProps | null>(null)
@@ -31,6 +34,11 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   })
   
   const [isMobileOpen, setMobileOpen] = useState(false)
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const dismissMobile = () => {
+    setMobileOpen(false)
+    mobileTriggerRef.current?.focus()
+  }
 
   const setCollapsed = (collapsed: boolean) => {
       setCollapsedState(collapsed);
@@ -47,7 +55,7 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
 
   return (
     <SidebarContext.Provider
-      value={{ isCollapsed, setCollapsed, isMobile, isMobileOpen, setMobileOpen }}
+      value={{ isCollapsed, setCollapsed, isMobile, isMobileOpen, setMobileOpen, dismissMobile, mobileTriggerRef }}
     >
       {children}
     </SidebarContext.Provider>
@@ -66,10 +74,16 @@ export const useSidebar = () => {
 // --- Components ---
 
 export const SidebarCollapseButton = () => {
-    const { isCollapsed, setCollapsed, isMobile } = useSidebar();
-    if (isMobile) return null;
+    const { isCollapsed, setCollapsed, isMobile, dismissMobile } = useSidebar();
+    if (isMobile) {
+        return (
+            <button onClick={dismissMobile} aria-label="Close sidebar" className="w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground">
+                <X size={16} />
+            </button>
+        );
+    }
     return (
-        <button onClick={() => setCollapsed(!isCollapsed)} aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'} className="w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground">
+        <button onClick={() => setCollapsed(!isCollapsed)} aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground">
             {isCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
         </button>
     )
@@ -77,8 +91,8 @@ export const SidebarCollapseButton = () => {
 
 export const Sidebar = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
     ({ className, children, ...props }, ref) => {
-        const { isCollapsed, isMobile, isMobileOpen, setMobileOpen } = useSidebar();
-        useEscape(isMobile && isMobileOpen, () => setMobileOpen(false));
+        const { isCollapsed, isMobile, isMobileOpen, dismissMobile } = useSidebar();
+        useEscape(isMobile && isMobileOpen, dismissMobile);
         const MotionDiv = motion.div as any;
         const SIDEBAR_WIDTH = "18rem";
         const SIDEBAR_COLLAPSED_WIDTH = "5rem";
@@ -93,7 +107,7 @@ export const Sidebar = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
                                 transition={{ duration: 0.2 }}
-                                onClick={() => setMobileOpen(false)}
+                                onClick={dismissMobile}
                                 className="fixed inset-0 z-40 bg-black/50"
                             />
                             <MotionDiv
@@ -146,12 +160,12 @@ SidebarFooter.displayName = "SidebarFooter";
 
 export const SidebarTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
     ({ className, ...props }, ref) => {
-        const { isMobile, setMobileOpen } = useSidebar();
+        const { isMobile, setMobileOpen, mobileTriggerRef } = useSidebar();
         if (!isMobile) return null;
         return (
             <button
                 ref={ref}
-                onClick={() => setMobileOpen(true)}
+                onClick={event => { mobileTriggerRef.current = event.currentTarget; setMobileOpen(true); }}
                 className={cn("p-2 rounded-md hover:bg-accent", className)}
                 {...props}
             >

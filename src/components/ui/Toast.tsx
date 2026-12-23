@@ -50,11 +50,12 @@ const Toast: FC<{ notification: ToastNotification }> = ({ notification }) => {
     );
 };
 
+/** On a phone the bottom holds the buttons of dialogs and the bars of a page, so messages go under the header. */
 export const ToastContainer: FC = () => {
     const { toastNotifications } = useDashboard();
 
     return (
-        <div role="status" className="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[200] pointer-events-none flex flex-col gap-3">
+        <div role="status" className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.5rem)] items-center lg:inset-x-auto lg:top-auto lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 z-[200] pointer-events-none flex flex-col gap-3">
             <AnimatePresence mode="popLayout">
                 {toastNotifications.map(notification => (
                     <Toast key={notification.id} notification={notification} />
