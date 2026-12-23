@@ -932,7 +932,7 @@ export interface DashboardContextProps extends DataContextProps {
     handleWidgetAddToStory: (widgetId: string) => void;
     createStoryFromWidget: (widgetId: string) => void;
     addWidgetToStory: (storyId: string, widgetId: string) => void;
-    saveStory: (story: Story) => void;
+    saveStory: (story: Story) => Promise<void>;
     removeStory: (id: string) => void;
     handleExportDashboard: () => void;
     exportWidget: (widget: WidgetState, format: 'CSV' | 'XLSX') => Promise<void>;

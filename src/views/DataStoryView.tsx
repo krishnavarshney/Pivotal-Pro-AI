@@ -1,5 +1,5 @@
 import { v4 as newId } from 'uuid';
-import { useState, useEffect, useMemo, useRef, FC } from 'react';
+import { useState, useEffect, useMemo, useRef, FC, ReactElement } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { useAuth } from '../contexts/AuthProvider';
@@ -17,6 +17,7 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { Popover } from '../components/ui/Popover';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 import { useEscape } from '../hooks/useLayer';
+import { createEmptyStory, hasUnsavedChanges } from '../utils/story';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 const MotionDiv = motion.div as any;
@@ -54,12 +55,14 @@ const SlideThumbnail: FC<{ page: StoryPage, isSelected: boolean, onSelect: () =>
     );
 };
 
-const NewSlideMenu: FC<{ onSelect: (type: StoryPageType) => void }> = ({ onSelect }) => {
-    const slideTypes = [
-        { type: 'title' as StoryPageType, title: 'Title slide', icon: <Text />, description: "A bold opening for your story." },
-        { type: 'text' as StoryPageType, title: 'Text slide', icon: <Text />, description: "Add context or summaries." },
-        { type: 'insight' as StoryPageType, title: 'Insight slide', icon: <ImageIcon />, description: "Combine one widget with a narrative." },
-        { type: 'layout' as StoryPageType, title: 'Layout slide', icon: <LayoutIcon />, description: "Arrange multiple widgets together." },
+/** Layout slides from earlier still show, but there is no way to fill a new one. */
+type NewSlideType = Exclude<StoryPageType, 'layout'>;
+
+const NewSlideMenu: FC<{ onSelect: (type: NewSlideType) => void }> = ({ onSelect }) => {
+    const slideTypes: { type: NewSlideType; title: string; icon: ReactElement; description: string }[] = [
+        { type: 'title', title: 'Title slide', icon: <Text />, description: "A bold opening for your story." },
+        { type: 'text', title: 'Text slide', icon: <Text />, description: "Add context or summaries." },
+        { type: 'insight', title: 'Insight slide', icon: <ImageIcon />, description: "Combine one widget with a narrative." },
     ];
     
     return (
@@ -207,9 +210,9 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
     return (
         <div ref={presenterRef} className="fixed inset-0 bg-background z-50 flex flex-col presenter-background">
             <header className="p-4 flex-shrink-0 flex justify-between items-center border-b border-border/50 relative">
-                <h2 className="text-xl font-bold text-foreground font-display">{story.title}</h2>
+                <h2 className="min-w-0 truncate text-xl font-bold text-foreground font-display">{story.title}</h2>
                 <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">{currentPageIndex + 1} / {story.pages.length}</span>
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">{currentPageIndex + 1} / {story.pages.length}</span>
                     <Button variant="ghost" size="icon" aria-label="Previous slide" className="h-9 w-9" onClick={() => paginate(-1)} disabled={currentPageIndex === 0}><ArrowLeft size={16}/></Button>
                     <Button variant="ghost" size="icon" aria-label="Next slide" className="h-9 w-9" onClick={() => paginate(1)} disabled={currentPageIndex === story.pages.length - 1}><ArrowRight size={16}/></Button>
                     <Button variant="ghost" size="icon" aria-label="Notes" className="h-9 w-9" onClick={() => setShowNotes(s => !s)}><FileText size={16}/></Button>
@@ -264,12 +267,14 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
 };
 
 export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
-    const { editingStory, setEditingStory, saveStory, workspaces, getWidgetAnalysisText, isAiReady } = useDashboard();
+    const { editingStory, setEditingStory, saveStory, stories, workspaces, getWidgetAnalysisText, isAiReady, openConfirmationModal } = useDashboard();
     const [isWidgetSelectorOpen, setWidgetSelectorOpen] = useState(false);
     const [widgetSelectorCallback, setWidgetSelectorCallback] = useState<(id: string) => void>(() => {});
     const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
     const [isNewSlideMenuOpen, setIsNewSlideMenuOpen] = useState(false);
-    
+    const [isSaving, setIsSaving] = useState(false);
+    const allWidgets = useMemo(() => workspaces.flatMap(ws => ws.pages || []).flatMap(p => p.widgets || []), [workspaces]);
+
     useEffect(() => {
         if (editingStory) {
             if (editingStory.focusPageId) {
@@ -284,14 +289,13 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
     if (!editingStory) return null;
     const { story } = editingStory;
 
-    const allWidgets = useMemo(() => workspaces.flatMap(ws => ws.pages || []).flatMap(p => p.widgets || []), [workspaces]);
     const selectedPage = story.pages.find(p => p.id === selectedPageId);
 
     const updateStory = (updater: (story: Story) => Story) => {
         setEditingStory(current => current ? { ...current, story: updater(current.story) } : null);
     };
 
-    const addStoryPage = (pageType: StoryPageType) => {
+    const addStoryPage = (pageType: NewSlideType) => {
         const newPageId = newId();
         let newPage: StoryPage;
         const pageNumber = story.pages.length + 1;
@@ -299,7 +303,6 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
         switch (pageType) {
             case 'title': newPage = { id: newPageId, type: 'title', title: `Title slide ${pageNumber}`, subtitle: 'Your subtitle here' }; break;
             case 'text': newPage = { id: newPageId, type: 'text', title: `Text slide ${pageNumber}`, annotation: '' }; break;
-            case 'layout': newPage = { id: newPageId, type: 'layout', title: `Layout slide ${pageNumber}`, widgetIds: [], layoutConfig: { lg: [] } }; break;
             case 'insight': {
                 const addInsightPage = (widgetId: string) => {
                     const widget = allWidgets.find(w => w.id === widgetId);
@@ -324,10 +327,26 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
         if (annotation) updateStory(s => ({ ...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, annotation} : p) }));
     };
 
-    const handleSave = () => { saveStory(story); onBack(); };
+    // Closes the editor once the server has the story
+    const handleSave = async () => {
+        setIsSaving(true);
+        await saveStory(story);
+        setIsSaving(false);
+    };
+
+    const handleBack = () => {
+        if (!hasUnsavedChanges(story, stories)) return onBack();
+        openConfirmationModal({
+            title: 'Discard your changes?',
+            message: 'This story has changes that are not saved.',
+            confirmLabel: 'Discard',
+            cancelLabel: 'Keep editing',
+            onConfirm: onBack,
+        });
+    };
 
     const renderCanvas = () => {
-        if (!selectedPage) return <div className="flex items-center justify-center h-full text-muted-foreground"><BookOpen size={48} /> Select a slide to begin.</div>;
+        if (!selectedPage) return <div className="flex flex-col items-center justify-center gap-3 h-full text-center text-muted-foreground"><BookOpen size={48} /> {story.pages.length === 0 ? 'Add a slide to begin.' : 'Select a slide to edit it.'}</div>;
         switch (selectedPage.type) {
             case 'title':
             case 'text':
@@ -355,7 +374,6 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                         <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg"><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'left'} : p)}))} aria-pressed={selectedPage.insightLayout !== 'right'} className={segmentClasses(selectedPage.insightLayout !== 'right')}>Left</button><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'right'} : p)}))} aria-pressed={selectedPage.insightLayout === 'right'} className={segmentClasses(selectedPage.insightLayout === 'right')}>Right</button></div>
                     </div>
                 )}
-                {selectedPage.type === 'layout' && <Button size="sm" variant="outline" className="w-full"><Plus /> Add widget to layout</Button>}
                 <div className="pt-4 border-t"><h4 className="text-sm font-semibold text-muted-foreground mb-2">Presenter notes</h4><textarea value={selectedPage.presenterNotes || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, presenterNotes: e.target.value} : p)}))} placeholder="Notes for the presenter (not visible on slide)..." className={cn(textareaClasses, "h-24")} /></div>
             </MotionDiv>
             </AnimatePresence>
@@ -367,8 +385,8 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
             <ViewHeader icon={<Pencil size={24} />} title="Edit story" showBackToDashboard={false}>
                 <input type="text" value={story.title} onChange={e => updateStory(s => ({...s, title: e.target.value}))} className={cn(inputClasses, 'h-9 text-lg font-bold bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0')} />
                 <div className="flex-grow"></div>
-                <Button variant="outline" onClick={onBack}><ArrowLeft size={16}/> Back</Button>
-                <Button onClick={handleSave}>Save & close</Button>
+                <Button variant="outline" onClick={handleBack}><ArrowLeft size={16}/> Back</Button>
+                <Button onClick={() => void handleSave()} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save & close'}</Button>
             </ViewHeader>
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-[280px,1fr,350px] min-h-0">
                 <aside className="border-r border-border flex flex-col p-4 gap-4">
@@ -379,7 +397,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                                 <MotionReorder.Item key={page.id} value={page} className="bg-card rounded-lg cursor-grab active:cursor-grabbing flex items-center group">
                                     <div className="p-3 text-muted-foreground"><span className="font-mono text-xs">{index+1}</span></div>
                                     <div className="flex-grow"><SlideThumbnail page={page} isSelected={selectedPageId === page.id} onSelect={() => setSelectedPageId(page.id)} /></div>
-                                    <div className="p-1"><Button variant="ghost" size="icon" aria-label="Remove slide" className="h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => updateStory(s => ({...s, pages: s.pages.filter(p => p.id !== page.id)}))}><Trash size={14}/></Button></div>
+                                    <div className="p-1"><Button variant="ghost" size="icon" aria-label="Remove slide" className="h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100" onClick={() => updateStory(s => ({...s, pages: s.pages.filter(p => p.id !== page.id)}))}><Trash size={14}/></Button></div>
                                 </MotionReorder.Item>
                             ))}
                         </MotionReorder.Group>
@@ -398,9 +416,7 @@ const EmptyState: FC = () => {
     const { user: currentUser } = useAuth();
 
     const handleNewStory = () => {
-        const now = new Date().toISOString();
-        const newStory: Story = { id: newId(), title: 'Untitled story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
-        setEditingStory({ story: newStory });
+        setEditingStory({ story: createEmptyStory(currentUser?.name) });
     };
 
     const containerVariants: Variants = {
@@ -452,9 +468,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
     const { user: currentUser } = useAuth();
     
     const handleNewStory = () => {
-        const now = new Date().toISOString();
-        const newStory: Story = { id: newId(), title: 'Untitled story', pages: [], author: currentUser?.name || 'Unknown', createdAt: now, updatedAt: now, description: '' };
-        setEditingStory({ story: newStory });
+        setEditingStory({ story: createEmptyStory(currentUser?.name) });
     };
 
     if (stories.length === 0) {

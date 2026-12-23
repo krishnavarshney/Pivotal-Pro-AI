@@ -30,6 +30,7 @@ import { usePreference } from '../hooks/usePreference';
 import { extractTemplate, fillTemplate } from '../utils/templates';
 import { resolveTheme } from '../utils/theme';
 import { dropOrphanedFilters } from '../utils/controlFilters';
+import { hasUnsavedChanges } from '../utils/story';
 
 const EMPTY_STATE: UndoableState = {
     workspaces: [],
@@ -225,6 +226,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         if (!activeWorkspaceId) return;
         const story = await storyService.create(activeWorkspaceId, draft);
         setStories(prev => [...prev, story]);
+        modalManager.closeAddToStoryModal();
+        if (editingStory && hasUnsavedChanges(editingStory.story, stories)) {
+            notificationService.info(`"${story.title}" was created. Save or close the story you are editing to open it.`);
+            return;
+        }
         setEditingStory({ story });
         setView('stories');
     };
@@ -273,11 +279,15 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
                 savedStory = await storyService.create(activeWorkspaceId, story);
                 setStories(prev => [...prev, savedStory]);
             }
-            setEditingStory(null);
+            // What was typed while it was saving stays open
+            setEditingStory(current => {
+                if (current?.story.id !== story.id) return current;
+                return current.story === story ? null : { ...current, story: { ...current.story, id: savedStory.id } };
+            });
             notificationService.success(`Story "${savedStory.title}" saved.`);
         } catch (error) {
             console.error("Failed to save story:", error);
-            notificationService.error("Failed to save story.");
+            notificationService.error('The story is not saved. Your slides are still here, so you can try again.', { description: (error as Error).message });
         }
     };
 
@@ -310,21 +320,14 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         const story = stories.find(s => s.id === storyId);
         if (!widget || !story) return;
 
-        const updatedStory: Story = {
-            ...story,
-            pages: [...story.pages, {
-                id: newId(),
-                type: 'insight',
-                title: widget.title,
-                widgetId: widget.id,
-                annotation: '',
-                presenterNotes: ''
-            }]
-        };
+        const addSlide = (to: Story): Story => ({ ...to, pages: [...to.pages, slide] });
+        const slide: StoryPage = { id: newId(), type: 'insight', title: widget.title, widgetId: widget.id, annotation: '', presenterNotes: '' };
 
         try {
-            const savedStory = await storyService.update(story.id, updatedStory);
+            const savedStory = await storyService.update(story.id, addSlide(story));
             setStories(prev => prev.map(s => s.id === story.id ? savedStory : s));
+            // Saving an editor that is still open would drop the slide again
+            setEditingStory(current => current?.story.id === story.id ? { ...current, story: addSlide(current.story) } : current);
             notificationService.success(`Added ${widget.title} to story.`);
             modalManager.closeAddToStoryModal();
         } catch (error) {
