@@ -4,6 +4,7 @@ import { v4 as newId } from 'uuid';
 import { WidgetState, WidgetLayout, DashboardPage } from '../../utils/types';
 import { notificationService } from '../../services/notificationService';
 import { bottomOf } from '../../services/workspaceService';
+import { restoreWidgets } from '../../utils/restoreWidgets';
 import { ModalManager } from '../useModalManager';
 
 const BREAKPOINTS = ['lg', 'sm', 'xs', 'xxs'];
@@ -59,10 +60,19 @@ export const useDashboardWidgets = (
         return saved.id;
     };
 
+    const deleteWidgets = (pageId: string, ids: string[], message: string) => {
+        let before: DashboardPage | undefined;
+        updatePage(pageId, page => {
+            before = page;
+            return removeFromPage(page, ids);
+        });
+        // Not the undo of the header: that one takes back the latest change, which may be another one by then
+        const undo = () => updatePage(pageId, page => (before ? restoreWidgets(page, before, ids) : page));
+        notificationService.success(message, { duration: 10_000, action: { label: 'Undo', onClick: undo } });
+    };
+
     const removeWidget = (id: string) => {
-        if (!activePageId) return;
-        updatePage(activePageId, page => removeFromPage(page, [id]));
-        notificationService.success('Widget deleted. Undo brings it back.');
+        if (activePageId) deleteWidgets(activePageId, [id], 'Widget deleted.');
     };
 
     const duplicateWidget = (id: string) => {
@@ -75,11 +85,10 @@ export const useDashboardWidgets = (
         const label = `${count} widget${count > 1 ? 's' : ''}`;
         modalManager.openConfirmationModal({
             title: `Delete ${label}?`,
-            message: 'You can bring them back with undo until you leave this session.',
+            message: 'The message that follows has a button to undo it.',
             onConfirm: () => {
-                updatePage(activePageId, page => removeFromPage(page, selectedWidgetIds));
+                deleteWidgets(activePageId, selectedWidgetIds, `${label} deleted.`);
                 setSelectedWidgetIds([]);
-                notificationService.success(`${label} deleted.`);
             },
         });
     };
