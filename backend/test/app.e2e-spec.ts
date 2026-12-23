@@ -349,8 +349,8 @@ describe('API', () => {
         req.end(Buffer.alloc(length));
         return ((await response) as [IncomingMessage])[0].statusCode;
       };
-      // Eight that announce 10 MB and never finish
-      const slow = Array.from({ length: 8 }, () => put(10 * 1024 * 1024));
+      // Four that announce 10 MB and never finish
+      const slow = Array.from({ length: 4 }, () => put(10 * 1024 * 1024));
       slow.forEach((req) => req.flushHeaders());
       await new Promise((done) => setTimeout(done, 100));
       expect(await answer(100)).toBe(503);

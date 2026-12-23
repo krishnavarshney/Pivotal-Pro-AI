@@ -53,7 +53,7 @@ export function configureApp(app: NestExpressApplication) {
 }
 
 /** Uploads wait in memory for their turn to be saved. More than this at once would end a 512 MB server. */
-export const MAX_WAITING_BYTES = 8 * MAX_DATASET_BYTES;
+export const MAX_WAITING_BYTES = 4 * MAX_DATASET_BYTES;
 let waitingBytes = 0;
 
 function limitUploadsInMemory(req: Request, res: Response, next: NextFunction) {

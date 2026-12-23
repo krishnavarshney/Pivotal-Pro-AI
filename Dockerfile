@@ -12,7 +12,8 @@ RUN npm ci --omit=dev -w backend --include-workspace-root=false --no-audit --no-
 FROM node:22-slim
 WORKDIR /app/backend
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
-ENV NODE_ENV=production PORT=3000
+# MALLOC_ARENA_MAX: less memory stays reserved after large uploads (worst case 380 instead of 510 MB)
+ENV NODE_ENV=production PORT=3000 MALLOC_ARENA_MAX=2
 COPY --from=build /app/node_modules /app/node_modules
 COPY --from=build /app/dist /app/dist
 COPY --from=build /app/backend/package.json ./
@@ -21,4 +22,5 @@ COPY --from=build /app/backend/prisma ./prisma
 COPY --from=build /app/backend/scripts ./scripts
 USER node
 EXPOSE 3000
-CMD ["sh", "-c", "node ../node_modules/prisma/build/index.js migrate deploy && exec node dist/main"]
+# Render free has 512 MB. Node does not always notice, and then cleans up too late.
+CMD ["sh", "-c", "node ../node_modules/prisma/build/index.js migrate deploy && exec node --max-old-space-size=256 dist/main"]
