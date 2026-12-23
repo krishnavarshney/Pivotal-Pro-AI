@@ -186,7 +186,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                     <main className="flex-grow flex flex-col md:flex-row gap-6 p-6 min-h-0 overflow-y-auto">
                         {/* Left Panel: Available Fields */}
                         <div className="flex flex-col border border-border bg-secondary/30 rounded-xl p-3 md:w-1/2">
-                            <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Available Fields</h3>
+                            <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Available fields</h3>
                             <div className="relative mb-2 flex-shrink-0">
                                 <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                                 <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={cn(inputClasses, 'pl-8 h-9')} />
@@ -203,7 +203,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                         
                         {/* Right Panel: Active Filters */}
                         <div className="flex flex-col border border-border bg-secondary/30 rounded-xl p-3 md:w-1/2">
-                             <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Active Filters ({localFilters.length})</h3>
+                             <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Active filters ({localFilters.length})</h3>
                             <div className="space-y-2 flex-grow overflow-y-auto">
                                 {localFilters.length > 0 ? (
                                     localFilters.map(pill => (
@@ -226,7 +226,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
-                    <Button onClick={handleSave}><CheckCircle size={16}/> Apply Filters</Button>
+                    <Button onClick={handleSave}><CheckCircle size={16}/> Apply filters</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

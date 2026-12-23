@@ -22,7 +22,7 @@ export const NlpDisambiguationModal: React.FC<NlpDisambiguationModalProps> = ({ 
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <HelpCircle size={20} className="text-primary" />
-                        Clarification Needed
+                        Clarification needed
                     </DialogTitle>
                     <DialogDescription>
                         The term "{term}" was found in multiple fields. Please select which field you'd like to filter.

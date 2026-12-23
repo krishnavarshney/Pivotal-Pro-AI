@@ -64,7 +64,7 @@ test('upload two files, join them, filter, and find everything again after a rel
 
     await open(page, 'New page');
     await page.getByRole('button', { name: 'Use this' }).first().click();
-    await page.getByText('Create a widget').click();
+    await page.getByText('New widget').click();
     await addTable(page, ['Manager', 'Sales']);
     await expect(page.locator('table')).toContainText('Li');
     await total(page, '60');
@@ -73,7 +73,7 @@ test('upload two files, join them, filter, and find everything again after a rel
     await page.getByRole('dialog').getByText('Product', { exact: true }).click();
     await page.getByRole('dialog').getByText('Lamp', { exact: true }).click();
     const saved = page.waitForResponse(r => r.url().includes('/api/pages/') && r.request().method() === 'PATCH' && r.request().postData()!.includes('Lamp'));
-    await page.getByRole('button', { name: 'Apply Filters' }).click();
+    await page.getByRole('button', { name: 'Apply filters' }).click();
     await total(page, '15');
     await saved;
 
@@ -130,7 +130,7 @@ test('Escape closes one layer at a time and never drops unsaved work', async ({ 
     await upload(page, csv('days.csv', 'Day,Region,Sales\n2023-01-05,East,1\n2023-04-02,West,4\n2023-12-31,East,8\n'));
     await open(page, 'New page');
     await page.getByRole('button', { name: 'Use this' }).first().click();
-    await page.getByText('Create a widget').click();
+    await page.getByText('New widget').click();
     const editor = page.getByRole('dialog', { name: 'New widget' });
     const question = page.getByRole('dialog', { name: 'Discard this widget?' });
     await editor.getByLabel('Select Day', { exact: true }).click();
@@ -165,7 +165,7 @@ test.describe('on a phone', () => {
         await open(page, 'New page');
         await expect(page.getByRole('button', { name: 'Add data', exact: true })).toHaveCount(0);
         await page.getByRole('button', { name: 'Use this' }).first().click();
-        await page.getByText('Create a widget').click();
+        await page.getByText('New widget').click();
 
         const editor = page.getByRole('dialog', { name: 'New widget' });
         const step = (name: string) => expect(editor.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');

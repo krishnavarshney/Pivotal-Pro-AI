@@ -76,7 +76,7 @@ const JoinInspector: FC<{
     const sourceA = sources.get(relationship.sourceAId);
     const sourceB = sources.get(relationship.sourceBId);
 
-    if (!sourceA || !sourceB) return <div>Error: Source not found for relationship.</div>;
+    if (!sourceA || !sourceB) return <div>A source of this join was not found.</div>;
 
     return (
         <aside className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col">
@@ -101,21 +101,21 @@ const JoinInspector: FC<{
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-1">Join Type</label>
+                    <label className="block text-sm font-medium text-muted-foreground mb-1">Join type</label>
                     <select
                         value={relationship.type}
                         onChange={e => onUpdate(relationship.id, { type: e.target.value as any })}
                         className="block w-full rounded-lg border-border bg-background py-2 px-3 text-sm text-foreground placeholder-muted-foreground transition duration-150 ease-in-out focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
                     >
-                        <option value="inner">Inner Join</option>
-                        <option value="left">Left Join</option>
-                        <option value="right">Right Join</option>
-                        <option value="full">Full Outer Join</option>
+                        <option value="inner">Inner join</option>
+                        <option value="left">Left join</option>
+                        <option value="right">Right join</option>
+                        <option value="full">Full outer join</option>
                     </select>
                 </div>
                 
                 <div className="pt-4 border-t border-border">
-                    <Button variant="destructive" onClick={() => onRemove(relationship.id)} className="w-full"><Trash2 /> Remove Join</Button>
+                    <Button variant="destructive" onClick={() => onRemove(relationship.id)} className="w-full"><Trash2 /> Remove join</Button>
                 </div>
              </div>
         </aside>

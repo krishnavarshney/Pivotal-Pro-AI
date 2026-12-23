@@ -58,7 +58,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             <div className="space-y-4 text-center">
                 <p className="text-destructive text-sm p-4 bg-destructive/10 rounded-lg">{error}</p>
                 <Button variant="outline" size="sm" onClick={generateSummary} disabled={isLoading} className="w-full">
-                    <RefreshCw size={14} /> Try Again
+                    <RefreshCw size={14} /> Try again
                 </Button>
             </div>
         );
@@ -79,7 +79,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4">
             <Sparkle size={32} className="mb-4 text-primary opacity-50"/>
-            <h4 className="font-semibold text-foreground">Unlock AI Insights</h4>
+            <h4 className="font-semibold text-foreground">Unlock AI insights</h4>
             <p className="text-sm mt-1 mb-6 text-muted-foreground">Generate a summary and find key observations about this widget's data.</p>
             <Button 
                 size="lg" 
@@ -87,7 +87,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
                 disabled={isLoading} 
                 className="w-full"
             >
-                <Sparkle size={16} /> Generate AI Insights
+                <Sparkle size={16} /> Generate AI insights
             </Button>
         </div>
     );

@@ -50,7 +50,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             colorPalette: dashboardDefaults.colorPalette,
             targetType: type,
             targetId: id,
-            title: field ? `Filter by ${field.simpleName}` : (parameter ? `Control: ${parameter.name}` : 'New Control'),
+            title: field ? `Filter by ${field.simpleName}` : (parameter ? `Control: ${parameter.name}` : 'New control'),
             controlSettings: { display },
         };
         saveWidget(newWidget);
@@ -64,7 +64,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             displayMode: 'section',
             shelves: { columns: [], rows: [], values: [], filters: [] },
             subtotalSettings: { rows: false, columns: false, grandTotal: false },
-            title: 'New Section',
+            title: 'New section',
             sectionSettings: {
                 fontSize: 18,
                 fontWeight: 'bold',
@@ -99,7 +99,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             />
             <ControlCard
                 icon={<LayoutIcon size={24} />}
-                title="Section Header"
+                title="Section header"
                 description="Add a title bar to group the widgets on your page."
                 onClick={handleCreateSectionHeader}
             />
@@ -157,7 +157,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
     const getTitle = () => {
         if (step === 'field') return `Select a ${controlType}`;
         if (step === 'display') return `Choose display for "${selectedField?.simpleName}"`;
-        return 'Add a Control';
+        return 'Add a control';
     }
 
     if (!isOpen) return null;

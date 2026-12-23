@@ -19,10 +19,10 @@ const MotionDiv = motion.div;
 const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
     { id: 'profile', label: 'Profile', icon: <User size={20} /> },
     { id: 'appearance', label: 'Appearance', icon: <Palette size={20} /> },
-    { id: 'ai', label: 'AI Provider', icon: <Bot size={20} /> },
+    { id: 'ai', label: 'AI provider', icon: <Bot size={20} /> },
     { id: 'defaults', label: 'Defaults', icon: <BarChart size={20} /> },
-    { id: 'engine', label: 'Chart Engine', icon: <Settings size={20} /> },
-    { id: 'danger', label: 'Danger Zone', icon: <AlertTriangle size={20} /> },
+    { id: 'engine', label: 'Chart engine', icon: <Settings size={20} /> },
+    { id: 'danger', label: 'Danger zone', icon: <AlertTriangle size={20} /> },
 ];
 
 export const SettingsView: FC = () => {

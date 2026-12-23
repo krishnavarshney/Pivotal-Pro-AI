@@ -200,11 +200,11 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
             saveWidget({ ...widget, shelves: { ...widget.shelves, filters: [...(widget.shelves.filters || []), filterOn(pill, condition, value)] } });
         const items: ContextMenuItem[] = [
             {
-                label: 'Drill Down', icon: <ZoomIn size={16} />, disabled: !canDrill,
+                label: 'Drill down', icon: <ZoomIn size={16} />, disabled: !canDrill,
                 onClick: () => saveWidget({ ...widget, drillPath: [...(widget.drillPath || []), { fieldName: pill.name, value }] }),
             },
             { label: '---', onClick: () => {} },
-            { label: `Keep Only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
+            { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
             { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) },
         ];
         openContextMenu(event.clientX, event.clientY, items);
@@ -221,12 +221,12 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
             onClick: () => saveWidget({ ...widget, subtotalSettings: { ...totals, [key]: !totals[key] } }),
         });
         openContextMenu(e.clientX, e.clientY, [
-            { label: 'Expand All', icon: <ZoomIn size={16} />, onClick: expandAllRows, disabled: expandable.length === 0 },
-            { label: 'Collapse All', icon: <ZoomOut size={16} />, onClick: () => collapseAllRows(expandable), disabled: expandable.length === 0 },
+            { label: 'Expand all', icon: <ZoomIn size={16} />, onClick: expandAllRows, disabled: expandable.length === 0 },
+            { label: 'Collapse all', icon: <ZoomOut size={16} />, onClick: () => collapseAllRows(expandable), disabled: expandable.length === 0 },
             { label: '---', onClick: () => {} },
-            toggle('Row Subtotals', 'rows'),
-            toggle('Column Totals', 'columns', (widget.shelves.columns || []).length === 0),
-            toggle('Grand Totals', 'grandTotal'),
+            toggle('Row subtotals', 'rows'),
+            toggle('Column totals', 'columns', (widget.shelves.columns || []).length === 0),
+            toggle('Grand totals', 'grandTotal'),
         ]);
     });
 

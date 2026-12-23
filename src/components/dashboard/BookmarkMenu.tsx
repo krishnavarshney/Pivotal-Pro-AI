@@ -14,8 +14,8 @@ export const BookmarkMenu: FC = () => {
 
     const handleAddBookmark = () => {
         openInputModal({
-            title: "Create Bookmark",
-            inputLabel: "Bookmark Name",
+            title: "Create bookmark",
+            inputLabel: "Bookmark name",
             initialValue: `Bookmark ${bookmarks.length + 1}`,
             onConfirm: addBookmark
         });
@@ -44,7 +44,7 @@ export const BookmarkMenu: FC = () => {
                          {bookmarks.length === 0 && <p className="text-center text-sm text-muted-foreground p-4">No bookmarks yet.</p>}
                     </div>
                     <div className="mt-2 pt-2 border-t border-border">
-                        <Button size="sm" className="w-full" onClick={handleAddBookmark}>Create Bookmark from Current State</Button>
+                        <Button size="sm" className="w-full" onClick={handleAddBookmark}>Create bookmark from current state</Button>
                     </div>
                 </div>
             )}

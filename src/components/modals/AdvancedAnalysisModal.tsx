@@ -40,7 +40,7 @@ export const AdvancedAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; r
                     </DialogHeader>
                     <div className="flex flex-col items-center gap-4">
                         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
-                        <p className="text-lg font-medium text-foreground">{title || "Analyzing Data..."}</p>
+                        <p className="text-lg font-medium text-foreground">{title || "Analyzing data..."}</p>
                         <p className="text-sm text-muted-foreground text-center px-8">
                             Based on the dataset size, this might take a few seconds.
                         </p>
@@ -92,13 +92,13 @@ export const AdvancedAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; r
                     className="p-6 max-h-[70vh] overflow-y-auto space-y-6"
                 >
                     <MotionDiv variants={itemVariants} className="p-6 bg-secondary/50 rounded-xl border border-border">
-                        <h4 className="font-bold text-lg text-foreground mb-2 font-display">Executive Summary</h4>
+                        <h4 className="font-bold text-lg text-foreground mb-2 font-display">Executive summary</h4>
                         <FormattedInsight text={result.summary} />
                     </MotionDiv>
                      
                     <MotionDiv variants={itemVariants}>
                         <div>
-                            <h4 className="font-bold text-lg text-foreground mb-4 font-display">Detailed Findings</h4>
+                            <h4 className="font-bold text-lg text-foreground mb-4 font-display">Detailed findings</h4>
                             <div className="space-y-4">
                             {result.details.map((detail, i) => (
                                 <MotionDiv 

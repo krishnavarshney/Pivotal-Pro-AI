@@ -65,7 +65,7 @@ export const SelectFieldForFilterModal: FC<{ isOpen: boolean; onClose: () => voi
             <DialogOverlay />
             <DialogContent containerClassName="max-w-md w-[95%]" className="max-h-[70vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Filter size={20} /> Select a Field to Filter</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Filter size={20} /> Select a field to filter</DialogTitle>
                 </DialogHeader>
                 <div className="p-4 border-b border-border flex-shrink-0">
                     <div className="relative">

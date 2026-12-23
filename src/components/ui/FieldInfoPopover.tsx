@@ -58,13 +58,13 @@ const FieldInfo: FC<{ field: Field }> = ({ field }) => {
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-medium">
-                    <div className="text-muted-foreground">Total Values</div><div className="text-right font-semibold">{formatValue(stats.count)}</div>
-                    <div className="text-muted-foreground">Unique Values</div><div className="text-right font-semibold">{formatValue((stats as any).unique)}</div>
+                    <div className="text-muted-foreground">Total values</div><div className="text-right font-semibold">{formatValue(stats.count)}</div>
+                    <div className="text-muted-foreground">Unique values</div><div className="text-right font-semibold">{formatValue((stats as any).unique)}</div>
                     <div className="text-muted-foreground">Missing</div><div className="text-right font-semibold">{formatValue(stats.missing)}</div>
                     {field.type === FieldType.MEASURE && stats && 'mean' in stats && (
                         <>
                             <div className="text-muted-foreground">Mean</div><div className="text-right font-semibold">{formatValue((stats as any).mean)}</div>
-                            <div className="text-muted-foreground">Min / Max</div>
+                            <div className="text-muted-foreground">Min / max</div>
                             <div className="text-right font-semibold">{formatValue((stats as any).min)} / {formatValue((stats as any).max)}</div>
                         </>
                     )}

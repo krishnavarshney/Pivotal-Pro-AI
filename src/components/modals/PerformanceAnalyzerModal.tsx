@@ -19,7 +19,7 @@ export const PerformanceAnalyzerModal: FC = () => {
             <DialogContent className="max-w-xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Timer size={20} /> Performance Analyzer
+                        <Timer size={20} /> Performance analyzer
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto space-y-3">

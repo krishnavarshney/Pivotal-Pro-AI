@@ -7,7 +7,7 @@ const field = (name: string, type: FieldType): Field => ({ name: `orders.csv.${n
 const fields = [field('Order Date', FieldType.DATETIME), field('Region', FieldType.DIMENSION), field('Sales', FieldType.MEASURE), field('Profit', FieldType.MEASURE)];
 
 it('guesses fields by name and leaves out what is missing', () => {
-    const template = DASHBOARD_TEMPLATES.find(t => t.name === 'Weekly Sales Review')!;
+    const template = DASHBOARD_TEMPLATES.find(t => t.name === 'Weekly sales review')!;
     const mappings = suggestMappings(template, fields);
     expect(mappings.get('sales')).toBe('orders.csv.Sales');
     expect(mappings.get('region')).toBe('orders.csv.Region');
@@ -27,8 +27,8 @@ it('turns a page into a template and back', () => {
 });
 
 it('fills and counts only the charts whose fields match by name', () => {
-    const template = DASHBOARD_TEMPLATES.find(t => t.name === 'Weekly Sales Review')!;
-    // Sales, Profit, Sales Trend and Sales by Region. No category, customer or product column.
+    const template = DASHBOARD_TEMPLATES.find(t => t.name === 'Weekly sales review')!;
+    // Sales, Profit, Sales trend and Sales by Region. No category, customer or product column.
     expect(countFit(template, fields)).toEqual({ fits: 4, total: 7 });
 
     const unrelated = [field('Weight', FieldType.MEASURE), field('Height', FieldType.MEASURE)];
@@ -54,17 +54,17 @@ const sample = [
 const byName = (name: string) => DASHBOARD_TEMPLATES.find(t => t.name === name)!;
 
 it('does not count a shared word such as "ID" or "name" as a fit', () => {
-    expect(countFit(byName('HR Analytics'), sample)).toEqual({ fits: 0, total: 7 });
+    expect(countFit(byName('HR analytics'), sample)).toEqual({ fits: 0, total: 7 });
     expect(countFit(byName('Operations KPIs'), sample)).toEqual({ fits: 0, total: 7 });
-    expect(countFit(byName('Weekly Sales Review'), sample)).toEqual({ fits: 7, total: 7 });
-    expect(suggestMappings(byName('HR Analytics'), sample).has('employee_id')).toBe(false);
+    expect(countFit(byName('Weekly sales review'), sample)).toEqual({ fits: 7, total: 7 });
+    expect(suggestMappings(byName('HR analytics'), sample).has('employee_id')).toBe(false);
 });
 
 it('matches a plain date or amount column', () => {
     const plain = [field('Date', FieldType.DATETIME), field('Amount', FieldType.MEASURE)];
-    expect(suggestMappings(byName('HR Analytics'), plain).get('start_date')).toBe('orders.csv.Date');
-    expect(suggestMappings(byName('Financial Health Overview'), plain).get('amount')).toBe('orders.csv.Amount');
-    expect(suggestMappings(byName('Weekly Sales Review'), plain).has('sales')).toBe(false);
+    expect(suggestMappings(byName('HR analytics'), plain).get('start_date')).toBe('orders.csv.Date');
+    expect(suggestMappings(byName('Financial health overview'), plain).get('amount')).toBe('orders.csv.Amount');
+    expect(suggestMappings(byName('Weekly sales review'), plain).has('sales')).toBe(false);
 });
 
 it('ignores the table name in the fields of a saved page', () => {
@@ -73,15 +73,15 @@ it('ignores the table name in the fields of a saved page', () => {
 });
 
 it('leaves section headers and filter controls out of the count', () => {
-    const page = byName('Weekly Sales Review').page;
+    const page = byName('Weekly sales review').page;
     const extra = [{ id: 'h', title: 'Heading', displayMode: 'section', shelves: {} }, { id: 'c', title: 'Region', chartType: ChartType.CONTROL, shelves: {} }];
-    const template = { ...byName('Weekly Sales Review'), page: { ...page, widgets: [...extra, page.widgets![0]] as DashboardPage['widgets'] } };
+    const template = { ...byName('Weekly sales review'), page: { ...page, widgets: [...extra, page.widgets![0]] as DashboardPage['widgets'] } };
     expect(countFit(template, [field('Weight', FieldType.MEASURE)])).toEqual({ fits: 0, total: 1 });
 });
 
 it('only takes a date column for a date field', () => {
     const undated = sample.filter(f => f.type !== FieldType.DATETIME);
-    expect(suggestMappings(byName('Weekly Sales Review'), undated).has('date')).toBe(false);
-    // Every chart but Sales Trend
-    expect(countFit(byName('Weekly Sales Review'), undated)).toEqual({ fits: 6, total: 7 });
+    expect(suggestMappings(byName('Weekly sales review'), undated).has('date')).toBe(false);
+    // Every chart but Sales trend
+    expect(countFit(byName('Weekly sales review'), undated)).toEqual({ fits: 6, total: 7 });
 });

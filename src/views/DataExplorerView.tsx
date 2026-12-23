@@ -169,7 +169,7 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
                     </div>
                 </div>
                  <div className="bg-background/50 p-2.5 rounded-md transition-colors flex flex-col justify-center">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">Unique Values</span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">Unique values</span>
                     <span className="font-mono text-lg font-bold text-foreground leading-none">{formatValue((stats as any).unique)}</span>
                 </div>
             </div>
@@ -261,7 +261,7 @@ const SchemaPanel: FC<{
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
             <Button variant="secondary" className="w-full" onClick={() => setIsManaging(!isManaging)}>
-                {isManaging ? <><Check size={16}/> Done</> : <><Columns size={16}/> Manage Columns ({visibleColumns.length}/{fields.length})</>}
+                {isManaging ? <><Check size={16}/> Done</> : <><Columns size={16}/> Manage columns ({visibleColumns.length}/{fields.length})</>}
             </Button>
         </div>
     </aside>
@@ -280,7 +280,7 @@ const FiltersPanel: FC<{
         <div className="p-4 flex-shrink-0">
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Filter size={16} className="text-primary" />
-                Active Filters
+                Active filters
             </h3>
         </div>
         <div className="flex-grow overflow-y-auto p-3 space-y-2">
@@ -307,14 +307,14 @@ const FiltersPanel: FC<{
                     </div>
                     <p className="text-sm text-muted-foreground">No active filters</p>
                     <Button variant="link" size="sm" onClick={onAddFilter} className="mt-2 text-primary">
-                        Add Filter
+                        Add filter
                     </Button>
                 </div>
             )}
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
             <Button variant="secondary" className="w-full" onClick={onAddFilter}>
-                <Filter size={16}/> Add Filter
+                <Filter size={16}/> Add filter
             </Button>
         </div>
     </aside>
@@ -381,7 +381,7 @@ export const DataExplorerView: FC = () => {
     const [isSchemaOpen, setSchemaOpen] = useState(false);
     const [isFiltersOpen, setFiltersOpen] = useState(false);
 
-    // Another dataset has other columns. The first run keeps the filters this view was opened with.
+    // Another dataset has other columns
     const shownDataset = useRef(activeDataset?.id);
     useEffect(() => {
         if (shownDataset.current === activeDataset?.id) return;

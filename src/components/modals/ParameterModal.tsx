@@ -27,8 +27,8 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
 
     const handleEditName = (param: Parameter) => {
         openInputModal({
-            title: 'Edit Parameter Name',
-            inputLabel: 'New Name',
+            title: 'Edit parameter name',
+            inputLabel: 'New name',
             initialValue: param.name,
             onConfirm: (value) => {
                 updateParameter(param.id, { name: value });
@@ -61,16 +61,16 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                         ))}
                     </div>
                      <div className="pt-4 border-t border-border space-y-2">
-                        <h4 className="font-semibold text-sm">Add New Parameter</h4>
-                        <input type="text" placeholder="Parameter Name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
+                        <h4 className="font-semibold text-sm">Add new parameter</h4>
+                        <input type="text" placeholder="Parameter name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
                         <div className="flex gap-2">
                             <select value={newType} onChange={e => setNewType(e.target.value as any)} className={inputClasses}>
                                 <option value="string">String</option>
                                 <option value="number">Number</option>
                             </select>
-                             <input type={newType} placeholder="Default Value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>
+                             <input type={newType} placeholder="Default value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>
                         </div>
-                        <Button onClick={handleAdd} className="w-full"><Plus size={16} /> Add Parameter</Button>
+                        <Button onClick={handleAdd} className="w-full"><Plus size={16} /> Add parameter</Button>
                     </div>
                 </div>
             </DialogContent>

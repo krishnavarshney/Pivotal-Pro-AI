@@ -49,7 +49,7 @@ const WorkspaceSwitcher: FC = () => {
                     {user?.initials || 'P'}
                 </div>
                 <div className="flex-grow truncate">
-                    <p className="font-semibold text-sm text-foreground truncate">{activeWorkspace?.name || 'My Workspace'}</p>
+                    <p className="font-semibold text-sm text-foreground truncate">{activeWorkspace?.name || 'My workspace'}</p>
                     <p className="text-xs text-muted-foreground truncate">{user?.name || '...'}</p>
                 </div>
                 <ChevronsUpDown size={16} className="text-muted-foreground flex-shrink-0" />
@@ -66,7 +66,7 @@ const WorkspaceSwitcher: FC = () => {
                         <ThemeSwitcher />
                     </div>
                     <div className="h-px bg-border my-1" />
-                    <button onClick={() => { logout(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign Out</button>
+                    <button onClick={() => { logout(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign out</button>
                 </div>
             )}
         </Popover>

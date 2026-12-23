@@ -19,7 +19,7 @@ export const SelectWidgetForStoryModal: FC<{ isOpen: boolean; onClose: () => voi
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Select a Widget to Add</DialogTitle>
+                    <DialogTitle>Select a widget to add</DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto">
                     {allWidgets.map((widget: WidgetState) => (

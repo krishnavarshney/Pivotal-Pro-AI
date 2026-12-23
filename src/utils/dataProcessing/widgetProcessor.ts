@@ -140,14 +140,14 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
             columnKeys.forEach((key, i) => bottom.push(leaf(columnLabels[i], cellKey(p, key))));
             if (isVertical && showColumnTotals) bottom.push(leaf('Total', cellKey(p, totalKey)));
         });
-        if (!isVertical && showColumnTotals) top.push(leaf('Grand Total', cellKey(valuePills[0], totalKey), 2));
+        if (!isVertical && showColumnTotals) top.push(leaf('Grand total', cellKey(valuePills[0], totalKey), 2));
     } else {
         columnKeys.forEach((key, i) => {
             top.push({ label: columnLabels[i], key: `group-${columnLabels[i]}`, colSpan: valuePills.length, rowSpan: 1, isMeasureGroup: true });
             valuePills.forEach(p => bottom.push(leaf(p.simpleName, cellKey(p, key))));
         });
         if (showColumnTotals) {
-            top.push({ label: 'Grand Total', key: 'grand_total_header', rowSpan: 1, colSpan: valuePills.length, isMeasureGroup: true });
+            top.push({ label: 'Grand total', key: 'grand_total_header', rowSpan: 1, colSpan: valuePills.length, isMeasureGroup: true });
             valuePills.forEach(p => bottom.push(leaf(p.simpleName, cellKey(p, totalKey))));
         }
     }
@@ -221,7 +221,7 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
 
     if (subtotals.grandTotal !== false) {
         const values: Row = {};
-        if (rowPills.length > 0) rowPills.forEach((p, i) => { values[p.name] = i === 0 ? 'Grand Total' : null; });
+        if (rowPills.length > 0) rowPills.forEach((p, i) => { values[p.name] = i === 0 ? 'Grand total' : null; });
         fillValues(values, overall);
         output.push({ type: 'grandtotal', values });
     }

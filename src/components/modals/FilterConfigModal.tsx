@@ -33,9 +33,9 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
         
         const valueStr = config.values.join(', ');
         if (config.condition === FilterCondition.IS_ONE_OF || config.condition === FilterCondition.EQUALS) {
-             notificationService.success(`${valueStr} is Filtered in ${pill.simpleName} Column`);
+             notificationService.success(`${valueStr} is filtered in ${pill.simpleName} column`);
         } else {
-             notificationService.success(`${pill.simpleName} ${config.condition} ${valueStr} Filter Applied`);
+             notificationService.success(`${pill.simpleName} ${config.condition} ${valueStr} filter applied`);
         }
 
         onClose();
@@ -101,7 +101,7 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
                                 <ArrowLeft size={16} />
                             </Button>
                         )}
-                        <Filter size={20} /> Configure Filter: {pill.simpleName}
+                        <Filter size={20} /> Configure filter: {pill.simpleName}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6">{renderFilterInput()}</div>

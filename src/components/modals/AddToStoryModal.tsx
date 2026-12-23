@@ -27,7 +27,7 @@ export const AddToStoryModal: FC<{
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto space-y-4">
                     <Button onClick={() => createStoryFromWidget(widgetId)} className="w-full">
-                        <Plus size={16} /> Create a New Story
+                        <Plus size={16} /> Create a new story
                     </Button>
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center">

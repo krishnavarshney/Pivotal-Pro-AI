@@ -48,7 +48,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
     
     const handleClearChat = () => {
         openConfirmationModal({
-            title: "Clear Chat History?",
+            title: "Clear chat history?",
             message: "Are you sure you want to delete this conversation?",
             onConfirm: clearAiChatHistory,
         });
@@ -78,7 +78,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                     <div className="flex items-center gap-2">
                         {aiChatHistory.length > 0 && (
                             <Button variant="ghost" size="sm" onClick={handleClearChat}>
-                                <Trash2 size={16} /> Clear Chat
+                                <Trash2 size={16} /> Clear chat
                             </Button>
                         )}
                         <Button aria-label="Close" variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}><X size={16}/></Button>
@@ -130,7 +130,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={handleKeyDown}
-                            placeholder={widgetInContext ? `Ask about "${widgetInContext.title}"...` : "Ask the AI anything about your data..."}
+                            placeholder={widgetInContext ? `Ask about "${widgetInContext.title}"...` : "Ask AI anything about your data..."}
                             className={`${textareaClasses} pr-12 min-h-[50px] max-h-[200px] resize-none py-3 border-border/60 focus:border-primary/50 focus:ring-primary/20 bg-background`}
                             rows={1}
                         />

@@ -12,13 +12,13 @@ export const DefaultsSettings: React.FC = () => {
         <Section title="Defaults" description="What new widgets start with.">
             <div className="space-y-4">
                 <div>
-                    <label className="text-sm font-medium text-muted-foreground">Default Color Palette</label>
+                    <label className="text-sm font-medium text-muted-foreground">Default color palette</label>
                     <select value={dashboardDefaults.colorPalette} onChange={e => setDashboardDefaults(d => ({ ...d, colorPalette: e.target.value }))} className={`${inputClasses} mt-1`}>
                         {Object.keys(COLOR_PALETTES).map(name => <option key={name} value={name}>{name}</option>)}
                     </select>
                 </div>
                     <div>
-                    <label className="text-sm font-medium text-muted-foreground">Default Chart Type</label>
+                    <label className="text-sm font-medium text-muted-foreground">Default chart type</label>
                     <select value={dashboardDefaults.chartType} onChange={e => setDashboardDefaults(d => ({ ...d, chartType: e.target.value as ChartType }))} className={`${inputClasses} mt-1`}>
                         {(Object.values(ChartType) as ChartType[]).filter(t => t !== ChartType.CONTROL).map(type => <option key={type} value={type}>{type}</option>)}
                     </select>

@@ -174,7 +174,7 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
             </CardContent>
         </Card>
         <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> Performance Metrics</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> Performance metrics</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 {model.performanceMetrics.map(metric => (
                     <div key={metric.name}>
@@ -346,7 +346,7 @@ export const PredictiveStudioView: FC = () => {
             <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
             <div className="flex-grow flex flex-col lg:flex-row min-h-0 max-lg:overflow-y-auto">
                 <aside className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
-                    <Step step={1} title="Select Model Type" isComplete={!!modelType} isEnabled={true}>
+                    <Step step={1} title="Select model type" isComplete={!!modelType} isEnabled={true}>
                         <div className="space-y-3">
                             {modelOptions.map(opt => (
                                 <ModelTypeCard 
@@ -362,7 +362,7 @@ export const PredictiveStudioView: FC = () => {
                         </div>
                     </Step>
 
-                    <Step step={2} title="Select Target Variable" isComplete={!!targetVariable} isEnabled={!!modelType}>
+                    <Step step={2} title="Select target variable" isComplete={!!targetVariable} isEnabled={!!modelType}>
                         <p className="text-muted-foreground mb-2">What do you want to predict?</p>
                         <select
                             aria-label="Field to predict"
@@ -379,7 +379,7 @@ export const PredictiveStudioView: FC = () => {
                         </select>
                     </Step>
 
-                    <Step step={3} title="Select Feature Variables" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
+                    <Step step={3} title="Select feature variables" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
                         <p className="text-muted-foreground mb-2">{isForecast ? 'Which date should it follow?' : 'What might influence it?'}</p>
                         <div className="max-h-48 overflow-y-auto space-y-2 p-2 bg-secondary rounded-lg border">
                             {availableFeatures.map(field => (

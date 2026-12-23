@@ -34,7 +34,7 @@ export const MergeColumnsModal: FC<{ isOpen: boolean; onClose: () => void; onCon
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><ArrowLeftRight size={20}/> Merge Columns</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><ArrowLeftRight size={20}/> Merge columns</DialogTitle>
                     <DialogDescription>Combine multiple columns into a single new column.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">
@@ -47,7 +47,7 @@ export const MergeColumnsModal: FC<{ isOpen: boolean; onClose: () => void; onCon
                             </Label>
                         ))}
                     </div>
-                    <input type="text" placeholder="New Column Name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
+                    <input type="text" placeholder="New column name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
                     <input type="text" placeholder="Separator" value={separator} onChange={e => setSeparator(e.target.value)} className={inputClasses} />
                     <ToggleSwitch label="Delete original columns" enabled={deleteOriginals} onChange={setDeleteOriginals} />
                 </div>
