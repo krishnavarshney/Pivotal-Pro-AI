@@ -7,14 +7,16 @@ export const resolveTheme = (saved: ThemeConfig): ThemeConfig =>
         ? saved
         : { ...saved, name: 'pivotal-pro' };
 
-const channels = (hex: string) => {
+export const channels = (hex: string) => {
     const full = hex.length < 6 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex;
     return [1, 3, 5].map(i => parseInt(full.slice(i, i + 2), 16));
 };
 
+export const linear = (v: number) => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
+
 export const contrast = (a: string, b: string) => {
     const [high, low] = [a, b].map(hex => {
-        const [r, g, bl] = channels(hex).map(v => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+        const [r, g, bl] = channels(hex).map(linear);
         return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
     }).sort((x, y) => y - x);
     return (high + 0.05) / (low + 0.05);

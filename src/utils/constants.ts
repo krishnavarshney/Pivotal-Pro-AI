@@ -1,28 +1,7 @@
 import { Template, FieldType, ChartType, AggregationType } from './types';
 
-/**
- * One series gets the first colour, which goes with the theme's accent. Groups after it get clearly different hues.
- * Checked for red-green colour blindness (neighbours, and the first four in any pair) and for 3:1 on the card.
- * Except in Executive, a hue keeps its place between light and dark. Check again before changing a colour or the order.
- */
-const THEME_CHART_COLORS: Record<string, { light: string[]; dark: string[] }> = {
-    'pivotal-pro': {
-        light: ['#00908a', '#c76115', '#2971c6', '#973723', '#709e58', '#9d2b56', '#ba8b0e'],
-        dark: ['#25a59f', '#e77b10', '#3281d9', '#a55540', '#7eab36', '#ca548d', '#7f670c'],
-    },
-    graphite: {
-        light: ['#3f3f46', '#a65622', '#4a92fe', '#ee5491', '#9b210f', '#b88c01', '#139999'],
-        dark: ['#d4d4d8', '#c0640f', '#3c87fd', '#f66298', '#ae4c41', '#c1942a', '#20a5a5'],
-    },
-    // Blue by day and gold by night, like its accent
-    executive: {
-        light: ['#345a9c', '#945422', '#0b9294', '#b68500', '#db5897', '#913527', '#6e9b55'],
-        dark: ['#c4922e', '#0e95fa', '#aa5511', '#41b3a8', '#ac564a', '#87a95d', '#b84372'],
-    },
-};
-
 export const COLOR_PALETTES: Record<string, { colors: string[] }> = {
-    // Follows the theme, see THEME_CHART_COLORS
+    // Follows the theme, see chartColors.ts
     'Pivotal Pro': { colors: [] },
     Vibrant: {
         colors: ['#ef4444', '#f59e0b', '#16a34a', '#3b82f6', '#8b5cf6', '#d946ef', '#14b8a6'],
@@ -40,12 +19,6 @@ export const COLOR_PALETTES: Record<string, { colors: string[] }> = {
 
 /** The palette saved as "Pivotal Pro" has always been the default, and is the one that follows the theme. */
 export const paletteLabel = (name: string) => (name === 'Pivotal Pro' ? 'Match theme' : name);
-
-export const getPalette = (name: string | undefined, isDark: boolean, themeName: string): string[] => {
-    const chosen = COLOR_PALETTES[name ?? '']?.colors;
-    if (chosen?.length) return chosen;
-    return (THEME_CHART_COLORS[themeName] ?? THEME_CHART_COLORS['pivotal-pro'])[isDark ? 'dark' : 'light'];
-};
 
 /** What the app calls each type of field. */
 export const FIELD_TYPE_NAMES: Record<FieldType, string> = {

@@ -14,7 +14,7 @@
 
 **Charts group dates by period.** Plotting each date that has rows gave every gap the same width, so a trend looked faster or slower than it was. Charts now pick month, quarter and so on from the time covered, and empty periods stay on the axis. A sum or count of an empty period is 0, an average is a gap. Tables show every date until a period is chosen.
 
-**Charts go with the theme.** One series gets the colour that goes with the accent: teal beside Pivotal Pro's green, leaning to blue because green already means "up" on a KPI. Groups get clearly different hues, not shades of one, because shades read as more and less. Heatmaps do use shades, there the amount is the point. The colours were checked for colour blindness in light and dark.
+**Charts go with the theme.** One series gets the colour that goes with the accent: teal beside Pivotal Pro's green, leaning to blue because green already means "up" on a KPI. Groups get clearly different hues, not shades of one, because shades read as more and less. Heatmaps do use shades, there the amount is the point. The colours were checked for colour blindness in light and dark. A custom theme's primary colour leads its charts. The group colour closest to it is dropped, the rest are ordered to stay apart, and a colour that cannot be seen on the card gets a lighter or darker shade.
 
 **Render and Neon for free hosting.** Render deletes its own free databases after 30 days. Neon does not.
 

@@ -4,7 +4,7 @@ import { ApexOptions } from 'apexcharts';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
-import { getPalette } from '../../utils/constants';
+import { getPalette } from '../../utils/chartColors';
 import { chartSurface } from '../../utils/theme';
 import _ from 'lodash';
 
@@ -40,7 +40,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const { labels, datasets } = data;
 
     const { mode, colors } = chartSurface(themeConfig);
-    const chartColors = getPalette(colorPalette, mode === 'dark', themeConfig.name);
+    const chartColors = getPalette(colorPalette, themeConfig);
 
 
     // --- Intelligent Configuration ---

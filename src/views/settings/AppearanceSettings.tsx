@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Section } from '../../components/common/Section';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ThemeConfig } from '../../utils/types';
-import { getPalette, THEME_DEFINITIONS } from '../../utils/constants';
+import { getPalette } from '../../utils/chartColors';
+import { THEME_DEFINITIONS } from '../../utils/constants';
 import { isCardUnused } from '../../utils/theme';
 import { CheckCircle, Sun, Moon, Palette, Pencil as PencilSimple } from 'lucide-react';
 import { cn, inputClasses } from '../../components/ui/utils';
@@ -62,7 +63,7 @@ export const AppearanceSettings: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {THEME_DEFINITIONS.map(theme => (
                             <ThemeOptionCard key={theme.id} name={theme.name} isSelected={themeConfig.name === theme.id} onClick={() => setThemeName(theme.id)}>
-                                {getPalette(undefined, themeConfig.mode === 'dark', theme.id).slice(0, 5).map(color => <span key={color} className="w-6 h-6 rounded-full border border-border" style={{backgroundColor: color}}></span>)}
+                                {getPalette(undefined, { name: theme.id, mode: themeConfig.mode }).slice(0, 5).map(color => <span key={color} className="w-6 h-6 rounded-full border border-border" style={{backgroundColor: color}}></span>)}
                             </ThemeOptionCard>
                         ))}
                     </div>

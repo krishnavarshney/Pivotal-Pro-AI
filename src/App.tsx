@@ -10,7 +10,7 @@ import { useAuth } from './contexts/AuthProvider';
 import { AuthView } from './views/auth/AuthView';
 import { UploadProgressModal } from './components/ui/UploadProgressModal';
 import { useData } from './contexts/DataContext';
-import { customThemeVars } from './utils/theme';
+import { chartSurface, customThemeVars } from './utils/theme';
 import { hasOpenLayer } from './hooks/useLayer';
 
 const UIManagers: FC = () => {
@@ -77,7 +77,8 @@ const App: FC = () => {
 
     useEffect(() => {
         const body = document.body;
-        body.classList.toggle('dark', themeConfig.mode === 'dark');
+        // A custom theme can have dark cards in light mode, and the red and green on them must stay readable
+        body.classList.toggle('dark', chartSurface(themeConfig).mode === 'dark');
         const isCustom = themeConfig.name === 'custom';
         body.dataset.theme = isCustom ? 'pivotal-pro' : themeConfig.name;
         const vars = isCustom ? customThemeVars(themeConfig.custom) : {};

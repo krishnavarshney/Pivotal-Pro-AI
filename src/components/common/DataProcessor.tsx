@@ -13,7 +13,7 @@ import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, Table
 import { WidgetSkeleton } from '../ui/WidgetSkeleton';
 import { WidgetTable } from './WidgetTable';
 import { KpiCard } from './KpiCard';
-import { getPalette } from '../../utils/constants';
+import { getPalette } from '../../utils/chartColors';
 import { chartSurface, mix, textOn } from '../../utils/theme';
 
 // Each library is large, and a dashboard uses one
@@ -226,8 +226,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
             case 'kpi': return <KpiCard data={data} widget={widget} />;
             case 'heatmap': {
                 const { mode, colors } = chartSurface(themeConfig);
-                const isDark = mode === 'dark';
-                return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, isDark, themeConfig.name)[0]} card={colors?.panel ?? (isDark ? '#1c2426' : '#ffffff')} />;
+                return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, themeConfig)[0]} card={colors?.panel ?? (mode === 'dark' ? '#1c2426' : '#ffffff')} />;
             }
             case 'table': return (
                 <WidgetTable

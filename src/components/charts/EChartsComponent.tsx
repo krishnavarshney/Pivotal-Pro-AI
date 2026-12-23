@@ -6,7 +6,7 @@ import { BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, R
 import { DataZoomComponent, GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { getPalette } from '../../utils/constants';
+import { getPalette } from '../../utils/chartColors';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { chartSurface } from '../../utils/theme';
@@ -43,7 +43,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
     const { chartType, chartSettings, shelves } = widget;
     const theme = colors ?? (isDark ? DARK : LIGHT);
     const base = {
-        color: getPalette(widget.colorPalette, isDark, themeConfig.name),
+        color: getPalette(widget.colorPalette, themeConfig),
         animation: chartSettings?.animation !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         animationDuration: 300,
         textStyle: { color: theme.text, fontFamily: 'Inter, system-ui, sans-serif' },

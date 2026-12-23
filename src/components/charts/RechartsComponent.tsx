@@ -3,7 +3,7 @@ import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Are
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
-import { getPalette } from '../../utils/constants';
+import { getPalette } from '../../utils/chartColors';
 import { chartSurface } from '../../utils/theme';
 import _ from 'lodash';
 
@@ -59,7 +59,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
     const [hiddenSeries, setHiddenSeries] = useState<string[]>([]);
 
     const { mode, colors } = chartSurface(themeConfig);
-    const chartColors = getPalette(colorPalette, mode === 'dark', themeConfig.name);
+    const chartColors = getPalette(colorPalette, themeConfig);
 
     const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
     const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;
