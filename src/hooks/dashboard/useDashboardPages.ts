@@ -1,17 +1,23 @@
 import { SetStateAction } from 'react';
 import _ from 'lodash';
 import { v4 as newId } from 'uuid';
-import { Workspace, DashboardPage, WidgetLayout, Pill } from '../../utils/types';
+import { Bookmark, Workspace, DashboardPage, WidgetLayout, WidgetState, Pill } from '../../utils/types';
 import { notificationService } from '../../services/notificationService';
 
+const freshIds = (widgets: WidgetState[] = []) => new Map(widgets.map(widget => [widget.id, newId()]));
+
 /** Copies widgets with fresh ids and points the layouts at them. */
-const copyContents = ({ widgets = [], layouts = {} }: Partial<DashboardPage>, pageId: string): Pick<DashboardPage, 'widgets' | 'layouts'> => {
-    const ids = new Map(widgets.map(widget => [widget.id, newId()]));
-    return {
-        widgets: widgets.map(widget => ({ ..._.cloneDeep(widget), id: ids.get(widget.id)!, pageId })),
-        layouts: _.mapValues(layouts, (items): WidgetLayout[] => items.filter(item => ids.has(item.i)).map(item => ({ ...item, i: ids.get(item.i)! }))),
-    };
-};
+const copyContents = ({ widgets = [], layouts = {} }: Partial<DashboardPage>, pageId: string, ids = freshIds(widgets)): Pick<DashboardPage, 'widgets' | 'layouts'> => ({
+    widgets: widgets.map(widget => ({ ..._.cloneDeep(widget), id: ids.get(widget.id)!, pageId })),
+    layouts: _.mapValues(layouts, (items): WidgetLayout[] => items.filter(item => ids.has(item.i)).map(item => ({ ...item, i: ids.get(item.i)! }))),
+});
+
+/** Points the filters in a bookmark at the copied widgets. */
+const copyBookmark = ({ crossFilter, controlFilters, ...bookmark }: Bookmark, ids: Map<string, string>): Bookmark => ({
+    ...bookmark,
+    crossFilter: crossFilter && ids.has(crossFilter.sourceWidgetId) ? { ...crossFilter, sourceWidgetId: ids.get(crossFilter.sourceWidgetId)! } : null,
+    controlFilters: Object.fromEntries(Object.entries(controlFilters ?? {}).filter(([id]) => ids.has(id)).map(([id, filter]) => [ids.get(id)!, { ...filter, id: ids.get(id)! }])),
+});
 
 /** All changes here are local. The workspace autosave sends them to the server. */
 export const useDashboardPages = (
@@ -91,8 +97,14 @@ export const useDashboardPages = (
         const original = allPages.find(p => p.id === pageId);
         if (!original) return;
         const id = newId();
-        // Comments belong to the conversation on the original
-        const copy: DashboardPage = { ..._.cloneDeep(original), id, name: `${original.name} (Copy)`, comments: [], ...copyContents(original, id) };
+        const ids = freshIds(original.widgets);
+        const copy: DashboardPage = {
+            ..._.cloneDeep(original), id, name: `${original.name} (Copy)`,
+            // Comments belong to the conversation on the original
+            comments: [],
+            bookmarks: (original.bookmarks || []).map(bookmark => copyBookmark(bookmark, ids)),
+            ...copyContents(original, id, ids),
+        };
         setWorkspaces(wss => wss.map(ws => {
             const index = ws.pages.findIndex(p => p.id === pageId);
             return index < 0 ? ws : { ...ws, pages: [...ws.pages.slice(0, index + 1), copy, ...ws.pages.slice(index + 1)] };

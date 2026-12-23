@@ -1,7 +1,22 @@
 import { expect, it, vi } from 'vitest';
 import { useDashboardPages } from './useDashboardPages';
 
-vi.mock('../../services/notificationService', () => ({ notificationService: {} }));
+vi.mock('../../services/notificationService', () => ({ notificationService: { success: () => {} } }));
+
+it('points the bookmarks of a duplicated page at the widgets of the copy', () => {
+    const page = {
+        id: 'p', name: 'Page', widgets: [{ id: 'control' }, { id: 'chart' }], layouts: {},
+        bookmarks: [{ id: 'b', name: 'East', globalFilters: [], crossFilter: { sourceWidgetId: 'chart', filter: { name: 'x' } }, controlFilters: { control: { id: 'control', name: 'region' }, deleted: { id: 'deleted' } } }],
+    };
+    let workspaces: any = [{ id: 'w', pages: [page] }];
+    const nothing = () => {};
+    useDashboardPages(workspaces, update => { workspaces = (update as Function)(workspaces); }, 'w', 'p', nothing, nothing, nothing).duplicatePage('p');
+    const [original, copy] = workspaces[0].pages;
+    expect(original).toEqual(page);
+    const [control, chart] = copy.widgets.map((widget: any) => widget.id);
+    expect(copy.bookmarks[0].crossFilter.sourceWidgetId).toBe(chart);
+    expect(copy.bookmarks[0].controlFilters).toEqual({ [control]: { id: control, name: 'region' } });
+});
 
 it('only fills a page that has no widgets', () => {
     let workspaces: any = [{ id: 'w', pages: [{ id: 'empty', widgets: [], layouts: {} }, { id: 'used', widgets: [{ id: 'old' }], layouts: {} }] }];

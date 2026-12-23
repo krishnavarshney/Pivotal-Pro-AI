@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useContext, useCallback, R
 import _ from 'lodash';
 import { v4 as newId } from 'uuid';
 import { 
-    WidgetState, Story, CrossFilterState, Template, Bookmark, Workspace,
+    WidgetState, Story, StoryPage, CrossFilterState, Template, Bookmark, Workspace,
     DashboardPage, Pill, DashboardContext, DashboardContextProps,
     AIConfig, AiChatMessage, ThemeConfig,
     ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, SettingsTab,
@@ -117,21 +117,14 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     // --- Feature State ---
     const [stories, setStories] = useState<Story[]>([]);
     const [editingStory, setEditingStory] = useState<{ story: Story, focusPageId?: string } | null>(null);
-    const [crossFilter, setCrossFilter] = useState<CrossFilterState>(null);
-    const [controlFilters, setControlFilters] = useState<ControlFilterState>({});
+    const [chosenCrossFilter, setCrossFilter] = useState<CrossFilterState>(null);
+    const [chosenControlFilters, setControlFilters] = useState<ControlFilterState>({});
 
     // These filters belong to the page they were set on
     useEffect(() => {
         setCrossFilter(null);
         setControlFilters({});
     }, [activePageId]);
-
-    // A filter goes with the widget that set it, or it would stay active with nothing on the page that shows it
-    useEffect(() => {
-        const isThere = workspaces.some(ws => ws.pages?.some(page => page.widgets.some(w => w.id === crossFilter?.sourceWidgetId)));
-        if (crossFilter && !isThere) setCrossFilter(null);
-        setControlFilters(filters => dropOrphanedFilters(filters, workspaces));
-    }, [workspaces, crossFilter]);
 
     // Fetch stories when workspace changes
     useEffect(() => {
@@ -174,6 +167,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const globalFilters = activePage?.globalFilters || [];
     const collapsedRows = activePage?.collapsedRows || [];
     const unreadNotificationCount = allNotifications.filter(n => !n.read).length;
+    // A filter counts only while the widget that set it is on the page, or nothing would show why the numbers are lower
+    const crossFilter = widgets.some(w => w.id === chosenCrossFilter?.sourceWidgetId) ? chosenCrossFilter : null;
+    const controlFilters = useMemo(() => dropOrphanedFilters(chosenControlFilters, widgets), [chosenControlFilters, widgets]);
 
     const setView = (view: DashboardContextProps['currentView'], options?: any) => {
         setCurrentView(view);
