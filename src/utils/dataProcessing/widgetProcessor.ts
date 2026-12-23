@@ -444,8 +444,10 @@ export const processWidgetData = (
             const acc = accumulateRows(rows, first);
             const value = resolveAggregate(acc, first.aggregation, acc.sum);
             const label = `${first.aggregation}(${first.simpleName})`;
-            const dateField = widget.kpiSettings?.dateField ?? dateFields.find(name => name in filtered[0]);
-            const trend = dateField && dateField !== 'none' ? findTrend(filtered, dateField, first) : null;
+            const chosen = widget.kpiSettings?.dateField;
+            // A saved template can name a field that this data does not have
+            const dateField = chosen === 'none' ? undefined : [chosen, ...dateFields].find(name => name && name in filtered[0]);
+            const trend = dateField ? findTrend(filtered, dateField, first) : null;
             return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) }, ...(trend && { trend }) };
         }
         case ChartType.SCATTER:

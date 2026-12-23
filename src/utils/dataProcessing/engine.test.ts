@@ -332,6 +332,8 @@ describe('KPI trend', () => {
         expect(kpi().trend.change).toBe(-0.25);
         expect(kpi({ dateField: 'day' }, []).trend.change).toBe(-0.25);
         expect(kpi({ dateField: 'none' }).trend).toBeUndefined();
+        // A saved template names the date field of the file it was made from
+        expect(kpi({ dateField: 'old.csv.day' }).trend.change).toBe(-0.25);
         const onlyFifty = { ...pill('sales'), filter: { condition: FilterCondition.IS_ONE_OF, values: [50] } };
         expect(kpi(undefined, ['day'], [onlyFifty]).trend).toBeUndefined();
     });

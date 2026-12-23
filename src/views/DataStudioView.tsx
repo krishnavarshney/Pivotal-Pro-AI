@@ -319,8 +319,8 @@ export const DataStudioView: React.FC = () => {
     const openFieldContextMenu = (e: React.MouseEvent, field: Field) => {
         e.preventDefault();
         let items: ContextMenuItem[] = [
-            { label: 'Sort ascending', icon: <ArrowUpAZ/>, onClick: () => handleSort(field.name) },
-            { label: 'Sort descending', icon: <ArrowDownAZ/>, onClick: () => handleSort(field.name) },
+            { label: 'Sort ascending', icon: <ArrowUpAZ/>, onClick: () => setSort({ key: field.name, order: 'asc' }) },
+            { label: 'Sort descending', icon: <ArrowDownAZ/>, onClick: () => setSort({ key: field.name, order: 'desc' }) },
             { label: '---', onClick: ()=>{}},
             { label: 'Rename...', icon: <Pencil/>, onClick: () => openInputModal({
                 title: `Rename field`,
