@@ -15,9 +15,11 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { UserId } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { FETCH_LIMIT, sendFetched } from '../proxy/send-fetched';
 import { DataSourcesService } from './data-sources.service';
 import {
   CreateDataSourceDto,
@@ -57,6 +59,18 @@ export class DataSourcesController {
   @HttpCode(204)
   remove(@UserId() userId: string, @Param('id') id: string) {
     return this.dataSources.remove(userId, id);
+  }
+
+  /** The answer of the connected address. Where to and with which key comes from the database only. */
+  @Post(':id/refresh')
+  @HttpCode(200)
+  @Throttle(FETCH_LIMIT)
+  async refresh(
+    @UserId() userId: string,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    await sendFetched(await this.dataSources.getRequest(userId, id), res);
   }
 
   /** Rows as a gzipped JSON array (Content-Type: application/gzip), compressed by the browser. */

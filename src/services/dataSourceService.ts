@@ -57,17 +57,10 @@ const findRows = (body: any): Row[] | null => {
     return lists.find(list => Array.isArray(list) && list.length > 0 && typeof list[0] === 'object' && list[0] !== null) ?? null;
 };
 
-/** Reads a REST API through our server, because most APIs do not allow direct calls from a browser. */
-export const fetchApiRows = async ({ baseUrl, authMethod, apiKey, apiHeader }: ConnectionDetails): Promise<Row[]> => {
-    if (!baseUrl) throw new Error('Enter the URL of the API.');
-    const headers: Record<string, string> = {};
-    if (authMethod === 'api_key' && apiKey && apiHeader) headers[apiHeader] = apiKey;
-    if (authMethod === 'bearer' && apiKey) headers.Authorization = `Bearer ${apiKey}`;
-
-    const text = await (await request('/proxy', { method: 'POST', body: { url: baseUrl, headers } })).text();
+const readRows = async (response: Response): Promise<Row[]> => {
     let body: unknown;
     try {
-        body = JSON.parse(text);
+        body = JSON.parse(await response.text());
     } catch {
         throw new Error('The API did not answer with JSON.');
     }
@@ -75,3 +68,16 @@ export const fetchApiRows = async ({ baseUrl, authMethod, apiKey, apiHeader }: C
     if (!rows) throw new Error('The API answered, but there is no list of records in it.');
     return rows;
 };
+
+/** Reads a REST API through our server, because most APIs do not allow direct calls from a browser. */
+export const fetchApiRows = async ({ baseUrl, authMethod, apiKey, apiHeader }: ConnectionDetails): Promise<Row[]> => {
+    if (!baseUrl) throw new Error('Enter the URL of the API.');
+    const headers: Record<string, string> = {};
+    if (authMethod === 'api_key' && apiKey && apiHeader) headers[apiHeader] = apiKey;
+    if (authMethod === 'bearer' && apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+    return readRows(await request('/proxy', { method: 'POST', body: { url: baseUrl, headers } }));
+};
+
+/** The server knows the address and the key of a saved source. The browser only has the key masked. */
+export const refreshApiRows = async (id: string): Promise<Row[]> => readRows(await request(`/data-sources/${id}/refresh`, { method: 'POST' }));

@@ -1,13 +1,38 @@
 import { DataSourceStatus, DataSourceType } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   IsArray,
   IsEnum,
+  IsIn,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
+
+export class ConnectionDetailsDto {
+  @IsOptional()
+  @IsString()
+  type?: string;
+
+  @IsOptional()
+  @IsString()
+  baseUrl?: string;
+
+  @IsOptional()
+  @IsIn(['none', 'api_key', 'bearer'])
+  authMethod?: 'none' | 'api_key' | 'bearer';
+
+  @IsOptional()
+  @IsString()
+  apiHeader?: string;
+
+  @IsOptional()
+  @IsString()
+  apiKey?: string;
+}
 
 export class CreateDataSourceDto {
   @IsString()
@@ -24,7 +49,9 @@ export class CreateDataSourceDto {
 
   @IsOptional()
   @IsObject()
-  connectionDetails?: Record<string, any>;
+  @ValidateNested()
+  @Type(() => ConnectionDetailsDto)
+  connectionDetails?: ConnectionDetailsDto;
 
   @IsObject()
   fields: Record<string, any>;

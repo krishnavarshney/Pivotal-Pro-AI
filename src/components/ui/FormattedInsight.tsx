@@ -1,4 +1,5 @@
 import { useMemo, FC } from 'react';
+import _ from 'lodash';
 import { cn } from './utils';
 
 export const FormattedInsight: FC<{ text: string, className?: string }> = ({ text, className }) => {
@@ -6,8 +7,8 @@ export const FormattedInsight: FC<{ text: string, className?: string }> = ({ tex
         if (!text) return '';
 
         // Pre-process the entire text for inline elements first
-        let processedText = text
-            .replace(/<br\s*\/?>/g, '\n')
+        // The text can come from a file or an AI answer, so any other HTML in it is shown as text
+        let processedText = _.escape(text.replace(/<br\s*\/?>/g, '\n'))
             .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
             .replace(/__(.*?)__/g, '<u>$1</u>')
             .replace(/==(.*?)(==|\n|$)/g, '<mark>$1</mark>');

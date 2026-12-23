@@ -18,9 +18,18 @@ if (!/test/.test(process.env.DATABASE_URL ?? '')) {
   );
 }
 
+// The real one, except where a test gives it one answer
+jest.mock('../src/proxy/safe-fetch', () => {
+  const actual = jest.requireActual<typeof import('../src/proxy/safe-fetch')>(
+    '../src/proxy/safe-fetch',
+  );
+  return { ...actual, safeFetch: jest.fn(actual.safeFetch) };
+});
+
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { safeFetch } from '../src/proxy/safe-fetch';
 
 type Agent = ReturnType<typeof request.agent>;
 
@@ -303,6 +312,206 @@ describe('API', () => {
     });
   });
 
+  describe('connected addresses', () => {
+    const fetchMock = jest.mocked(safeFetch);
+    const apiKey = 'live-key-5678';
+    const details = {
+      type: 'rest_api',
+      baseUrl: 'https://api.example.com/orders',
+      authMethod: 'api_key',
+      apiHeader: 'X-Api-Key',
+      apiKey,
+    };
+    const answer = (body: string, status = 200) =>
+      fetchMock.mockResolvedValueOnce({ status, body: Buffer.from(body) });
+    const connect = async (connectionDetails: object = details) => {
+      const res = await alice
+        .post('/api/data-sources')
+        .send({
+          workspaceId,
+          name: 'Orders',
+          type: 'api',
+          fields: { dimensions: [], measures: [] },
+          connectionDetails,
+        })
+        .expect(201);
+      expect(res.text).not.toContain(apiKey);
+      return res.body as { id: string; connectionDetails: typeof details };
+    };
+    const storedKey = async (id: string) =>
+      (
+        (await prisma.dataSource.findUniqueOrThrow({ where: { id } }))
+          .connectionDetails as { apiKey?: string }
+      ).apiKey;
+    const storePlain = (id: string) =>
+      prisma.dataSource.update({
+        where: { id },
+        data: { connectionDetails: details },
+      });
+    beforeEach(() => fetchMock.mockClear());
+
+    it('encrypts the key and never shows it in an answer', async () => {
+      const { id, connectionDetails } = await connect();
+      expect(connectionDetails).toEqual({ ...details, apiKey: '••••5678' });
+      expect(await storedKey(id)).toMatch(/^enc:v1:/);
+
+      answer('[{"a":1}]');
+      const answers = [
+        await alice.get(`/api/data-sources/${id}`).expect(200),
+        await alice
+          .get(`/api/data-sources?workspaceId=${workspaceId}`)
+          .expect(200),
+        await alice
+          .patch(`/api/data-sources/${id}`)
+          .send({ name: 'Renamed' })
+          .expect(200),
+        await upload(alice, id, gz(rows)).expect(200),
+        await alice.get('/api/workspaces').expect(200),
+        await alice.get(`/api/workspaces/${workspaceId}`).expect(200),
+        await alice.post(`/api/data-sources/${id}/refresh`).expect(200),
+      ];
+      for (const { text } of answers) {
+        expect(text).not.toContain(apiKey);
+        expect(text).not.toContain('enc:v1:');
+      }
+    });
+
+    it('masks a short key whole', async () => {
+      const { connectionDetails } = await connect({
+        ...details,
+        apiKey: '1234567',
+      });
+      expect(connectionDetails.apiKey).toBe('••••');
+    });
+
+    it('refreshes with what is stored and nothing from the request', async () => {
+      const { id } = await connect();
+      answer('[{"a":1}]');
+      const res = await alice
+        .post(`/api/data-sources/${id}/refresh`)
+        .send({
+          url: 'https://evil.example',
+          baseUrl: 'https://evil.example',
+          headers: { 'X-Other': '1' },
+        })
+        .expect(200);
+      expect(res.body).toEqual([{ a: 1 }]);
+      expect(res.headers['content-type']).toMatch(/^application\/json/);
+      expect(fetchMock.mock.calls).toEqual([
+        [{ url: details.baseUrl, headers: { 'X-Api-Key': apiKey } }],
+      ]);
+
+      const bearer = await connect({ ...details, authMethod: 'bearer' });
+      answer('[]');
+      await alice.post(`/api/data-sources/${bearer.id}/refresh`).expect(200);
+      expect(fetchMock.mock.lastCall?.[0].headers).toEqual({
+        Authorization: `Bearer ${apiKey}`,
+      });
+
+      answer('no', 403);
+      const failed = await alice
+        .post(`/api/data-sources/${id}/refresh`)
+        .expect(502);
+      expect(failed.body.message).toBe('The API responded with status 403.');
+    });
+
+    it('refuses a second user, a missing session and internal addresses', async () => {
+      const { id } = await connect();
+      await mallory.post(`/api/data-sources/${id}/refresh`).expect(404);
+      await request(app.getHttpServer())
+        .post(`/api/data-sources/${id}/refresh`)
+        .expect(401);
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      const internal = await connect({
+        ...details,
+        baseUrl: 'http://169.254.169.254/latest/meta-data',
+      });
+      const res = await alice
+        .post(`/api/data-sources/${internal.id}/refresh`)
+        .expect(502);
+      expect(res.body.message).toContain('This address is not allowed.');
+    });
+
+    it('keeps a key saved as plain text working, masks it and encrypts it', async () => {
+      const { id } = await connect();
+      await storePlain(id);
+      const read = await alice.get(`/api/data-sources/${id}`).expect(200);
+      expect(read.body.connectionDetails.apiKey).toBe('••••5678');
+
+      answer('[]');
+      await alice.post(`/api/data-sources/${id}/refresh`).expect(200);
+      expect(fetchMock.mock.lastCall?.[0].headers).toEqual({
+        'X-Api-Key': apiKey,
+      });
+      expect(await storedKey(id)).toMatch(/^enc:v1:/);
+
+      await storePlain(id);
+      await alice
+        .patch(`/api/data-sources/${id}`)
+        .send({ name: 'Orders' })
+        .expect(200);
+      expect(await storedKey(id)).toMatch(/^enc:v1:/);
+      answer('[]');
+      await alice.post(`/api/data-sources/${id}/refresh`).expect(200);
+      expect(fetchMock.mock.lastCall?.[0].headers).toEqual({
+        'X-Api-Key': apiKey,
+      });
+    });
+
+    it('does not store a mask, and does not let one replace the key', async () => {
+      const { id, connectionDetails } = await connect();
+      const before = await storedKey(id);
+      await alice
+        .patch(`/api/data-sources/${id}`)
+        .send({ connectionDetails })
+        .expect(200);
+      expect(await storedKey(id)).toBe(before);
+
+      const copy = await connect(connectionDetails);
+      expect(await storedKey(copy.id)).toBeUndefined();
+      const res = await alice
+        .post(`/api/data-sources/${copy.id}/refresh`)
+        .expect(400);
+      expect(res.body.message).toMatch(/enter the key/);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('asks for the key again when it can no longer be read', async () => {
+      const { id } = await connect();
+      const secret = process.env.ENCRYPTION_KEY;
+      process.env.ENCRYPTION_KEY = 'another secret than before';
+      try {
+        const read = await alice.get(`/api/data-sources/${id}`).expect(200);
+        expect(read.body.connectionDetails.apiKey).toBe('••••');
+        await alice
+          .patch(`/api/data-sources/${id}`)
+          .send({ name: 'Still works' })
+          .expect(200);
+        const res = await alice
+          .post(`/api/data-sources/${id}/refresh`)
+          .expect(400);
+        expect(res.body.message).toMatch(/enter the key/);
+        expect(fetchMock).not.toHaveBeenCalled();
+      } finally {
+        if (secret === undefined) delete process.env.ENCRYPTION_KEY;
+        else process.env.ENCRYPTION_KEY = secret;
+      }
+    });
+
+    it('refuses a key that is not text', () =>
+      alice
+        .post('/api/data-sources')
+        .send({
+          workspaceId,
+          name: 'Orders',
+          type: 'api',
+          fields: {},
+          connectionDetails: { ...details, apiKey: { a: 1 } },
+        })
+        .expect(400));
+  });
+
   describe('AI', () => {
     const generate = (agent: Agent) =>
       agent.post('/api/ai/generate').send({
@@ -396,7 +605,9 @@ describe('API', () => {
       } finally {
         process.env.GEMINI_API_KEY = '';
         await prisma.provider.deleteMany({
-          where: { OR: [{ id: row.id }, { name: { in: ['No models', 'Off'] } }] },
+          where: {
+            OR: [{ id: row.id }, { name: { in: ['No models', 'Off'] } }],
+          },
         });
       }
     });

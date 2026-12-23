@@ -209,12 +209,13 @@ it('handles 100,000 rows in under 700 ms', () => {
         City: `c${i % 500}`, Customer: `name ${i % 9000}`, Product: `product number ${i % 2000}`, Note: i % 3 ? null : `text ${i}`, Sales: (i % 977) + 0.25, Quantity: i % 9, Discount: (i % 5) / 10, Profit: (i % 311) - 40.5,
     }));
     const source = fromRows(rows);
-    // The best of three, because one run on a busy machine says little
+    // Processor time, best of three: the clock would also count the time other programs were running
     const durations = [1, 2, 3].map(() => {
-        const start = performance.now();
+        const start = process.cpuUsage();
         summarize(source);
         suggestPage(source);
-        return performance.now() - start;
+        const { user, system } = process.cpuUsage(start);
+        return (user + system) / 1000;
     });
     expect(Math.min(...durations)).toBeLessThan(700);
 });
