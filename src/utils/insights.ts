@@ -23,13 +23,13 @@ const RATE = /^(rates?|ratios?|percent(age)?s?|pct|scores?|ratings?|ranks?|grade
 const RATE_UNLESS_AMOUNT = /^(prices?|discounts?|margins?|growth|conversion|yields?)$/i;
 const AMOUNT = /^(amounts?|totals?|value|count)$/i;
 /** "Unit cost" and "Cost/unit" are for one. "Unit sales" and "Units" count many. */
-const FOR_ONE = /(?<!business[ _-]?)\bunit (cost|weight|profit|revenue|value)\b|\/ ?(unit|item|order|click|user|customer|person|hour|day|month|year|kg|km)\b/i;
+const FOR_ONE = /^(?!.*business[ _-]?unit (?!unit )).*\bunit (cost|weight|profit|revenue|value)\b|\/ ?(unit|item|order|click|user|customer|person|hour|day|month|year|kg|km)\b/i;
 
-const AVERAGED = /\b(average|avg|mean|median|per)\b/i;
+const AVERAGED = /\b(average|avg|mean|median|per|percent|percentage|pct|share of)\b/i;
 /** Hold a rate word, but are money. */
 const NOT_RATES = /\b(per diem|share capital)\b/i;
-/** "Share count" and "Number of ratings" are totals. "Share of total" is not. */
-const COUNTED = /^(number|count) of\b|(?<!\bof )\b(amounts?|counts?|totals?|numbers?)$/i;
+/** "Share count" and "Number of ratings" are totals. "Average of total" is not. */
+const COUNTED = /^(number|count) of\b|^(?!.*\bof \w+$).*\b(amounts?|counts?|totals?)$/i;
 
 /** Numbers to average and never to add up. Read from the words of the field name. */
 export const isRate = (name: string): boolean => {

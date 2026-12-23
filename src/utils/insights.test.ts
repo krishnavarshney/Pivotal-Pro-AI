@@ -221,7 +221,7 @@ it.each<[kind: string, expected: boolean, names: string[]]>([
     ['months', false, MONTHS.flatMap(month => [month, month.toUpperCase(), `${month} Sales`, `Sales ${month}`, `${month} 2024`, `${month}-24`])],
     ['words with a second meaning', false, ['Business Unit Revenue', 'Business Unit Cost', 'business_unit_revenue', 'businessUnitCost', 'Per Diem', 'Share Capital', 'Shares', 'Shares sold', 'Units', 'Conversions']],
     ['totals that hold a rate word', false, ['Share Count', 'Retention Amount', 'Index-free amounts', 'Rating Count', 'Total number', 'Retention Amount (USD)', 'Share Count 2024', 'Number of Ratings', 'Count of scores', 'Margin amount', 'Total margin']],
-    ['rates', true, ['Margin', 'Profit Margin', 'Unit Cost', 'Conversion Rate', 'Share', 'Market Share', 'Retention', 'Price Index', 'Average Order Count', 'Avg Amount', 'Orders per Customer Total', 'Cost/Unit', 'Share of Total', 'Percent of Total', 'Discount Amount %']],
+    ['rates', true, ['Margin', 'Profit Margin', 'Unit Cost', 'Conversion Rate', 'Share', 'Market Share', 'Retention', 'Price Index', 'Average Order Count', 'Avg Amount', 'Orders per Customer Total', 'Cost/Unit', 'Share of Total', 'Percent of Total', 'Discount Amount %', 'Percent of Grand Total', 'Percentage of Total Amount', 'Share of Total Amount', 'Percent Total', 'Rank Number', 'Rate of Total', 'Business Unit Unit Cost']],
 ])('tells rates from totals: %s', (_kind, expected, names) => {
     expect(names.filter(name => isRate(name) !== expected)).toEqual([]);
 });
