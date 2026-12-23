@@ -1,3 +1,4 @@
+import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
@@ -159,6 +160,61 @@ describe('API', () => {
         .post('/api/ai/generate')
         .send({ provider: 'gemini', messages: [] })
         .expect(401);
+    });
+
+    // No Twilio here, so make the row that verify-otp would and sign its session
+    const phoneSignUp = async (phoneNumber: string) => {
+      const { id } = await prisma.user.create({
+        data: {
+          phoneNumber,
+          email: `${phoneNumber}@phone.invalid`,
+          name: 'Mobile User',
+          passwordHash: '',
+        },
+      });
+      return `jwt=${app.get(JwtService).sign({ sub: id })}`;
+    };
+    const complete = (cookie: string, email: string) =>
+      request(app.getHttpServer())
+        .post('/api/auth/complete-profile')
+        .set('Cookie', cookie)
+        .send({ name: 'Pat', email, password: 'phone horse 1' });
+    const logIn = (email: string, password: string) =>
+      request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email, password });
+    // Later tests count the users
+    afterAll(() =>
+      prisma.user.deleteMany({ where: { phoneNumber: { not: null } } }),
+    );
+
+    it('does not let complete-profile change a normal account', async () => {
+      await alice
+        .post('/api/auth/complete-profile')
+        .send({
+          name: 'x',
+          email: 'taken-over@example.com',
+          password: 'new password 1',
+        })
+        .expect(403);
+      await logIn('alice@example.com', 'correct horse').expect(200);
+    });
+
+    it('lets a phone account complete its profile once', async () => {
+      const cookie = await phoneSignUp('+919876500001');
+      await complete(cookie, 'ALICE@example.com').expect(409);
+      await complete(cookie, 'pat@example.com').expect(200);
+      await logIn('pat@example.com', 'phone horse 1').expect(200);
+      await complete(cookie, 'pat2@example.com').expect(403);
+    });
+
+    it('lets only one of two requests at once complete a profile', async () => {
+      const cookie = await phoneSignUp('+919876500002');
+      const results = await Promise.all([
+        complete(cookie, 'sam@example.com'),
+        complete(cookie, 'sam2@example.com'),
+      ]);
+      expect(results.map((res) => res.status).sort()).toEqual([200, 403]);
     });
   });
 

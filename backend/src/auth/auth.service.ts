@@ -24,6 +24,10 @@ const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === 'P2002';
 
+// Held by a phone account until complete-profile; .invalid is reserved, so nobody can own the address
+const placeholderEmail = (phoneNumber: string) =>
+  `${phoneNumber}@phone.invalid`;
+
 @Injectable()
 export class AuthService {
   // Compared against when the email is unknown, so timing does not reveal which emails exist.
@@ -49,10 +53,9 @@ export class AuthService {
     const isNewUser = !user;
     if (isNewUser) await this.assertSignupsOpen();
     user ??= await this.prisma.user.create({
-      // Placeholder until complete-profile; .invalid is reserved, so nobody can own the address
       data: {
         phoneNumber,
-        email: `${phoneNumber}@phone.invalid`,
+        email: placeholderEmail(phoneNumber),
         name: 'Mobile User',
         passwordHash: '',
       },
@@ -90,12 +93,19 @@ export class AuthService {
   }
 
   async completeProfile(userId: string, dto: CompleteProfileDto) {
+    // It takes no old password, so it is only for an account that is still unfinished
+    const done = 'This account is already set up.';
+    const { phoneNumber } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+    if (!phoneNumber) throw new ForbiddenException(done);
     const existing = await this.findByEmail(dto.email);
     if (existing && existing.id !== userId)
       throw new ConflictException('Email already in use');
     try {
       const user = await this.prisma.user.update({
-        where: { id: userId },
+        // In the update itself, so two requests at once cannot both pass
+        where: { id: userId, email: placeholderEmail(phoneNumber) },
         data: {
           name: dto.name,
           email: dto.email.toLowerCase(),
@@ -108,6 +118,11 @@ export class AuthService {
     } catch (error) {
       if (isUniqueViolation(error))
         throw new ConflictException('Email already in use');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      )
+        throw new ForbiddenException(done);
       throw error;
     }
   }
