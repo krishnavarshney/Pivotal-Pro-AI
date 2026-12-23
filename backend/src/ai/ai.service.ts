@@ -93,7 +93,8 @@ export class AiService {
     signal?: AbortSignal,
   ): AsyncGenerator<string> {
     const key = await this.resolveKey(userId, dto.provider);
-    const model = await this.checkSharedUse(userId, dto, key);
+    const model = this.checkSharedUse(dto, key);
+    const usageId = await this.reserveUsage(userId, key.providerId, model);
     const usage: Usage = { tokensIn: 0, tokensOut: 0 };
     const abortSignal = AbortSignal.any([
       AbortSignal.timeout(TIMEOUT_MS),
@@ -110,10 +111,12 @@ export class AiService {
       if (signal?.aborted) return;
       throw this.toHttpError(dto.provider, error);
     } finally {
-      // Failed calls count too, otherwise retries would get around the daily limit.
-      await this.prisma.tokenUsage.create({
-        data: { userId, providerId: key.providerId, model, cost: 0, ...usage },
-      });
+      // A failure here must not replace the answer or the provider's error.
+      await this.prisma.tokenUsage
+        .update({ where: { id: usageId }, data: usage })
+        .catch((error) =>
+          this.logger.warn(`Token usage not saved: ${String(error)}`),
+        );
     }
   }
 
@@ -214,12 +217,8 @@ export class AiService {
     );
   }
 
-  /** Someone else pays for a shared key, so it gets a daily limit, a prompt limit and a fixed model list. */
-  private async checkSharedUse(
-    userId: string,
-    dto: GenerateDto,
-    key: ResolvedKey,
-  ): Promise<string> {
+  /** Someone else pays for a shared key, so it gets a prompt limit and a fixed model list. */
+  private checkSharedUse(dto: GenerateDto, key: ResolvedKey): string {
     if (key.providerId === OWN_KEY) {
       const model =
         dto.model ||
@@ -237,24 +236,50 @@ export class AiService {
         'This prompt is too long for the shared AI key. Add your own key in Settings.',
       );
     }
-    const startOfDay = new Date();
-    startOfDay.setUTCHours(0, 0, 0, 0);
-    const used = await this.prisma.tokenUsage.count({
-      where: {
-        userId,
-        providerId: { not: OWN_KEY },
-        timestamp: { gte: startOfDay },
-      },
-    });
-    if (used >= DAILY_SHARED_REQUESTS) {
-      throw new HttpException(
-        `You have used today's ${DAILY_SHARED_REQUESTS} free AI requests. Add your own key in Settings to continue.`,
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
     // Only the server's Gemini key comes without a list.
     const allowed = key.models ?? [DEFAULT_GEMINI_MODEL];
     return dto.model && allowed.includes(dto.model) ? dto.model : allowed[0];
+  }
+
+  /**
+   * Writes the usage row before the call, so it counts at once and even if the call fails.
+   * For a shared key the user's row is locked, so parallel requests cannot pass the daily limit.
+   */
+  private async reserveUsage(
+    userId: string,
+    providerId: number,
+    model: string,
+  ): Promise<number> {
+    const data = {
+      userId,
+      providerId,
+      model,
+      cost: 0,
+      tokensIn: 0,
+      tokensOut: 0,
+    };
+    if (providerId === OWN_KEY)
+      return (await this.prisma.tokenUsage.create({ data })).id;
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${userId} FOR NO KEY UPDATE`;
+      const startOfDay = new Date();
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      const used = await tx.tokenUsage.count({
+        where: {
+          userId,
+          providerId: { not: OWN_KEY },
+          timestamp: { gte: startOfDay },
+        },
+      });
+      if (used >= DAILY_SHARED_REQUESTS) {
+        throw new HttpException(
+          `You have used today's ${DAILY_SHARED_REQUESTS} free AI requests. Add your own key in Settings to continue.`,
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      return (await tx.tokenUsage.create({ data })).id;
+    });
   }
 
   private async *gemini(

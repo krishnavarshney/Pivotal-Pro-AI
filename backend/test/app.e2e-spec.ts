@@ -714,6 +714,44 @@ describe('API', () => {
         (await admin.get('/api/admin/overview').expect(200)).body.totalUsers,
       ).toBe(3);
     });
+
+    const aliceUsage = () =>
+      prisma.tokenUsage.findMany({ where: { user: { name: 'alice' } } });
+    const forgetAliceUsage = () =>
+      prisma.tokenUsage.deleteMany({ where: { user: { name: 'alice' } } });
+
+    it('holds the daily limit when requests arrive at once', async () => {
+      await forgetAliceUsage();
+      const statuses = await Promise.all(
+        Array.from({ length: 10 }, async () => (await generate(alice)).status),
+      );
+      expect(statuses.sort()).toEqual([200, 200, ...Array(8).fill(429)]);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const rows = await aliceUsage();
+      expect(rows.map((r) => [r.tokensIn, r.tokensOut])).toEqual([
+        [3, 1],
+        [3, 1],
+      ]);
+    });
+
+    it('counts a failed call, and keeps the answer when usage cannot be saved', async () => {
+      await forgetAliceUsage();
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ error: { message: 'boom' } }, { status: 500 }),
+      );
+      expect((await generate(alice).expect(502)).body.message).toMatch(/boom/);
+      expect(await aliceUsage()).toMatchObject([{ tokensIn: 0, tokensOut: 0 }]);
+
+      const update = jest
+        .spyOn(prisma.tokenUsage, 'update')
+        .mockRejectedValueOnce(new Error('database gone'));
+      expect((await generate(alice).expect(200)).body).toEqual({
+        text: 'hello',
+      });
+      expect(update).toHaveBeenCalled();
+      update.mockRestore();
+      await generate(alice).expect(429);
+    });
   });
 
   describe('profile', () => {
