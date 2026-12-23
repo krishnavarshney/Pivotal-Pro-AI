@@ -13,7 +13,7 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
     const allPages = workspaces.flatMap(ws => ws.pages);
     
     const [selectedPageId, setSelectedPageId] = useState<string>(allPages[0]?.id || '');
-    const [title, setTitle] = useState<string>(allPages[0] ? `${allPages[0].name} - AI Story` : 'AI Generated Story');
+    const [title, setTitle] = useState<string>(allPages[0] ? `${allPages[0].name} - AI story` : 'AI generated story');
     const [tone, setTone] = useState<StoryTone>('Executive');
     
     const handleGenerate = () => {
@@ -32,12 +32,12 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Sparkle size={20}/> Generate Story with AI</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Sparkle size={20}/> Generate story with AI</DialogTitle>
                     <DialogDescription>Let AI create a narrative from one of your pages.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">
                     <div>
-                        <label className="text-sm font-medium">Story Title</label>
+                        <label className="text-sm font-medium">Story title</label>
                         <input
                             type="text"
                             value={title}
@@ -52,7 +52,7 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
                             onChange={e => {
                                 setSelectedPageId(e.target.value);
                                 const page = allPages.find(p => p.id === e.target.value);
-                                if (page) setTitle(`${page.name} - AI Story`);
+                                if (page) setTitle(`${page.name} - AI story`);
                             }}
                             className={cn(inputClasses, "mt-1")}
                         >
@@ -62,11 +62,12 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
                         </select>
                     </div>
                     <div>
-                        <label className="text-sm font-medium">Narrative Tone</label>
+                        <label className="text-sm font-medium">Narrative tone</label>
                         <div className="flex items-center gap-2 mt-1">
                             {(['Executive', 'Detailed', 'Casual'] as StoryTone[]).map(t => (
                                 <button
                                     key={t}
+                                    aria-pressed={tone === t}
                                     onClick={() => setTone(t)}
                                     className={`flex-1 p-2 rounded-md text-sm font-semibold border ${tone === t ? 'bg-primary/10 border-primary text-primary' : 'bg-secondary hover:bg-accent'}`}
                                 >
@@ -78,7 +79,7 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
-                    <Button onClick={handleGenerate}>Generate Story</Button>
+                    <Button onClick={handleGenerate}>Generate story</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

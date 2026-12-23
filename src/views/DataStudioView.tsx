@@ -74,7 +74,7 @@ const TransformationCard: React.FC<{ transform: Transformation; onRemove: (id: s
                         </p>
                     </div>
                 </div>
-                <button onClick={() => onRemove(transform.id)} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" aria-label={`Remove ${transform.type} step`}>
+                <button onClick={() => onRemove(transform.id)} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring flex-shrink-0" aria-label={`Remove ${transform.type} step`}>
                     <X size={14}/>
                 </button>
             </div>
@@ -91,7 +91,7 @@ const AiSuggestionCard: React.FC<{ suggestion: AiDataSuggestion; onApply: () => 
             <div>
                 <p className="font-semibold text-sm text-foreground">{suggestion.title}</p>
                 <p className="text-xs text-muted-foreground mt-1">{suggestion.description}</p>
-                <Button variant="secondary" onClick={onApply} className="text-xs py-1 px-2 mt-3 hover:bg-primary/20">Apply Suggestion</Button>
+                <Button variant="secondary" onClick={onApply} className="text-xs py-1 px-2 mt-3 hover:bg-primary/20">Apply suggestion</Button>
             </div>
         </div>
     </div>
@@ -202,7 +202,7 @@ const StudioSidebar: React.FC<{
             <div className="p-4 border-t border-border flex-shrink-0 space-y-2">
                 {isAiReady && (
                     <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={isGenerating}>
-                        <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI Suggestions'}
+                        <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI suggestions'}
                     </Button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
@@ -254,7 +254,7 @@ const DataGrid: React.FC<{
                                                 <span>{field.simpleName}</span>
                                                 {sort?.key === field.name && (sort.order === 'asc' ? <ArrowUpAZ className="text-primary"/> : <ArrowDownAZ className="text-primary"/>)}
                                             </button>
-                                            <button onClick={(e) => onColumnMenu(e, field)} className="p-1 rounded opacity-0 group-hover:opacity-100 text-muted-foreground hover:bg-muted hover:text-foreground transition-opacity" aria-label={`Options for ${field.simpleName} column`}><MoreVertical /></button>
+                                            <button onClick={(e) => onColumnMenu(e, field)} className="p-1 rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Options for ${field.simpleName} column`}><MoreVertical /></button>
                                         </div>
                                     </th>
                                 ))}
@@ -319,34 +319,34 @@ export const DataStudioView: React.FC = () => {
     const openFieldContextMenu = (e: React.MouseEvent, field: Field) => {
         e.preventDefault();
         let items: ContextMenuItem[] = [
-            { label: 'Sort Ascending', icon: <ArrowUpAZ/>, onClick: () => handleSort(field.name) },
-            { label: 'Sort Descending', icon: <ArrowDownAZ/>, onClick: () => handleSort(field.name) },
+            { label: 'Sort ascending', icon: <ArrowUpAZ/>, onClick: () => handleSort(field.name) },
+            { label: 'Sort descending', icon: <ArrowDownAZ/>, onClick: () => handleSort(field.name) },
             { label: '---', onClick: ()=>{}},
             { label: 'Rename...', icon: <Pencil/>, onClick: () => openInputModal({
-                title: `Rename Field`,
+                title: `Rename field`,
                 message: `Enter a new name for "${field.simpleName}".`,
-                inputLabel: "New Field Name",
+                inputLabel: "New field name",
                 initialValue: field.simpleName,
                 actionLabel: "Rename",
                 onConfirm: (newName) => addTransformation(activeSource.id, TransformationType.RENAME_FIELD, { oldName: field.name, newName })
             }) },
-            { label: 'Duplicate...', icon: <Copy/>, onClick: () => openInputModal({ title: `Duplicate ${field.simpleName}`, inputLabel: "New Field Name", initialValue: `${field.simpleName}_copy`, onConfirm: (newName) => addTransformation(activeSource.id, TransformationType.DUPLICATE_FIELD, { fieldName: field.name, newFieldName: newName }) })},
-            { label: 'Delete...', icon: <Trash/>, onClick: () => openConfirmationModal({ title: 'Delete Field?', message: `Delete "${field.simpleName}"?`, onConfirm: () => addTransformation(activeSource.id, TransformationType.DELETE_FIELD, { name: field.name }) }) },
+            { label: 'Duplicate...', icon: <Copy/>, onClick: () => openInputModal({ title: `Duplicate ${field.simpleName}`, inputLabel: "New field name", initialValue: `${field.simpleName}_copy`, onConfirm: (newName) => addTransformation(activeSource.id, TransformationType.DUPLICATE_FIELD, { fieldName: field.name, newFieldName: newName }) })},
+            { label: 'Delete...', icon: <Trash/>, onClick: () => openConfirmationModal({ title: 'Delete field?', message: `Delete "${field.simpleName}"?`, onConfirm: () => addTransformation(activeSource.id, TransformationType.DELETE_FIELD, { name: field.name }) }) },
         ];
         
         const typeChangeItems: ContextMenuItem[] = [{ label: '---', onClick:()=>{} }];
         if(field.type !== FieldType.MEASURE) typeChangeItems.push({ label: 'Treat as number', icon: <Hash/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.MEASURE }) });
         if(field.type !== FieldType.DIMENSION) typeChangeItems.push({ label: 'Treat as category', icon: <Type/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.DIMENSION }) });
-        if(field.type !== FieldType.DATETIME) typeChangeItems.push({ label: 'Convert to Date/Time', icon: <Clock/>, onClick: () => addTransformation(activeSource.id, TransformationType.CONVERT_TO_DATETIME, { fieldName: field.name }) });
+        if(field.type !== FieldType.DATETIME) typeChangeItems.push({ label: 'Convert to date/time', icon: <Clock/>, onClick: () => addTransformation(activeSource.id, TransformationType.CONVERT_TO_DATETIME, { fieldName: field.name }) });
         if(typeChangeItems.length > 1) items.push(...typeChangeItems);
         
         if (field.type === FieldType.DIMENSION) {
             items.push({ label: '---', onClick: ()=>{}},
-                { label: 'Split Column...', icon: <ColumnsIcon/>, onClick: () => openSplitColumnModal(field, (payload) => addTransformation(activeSource.id, TransformationType.SPLIT_COLUMN, payload))},
-                { label: 'Trim Whitespace', icon: <Baseline/>, onClick: () => addTransformation(activeSource.id, TransformationType.STANDARDIZE_TEXT, { fieldName: field.name, operation: 'trim' }) }
+                { label: 'Split column...', icon: <ColumnsIcon/>, onClick: () => openSplitColumnModal(field, (payload) => addTransformation(activeSource.id, TransformationType.SPLIT_COLUMN, payload))},
+                { label: 'Trim whitespace', icon: <Baseline/>, onClick: () => addTransformation(activeSource.id, TransformationType.STANDARDIZE_TEXT, { fieldName: field.name, operation: 'trim' }) }
             );
         }
-        items.push({ label: '---', onClick: ()=>{}}, { label: 'Fill Nulls...', icon: <CircleSlash/>, onClick: () => openInputModal({ title: `Fill Nulls in "${field.simpleName}"`, inputLabel: 'Value to fill with', onConfirm: (value) => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'value', value }) }) });
+        items.push({ label: '---', onClick: ()=>{}}, { label: 'Fill nulls...', icon: <CircleSlash/>, onClick: () => openInputModal({ title: `Fill nulls in "${field.simpleName}"`, inputLabel: 'Value to fill with', onConfirm: (value) => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'value', value }) }) });
         openContextMenu(e.clientX, e.clientY, items);
     };
 

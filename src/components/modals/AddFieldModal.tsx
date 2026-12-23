@@ -57,12 +57,12 @@ const InitialStep: FC<{ onSelectFormula: () => void; onSelectGrouping: () => voi
     <div className="flex flex-col md:flex-row items-stretch justify-center gap-6 p-6">
         <button onClick={onSelectFormula} className="flex-1 p-8 rounded-xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all text-center">
             <Calculator size={32} className="mx-auto text-primary mb-3" />
-            <h3 className="font-bold text-lg text-foreground">From Formula</h3>
+            <h3 className="font-bold text-lg text-foreground">From formula</h3>
             <p className="text-sm text-muted-foreground">Create a field using mathematical or logical expressions.</p>
         </button>
         <button onClick={onSelectGrouping} className="flex-1 p-8 rounded-xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all text-center">
             <Braces size={32} className="mx-auto text-primary mb-3" />
-            <h3 className="font-bold text-lg text-foreground">By Grouping</h3>
+            <h3 className="font-bold text-lg text-foreground">By grouping</h3>
             <p className="text-sm text-muted-foreground">Manually group existing values into new categories.</p>
         </button>
     </div>
@@ -153,7 +153,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
         try {
             const generatedFormula = await aiService.getAiFormulaSuggestion(aiConfig, allFields, aiPrompt);
             setFormula(generatedFormula);
-        } catch (error) { notificationService.error(`AI Error: ${(error as Error).message}`); } finally { setIsGenerating(false); }
+        } catch (error) { notificationService.error(`AI error: ${(error as Error).message}`); } finally { setIsGenerating(false); }
     };
     
     const handleSave = () => { if (validate()) onSave(fieldName.trim(), formula); };
@@ -260,7 +260,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
         <div className="flex flex-col h-full">
             <main className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,320px] min-h-0">
                 <div className="flex flex-col p-4 md:p-6 gap-4 border-b md:border-b-0 md:border-r border-border">
-                    <input type="text" placeholder="New Field Name" value={fieldName} onChange={e => setFieldName(e.target.value)} className={inputClasses}/>
+                    <input type="text" placeholder="New field name" value={fieldName} onChange={e => setFieldName(e.target.value)} className={inputClasses}/>
                     <div className="h-full flex flex-col relative border border-input rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-ring">
                         <textarea ref={textareaRef} value={formula} onChange={e => { setFormula(e.target.value); updateSuggestions(); }} onScroll={handleTextareaScroll} placeholder="e.g., [Sales] - [Profit]" className="absolute inset-0 w-full h-full p-3 font-mono text-sm tracking-wider bg-transparent text-transparent caret-foreground resize-none leading-relaxed focus:outline-none z-10" spellCheck="false" onKeyDown={handleKeyDown} onBlur={() => setTimeout(() => setSuggestionPos(null), 150)} onClick={updateSuggestions} />
                         <div ref={highlightRef} className="absolute inset-0 w-full h-full overflow-auto bg-background pointer-events-none">
@@ -353,7 +353,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                     <span className={validation.isValid ? 'text-green-500' : 'text-destructive'}>{validation.message}</span>
                 </div>
                 <Button variant="outline" onClick={onClose}>Cancel</Button>
-                <Button onClick={handleSave} disabled={!validation.isValid}>Create Field</Button>
+                <Button onClick={handleSave} disabled={!validation.isValid}>Create field</Button>
             </DialogFooter>
         </div>
     );
@@ -478,10 +478,10 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
     return (
         <div className="flex flex-col h-full">
             <div className="p-4 md:p-6 border-b border-border flex-shrink-0 space-y-4">
-                <input type="text" placeholder="New Field Name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
+                <input type="text" placeholder="New field name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
                  <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg">
-                    <button onClick={() => setActiveTab('mapping')} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'mapping' ? 'bg-background text-primary' : 'text-muted-foreground hover:text-foreground'}`}>By Value Mapping</button>
-                    <button onClick={() => setActiveTab('rules')} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'rules' ? 'bg-background text-primary' : 'text-muted-foreground hover:text-foreground'}`}>By Rules</button>
+                    <button onClick={() => setActiveTab('mapping')} aria-pressed={activeTab === 'mapping'} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'mapping' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>By value mapping</button>
+                    <button onClick={() => setActiveTab('rules')} aria-pressed={activeTab === 'rules'} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'rules' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>By rules</button>
                 </div>
             </div>
             <div className="flex-grow min-h-0 overflow-hidden">
@@ -491,14 +491,14 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                          <div className="p-4 pt-0 md:p-6 md:pt-0 flex flex-col h-full">
                             <div className="flex-shrink-0 grid grid-cols-1 md:grid-cols-2 gap-4 items-end mb-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground block mb-1">Source Field</label>
+                                    <label className="text-xs font-semibold text-muted-foreground block mb-1">Source field</label>
                                     <select value={selectedField?.name || ''} onChange={e => setSelectedField(sourceFields.find(f => f.name === e.target.value) || null)} className={inputClasses}>
                                         <option value="" disabled>Select source field...</option>
                                         {sourceFields.filter(f => f.type === FieldType.DIMENSION).map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground block mb-1">New Group</label>
+                                    <label className="text-xs font-semibold text-muted-foreground block mb-1">New group</label>
                                     <div className="flex items-center gap-2">
                                         <input type="text" placeholder="New group name..." value={newGroupName} onChange={e => setNewGroupName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddNewGroup()} className={`${inputClasses} w-full`} />
                                         <Button onClick={handleAddNewGroup} size="icon" className="h-10 w-10 flex-shrink-0"><Plus/></Button>
@@ -507,7 +507,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                             </div>
                             <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,1fr] gap-6 min-h-0">
                                 <div className="border border-border rounded-lg bg-background overflow-hidden flex flex-col">
-                                    <div className="p-3 border-b border-border font-semibold text-sm flex-shrink-0">Available Values ({ungroupedValues.length})</div>
+                                    <div className="p-3 border-b border-border font-semibold text-sm flex-shrink-0">Available values ({ungroupedValues.length})</div>
                                     <div className="p-2 border-b border-border relative"><Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" /><input type="text" placeholder="Search values..." value={ungroupedSearch} onChange={e => setUngroupedSearch(e.target.value)} className="w-full bg-transparent focus:outline-none text-sm pl-8 h-7" /></div>
                                     <div className="overflow-y-auto p-1">{ungroupedValues.map(v => <ValueListItem key={String(v)} value={v} isSelected={selectedUngrouped.has(v)} onToggle={() => setSelectedUngrouped(s => { const newSet = new Set(s); if(newSet.has(v)) newSet.delete(v); else newSet.add(v); return newSet; })} />)}</div>
                                     <div className="p-2 border-t mt-auto border-border flex-shrink-0">
@@ -534,8 +534,8 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                                     </div>
                                 ))}
                             </div>
-                            <Button variant="outline" onClick={() => setRules([...rules, {id: newId(), sourceField: sourceFields[0]?.name || '', condition: FilterCondition.EQUALS, value: '', output: ''}])}><Plus size={16}/> Add Rule</Button>
-                            <div className="pt-4 border-t border-border"><label className="text-sm font-medium">Default Value</label><input type="text" placeholder="Value if no rules match (optional)" value={defaultValue} onChange={e => setDefaultValue(e.target.value)} className={`${inputClasses} mt-1`} /></div>
+                            <Button variant="outline" onClick={() => setRules([...rules, {id: newId(), sourceField: sourceFields[0]?.name || '', condition: FilterCondition.EQUALS, value: '', output: ''}])}><Plus size={16}/> Add rule</Button>
+                            <div className="pt-4 border-t border-border"><label className="text-sm font-medium">Default value</label><input type="text" placeholder="Value if no rules match (optional)" value={defaultValue} onChange={e => setDefaultValue(e.target.value)} className={`${inputClasses} mt-1`} /></div>
                         </div>
                     )}
                 </MotionDiv>
@@ -545,7 +545,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                 <Button variant="outline" onClick={onBack}><ArrowLeft/> Back</Button>
                 <div className="flex-grow"></div>
                 <Button variant="outline" onClick={onClose}>Cancel</Button>
-                <Button onClick={handleSave}>Create Field</Button>
+                <Button onClick={handleSave}>Create field</Button>
             </DialogFooter>
         </div>
     );
@@ -598,7 +598,7 @@ export const AddFieldModal: FC<AddFieldModalProps> = ({ isOpen, onClose, sourceI
             <DialogOverlay />
             <DialogContent containerClassName={cn("w-[95%] max-w-lg transition-all duration-300", step !== 'initial' && "max-w-screen-xl")} className="h-[85vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Plus size={20}/> Add New Field</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Plus size={20}/> Add new field</DialogTitle>
                     <DialogDescription>Create a new column in your dataset from a formula or by grouping existing values.</DialogDescription>
                 </DialogHeader>
                 <AnimatePresence mode="wait">

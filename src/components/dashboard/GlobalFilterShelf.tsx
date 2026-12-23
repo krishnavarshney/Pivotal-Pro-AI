@@ -3,7 +3,6 @@ import { Filter, Aperture } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
-import { HelpIcon } from '../ui/HelpIcon';
 import { ShelfPill } from '../ui/Pill';
 import { NlpFilterBar } from './NlpFilterBar';
 
@@ -35,7 +34,6 @@ export const GlobalFilterShelf: FC = () => {
                      <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
                         <Filter size={14} /> Page filters
                     </Button>
-                    <HelpIcon helpText="Page filters apply to all widgets on this page. Cross-filters are temporary filters created by clicking on data points within a widget." />
                 </div>
                 <div className="flex-grow flex items-center gap-2 flex-wrap min-h-[36px]">
                      <AnimatePresence>

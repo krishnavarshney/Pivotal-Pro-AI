@@ -47,9 +47,9 @@ export const DashboardView: React.FC = () => {
             const element = document.getElementById(`widget-wrapper-${scrollToWidgetId}`);
             if (element) {
                 element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                element.classList.add('highlight-widget');
+                element.classList.add('animate-highlight-pulse');
                 setTimeout(() => {
-                    element.classList.remove('highlight-widget');
+                    element.classList.remove('animate-highlight-pulse');
                     setScrollToWidgetId(null);
                 }, 2000);
             } else {
@@ -101,9 +101,9 @@ export const DashboardView: React.FC = () => {
                              const isSelected = selectedWidgetIds.includes(widget.id);
                              return (
                                  <div key={widget.id} id={`widget-wrapper-${widget.id}`} className={cn(
-                                     "flex flex-col h-full relative group/widgetwrapper",
+                                     "flex flex-col h-full relative rounded-xl group/widgetwrapper",
                                      dashboardMode === 'edit' && 'transition-all duration-200',
-                                     dashboardMode === 'edit' && isSelected && "ring-2 ring-primary ring-offset-2 ring-offset-background rounded-xl z-10",
+                                     dashboardMode === 'edit' && isSelected && "ring-2 ring-primary ring-offset-2 ring-offset-background z-10",
                                      dashboardMode === 'edit' && selectedWidgetIds.length > 0 && !isSelected && "opacity-70 hover:opacity-100"
                                  )}>
                                      {dashboardMode === 'edit' && (

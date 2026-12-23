@@ -97,7 +97,7 @@ export const InsightHubView: FC = () => {
                             {([['all', 'All', all.length], ['saved', 'Saved', saved.length]] as const).map(([id, label, count]) => (
                                 <button
                                     key={id} aria-pressed={tab === id} onClick={() => setTab(id)}
-                                    className={cn('px-3 py-2 rounded-md text-sm font-medium', tab === id ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                                    className={cn('px-3 py-2 rounded-md text-sm font-medium', tab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
                                 >
                                     {label} <span className="tabular-nums">{count}</span>
                                 </button>

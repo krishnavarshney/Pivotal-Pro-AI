@@ -4,7 +4,7 @@ import _ from 'lodash';
 import { Settings, Paintbrush, Sliders, Columns, List, Hash, Filter, Check, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings } from '../../../utils/types';
-import { inputClasses, labelClasses } from '../../ui/utils';
+import { inputClasses, labelClasses, segmentClasses } from '../../ui/utils';
 import { ChartTypeSelector } from '../../ui/ChartTypeSelector';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
 import { Shelf } from '../../ui/Shelf';
@@ -47,53 +47,54 @@ const SectionSettingsPanel: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h4 className="text-base font-semibold text-foreground mb-3">Text Formatting</h4>
+                <h4 className="text-base font-semibold text-foreground mb-3">Text formatting</h4>
                 <div className="space-y-4">
                     <div>
-                        <label className={labelClasses}>Font Family</label>
+                        <label className={labelClasses}>Font family</label>
                         <select value={settings.fontFamily || 'var(--font-display)'} onChange={e => handleSettingsChange({ fontFamily: e.target.value })} className={`${inputClasses} mt-1`}>
                             {fontFamilies.map(f => <option key={f} value={f}>{f.replace(/var\(--font-|\)/g, '').split(',')[0]}</option>)}
                         </select>
                     </div>
                     <div>
-                        <label className={labelClasses}>Font Size ({settings.fontSize || 18}px)</label>
+                        <label className={labelClasses}>Font size ({settings.fontSize || 18}px)</label>
                         <Slider min={12} max={48} step={1} value={settings.fontSize || 18} onChange={v => handleSettingsChange({ fontSize: v as number })} />
                     </div>
                     <div>
-                        <label className={labelClasses}>Font Weight</label>
+                        <label className={labelClasses}>Font weight</label>
                         <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg mt-1">
-                            <button onClick={() => handleSettingsChange({ fontWeight: 'normal' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.fontWeight !== 'bold' ? 'bg-background' : ''}`}>Normal</button>
-                            <button onClick={() => handleSettingsChange({ fontWeight: 'bold' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.fontWeight === 'bold' ? 'bg-background' : ''}`}>Bold</button>
+                            {([['normal', 'Normal'], ['bold', 'Bold']] as const).map(([value, label]) => (
+                                <button key={value} aria-pressed={(settings.fontWeight ?? 'normal') === value} onClick={() => handleSettingsChange({ fontWeight: value })} className={segmentClasses((settings.fontWeight ?? 'normal') === value)}>{label}</button>
+                            ))}
                         </div>
                     </div>
                     <div>
-                        <label className={labelClasses}>Text Align</label>
+                        <label className={labelClasses}>Text align</label>
                         <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg mt-1">
-                            <button onClick={() => handleSettingsChange({ textAlign: 'left' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'left' ? 'bg-background' : ''}`}>Left</button>
-                            <button onClick={() => handleSettingsChange({ textAlign: 'center' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'center' ? 'bg-background' : ''}`}>Center</button>
-                            <button onClick={() => handleSettingsChange({ textAlign: 'right' })} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${settings.textAlign === 'right' ? 'bg-background' : ''}`}>Right</button>
+                            {([['left', 'Left'], ['center', 'Center'], ['right', 'Right']] as const).map(([value, label]) => (
+                                <button key={value} aria-pressed={(settings.textAlign ?? 'left') === value} onClick={() => handleSettingsChange({ textAlign: value })} className={segmentClasses((settings.textAlign ?? 'left') === value)}>{label}</button>
+                            ))}
                         </div>
                     </div>
                     <div>
-                        <label className={labelClasses}>Text Color</label>
+                        <label className={labelClasses}>Text color</label>
                         <ColorPicker color={settings.color} onChange={c => handleSettingsChange({ color: c })} />
                     </div>
                 </div>
             </div>
 
             <div>
-                <h4 className="text-base font-semibold text-foreground mb-3 pt-6 border-t border-border">Container Formatting</h4>
+                <h4 className="text-base font-semibold text-foreground mb-3 pt-6 border-t border-border">Container formatting</h4>
                 <div className="space-y-4">
                     <div>
-                        <label className={labelClasses}>Background Color</label>
+                        <label className={labelClasses}>Background color</label>
                         <ColorPicker color={settings.backgroundColor} onChange={c => handleSettingsChange({ backgroundColor: c })} />
                     </div>
                     <div>
-                        <label className={labelClasses}>Border Radius ({settings.borderRadius || 12}px)</label>
+                        <label className={labelClasses}>Border radius ({settings.borderRadius || 12}px)</label>
                         <Slider min={0} max={32} step={1} value={settings.borderRadius || 12} onChange={v => handleSettingsChange({ borderRadius: v as number })} />
                     </div>
                     <div>
-                        <label className={labelClasses}>Vertical Padding ({settings.paddingY || 8}px)</label>
+                        <label className={labelClasses}>Vertical padding ({settings.paddingY || 8}px)</label>
                         <Slider min={0} max={32} step={1} value={settings.paddingY || 8} onChange={v => handleSettingsChange({ paddingY: v as number })} />
                     </div>
                     <div>
@@ -103,7 +104,7 @@ const SectionSettingsPanel: React.FC = () => {
                             <option value="sm">Small</option>
                             <option value="md">Medium</option>
                             <option value="lg">Large</option>
-                            <option value="xl">Extra Large</option>
+                            <option value="xl">Extra large</option>
                         </select>
                     </div>
                 </div>
@@ -158,7 +159,7 @@ export const ConfigurationPanel: React.FC = () => {
         return (
             <div className="h-full flex flex-col p-4 gap-4">
                 <div className="flex-shrink-0">
-                    <label className="text-sm font-medium text-muted-foreground mb-1">Section Title</label>
+                    <label className="text-sm font-medium text-muted-foreground mb-1">Section title</label>
                     <input type="text" value={localWidget.title} onChange={e => handleUpdate({ title: e.target.value })} className={`${inputClasses} text-base font-semibold`} />
                 </div>
                  <div className="flex-grow overflow-y-auto -mr-4 pr-4">
@@ -198,7 +199,7 @@ export const ConfigurationPanel: React.FC = () => {
         return (
             <div className="p-4 space-y-4">
                 <div>
-                    <Label>Field to Filter</Label>
+                    <Label>Field to filter</Label>
                     <Select value={targetField?.name ?? ''} onValueChange={handleFieldChange}>
                         <SelectTrigger>
                             <SelectValue placeholder="Select a field..." />
@@ -212,7 +213,7 @@ export const ConfigurationPanel: React.FC = () => {
                 </div>
                 {targetField && (
                     <div>
-                        <Label>Display As</Label>
+                        <Label>Display as</Label>
                         <Select
                             value={localWidget.controlSettings?.display || ''}
                             onValueChange={(val) => handleUpdate(w => ({...w, controlSettings: { display: val as any }}))}
@@ -337,7 +338,7 @@ export const ConfigurationPanel: React.FC = () => {
         { id: 'columns', title: isBubbleOrScatter ? 'X axis (number)' : 'Columns', helpText: 'Fields on this shelf create columns in a table or points along the X-axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
         { id: 'rows', title: isBubbleOrScatter ? 'Y axis (number)' : 'Rows', helpText: 'Fields on this shelf create rows in a table or points along the Y-axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
         { id: 'values', title: isBubbleChart ? 'Bubble size (number)' : 'Values (numbers)', helpText: 'Fields on this shelf determine the numeric values for your visualization, like bar height or line position.', condition: () => !isScatterChart, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
-        { id: 'values2', title: 'Second axis (numbers)', helpText: 'For Dual Axis charts, this creates a second Y-axis for comparing numbers with different scales.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
+        { id: 'values2', title: 'Second axis (numbers)', helpText: 'For dual axis charts, this creates a second Y-axis for comparing numbers with different scales.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
         { id: 'filters', title: 'Filters', helpText: 'Apply filters to this widget only. To filter the whole page, use Page filters on the page itself.', condition: () => true, canDrop: () => true },
     ].filter(shelf => !shelf.condition || shelf.condition());
 
@@ -345,16 +346,16 @@ export const ConfigurationPanel: React.FC = () => {
         <div className="h-full flex flex-col p-4 gap-4">
             <div className="flex-shrink-0 space-y-4">
                 <div>
-                    <label className="text-sm font-medium text-muted-foreground mb-1">Widget Title</label>
-                    <input type="text" placeholder="Widget Title" value={localWidget.title} onChange={e => handleUpdate({ title: e.target.value })} className={`${inputClasses} text-base font-semibold`} />
+                    <label className="text-sm font-medium text-muted-foreground mb-1">Widget title</label>
+                    <input type="text" placeholder="Widget title" value={localWidget.title} onChange={e => handleUpdate({ title: e.target.value })} className={`${inputClasses} text-base font-semibold`} />
                 </div>
                 <div className="flex items-end gap-4">
                     <div className="flex-grow">
-                        <label className="block text-sm font-medium text-muted-foreground mb-1">Chart Type</label>
+                        <label className="block text-sm font-medium text-muted-foreground mb-1">Chart type</label>
                         <ChartTypeSelector chartType={localWidget.chartType} onChartTypeChange={type => handleUpdate(w => switchChartType(w, type))} />
                     </div>
                      <ToggleSwitch 
-                        label="Show Subtotals"
+                        label="Show subtotals"
                         enabled={!!localWidget.subtotalSettings.rows || !!localWidget.subtotalSettings.columns} 
                         onChange={handleSubtotalsToggle}
                     />
@@ -411,7 +412,7 @@ export const ConfigurationPanel: React.FC = () => {
                         {activeTab === 'formatting' && (
                             <div className="space-y-4">
                                 <div>
-                                    <label className="text-sm font-medium text-muted-foreground">Color Palette</label>
+                                    <label className="text-sm font-medium text-muted-foreground">Color palette</label>
                                     <select value={localWidget.colorPalette} onChange={e => handleUpdate({ colorPalette: e.target.value })} className={`${inputClasses} mt-1`}>
                                         {Object.keys(COLOR_PALETTES).map(name => <option key={name} value={name}>{name}</option>)}
                                     </select>
@@ -419,16 +420,16 @@ export const ConfigurationPanel: React.FC = () => {
                                 {localWidget.displayMode === 'chart' && (
                                     <>
                                         <div className="pt-4 border-t border-border/50">
-                                            <h4 className="font-semibold text-foreground">Chart Options</h4>
+                                            <h4 className="font-semibold text-foreground">Chart options</h4>
                                         </div>
                                         <ToggleSwitch 
-                                            label="Show Legend" 
+                                            label="Show legend" 
                                             enabled={localWidget.chartSettings?.showLegend !== false} 
                                             onChange={val => handleChartSettingsUpdate({ showLegend: val })} 
                                         />
                                         {localWidget.chartSettings?.showLegend !== false && (
                                             <div>
-                                                <label className={labelClasses}>Legend Position</label>
+                                                <label className={labelClasses}>Legend position</label>
                                                 <select 
                                                     value={localWidget.chartSettings?.legendPosition || 'bottom'} 
                                                     onChange={e => handleChartSettingsUpdate({ legendPosition: e.target.value as any })} 
@@ -445,19 +446,19 @@ export const ConfigurationPanel: React.FC = () => {
                                 )}
                                 {localWidget.displayMode === 'table' && (
                                     <>
-                                        <h4 className="text-base font-semibold text-foreground pt-4 border-t border-border">Table Formatting</h4>
+                                        <h4 className="text-base font-semibold text-foreground pt-4 border-t border-border">Table formatting</h4>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className={labelClasses}>Table Theme</label>
+                                                <label className={labelClasses}>Table theme</label>
                                                 <select value={localWidget.tableSettings?.theme || 'default'} onChange={e => handleTableSettingsUpdate({ theme: e.target.value as any })} className={`${inputClasses} mt-1`}>
                                                     <option value="default">Default</option>
                                                     <option value="minimal">Minimal</option>
                                                     <option value="modern">Modern</option>
-                                                    <option value="bold-header">Bold Header</option>
+                                                    <option value="bold-header">Bold header</option>
                                                 </select>
                                             </div>
-                                            <ToggleSwitch label="Striped Rows" enabled={localWidget.tableSettings?.striped !== false} onChange={val => handleTableSettingsUpdate({ striped: val })} />
-                                            <ToggleSwitch label="Show Grid Lines" enabled={localWidget.tableSettings?.showGrid !== false} onChange={val => handleTableSettingsUpdate({ showGrid: val })} />
+                                            <ToggleSwitch label="Striped rows" enabled={localWidget.tableSettings?.striped !== false} onChange={val => handleTableSettingsUpdate({ striped: val })} />
+                                            <ToggleSwitch label="Show grid lines" enabled={localWidget.tableSettings?.showGrid !== false} onChange={val => handleTableSettingsUpdate({ showGrid: val })} />
                                             <ToggleSwitch 
                                                 label={
                                                     <div className="flex items-center gap-2">
@@ -469,18 +470,18 @@ export const ConfigurationPanel: React.FC = () => {
                                                 onChange={val => handleTableSettingsUpdate({ pivotMeasureLayout: val ? 'vertical' : 'horizontal' })} 
                                             />
                                         </div>
-                                        <h4 className="text-base font-semibold text-foreground pt-4 border-t border-border">Advanced Formatting</h4>
+                                        <h4 className="text-base font-semibold text-foreground pt-4 border-t border-border">Advanced formatting</h4>
                                          <div className="space-y-4">
-                                            <div><label className={labelClasses}>Header Background</label><ColorPicker color={localWidget.tableSettings?.headerBackgroundColor} onChange={c => handleTableSettingsUpdate({ headerBackgroundColor: c })} /></div>
-                                            <div><label className={labelClasses}>Header Font Color</label><ColorPicker color={localWidget.tableSettings?.headerFontColor} onChange={c => handleTableSettingsUpdate({ headerFontColor: c })} /></div>
-                                            <div><label className={labelClasses}>Header Border Color</label><ColorPicker color={localWidget.tableSettings?.headerBorderColor} onChange={c => handleTableSettingsUpdate({ headerBorderColor: c })} /></div>
-                                            <div><label className={labelClasses}>Grid Color</label><ColorPicker color={localWidget.tableSettings?.gridColor} onChange={c => handleTableSettingsUpdate({ gridColor: c })} /></div>
+                                            <div><label className={labelClasses}>Header background</label><ColorPicker color={localWidget.tableSettings?.headerBackgroundColor} onChange={c => handleTableSettingsUpdate({ headerBackgroundColor: c })} /></div>
+                                            <div><label className={labelClasses}>Header font color</label><ColorPicker color={localWidget.tableSettings?.headerFontColor} onChange={c => handleTableSettingsUpdate({ headerFontColor: c })} /></div>
+                                            <div><label className={labelClasses}>Header border color</label><ColorPicker color={localWidget.tableSettings?.headerBorderColor} onChange={c => handleTableSettingsUpdate({ headerBorderColor: c })} /></div>
+                                            <div><label className={labelClasses}>Grid color</label><ColorPicker color={localWidget.tableSettings?.gridColor} onChange={c => handleTableSettingsUpdate({ gridColor: c })} /></div>
                                             <div>
-                                                <label className={labelClasses}>Header Font Size ({localWidget.tableSettings?.headerFontSize || 12}px)</label>
+                                                <label className={labelClasses}>Header font size ({localWidget.tableSettings?.headerFontSize || 12}px)</label>
                                                 <Slider min={10} max={20} step={1} value={localWidget.tableSettings?.headerFontSize || 12} onChange={v => handleTableSettingsUpdate({ headerFontSize: v as number })} />
                                             </div>
                                             <div>
-                                                <label className={labelClasses}>Grid Style</label>
+                                                <label className={labelClasses}>Grid style</label>
                                                  <select value={localWidget.tableSettings?.gridStyle || 'solid'} onChange={e => handleTableSettingsUpdate({ gridStyle: e.target.value as any })} className={`${inputClasses} mt-1`}>
                                                     <option value="solid">Solid</option>
                                                     <option value="dashed">Dashed</option>
@@ -494,7 +495,7 @@ export const ConfigurationPanel: React.FC = () => {
                         )}
                         {activeTab === 'settings' && (
                             <div className="space-y-4">
-                                <ToggleSwitch label="Enable Cross-Filtering" enabled={!!localWidget.isCrossFilterSource} onChange={val => handleUpdate({ isCrossFilterSource: val })} />
+                                <ToggleSwitch label="Enable cross-filtering" enabled={!!localWidget.isCrossFilterSource} onChange={val => handleUpdate({ isCrossFilterSource: val })} />
                                 
                                 {localWidget.chartType === ChartType.KPI && localWidget.displayMode === 'chart' && (
                                     <>
@@ -520,11 +521,11 @@ export const ConfigurationPanel: React.FC = () => {
 
                                 { [ChartType.BAR, ChartType.LINE, ChartType.AREA].includes(localWidget.chartType) && (
                                     <>
-                                        <h4 className="text-base font-semibold text-foreground pt-4 border-t border-border">Chart Settings</h4>
+                                        <h4 className="text-base font-semibold text-foreground pt-4 border-t border-border">Chart settings</h4>
                                         <ToggleSwitch 
                                             label={
                                                 <div className="flex items-center gap-2">
-                                                    Stack Series
+                                                    Stack series
                                                     <HelpIcon helpText="When enabled, series are stacked on top of each other. Useful for part-to-whole analysis." />
                                                 </div>
                                             }

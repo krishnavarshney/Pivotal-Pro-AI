@@ -11,22 +11,26 @@ export const ThemeSwitcher: React.FC = () => {
         <div className="flex items-center justify-between w-full">
             <span className="text-sm font-medium text-muted-foreground">Theme</span>
             <div className="flex items-center rounded-lg bg-secondary p-0.5">
-                <Tooltip content="Light Mode">
+                <Tooltip content="Light mode">
                     <Button
-                        variant={themeConfig.mode === 'light' ? 'outline' : 'ghost'}
+                        variant={themeConfig.mode === 'light' ? 'default' : 'ghost'}
+                        aria-label="Light mode"
+                        aria-pressed={themeConfig.mode === 'light'}
                         size="icon"
                         onClick={() => setThemeConfig(t => ({...t, mode: 'light'}))}
-                        className={`h-7 w-7 ${themeConfig.mode === 'light' ? 'bg-background' : ''}`}
+                        className="h-7 w-7"
                     >
                         <Sun size={14} />
                     </Button>
                 </Tooltip>
-                <Tooltip content="Dark Mode">
+                <Tooltip content="Dark mode">
                     <Button
-                        variant={themeConfig.mode === 'dark' ? 'outline' : 'ghost'}
+                        variant={themeConfig.mode === 'dark' ? 'default' : 'ghost'}
+                        aria-label="Dark mode"
+                        aria-pressed={themeConfig.mode === 'dark'}
                         size="icon"
                         onClick={() => setThemeConfig(t => ({...t, mode: 'dark'}))}
-                        className={`h-7 w-7 ${themeConfig.mode === 'dark' ? 'bg-background' : ''}`}
+                        className="h-7 w-7"
                     >
                         <Moon size={14} />
                     </Button>

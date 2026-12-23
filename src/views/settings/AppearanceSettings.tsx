@@ -50,14 +50,14 @@ export const AppearanceSettings: React.FC = () => {
 
     return (
         <div className="space-y-8">
-            <Section title="Color Mode" description="Choose between light and dark appearances for the application.">
+            <Section title="Color mode" description="Choose between light and dark appearances for the application.">
                 <div className="flex items-center justify-between p-2 bg-secondary rounded-lg">
-                    <label className="text-sm font-medium text-foreground">Interface Mode</label>
+                    <label className="text-sm font-medium text-foreground">Interface mode</label>
                     <div className="flex items-center bg-background rounded-lg p-1">
-                        <button onClick={() => themeConfig.mode !== 'light' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'light' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
+                        <button aria-pressed={themeConfig.mode === 'light'} onClick={() => themeConfig.mode !== 'light' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'light' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
                             <Sun /> Light
                         </button>
-                        <button onClick={() => themeConfig.mode !== 'dark' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'dark' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
+                        <button aria-pressed={themeConfig.mode === 'dark'} onClick={() => themeConfig.mode !== 'dark' && toggleThemeMode()} className={`px-3 py-1.5 text-sm rounded-md flex items-center gap-2 ${themeConfig.mode === 'dark' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
                             <Moon /> Dark
                         </button>
                     </div>
@@ -91,23 +91,23 @@ export const AppearanceSettings: React.FC = () => {
                     </SheetHeader>
                     <div className="p-6 space-y-6 overflow-y-auto">
                          <div className="space-y-4">
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Primary Color</label><ColorPicker color={themeConfig.custom?.primary} onChange={c => handleCustomThemeChange('primary', c)} /></div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Accent Color</label><ColorPicker color={themeConfig.custom?.accent} onChange={c => handleCustomThemeChange('accent', c)} /></div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Background Color</label><ColorPicker color={themeConfig.custom?.background} onChange={c => handleCustomThemeChange('background', c)} /></div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card Background</label><ColorPicker color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} />
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Primary color</label><ColorPicker color={themeConfig.custom?.primary} onChange={c => handleCustomThemeChange('primary', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Accent color</label><ColorPicker color={themeConfig.custom?.accent} onChange={c => handleCustomThemeChange('accent', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Background color</label><ColorPicker color={themeConfig.custom?.background} onChange={c => handleCustomThemeChange('background', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card background</label><ColorPicker color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} />
                                 {isCardUnused(themeConfig.custom) && <p role="status" className="text-sm text-muted-foreground mt-2">Not used: the text colour cannot be read on this card.</p>}
                             </div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Foreground Color</label><ColorPicker color={themeConfig.custom?.foreground} onChange={c => handleCustomThemeChange('foreground', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Foreground color</label><ColorPicker color={themeConfig.custom?.foreground} onChange={c => handleCustomThemeChange('foreground', c)} /></div>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-muted-foreground mb-2">Border Radius ({themeConfig.custom?.radius ?? 0.75}rem)</label>
+                                <label className="block text-sm font-medium text-muted-foreground mb-2">Border radius ({themeConfig.custom?.radius ?? 0.75}rem)</label>
                                 <Slider min={0} max={2} step={0.1} value={themeConfig.custom?.radius ?? 0.75} onChange={v => handleCustomThemeChange('radius', v as number)} />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-muted-foreground mb-2">Font Style</label>
+                                <label className="block text-sm font-medium text-muted-foreground mb-2">Font style</label>
                                 <select value={themeConfig.custom?.font || 'sans'} onChange={e => handleCustomThemeChange('font', e.target.value as any)} className={inputClasses}>
-                                    <option value="sans">Sans Serif (Inter)</option>
+                                    <option value="sans">Sans serif (Inter)</option>
                                     <option value="serif">Serif (Playfair Display)</option>
                                     <option value="mono">Monospace (Space Mono)</option>
                                 </select>

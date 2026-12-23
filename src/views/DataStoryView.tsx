@@ -5,7 +5,7 @@ import { useDashboard } from '../contexts/DashboardProvider';
 import { useAuth } from '../contexts/AuthProvider';
 import { Story, StoryPage, StoryPageType, WidgetState } from '../utils/types';
 import { Button } from '../components/ui/Button';
-import { textareaClasses, inputClasses, cn } from '../components/ui/utils';
+import { textareaClasses, inputClasses, segmentClasses, cn } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 // FIX: Replaced missing lucide-react icons with their correct counterparts.
 import { Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
@@ -56,10 +56,10 @@ const SlideThumbnail: FC<{ page: StoryPage, isSelected: boolean, onSelect: () =>
 
 const NewSlideMenu: FC<{ onSelect: (type: StoryPageType) => void }> = ({ onSelect }) => {
     const slideTypes = [
-        { type: 'title' as StoryPageType, title: 'Title Slide', icon: <Text />, description: "A bold opening for your story." },
-        { type: 'text' as StoryPageType, title: 'Text Slide', icon: <Text />, description: "Add context or summaries." },
-        { type: 'insight' as StoryPageType, title: 'Insight Slide', icon: <ImageIcon />, description: "Combine one widget with a narrative." },
-        { type: 'layout' as StoryPageType, title: 'Layout Slide', icon: <LayoutIcon />, description: "Arrange multiple widgets together." },
+        { type: 'title' as StoryPageType, title: 'Title slide', icon: <Text />, description: "A bold opening for your story." },
+        { type: 'text' as StoryPageType, title: 'Text slide', icon: <Text />, description: "Add context or summaries." },
+        { type: 'insight' as StoryPageType, title: 'Insight slide', icon: <ImageIcon />, description: "Combine one widget with a narrative." },
+        { type: 'layout' as StoryPageType, title: 'Layout slide', icon: <LayoutIcon />, description: "Arrange multiple widgets together." },
     ];
     
     return (
@@ -250,7 +250,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                         className="absolute bottom-0 left-0 right-0 h-1/3 bg-card border-t border-border/50 shadow-2xl flex flex-col"
                     >
                         <header className="p-3 border-b border-border/50 flex items-center justify-between">
-                            <h4 className="font-semibold text-sm flex items-center gap-2"><FileText /> Presenter Notes</h4>
+                            <h4 className="font-semibold text-sm flex items-center gap-2"><FileText /> Presenter notes</h4>
                             <Button variant="ghost" size="icon" aria-label="Close notes" className="h-7 w-7" onClick={() => setShowNotes(false)}><X size={14} /></Button>
                         </header>
                         <div className="p-4 overflow-y-auto">
@@ -297,9 +297,9 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
         const pageNumber = story.pages.length + 1;
 
         switch (pageType) {
-            case 'title': newPage = { id: newPageId, type: 'title', title: `Title Slide ${pageNumber}`, subtitle: 'Your subtitle here' }; break;
-            case 'text': newPage = { id: newPageId, type: 'text', title: `Text Slide ${pageNumber}`, annotation: '' }; break;
-            case 'layout': newPage = { id: newPageId, type: 'layout', title: `Layout Slide ${pageNumber}`, widgetIds: [], layoutConfig: { lg: [] } }; break;
+            case 'title': newPage = { id: newPageId, type: 'title', title: `Title slide ${pageNumber}`, subtitle: 'Your subtitle here' }; break;
+            case 'text': newPage = { id: newPageId, type: 'text', title: `Text slide ${pageNumber}`, annotation: '' }; break;
+            case 'layout': newPage = { id: newPageId, type: 'layout', title: `Layout slide ${pageNumber}`, widgetIds: [], layoutConfig: { lg: [] } }; break;
             case 'insight': {
                 const addInsightPage = (widgetId: string) => {
                     const widget = allWidgets.find(w => w.id === widgetId);
@@ -351,12 +351,12 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                 {(selectedPage.type === 'insight' || selectedPage.type === 'text' || selectedPage.type === 'title') && <textarea value={selectedPage.annotation || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, annotation: e.target.value} : p)}))} placeholder="Annotation or content..." className={cn(textareaClasses, "h-48")} />}
                 {selectedPage.type === 'insight' && (
                      <div className="space-y-2">
-                        {isAiReady && <Button size="sm" variant="outline" onClick={handleGenerateAnnotation} className="w-full"><Sparkle size={14}/> Generate Annotation with AI</Button>}
-                        <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg"><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'left'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout !== 'right' ? 'bg-background' : ''}`}>Left</button><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'right'} : p)}))} className={`flex-1 text-center py-1.5 px-3 rounded-md text-sm ${selectedPage.insightLayout === 'right' ? 'bg-background' : ''}`}>Right</button></div>
+                        {isAiReady && <Button size="sm" variant="outline" onClick={handleGenerateAnnotation} className="w-full"><Sparkle size={14}/> Generate annotation with AI</Button>}
+                        <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg"><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'left'} : p)}))} aria-pressed={selectedPage.insightLayout !== 'right'} className={segmentClasses(selectedPage.insightLayout !== 'right')}>Left</button><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'right'} : p)}))} aria-pressed={selectedPage.insightLayout === 'right'} className={segmentClasses(selectedPage.insightLayout === 'right')}>Right</button></div>
                     </div>
                 )}
-                {selectedPage.type === 'layout' && <Button size="sm" variant="outline" className="w-full"><Plus /> Add Widget to Layout</Button>}
-                <div className="pt-4 border-t"><h4 className="text-sm font-semibold text-muted-foreground mb-2">Presenter Notes</h4><textarea value={selectedPage.presenterNotes || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, presenterNotes: e.target.value} : p)}))} placeholder="Notes for the presenter (not visible on slide)..." className={cn(textareaClasses, "h-24")} /></div>
+                {selectedPage.type === 'layout' && <Button size="sm" variant="outline" className="w-full"><Plus /> Add widget to layout</Button>}
+                <div className="pt-4 border-t"><h4 className="text-sm font-semibold text-muted-foreground mb-2">Presenter notes</h4><textarea value={selectedPage.presenterNotes || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, presenterNotes: e.target.value} : p)}))} placeholder="Notes for the presenter (not visible on slide)..." className={cn(textareaClasses, "h-24")} /></div>
             </MotionDiv>
             </AnimatePresence>
         );
@@ -368,11 +368,11 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                 <input type="text" value={story.title} onChange={e => updateStory(s => ({...s, title: e.target.value}))} className={cn(inputClasses, 'h-9 text-lg font-bold bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0')} />
                 <div className="flex-grow"></div>
                 <Button variant="outline" onClick={onBack}><ArrowLeft size={16}/> Back</Button>
-                <Button onClick={handleSave}>Save & Close</Button>
+                <Button onClick={handleSave}>Save & close</Button>
             </ViewHeader>
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-[280px,1fr,350px] min-h-0">
                 <aside className="border-r border-border flex flex-col p-4 gap-4">
-                    <Popover isOpen={isNewSlideMenuOpen} onClose={() => setIsNewSlideMenuOpen(false)} trigger={<Button className="w-full" onClick={() => setIsNewSlideMenuOpen(true)}><Plus/>Add Slide</Button>} contentClassName="w-72 p-2">{({close}) => <NewSlideMenu onSelect={type => {addStoryPage(type); close();}} />}</Popover>
+                    <Popover isOpen={isNewSlideMenuOpen} onClose={() => setIsNewSlideMenuOpen(false)} trigger={<Button className="w-full" onClick={() => setIsNewSlideMenuOpen(true)}><Plus/>Add slide</Button>} contentClassName="w-72 p-2">{({close}) => <NewSlideMenu onSelect={type => {addStoryPage(type); close();}} />}</Popover>
                     <div className="flex-grow overflow-y-auto space-y-2 -mr-2 pr-2">
                         <MotionReorder.Group axis="y" values={story.pages} onReorder={(pages: any) => updateStory(s => ({...s, pages}))} className="space-y-2">
                             {story.pages.map((page, index) => (
@@ -423,17 +423,17 @@ const EmptyState: FC = () => {
                 <motion.div variants={itemVariants} className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
                     <div className="bg-card p-4 rounded-lg border border-border">
                         <PencilLine className="text-primary mb-2" />
-                        <h4 className="font-semibold">Add Context</h4>
+                        <h4 className="font-semibold">Add context</h4>
                         <p className="text-xs text-muted-foreground">Write annotations for each visualization to explain key findings.</p>
                     </div>
                     <div className="bg-card p-4 rounded-lg border border-border">
                         <Presentation className="text-primary mb-2" />
-                        <h4 className="font-semibold">Narrative Flow</h4>
+                        <h4 className="font-semibold">Narrative flow</h4>
                         <p className="text-xs text-muted-foreground">Arrange your widgets in a logical sequence to tell a clear story.</p>
                     </div>
                      <div className="bg-card p-4 rounded-lg border border-border">
                         <Share2 className="text-primary mb-2" />
-                        <h4 className="font-semibold">Present & Share</h4>
+                        <h4 className="font-semibold">Present & share</h4>
                         <p className="text-xs text-muted-foreground">Enter presentation mode for a clean, full-screen experience.</p>
                     </div>
                 </motion.div>
@@ -485,7 +485,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                                  <Button variant="default" size="sm" onClick={() => onPresent(story)}><Presentation size={14}/> Present</Button>
                                  <div>
                                      <Button variant="secondary" size="sm" onClick={() => onEdit(story)}><Pencil size={14}/> Edit</Button>
-                                     <Button variant="ghost" size="icon" aria-label="Delete story" className="h-8 w-8 ml-1" onClick={() => openConfirmationModal({title:"Delete Story?", message:`Are you sure you want to delete "${story.title}"?`, onConfirm:() => removeStory(story.id) })}><Trash size={14}/></Button>
+                                     <Button variant="ghost" size="icon" aria-label="Delete story" className="h-8 w-8 ml-1" onClick={() => openConfirmationModal({title:"Delete story?", message:`Are you sure you want to delete "${story.title}"?`, onConfirm:() => removeStory(story.id) })}><Trash size={14}/></Button>
                                  </div>
                              </div>
                          </div>

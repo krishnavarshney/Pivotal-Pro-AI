@@ -8,11 +8,12 @@ export const EngineSettings: React.FC = () => {
     const { chartLibrary, setChartLibrary } = useDashboard();
     
     return (
-        <Section title="Chart Engine" description="Select the rendering library for visualizations. This may affect appearance and performance.">
+        <Section title="Chart engine" description="Select the rendering library for visualizations. This may affect appearance and performance.">
             <div className="flex flex-col md:flex-row gap-4">
                 {(['recharts', 'apexcharts', 'echarts'] as ChartLibrary[]).map(lib => (
                         <button
                         key={lib}
+                        aria-pressed={chartLibrary === lib}
                         onClick={() => setChartLibrary(lib)}
                         className={`flex-1 p-4 rounded-lg border-2 transition-colors ${chartLibrary === lib ? 'border-primary bg-primary/10' : 'border-border hover:border-border/80'}`}
                     >

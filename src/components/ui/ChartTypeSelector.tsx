@@ -53,8 +53,9 @@ export const ChartTypeSelector: FC<{
                 <button
                     key={type}
                     type="button"
+                    aria-pressed={chartType === type}
                     onClick={() => { onChartTypeChange(type); close(); }}
-                    className={`flex flex-col items-center justify-center p-2 rounded-lg transition-colors text-foreground ${chartType === type ? 'bg-primary/10 text-primary' : 'hover:bg-accent'}`}
+                    className={`flex flex-col items-center justify-center p-2 rounded-lg transition-colors text-foreground ${chartType === type ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary' : 'hover:bg-accent'}`}
                     title={type}
                 >
                     {chartIcons[type]}
