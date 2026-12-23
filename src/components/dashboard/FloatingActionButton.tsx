@@ -20,9 +20,10 @@ export const FloatingActionButton: FC = () => {
                     transition={{ type: 'spring', stiffness: 200, damping: 20 }}
                     className="fixed bottom-6 right-6 z-40"
                 >
-                    <Tooltip content="Create New Widget" placement="left">
+                    <Tooltip content="New widget" placement="left">
                         <Button
                             onClick={() => openWidgetEditorModal()}
+                            aria-label="New widget"
                             className="h-14 w-14 rounded-full shadow-lg"
                         >
                             <Plus size={24} />

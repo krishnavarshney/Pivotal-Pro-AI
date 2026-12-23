@@ -5,7 +5,7 @@ import {
     WidgetState, Story, CrossFilterState, Template, Bookmark, Workspace,
     DashboardPage, Pill, DashboardContext, DashboardContextProps,
     AIConfig, AiChatMessage, ThemeConfig,
-    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, ExplorerState, SettingsTab,
+    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, SettingsTab,
     ChartType, DashboardComment, DashboardCommentMessage,
     ChatContext, PredictiveModelResult, ControlFilterState, DashboardMode,
     Insight, AiWidgetSuggestion, OnboardingState, TourName, UndoableState,
@@ -82,8 +82,13 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const { activeWorkspaceId, activePageId, setActivePageId, setWorkspaces, isWorkspacesLoading, loadError, reload } =
         useDashboardWorkspaces(currentUser?.id, workspaces, setUndoableState, openWorkspace);
 
+    const [aiConfigError, setAiConfigError] = useState('');
+    const loadAiConfig = () => {
+        setAiConfigError('');
+        getAiConfig().then(setAiConfig).catch(error => setAiConfigError((error as Error).message));
+    };
     useEffect(() => {
-        if (currentUser) getAiConfig().then(setAiConfig).catch(error => console.error('AI settings could not be loaded:', error));
+        if (currentUser) loadAiConfig();
     }, [currentUser]);
 
     const handleSaveAiConfig = async (config: AIConfig) => {
@@ -98,7 +103,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const [dashboardDefaults, setDashboardDefaults] = usePreference<DashboardDefaults>('pivotalProDefaults', EMPTY_STATE.dashboardDefaults);
     const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: ContextMenuItem[] } | null>(null);
     const [currentView, setCurrentView] = useState<DashboardContextProps['currentView']>('dashboard');
-    const [explorerState, setExplorerState] = useState<ExplorerState | null>(null);
     const [studioSourceId, setStudioSourceId] = useState<string | null>(null);
     const [settingsTab, setSettingsTab] = useState<SettingsTab>('profile');
     const [toastNotifications, setToastNotifications] = useState<ToastNotification[]>([]);
@@ -185,7 +189,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             // Browse then opens with the source that was picked in Clean
             dataContext.setActiveDataset(options.sourceId);
         }
-        if (options?.explorerState) setExplorerState(options.explorerState);
         if (view === 'settings') setSettingsTab(options?.tab ?? 'profile');
     };
 
@@ -544,7 +547,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
         aiConfig, isAiReady: isAiReady(aiConfig), aiChatHistory, insights,
-        themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, explorerState, studioSourceId, settingsTab,
+        themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, studioSourceId, settingsTab,
         toastNotifications, allNotifications, unreadNotificationCount, isNotificationPanelOpen,
         loadingState, scrollToWidgetId, dashboardMode, isHelpModeActive,
 
@@ -556,7 +559,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         advanceOnboardingStep,
         exitOnboarding,
         setWidgetPerformance,
-        saveAiConfig: handleSaveAiConfig, sendAiChatMessage, clearAiChatHistory: () => setAiChatHistory([]),
+        saveAiConfig: handleSaveAiConfig, aiConfigError, reloadAiConfig: loadAiConfig, sendAiChatMessage, clearAiChatHistory: () => setAiChatHistory([]),
         createWidgetFromSuggestion: (suggestion) => { modalManager.closeChatModal(); populateEditorFromAI(suggestion); },
         chatContext, setChatContext, setInsights, generateNewInsights, updateInsightStatus,
         setThemeConfig, toggleThemeMode: () => setThemeConfig(t => ({...t, mode: t.mode === 'dark' ? 'light' : 'dark'})),

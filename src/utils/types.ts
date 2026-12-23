@@ -628,11 +628,6 @@ export type CrossFilterState = {
 
 export type ControlFilterState = Record<string, Pill>;
 
-export interface ExplorerState {
-    initialFilters: Pill[];
-    initialSearchTerm: string;
-}
-
 export interface ToastNotification {
     id: string;
     message: string;
@@ -884,6 +879,9 @@ export interface DashboardContextProps extends DataContextProps {
     reload: () => Promise<void>;
     performanceTimings: Map<string, number>;
     aiConfig: AIConfig | null;
+    /** Why the AI settings did not load. Empty while loading and once loaded. */
+    aiConfigError: string;
+    reloadAiConfig: () => void;
     isAiReady: boolean;
     aiChatHistory: AiChatMessage[];
     insights: Insight[];
@@ -892,7 +890,6 @@ export interface DashboardContextProps extends DataContextProps {
     dashboardDefaults: DashboardDefaults;
     contextMenu: { x: number; y: number; items: ContextMenuItem[] } | null;
     currentView: CurrentView;
-    explorerState: ExplorerState | null;
     studioSourceId: string | null;
     settingsTab: SettingsTab;
     toastNotifications: ToastNotification[];

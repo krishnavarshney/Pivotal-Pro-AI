@@ -12,9 +12,9 @@ export const DashboardModeSwitcher: FC = () => {
     const [isOpen, setIsOpen] = useState(false);
 
     const modes = [
-        { id: 'view', label: 'View Mode', icon: <Eye size={16}/>, description: "Click, filter and explore." },
-        { id: 'edit', label: 'Edit Mode', icon: <Pencil size={16}/>, description: "Add, move, and resize widgets." },
-        { id: 'comment', label: 'Comment Mode', icon: <MessageSquare size={16}/>, description: "Leave comments on widgets." },
+        { id: 'view', label: 'View mode', icon: <Eye size={16}/>, description: "Click, filter and explore." },
+        { id: 'edit', label: 'Edit mode', icon: <Pencil size={16}/>, description: "Add, move, and resize widgets." },
+        { id: 'comment', label: 'Comment mode', icon: <MessageSquare size={16}/>, description: "Leave comments on widgets." },
     ];
 
     const activeMode = modes.find(m => m.id === dashboardMode) || modes[0];
@@ -54,7 +54,7 @@ export const DashboardModeSwitcher: FC = () => {
                         <div className="flex items-start gap-3">
                             <div className="mt-0.5"><Info size={16}/></div>
                             <div>
-                                <p className="font-medium">Help Mode</p>
+                                <p className="font-medium">Help mode</p>
                                 <p className="text-xs text-muted-foreground">Display helpful tooltips.</p>
                             </div>
                         </div>

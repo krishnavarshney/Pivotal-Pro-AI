@@ -37,14 +37,11 @@ export const extractTemplate = (page: DashboardPage): Pick<Template, 'page' | 'r
 
 const words = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) || [];
 
-/** Number columns that make no sense to add up. */
-const NOT_AMOUNTS = new Set(['id', 'code', 'zip', 'postal', 'phone', 'year', 'number', 'no', 'index', 'latitude', 'longitude']);
-
 /** Words too common to show that two columns are about the same thing. */
 const GENERIC = new Set(['id', 'name', 'date', 'code', 'number', 'no', 'amount', 'value', 'total', 'type']);
 
-/** A first guess by name, so most templates need no manual mapping. */
-export const suggestMappings = (template: Template, fields: Field[], anyNumber = true): Map<string, string> => {
+/** A first guess by name, so most templates need no manual mapping. What no name matches stays empty for the person to pick. */
+export const suggestMappings = (template: Template, fields: Field[]): Map<string, string> => {
     const mappings = new Map<string, string>();
     for (const { id, displayName, type } of template.requiredFields) {
         // A date axis needs real dates, so no other column stands in for one
@@ -65,11 +62,7 @@ export const suggestMappings = (template: Template, fields: Field[], anyNumber =
         };
         // A saved page names its own columns, also ones `words` cannot read
         const best = candidates.find(f => f.name === id) ?? _.maxBy(candidates.filter(isSameThing), score);
-        const taken = new Set(mappings.values());
-        // Any number column is a better start than an empty form, and the user confirms it
-        const fallback = anyNumber && type === FieldType.MEASURE ? candidates.find(f => !taken.has(f.name) && !words(f.simpleName).some(word => NOT_AMOUNTS.has(word))) : undefined;
-        const match = best ?? fallback;
-        if (match) mappings.set(id, match.name);
+        if (best) mappings.set(id, best.name);
     }
     return mappings;
 };
@@ -82,5 +75,5 @@ export const countCharts = (template: Template, mappings: Map<string, string>, f
     total: (template.page.widgets || []).filter(isChart).length,
 });
 
-/** The fit shown before anything is chosen. Guesses of "any number column" do not count. */
-export const countFit = (template: Template, fields: Field[]) => countCharts(template, suggestMappings(template, fields, false), fields);
+/** The fit shown before anything is chosen. */
+export const countFit = (template: Template, fields: Field[]) => countCharts(template, suggestMappings(template, fields), fields);

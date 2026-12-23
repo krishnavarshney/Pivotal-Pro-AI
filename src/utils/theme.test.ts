@@ -35,12 +35,14 @@ describe('customThemeVars', () => {
         ['only dark text', { foreground: '#0f172a' }],
         ['only a dark background', { background: '#0f172a' }],
         ['only a dark card', { card: '#334155' }],
+        ['a mid-tone card on a white page', { background: '#ffffff', card: '#808080', foreground: '#000000' }],
+        ['only a mid-tone card', { card: '#8a8a8a' }],
     ])('keeps text readable: %s', (_, custom) => {
         const v = customThemeVars(custom);
         const pairs = [
             ['foreground', 'background'], ['card-foreground', 'card'], ['popover-foreground', 'popover'],
             ['secondary-foreground', 'secondary'], ['foreground', 'muted'], ['muted-foreground', 'muted'],
-            ['muted-foreground', 'background'], ['accent-foreground', 'accent'], ['primary-foreground', 'primary'],
+            ['muted-foreground', 'background'], ['muted-foreground', 'card'], ['accent-foreground', 'accent'], ['primary-foreground', 'primary'],
             ['primary', 'background'], ['destructive', 'background'], ['destructive', 'card'], ['destructive-foreground', 'destructive'],
         ];
         for (const [text, surface] of pairs) {

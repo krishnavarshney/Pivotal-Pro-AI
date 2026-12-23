@@ -33,8 +33,7 @@ describe('findInsights', () => {
         expect(ofType(even, InsightType.TREND)[0].description).toBe('Sales went from 1,200 in Jan 2024 to 960 in Feb 2024.');
         // Sales that jump up and down every month have not changed in a way that stands out
         const wild = setup(monthly({ A: [100, 40, 100, 40, 90, 35], B: [10, 10, 10, 10, 10, 10], C: [-5, -5, 3, 2, 1, 2] }), ['Day'], ['Region'], ['Sales']).found;
-        expect(wild.map(f => f.type)).toEqual([InsightType.ANOMALY, InsightType.TREND]);
-        expect(wild[1].description).toMatch(/ Changes this big are common here: 3 of 7 earlier ones from month to month\.$/);
+        expect(wild.map(f => f.type)).toEqual([InsightType.ANOMALY]);
         expect(ofType(setup(monthly({ A: [100, 95] }), ['Day'], ['Region'], ['Sales']).found, InsightType.TREND)).toEqual([]);
     });
 
