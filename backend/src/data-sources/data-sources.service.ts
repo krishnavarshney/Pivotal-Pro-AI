@@ -13,6 +13,7 @@ import {
   maskSecret,
   readKey,
 } from '../common/secrets';
+import { assertFits, mb, storageWrite } from '../common/storage';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SafeRequest } from '../proxy/safe-fetch';
 import { WorkspacesService } from '../workspaces/workspaces.service';
@@ -22,12 +23,8 @@ import {
   UpdateDataSourceDto,
 } from './dto/data-source.dto';
 
-const mb = (name: string, fallback: number) =>
-  (Number(process.env[name]) || fallback) * 1024 * 1024;
-
 /** Compressed size. CSV-like data usually shrinks 5-10x, so 10 MB is roughly 50-100 MB of CSV. */
 export const MAX_DATASET_BYTES = mb('MAX_DATASET_MB', 10);
-const MAX_USER_BYTES = mb('MAX_STORAGE_MB_PER_USER', 25);
 const MAX_UNCOMPRESSED_BYTES = mb('MAX_DATASET_UNCOMPRESSED_MB', 300);
 
 const withRelations = {
@@ -104,10 +101,12 @@ export class DataSourcesService {
       details.apiKey = isMasked(details.apiKey)
         ? undefined // a mask is not a key
         : encryptSecret(details.apiKey);
-    const source = await this.prisma.dataSource.create({
-      data: { ...rest, connectionDetails: details, fieldsSchema: fields },
-      include: withRelations,
-    });
+    const source = await storageWrite(this.prisma, userId, (tx) =>
+      tx.dataSource.create({
+        data: { ...rest, connectionDetails: details, fieldsSchema: fields },
+        include: withRelations,
+      }),
+    );
     return toResponse(source);
   }
 
@@ -132,7 +131,7 @@ export class DataSourcesService {
   async update(userId: string, id: string, dto: UpdateDataSourceDto) {
     await this.loadDetails(userId, id);
     const { transformations, fields, ...rest } = dto;
-    await this.prisma.$transaction(async (tx) => {
+    await storageWrite(this.prisma, userId, async (tx) => {
       await tx.dataSource.update({
         where: { id },
         data: { ...rest, ...(fields && { fieldsSchema: fields }) },
@@ -189,19 +188,6 @@ export class DataSourcesService {
     await this.assertOwner(userId, id);
     await assertGzippedJsonArray(bytes);
 
-    const used = await this.prisma.dataSourceContent.aggregate({
-      where: {
-        dataSource: { workspace: { userId } },
-        dataSourceId: { not: id },
-      },
-      _sum: { byteSize: true },
-    });
-    if ((used._sum.byteSize ?? 0) + bytes.length > MAX_USER_BYTES) {
-      throw new PayloadTooLargeException(
-        `This would exceed your ${MAX_USER_BYTES / 1024 / 1024} MB storage limit. Remove a data source and try again.`,
-      );
-    }
-
     // Prisma types Bytes as Uint8Array<ArrayBuffer>, while request buffers may be pooled
     const data = {
       bytes: new Uint8Array(bytes),
@@ -209,17 +195,22 @@ export class DataSourcesService {
       rowCount,
       byteSize: bytes.length,
     };
-    await this.prisma.$transaction([
-      this.prisma.dataSourceContent.upsert({
+    await storageWrite(this.prisma, userId, async (tx, used) => {
+      const old = await tx.dataSourceContent.findUnique({
+        where: { dataSourceId: id },
+        select: { byteSize: true },
+      });
+      assertFits(used, used - (old?.byteSize ?? 0) + bytes.length);
+      await tx.dataSourceContent.upsert({
         where: { dataSourceId: id },
         create: { dataSourceId: id, ...data },
         update: data,
-      }),
-      this.prisma.dataSource.update({
+      });
+      await tx.dataSource.update({
         where: { id },
         data: { lastSyncedAt: new Date(), status: 'connected' },
-      }),
-    ]);
+      });
+    });
     return this.findOne(userId, id);
   }
 

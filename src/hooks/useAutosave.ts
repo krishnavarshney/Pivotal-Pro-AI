@@ -54,10 +54,17 @@ export const useAutosave = <T>(value: T, key: string | null, save: (value: T) =>
         const onHide = () => {
             if (document.visibilityState === 'hidden') void flush();
         };
+        // The browser asks before the tab closes while the server refuses the changes, for example when storage is full
+        const onLeave = (event: BeforeUnloadEvent) => {
+            const { failed, saved, latest } = state.current;
+            if (failed && saved !== latest) event.preventDefault();
+        };
         document.addEventListener('visibilitychange', onHide);
+        window.addEventListener('beforeunload', onLeave);
         return () => {
             unregister();
             document.removeEventListener('visibilitychange', onHide);
+            window.removeEventListener('beforeunload', onLeave);
             window.clearTimeout(state.current.timer);
         };
     }, [flush]);

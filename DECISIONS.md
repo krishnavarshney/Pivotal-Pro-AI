@@ -8,6 +8,10 @@
 
 **Datasets are stored gzipped, as one block.** They are only ever read whole. This also makes 1 GB of free storage go much further.
 
+**One storage limit covers everything an account stores.** Each write is measured in the database, inside its own transaction, and undone when it goes past the limit. Changes that do not add anything always work, so a full account can clean up. Writes of one account go one after the other, so they cannot take all database connections from the others.
+
+**A JSON request may be 5 MB.** 1 MB is not enough: all saved prediction models travel together at about 30 KB each, and collapsing a large table saves every group name.
+
 **Only changes are saved.** Moving one widget sends one small request, not the whole workspace.
 
 **Predictions are real local models.** They used to be written by the AI, which invents numbers. Now they are calculated and tested on rows the model has not seen.

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { storageWrite } from '../common/storage';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateWorkspaceDto, UpdateWorkspaceDto } from './dto/workspace.dto';
 
@@ -15,9 +16,9 @@ export class WorkspacesService {
   constructor(private prisma: PrismaService) {}
 
   create(userId: string, dto: CreateWorkspaceDto) {
-    return this.prisma.workspace.create({
-      data: { id: dto.id, name: dto.name, userId },
-    });
+    return storageWrite(this.prisma, userId, (tx) =>
+      tx.workspace.create({ data: { id: dto.id, name: dto.name, userId } }),
+    );
   }
 
   findAll(userId: string) {
@@ -39,14 +40,15 @@ export class WorkspacesService {
 
   async update(userId: string, id: string, dto: UpdateWorkspaceDto) {
     await this.assertOwner(userId, id);
-    if (dto.settings) {
-      // Merged by the database, so two saves at the same moment both survive
-      await this.prisma
-        .$executeRaw`UPDATE "Workspace" SET settings = COALESCE(settings, '{}'::jsonb) || ${JSON.stringify(dto.settings)}::jsonb WHERE id = ${id}`;
-    }
-    return this.prisma.workspace.update({
-      where: { id },
-      data: { name: dto.name },
+    return storageWrite(this.prisma, userId, async (tx) => {
+      if (dto.settings) {
+        // Merged by the database, so two saves at the same moment both survive
+        await tx.$executeRaw`UPDATE "Workspace" SET settings = COALESCE(settings, '{}'::jsonb) || ${JSON.stringify(dto.settings)}::jsonb WHERE id = ${id}`;
+      }
+      return tx.workspace.update({
+        where: { id },
+        data: { name: dto.name },
+      });
     });
   }
 

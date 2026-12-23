@@ -342,7 +342,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             modalManager.closeAddToStoryModal();
         } catch (error) {
              console.error("Failed to update story:", error);
-             notificationService.error("Failed to update story.");
+             notificationService.error("Failed to update story.", { description: (error as Error).message });
         }
     };
 

@@ -1,7 +1,7 @@
 import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import request from 'supertest';
 import { gunzipSync, gzipSync } from 'zlib';
 
@@ -367,6 +367,188 @@ describe('API', () => {
         res.body.transformations.map((t: { type: string }) => t.type),
       ).toEqual(['B', 'C']);
       await alice.delete(`/api/data-sources/${id}`).expect(204);
+    });
+  });
+
+  describe('storage limit', () => {
+    const LIMIT = 1024 * 1024;
+    // Random, so the database cannot compress it. One character is one byte.
+    const noise = (bytes: number) =>
+      randomBytes(Math.ceil(bytes * 0.75))
+        .toString('base64')
+        .slice(0, bytes);
+    const kb = (n: number) => n * 1024;
+    let bob: Agent;
+    let ws: string;
+
+    beforeEach(async () => {
+      bob = await signUp(`bob${randomUUID()}`);
+      ws = randomUUID();
+      await bob.post('/api/workspaces').send({ id: ws, name: 'W' }).expect(201);
+    });
+    afterEach(() => bob.delete('/api/auth/account').expect(200));
+
+    const newSource = async () =>
+      (
+        await bob
+          .post('/api/data-sources')
+          .send({ workspaceId: ws, name: 'd', type: 'file', fields: {} })
+          .expect(201)
+      ).body.id as string;
+    const newStory = (bytes: number) =>
+      bob
+        .post(`/api/workspaces/${ws}/stories`)
+        .send({ title: 'S', pages: [{ annotation: noise(bytes) }] });
+    const newPage = async () => {
+      const id = randomUUID();
+      await bob
+        .post('/api/pages')
+        .send({ id, workspaceId: ws, name: 'P' })
+        .expect(201);
+      return id;
+    };
+    const statuses = async (requests: PromiseLike<{ status: number }>[]) =>
+      (await Promise.all(requests)).map((r) => r.status);
+
+    it('holds when many uploads arrive at once', async () => {
+      const ids = await Promise.all(Array.from({ length: 8 }, newSource));
+      const body = gz([{ text: noise(kb(300)) }]);
+      const answers = await statuses(ids.map((id) => upload(bob, id, body)));
+      const { _sum } = await prisma.dataSourceContent.aggregate({
+        where: { dataSourceId: { in: ids } },
+        _sum: { byteSize: true },
+      });
+      expect(_sum.byteSize).toBeLessThanOrEqual(LIMIT);
+      expect(new Set(answers)).toEqual(new Set([200, 413]));
+    });
+
+    it('counts everything an account stores, and nothing of a refused write', async () => {
+      const page = await newPage();
+      const source = await newSource();
+      const big = { text: noise(kb(400)) };
+      await newStory(kb(700)).expect(201);
+
+      const writes = [
+        newStory(kb(400)),
+        bob.post('/api/pages').send({
+          id: randomUUID(),
+          workspaceId: ws,
+          name: 'P',
+          configuration: big,
+        }),
+        bob.patch(`/api/pages/${page}`).send({ layouts: big }),
+        bob
+          .post('/api/widgets')
+          .send({ pageId: page, title: 'W', configuration: big }),
+        bob.patch(`/api/workspaces/${ws}`).send({ settings: big }),
+        bob.post('/api/data-sources').send({
+          workspaceId: ws,
+          name: 'd',
+          type: 'file',
+          fields: big,
+        }),
+        bob.patch(`/api/data-sources/${source}`).send({ fields: big }),
+        bob
+          .patch(`/api/data-sources/${source}`)
+          .send({ transformations: [{ type: 'A', payload: big }] }),
+        bob.put('/api/ai/config').send(big),
+        upload(bob, source, gz([{ text: noise(kb(500)) }])),
+      ];
+      expect(await statuses(writes)).toEqual(writes.map(() => 413));
+
+      const { body } = await bob.get(`/api/workspaces/${ws}`).expect(200);
+      expect(body.settings).toEqual({});
+      expect(body.pages).toHaveLength(1);
+      expect(body.pages[0]).toMatchObject({ layouts: {}, widgets: [] });
+      const message = (await newStory(kb(400)).expect(413)).body.message;
+      expect(message).toMatch(/exceed your 1 MB storage limit/);
+    });
+
+    it('counts many small rows too', async () => {
+      const source = await newSource();
+      await bob
+        .patch(`/api/data-sources/${source}`)
+        .send({
+          transformations: Array.from({ length: 2000 }, () => ({ type: 'A' })),
+        })
+        .expect(413);
+    });
+
+    it('lets an account over the limit rename, shrink and delete', async () => {
+      const page = await newPage();
+      const source = await newSource();
+      const stories = [
+        (await newStory(kb(400)).expect(201)).body.id,
+        (await newStory(kb(400)).expect(201)).body.id,
+      ];
+      const widget = (
+        await bob
+          .post('/api/widgets')
+          .send({ pageId: page, title: 'W', configuration: { a: 1 } })
+          .expect(201)
+      ).body.id;
+      // As left behind by the time before this limit
+      await prisma.page.update({
+        where: { id: page },
+        data: { layouts: { text: noise(kb(3000)) } },
+      });
+
+      await newStory(10).expect(413);
+      const name = 'A longer name than before';
+      await bob.patch(`/api/pages/${page}`).send({ name }).expect(200);
+      await bob
+        .patch(`/api/widgets/${widget}`)
+        .send({ title: name })
+        .expect(200);
+      await bob.patch(`/api/workspaces/${ws}`).send({ name }).expect(200);
+      await bob.patch(`/api/data-sources/${source}`).send({ name }).expect(200);
+      await bob
+        .put(`/api/stories/${stories[0]}`)
+        .send({ title: name, pages: [{ annotation: noise(kb(300)) }] })
+        .expect(200);
+      await bob.delete(`/api/stories/${stories[1]}`).expect(204);
+      await bob.delete(`/api/widgets/${widget}`).expect(204);
+      await bob.patch(`/api/pages/${page}`).send({ layouts: {} }).expect(200);
+      await newStory(10).expect(201);
+    });
+
+    it('still saves a small change when the account is just full', async () => {
+      const page = await newPage();
+      await newStory(LIMIT - kb(5)).expect(201);
+      await prisma.page.update({
+        where: { id: page },
+        data: { layouts: { text: noise(kb(4)) } },
+      });
+      await bob
+        .patch(`/api/pages/${page}`)
+        .send({ globalFilters: [{ name: 'Region', values: ['North'] }] })
+        .expect(200);
+    });
+
+    it('does not let one account use up the space of another', async () => {
+      await newStory(kb(900)).expect(201);
+      const carol = await signUp(`carol${randomUUID()}`);
+      const id = randomUUID();
+      await carol
+        .post('/api/workspaces')
+        .send({ id, name: 'W', settings: {} })
+        .expect(201);
+      await carol
+        .patch(`/api/workspaces/${id}`)
+        .send({ settings: { text: noise(kb(900)) } })
+        .expect(200);
+      await carol.delete('/api/auth/account').expect(200);
+    });
+
+    it('saves 30 widgets sent at the same moment', async () => {
+      const pageId = await newPage();
+      const answers = await statuses(
+        Array.from({ length: 30 }, (_, i) =>
+          bob.post('/api/widgets').send({ pageId, title: `W${i}` }),
+        ),
+      );
+      expect(answers).toEqual(answers.map(() => 201));
+      expect(await prisma.widget.count({ where: { pageId } })).toBe(30);
     });
   });
 

@@ -13,6 +13,7 @@ import {
   maskSecret,
   readKey,
 } from '../common/secrets';
+import { storageWrite } from '../common/storage';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CloudProvider, GenerateDto, ListModelsDto } from './dto/ai.dto';
 
@@ -90,10 +91,9 @@ export class AiService {
     const aiConfig = mapKeys(settings, (key, provider) =>
       isMasked(key) ? stored.providers?.[provider]?.apiKey : encryptSecret(key),
     );
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { aiConfig },
-    });
+    await storageWrite(this.prisma, userId, (tx) =>
+      tx.user.update({ where: { id: userId }, data: { aiConfig } }),
+    );
     return this.getConfig(userId);
   }
 

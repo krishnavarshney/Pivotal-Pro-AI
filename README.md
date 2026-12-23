@@ -39,7 +39,7 @@ npm run dev                    # http://localhost:5173
 What free means in practice:
 
 - The site sleeps after 15 minutes without visitors. The next visit takes about a minute.
-- Neon's free database holds 1 GB. Each account may use 25 MB (compressed), so about 40 full accounts fit. An admin can close sign-ups.
+- Neon's free database holds 1 GB. Each account may use 25 MB for its data, pages, stories and settings together (as stored, compressed), so about 40 full accounts fit. An admin can close sign-ups.
 - Do not use Render's own free Postgres. It is deleted after 30 days.
 - Leave `GEMINI_API_KEY` empty unless you want to pay for everyone's AI use.
 

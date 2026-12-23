@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { storageWrite } from '../common/storage';
 import { PrismaService } from '../prisma/prisma.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { CreateStoryDto, UpdateStoryDto } from './dto/story.dto';
@@ -12,7 +13,9 @@ export class StoriesService {
 
   async create(userId: string, workspaceId: string, dto: CreateStoryDto) {
     await this.workspaces.assertOwner(userId, workspaceId);
-    return this.prisma.story.create({ data: { ...dto, workspaceId } });
+    return storageWrite(this.prisma, userId, (tx) =>
+      tx.story.create({ data: { ...dto, workspaceId } }),
+    );
   }
 
   findAll(userId: string, workspaceId: string) {
@@ -32,7 +35,9 @@ export class StoriesService {
 
   async update(userId: string, id: string, data: UpdateStoryDto) {
     await this.findOne(userId, id);
-    return this.prisma.story.update({ where: { id }, data });
+    return storageWrite(this.prisma, userId, (tx) =>
+      tx.story.update({ where: { id }, data }),
+    );
   }
 
   async remove(userId: string, id: string) {
