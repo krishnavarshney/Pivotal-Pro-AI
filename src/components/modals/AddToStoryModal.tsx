@@ -47,7 +47,7 @@ export const AddToStoryModal: FC<{
                                 className="w-full text-left p-3 rounded-lg hover:bg-accent border"
                             >
                                 <p className="font-semibold">{story.title}</p>
-                                <p className="text-sm text-muted-foreground">{story.pages.length} page(s)</p>
+                                <p className="text-sm text-muted-foreground">{story.pages.length} {story.pages.length === 1 ? 'slide' : 'slides'}</p>
                             </button>
                         ))}
                          {stories.length === 0 && <p className="text-muted-foreground text-center text-sm p-4">No existing stories. Create a new one to begin.</p>}

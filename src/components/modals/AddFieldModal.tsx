@@ -1,7 +1,7 @@
 import { v4 as newId } from 'uuid';
 import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import React, { useState, useMemo, useEffect, useRef, FC, useCallback } from 'react';
-import { Calculator, Sparkle, Search, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown } from 'lucide-react';
+import { Calculator, Sparkle, Search, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
@@ -10,9 +10,9 @@ import { inputClasses, cn } from '../ui/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { Checkbox } from '../ui/Checkbox';
 import { Badge } from '../ui/Badge';
-import { FORMULA_FUNCTION_DEFINITIONS } from '../../utils/dataProcessing/formulaEngine';
+import { evaluateFormula, FORMULA_FUNCTION_DEFINITIONS } from '../../utils/dataProcessing/formulaEngine';
 import * as aiService from '../../services/aiService';
-import { TransformationType, Field, CreateCategoricalPayload, CategoricalRule, FilterCondition, FieldType, DND_ITEM_TYPE } from '../../utils/types';
+import { TransformationType, Field, CreateCategoricalPayload, CategoricalRule, FilterCondition, FieldType, DND_ITEM_TYPE, Parameter } from '../../utils/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDrag, useDrop } from 'react-dnd';
 import { notificationService } from '../../services/notificationService';
@@ -46,7 +46,7 @@ const FormulaEditorSyntaxHighlight: FC<{ formula: string, allFields: string[], a
 
 const FunctionInfo: FC<{ info: typeof FORMULA_FUNCTION_DEFINITIONS[string], onInsert: (text: string) => void }> = ({ info, onInsert }) => (
     <div className="p-2 rounded-md hover:bg-accent text-left w-full text-sm">
-        <button onDoubleClick={() => onInsert(info.syntax.split('(')[0] + '()')} className="font-semibold font-mono text-primary hover:underline">{info.syntax}</button>
+        <button onClick={() => onInsert(info.syntax.split('(')[0] + '()')} className="font-semibold font-mono text-primary hover:underline">{info.syntax}</button>
         <p className="text-xs text-muted-foreground mt-1">{info.description}</p>
     </div>
 );
@@ -68,8 +68,17 @@ const InitialStep: FC<{ onSelectFormula: () => void; onSelectGrouping: () => voi
     </div>
 );
 
-const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula: string) => void; sourceId: string; onClose: () => void; }> = ({ onBack, onSave, sourceId, onClose }) => {
-    const { dataSources, aiConfig, isAiReady } = useDashboard();
+/** Runs the formula on the first rows, which finds mistakes and tells what kind of field it makes. */
+const tryFormula = (formula: string, rows: any[], parameters: Parameter[]): { error?: string; fieldType: FieldType } => {
+    const results = evaluateFormula(formula, rows.slice(0, 200), parameters).filter(result => result !== null);
+    const error = results.find(result => typeof result === 'string' && result.startsWith('#ERROR'));
+    if (error) return { error: 'This formula cannot be read. Check the signs, quotes and commas.', fieldType: FieldType.MEASURE };
+    if (results.every(result => typeof result === 'number')) return { fieldType: FieldType.MEASURE };
+    return { fieldType: results.every(result => /^\d{4}-\d{2}-\d{2}/.test(String(result))) ? FieldType.DATETIME : FieldType.DIMENSION };
+};
+
+const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula: string, fieldType: FieldType) => void; sourceId: string; onClose: () => void; }> = ({ onBack, onSave, sourceId, onClose }) => {
+    const { transformedSources, parameters, aiConfig, isAiReady } = useDashboard();
     const [fieldName, setFieldName] = useState('');
     const [formula, setFormula] = useState('');
     const [aiPrompt, setAiPrompt] = useState('');
@@ -87,9 +96,10 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
     const [activeSuggestion, setActiveSuggestion] = useState(0);
     const [suggestionPos, setSuggestionPos] = useState<{ top: number, left: number } | null>(null);
 
-    const source = sourceId ? dataSources.get(sourceId) : null;
+    // The fields as the earlier steps left them
+    const source = sourceId ? transformedSources.get(sourceId) : null;
     const allFields = useMemo(() => source ? [...source.fields.dimensions, ...source.fields.measures] : [], [source]);
-    const allFieldNames = useMemo(() => allFields.map(f => f.simpleName), [allFields]);
+    const allFieldNames = useMemo(() => _.uniq([...allFields.map(f => f.simpleName), ...parameters.map(p => p.name)]), [allFields, parameters]);
     const allFunctionNames = useMemo(() => Object.keys(FORMULA_FUNCTION_DEFINITIONS), []);
     const groupedFunctions = useMemo(() => _.groupBy(Object.values(FORMULA_FUNCTION_DEFINITIONS), 'category'), []);
     
@@ -129,9 +139,12 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
             setValidation({isValid: false, message: `Unknown function: ${unknownFunctions[0]}`}); return false;
         }
 
+        const { error } = tryFormula(formula, source?.data ?? [], parameters);
+        if (error) { setValidation({ isValid: false, message: error }); return false; }
+
         setValidation({ isValid: true, message: 'Formula is valid' });
         return true;
-    }, [fieldName, formula, allFields, allFieldNames, allFunctionNames]);
+    }, [fieldName, formula, allFields, allFieldNames, allFunctionNames, source, parameters]);
     
     useEffect(() => { validate(); }, [fieldName, formula, validate]);
 
@@ -156,7 +169,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
         } catch (error) { notificationService.error(`AI error: ${(error as Error).message}`); } finally { setIsGenerating(false); }
     };
     
-    const handleSave = () => { if (validate()) onSave(fieldName.trim(), formula); };
+    const handleSave = () => { if (validate()) onSave(fieldName.trim(), formula, tryFormula(formula, source?.data ?? [], parameters).fieldType); };
     
     const handleTextareaScroll = () => {
         if (textareaRef.current && highlightRef.current) {
@@ -301,12 +314,19 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                             {activeTab === 'fields' && (
                                 <div className="p-2 overflow-y-auto">
                                     {allFields.map(f => (
-                                        <Tooltip key={f.name} content={`Double-click to insert [${f.simpleName}]`}>
-                                            <button onDoubleClick={() => insertText(`[${f.simpleName}]`)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-left text-sm">
+                                        <Tooltip key={f.name} content={`Insert [${f.simpleName}]`}>
+                                            <button onClick={() => insertText(`[${f.simpleName}]`)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-left text-sm">
                                                 <FieldTypeIcon type={f.type} />
                                                 <span className="font-semibold">{f.simpleName}</span>
                                             </button>
                                         </Tooltip>
+                                    ))}
+                                    {parameters.map(p => (
+                                        <button key={p.id} onClick={() => insertText(`[${p.name}]`)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-left text-sm">
+                                            <SlidersHorizontal size={16} className="text-muted-foreground" />
+                                            <span className="font-semibold">{p.name}</span>
+                                            <span className="text-xs text-muted-foreground">Parameter, now {String(p.currentValue)}</span>
+                                        </button>
                                     ))}
                                 </div>
                             )}
@@ -399,8 +419,8 @@ const GroupCard: FC<{ name: string; valueCount: number; isActive: boolean; onSel
 };
 
 const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload: CreateCategoricalPayload) => void; sourceId: string; onClose: () => void; }> = ({ onBack, onSave, sourceId, onClose }) => {
-    const { dataSources } = useDashboard();
-    const source = sourceId ? dataSources.get(sourceId) : null;
+    const { transformedSources } = useDashboard();
+    const source = sourceId ? transformedSources.get(sourceId) : null;
     const sourceFields = useMemo(() => source ? [...source.fields.dimensions, ...source.fields.measures] : [], [source]);
     const sourceData = useMemo(() => source ? source.data : [], [source]);
     
@@ -461,6 +481,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
 
     const handleSave = () => {
         if (!newFieldName.trim()) { notificationService.error('Please enter a name for the new field.'); return; }
+        if (sourceFields.some(f => f.name === newFieldName.trim())) { notificationService.error('A field with this name already exists.'); return; }
         let payload: CreateCategoricalPayload;
         if (activeTab === 'mapping') {
             if (!selectedField) { notificationService.error('Please select a field to map values from.'); return; }
@@ -488,7 +509,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
             <AnimatePresence mode="wait">
                 <MotionDiv key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
                     {activeTab === 'mapping' ? (
-                         <div className="p-4 pt-0 md:p-6 md:pt-0 flex flex-col h-full">
+                         <div className="p-4 md:p-6 flex flex-col h-full max-md:overflow-y-auto">
                             <div className="flex-shrink-0 grid grid-cols-1 md:grid-cols-2 gap-4 items-end mb-4">
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground block mb-1">Source field</label>
@@ -505,8 +526,8 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,1fr] gap-6 min-h-0">
-                                <div className="border border-border rounded-lg bg-background overflow-hidden flex flex-col">
+                            <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,1fr] gap-6 md:min-h-0">
+                                <div className="border border-border rounded-lg bg-background overflow-hidden flex flex-col max-md:max-h-80">
                                     <div className="p-3 border-b border-border font-semibold text-sm flex-shrink-0">Available values ({ungroupedValues.length})</div>
                                     <div className="p-2 border-b border-border relative"><Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" /><input type="text" placeholder="Search values..." value={ungroupedSearch} onChange={e => setUngroupedSearch(e.target.value)} className="w-full bg-transparent focus:outline-none text-sm pl-8 h-7" /></div>
                                     <div className="overflow-y-auto p-1">{ungroupedValues.map(v => <ValueListItem key={String(v)} value={v} isSelected={selectedUngrouped.has(v)} onToggle={() => setSelectedUngrouped(s => { const newSet = new Set(s); if(newSet.has(v)) newSet.delete(v); else newSet.add(v); return newSet; })} />)}</div>
@@ -529,7 +550,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                                     <div key={rule.id} className="grid grid-cols-1 md:grid-cols-[1fr,1fr,1fr,auto] gap-3 items-center p-3 bg-secondary rounded-lg border">
                                         <select value={rule.sourceField} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, sourceField: e.target.value} : r))} className={inputClasses}>{sourceFields.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}</select>
                                         <select value={rule.condition} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, condition: e.target.value as any} : r))} className={inputClasses}>{conditionOptions.map(c => <option key={c} value={c}>{c}</option>)}</select>
-                                        <input type="text" placeholder="Value" value={rule.value} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, value: e.target.value} : r))} className={inputClasses} />
+                                        <input type="text" placeholder={[FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF].includes(rule.condition) ? 'Values, with commas between' : 'Value'} value={rule.value} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, value: e.target.value} : r))} className={inputClasses} />
                                         <div className="flex items-center gap-3"><span className="font-semibold text-sm text-muted-foreground">THEN</span><input type="text" placeholder="Output" value={rule.output} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, output: e.target.value} : r))} className={inputClasses} /><Button variant="ghost" size="icon" onClick={() => setRules(rules.filter(r => r.id !== rule.id))}><Trash size={16} /></Button></div>
                                     </div>
                                 ))}
@@ -565,9 +586,9 @@ export const AddFieldModal: FC<AddFieldModalProps> = ({ isOpen, onClose, sourceI
     const [step, setStep] = useState<'initial' | 'formula' | 'grouping'>(initialStep || 'initial');
     useEffect(() => { if (isOpen) setStep(initialStep || 'initial'); }, [isOpen, initialStep]);
 
-    const handleSaveFormula = (fieldName: string, formula: string) => {
+    const handleSaveFormula = (fieldName: string, formula: string, fieldType: FieldType) => {
         if (sourceId) {
-            addCalculatedField(sourceId, fieldName, formula);
+            addCalculatedField(sourceId, fieldName, formula, fieldType);
             onClose();
         }
     };

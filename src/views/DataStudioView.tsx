@@ -9,6 +9,7 @@ import { cn, inputClasses } from '../components/ui/utils';
 import { X, Calculator, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
+import { isDayFirst } from '../utils/importData';
 import * as aiService from '../services/aiService';
 import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar';
@@ -148,7 +149,8 @@ const StudioSidebar: React.FC<{
     }, [aiConfig, source, transformations]);
 
     const MotionDiv = motion.div as any;
-    const TabButton: React.FC<{tabId: 'fields' | 'steps', children: React.ReactNode}> = ({ tabId, children }) => (
+    // Not a component of its own: one made here would be new on every render, and a panel that is closing would wait for it forever
+    const tabButton = (tabId: 'fields' | 'steps', children: React.ReactNode) => (
         <button onClick={() => setActiveTab(tabId)} className={`flex-1 flex justify-center items-center gap-2 p-3 font-semibold text-sm transition-colors relative ${activeTab === tabId ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
             {children}
             {activeTab === tabId && <MotionDiv className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" layoutId="studio-tab-underline" />}
@@ -158,8 +160,8 @@ const StudioSidebar: React.FC<{
     return (
         <div className="h-full lg:border-r border-border flex flex-col overflow-hidden">
             <div className="flex border-b border-border flex-shrink-0">
-                <TabButton tabId="steps"><List/> Steps</TabButton>
-                <TabButton tabId="fields"><ColumnsIcon/> Fields</TabButton>
+                {tabButton('steps', <><List/> Steps</>)}
+                {tabButton('fields', <><ColumnsIcon/> Fields</>)}
             </div>
             {activeTab === 'fields' && <div className="px-4 pt-4 flex-shrink-0"><input type="text" placeholder="Search fields..." value={fieldSearch} onChange={e => setFieldSearch(e.target.value)} className={`${inputClasses} h-9`} /></div>}
             <div className="flex-grow overflow-y-auto space-y-2">
@@ -216,10 +218,11 @@ const StudioSidebar: React.FC<{
 
 const FieldRow: React.FC<{field: Field, onContextMenu: (e: React.MouseEvent) => void}> = ({ field, onContextMenu }) => {
     return (
-        <div onContextMenu={onContextMenu} className="flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm cursor-pointer">
+        <button onClick={onContextMenu} onContextMenu={onContextMenu} aria-label={`Actions for ${field.simpleName}`} className="w-full text-left flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm">
             <FieldTypeIcon type={field.type} />
-            <span className="font-medium text-foreground truncate">{field.simpleName}</span>
-        </div>
+            <span className="font-medium text-foreground truncate flex-1">{field.simpleName}</span>
+            <MoreVertical size={16} className="text-muted-foreground flex-shrink-0" />
+        </button>
     );
 };
 
@@ -236,15 +239,15 @@ const DataGrid: React.FC<{
     const onScroll = (e: React.UIEvent<HTMLDivElement>) => setScrollTop(e.currentTarget.scrollTop);
     
     const itemsToRender = useMemo(() => containerRef.current ? Math.ceil(containerRef.current.clientHeight / ROW_HEIGHT) + 5 : Math.ceil(window.innerHeight / ROW_HEIGHT), [containerRef.current?.clientHeight]);
-    const startIndex = Math.floor(scrollTop / ROW_HEIGHT);
+    // A step can leave fewer rows than the scroll position expects
+    const startIndex = Math.max(0, Math.min(Math.floor(scrollTop / ROW_HEIGHT), data.length - itemsToRender));
     const visibleRows = useMemo(() => data.slice(startIndex, Math.min(data.length, startIndex + itemsToRender)), [data, startIndex, itemsToRender]);
-    const paddingTop = startIndex * ROW_HEIGHT;
+    const rowsBelow = data.length - startIndex - visibleRows.length;
     
     return (
         <div className="flex flex-col overflow-hidden">
             <div className="flex-grow overflow-auto" onScroll={onScroll} ref={containerRef}>
-                <div style={{ height: data.length * ROW_HEIGHT }}>
-                    <table className="min-w-full text-sm text-left border-collapse" style={{ paddingTop }}>
+                    <table className="min-w-full text-sm text-left border-separate border-spacing-0">
                         <thead className="sticky top-0 z-10 bg-secondary">
                             <tr>
                                 {fields.map(field => (
@@ -260,19 +263,21 @@ const DataGrid: React.FC<{
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="relative">
+                        <tbody>
+                            {/* Empty rows stand in for the ones out of view. Padding on the table itself would push the header away. */}
+                            {startIndex > 0 && <tr aria-hidden style={{ height: startIndex * ROW_HEIGHT }}><td colSpan={fields.length} /></tr>}
                             {visibleRows.map((row, index) => (
                                 <tr key={startIndex + index} className="text-foreground hover:bg-accent/50" style={{height: ROW_HEIGHT}}>
                                     {fields.map(field => (
-                                        <td key={field.name} className="px-3 whitespace-nowrap border-b border-r border-border" title={String(row[field.name])}>
+                                        <td key={field.name} className="px-3 whitespace-nowrap border-b border-r border-border" title={String(row[field.name] ?? '')}>
                                             <span className="truncate block">{String(row[field.name] ?? '–')}</span>
                                         </td>
                                     ))}
                                 </tr>
                             ))}
+                            {rowsBelow > 0 && <tr aria-hidden style={{ height: rowsBelow * ROW_HEIGHT }}><td colSpan={fields.length} /></tr>}
                         </tbody>
                     </table>
-                </div>
             </div>
         </div>
     );
@@ -337,7 +342,15 @@ export const DataStudioView: React.FC = () => {
         const typeChangeItems: ContextMenuItem[] = [{ label: '---', onClick:()=>{} }];
         if(field.type !== FieldType.MEASURE) typeChangeItems.push({ label: 'Treat as number', icon: <Hash/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.MEASURE }) });
         if(field.type !== FieldType.DIMENSION) typeChangeItems.push({ label: 'Treat as category', icon: <Type/>, onClick: () => addTransformation(activeSource.id, TransformationType.CHANGE_TYPE, { name: field.name, to: FieldType.DIMENSION }) });
-        if(field.type !== FieldType.DATETIME) typeChangeItems.push({ label: 'Convert to date/time', icon: <Clock/>, onClick: () => addTransformation(activeSource.id, TransformationType.CONVERT_TO_DATETIME, { fieldName: field.name }) });
+        if (field.type !== FieldType.DATETIME) {
+            const convert = (label: string, dayFirst: boolean) => typeChangeItems.push({ label, icon: <Clock/>, onClick: () => addTransformation(activeSource.id, TransformationType.CONVERT_TO_DATETIME, { fieldName: field.name, dayFirst }) });
+            const dayFirst = isDayFirst(transformedData.map(row => row[field.name]));
+            if (dayFirst !== null) convert('Convert to date/time', dayFirst);
+            else {
+                convert('Convert to date, day first', true);
+                convert('Convert to date, month first', false);
+            }
+        }
         if(typeChangeItems.length > 1) items.push(...typeChangeItems);
         
         if (field.type === FieldType.DIMENSION) {

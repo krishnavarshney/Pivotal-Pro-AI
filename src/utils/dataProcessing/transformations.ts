@@ -1,6 +1,30 @@
 import _ from 'lodash';
 import { DataSource, Field, Transformation, TransformationType, FieldType, Parameter, CreateCategoricalPayload, FilterCondition, SplitColumnPayload, MergeColumnsPayload } from '../types';
 import { evaluateFormula } from './formulaEngine';
+import { isBlank, isDayFirst, parseNumber, toDateText } from '../importData';
+
+/** The names a step adds. A name that is already in use would overwrite that column. */
+export const namesAddedBy = (type: TransformationType, payload: any): string[] => {
+    switch (type) {
+        case TransformationType.RENAME_FIELD: return payload.newName === payload.oldName ? [] : [payload.newName];
+        case TransformationType.CREATE_CALCULATED_FIELD: return [payload.fieldName];
+        case TransformationType.DUPLICATE_FIELD:
+        case TransformationType.CREATE_CATEGORICAL_COLUMN:
+        case TransformationType.MERGE_COLUMNS: return [payload.newFieldName];
+        case TransformationType.SPLIT_COLUMN: return payload.newColumnNames;
+        default: return [];
+    }
+};
+
+const toNumber = (value: unknown): number | null => {
+    if (typeof value !== 'string') return isBlank(value) || !Number.isFinite(Number(value)) ? null : Number(value);
+    const number = parseNumber(value);
+    // Asked for by name, so a code such as 007 may become 7
+    return number !== null || isBlank(value) || !Number.isFinite(Number(value)) ? number : Number(value);
+};
+
+/** A list typed into one box. */
+const toList = (value: any): string[] => (Array.isArray(value) ? value : String(value).split(',')).map(item => String(item).trim());
 
 export const applyTransformsToFields = (
     source: DataSource,
@@ -67,12 +91,12 @@ export const applyTransformsToFields = (
                 break;
             }
             case TransformationType.CREATE_CALCULATED_FIELD:
-                const { fieldName, formula } = t.payload;
+                const { fieldName, formula, fieldType = FieldType.MEASURE } = t.payload;
                 if (!all.some(f => f.name === fieldName)) {
-                    fields.measures.push({
+                    fields[fieldType === FieldType.MEASURE ? 'measures' : 'dimensions'].push({
                         name: fieldName,
                         simpleName: fieldName,
-                        type: FieldType.MEASURE,
+                        type: fieldType,
                         isCalculated: true,
                         formula,
                     });
@@ -163,8 +187,7 @@ export const applyTransformsToData = (
                 transformedData.forEach(row => {
                     if (row[name] !== null && row[name] !== undefined) {
                         if (to === FieldType.MEASURE) {
-                            const num = Number(row[name]);
-                            row[name] = isNaN(num) ? null : num;
+                            row[name] = toNumber(row[name]);
                         } else {
                             row[name] = String(row[name]);
                         }
@@ -186,9 +209,11 @@ export const applyTransformsToData = (
             case TransformationType.HANDLE_NULLS: {
                 const { fieldName, strategy, value } = t.payload;
                 if (strategy === 'value') {
+                    const isNumeric = transformedData.some(row => typeof row[fieldName] === 'number');
+                    const filler = isNumeric ? toNumber(value) ?? value : value;
                     transformedData.forEach(row => {
                         if (row[fieldName] === null || row[fieldName] === undefined || row[fieldName] === '') {
-                            row[fieldName] = value;
+                            row[fieldName] = filler;
                         }
                     });
                 } else if (strategy === 'remove_row' || strategy === 'drop') {
@@ -234,8 +259,8 @@ export const applyTransformsToData = (
                             case FilterCondition.DOES_NOT_CONTAIN: conditionMet = !String(rowValue).toLowerCase().includes(String(ruleValue).toLowerCase()); break;
                             case FilterCondition.STARTS_WITH: conditionMet = String(rowValue).toLowerCase().startsWith(String(ruleValue).toLowerCase()); break;
                             case FilterCondition.ENDS_WITH: conditionMet = String(rowValue).toLowerCase().endsWith(String(ruleValue).toLowerCase()); break;
-                            case FilterCondition.IS_ONE_OF: conditionMet = Array.isArray(ruleValue) && ruleValue.some(v => _.isEqual(v, rowValue)); break;
-                            case FilterCondition.IS_NOT_ONE_OF: conditionMet = Array.isArray(ruleValue) && !ruleValue.some(v => _.isEqual(v, rowValue)); break;
+                            case FilterCondition.IS_ONE_OF: conditionMet = toList(ruleValue).includes(String(rowValue).trim()); break;
+                            case FilterCondition.IS_NOT_ONE_OF: conditionMet = !toList(ruleValue).includes(String(rowValue).trim()); break;
                             case FilterCondition.GREATER_THAN: conditionMet = rowValue > ruleValue; break;
                             case FilterCondition.LESS_THAN: conditionMet = rowValue < ruleValue; break;
                             case FilterCondition.GREATER_THAN_OR_EQUAL: conditionMet = rowValue >= ruleValue; break;
@@ -257,7 +282,7 @@ export const applyTransformsToData = (
             case TransformationType.SPLIT_COLUMN: {
                 const { fieldName, delimiter, newColumnNames } = t.payload as SplitColumnPayload;
                 transformedData.forEach(row => {
-                    const value = String(row[fieldName] || '');
+                    const value = String(row[fieldName] ?? '');
                     const parts = value.split(delimiter);
                     newColumnNames.forEach((colName, i) => {
                         row[colName] = parts[i] || null;
@@ -276,13 +301,9 @@ export const applyTransformsToData = (
                 break;
             }
             case TransformationType.CONVERT_TO_DATETIME: {
-                const { fieldName } = t.payload;
-                transformedData.forEach(row => {
-                    if (row[fieldName]) {
-                        const date = new Date(row[fieldName]);
-                        row[fieldName] = !isNaN(date.getTime()) ? date : null;
-                    }
-                });
+                const { fieldName, dayFirst } = t.payload;
+                const isDayBeforeMonth = dayFirst ?? isDayFirst(transformedData.map(row => row[fieldName])) ?? false;
+                transformedData.forEach(row => { row[fieldName] = toDateText(row[fieldName], isDayBeforeMonth); });
                 break;
             }
         }

@@ -90,12 +90,12 @@ const SectionSettingsPanel: React.FC = () => {
                         <ColorPicker color={settings.backgroundColor} onChange={c => handleSettingsChange({ backgroundColor: c })} />
                     </div>
                     <div>
-                        <label className={labelClasses}>Border radius ({settings.borderRadius || 12}px)</label>
-                        <Slider min={0} max={32} step={1} value={settings.borderRadius || 12} onChange={v => handleSettingsChange({ borderRadius: v as number })} />
+                        <label className={labelClasses}>Border radius ({settings.borderRadius ?? 12}px)</label>
+                        <Slider min={0} max={32} step={1} value={settings.borderRadius ?? 12} onChange={v => handleSettingsChange({ borderRadius: v as number })} />
                     </div>
                     <div>
-                        <label className={labelClasses}>Vertical padding ({settings.paddingY || 8}px)</label>
-                        <Slider min={0} max={32} step={1} value={settings.paddingY || 8} onChange={v => handleSettingsChange({ paddingY: v as number })} />
+                        <label className={labelClasses}>Vertical padding ({settings.paddingY ?? 8}px)</label>
+                        <Slider min={0} max={32} step={1} value={settings.paddingY ?? 8} onChange={v => handleSettingsChange({ paddingY: v as number })} />
                     </div>
                     <div>
                         <label className={labelClasses}>Shadow</label>

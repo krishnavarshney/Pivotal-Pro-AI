@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'react';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
-import { Field, FieldType, Pill } from '../utils/types';
+import { Field, FieldType, FilterCondition, Pill } from '../utils/types';
 import { Search, Filter, X, Check, List, Columns } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { inputClasses, cn } from '../components/ui/utils';
@@ -294,7 +294,7 @@ const FiltersPanel: FC<{
                         </div>
                         <div className="flex items-center gap-2 mt-2">
                             <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-background">{pill.filter?.condition}</Badge>
-                            <p className="text-xs text-muted-foreground font-mono truncate">{formatValue(pill.filter?.values)}</p>
+                            <p className="text-xs text-muted-foreground font-mono truncate">{(pill.filter?.values ?? []).filter(value => value != null).map(value => formatValue(value)).join(pill.filter?.condition === FilterCondition.BETWEEN ? ' and ' : ', ')}</p>
                         </div>
                     </div>
                 </MotionDiv>

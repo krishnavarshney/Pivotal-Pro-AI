@@ -1,6 +1,9 @@
 import _ from 'lodash';
 import { ChartType, FieldType, Pill, WidgetState } from './types';
 
+/** What people can pick. A map was only ever drawn as bars, so it is not offered. Widgets saved as one keep working. */
+export const CHART_CHOICES = Object.values(ChartType).filter(type => type !== ChartType.CONTROL && type !== ChartType.MAP);
+
 const isPoints = (type: ChartType) => type === ChartType.SCATTER || type === ChartType.BUBBLE;
 
 /** Switches the chart type and moves the fields to where that type looks for them. */

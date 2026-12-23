@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AggregationType, ChartType, DataSource, DateGrain, FieldType, FilterCondition, Pill, Relationship, WidgetState } from '../types';
+import { AggregationType, ChartType, DataSource, DateGrain, FieldType, FilterCondition, Pill, Relationship, TransformationType, WidgetState } from '../types';
 import { buildDatasets } from './blending';
 import { applyFilters } from './filtering';
 import { formatCompact } from './formatting';
 import { fillPeriods } from './periods';
-import { applyTransformsToData } from './transformations';
+import { applyTransformsToData, namesAddedBy } from './transformations';
 import { findTrend, isRiseGood } from './trend';
-import { processWidgetData } from './widgetProcessor';
+import { generateTitle, processWidgetData } from './widgetProcessor';
 
 const rows = [
     { region: 'East', year: 2023, sales: 10, cost: 4 },
@@ -350,4 +350,96 @@ it('shortens large numbers and keeps the chosen format', () => {
     expect(formatCompact(15_900, { decimalPlaces: 0 })).toBe('15,900');
     expect(formatCompact(0.5, undefined, AggregationType.PERCENT_OF_TOTAL)).toBe('50.00%');
     expect(formatCompact(null)).toBe('-');
+});
+
+describe('formulas', () => {
+    const data = [{ City: 'Pune', Qty: 4, Day: '2023-01-01' }, { City: 'Goa', Qty: null, Day: '' }];
+    const calculate = (formula: string, parameters: any[] = []) =>
+        applyTransformsToData(data, [{ id: 't', type: TransformationType.CREATE_CALCULATED_FIELD, payload: { fieldName: 'out', formula } }], parameters);
+    const out = (formula: string, parameters?: any[]) => calculate(formula, parameters).map(row => row.out);
+
+    it('compares with one =, and never changes the data it reads', () => {
+        const rows = calculate("IF([City]='Pune', 1, 0)");
+        expect(rows.map(row => row.out)).toEqual([1, 0]);
+        expect(rows.map(row => row.City)).toEqual(['Pune', 'Goa']);
+        expect(out("IF([Qty] <> 4, 'other', 'a=b [x]')")).toEqual(['a=b [x]', 'other']);
+        expect(out('IF([Qty] >= 4, 1, 0)')).toEqual([1, 0]);
+    });
+
+    it('keeps a blank blank instead of counting it as 0', () => {
+        expect(out('[Qty] + 1')).toEqual([5, null]);
+        expect(out('AVERAGE([Qty], 2)')).toEqual([3, 2]);
+        expect(out('IF([Qty] < 5, 1, 0)')).toEqual([1, 0]);
+        expect(out('1 / ([Qty] - 4)')).toEqual([null, null]);
+    });
+
+    it('reads a date as it is written, in every time zone', () => {
+        expect(out('YEAR([Day])')).toEqual([2023, null]);
+        expect(out('MONTH([Day])')).toEqual([1, null]);
+        expect(out('DAY([Day])')).toEqual([1, null]);
+        expect(out("DATEDIFF([Day], '2023-03-31', 'day')")).toEqual([89, null]);
+        expect(out('DATE(2024, 2, 29)')[0]).toBe('2024-02-29');
+    });
+
+    it('uses a parameter, unless a field has that name', () => {
+        const parameter = (name: string) => ({ id: name, name, type: 'number', currentValue: 10 });
+        expect(out('[Qty] * [Rate]', [parameter('Rate'), parameter('Qty')])).toEqual([40, null]);
+    });
+});
+
+describe('cleaning steps', () => {
+    const apply = (data: any[], type: TransformationType, payload: any) => applyTransformsToData(data, [{ id: 't', type, payload }], []);
+
+    it('reads prices as numbers and leaves blanks blank', () => {
+        const data = ['$1,200', ' ', 'N/A', '007', 5].map(Price => ({ Price }));
+        expect(apply(data, TransformationType.CHANGE_TYPE, { name: 'Price', to: FieldType.MEASURE }).map(r => r.Price)).toEqual([1200, null, null, 7, 5]);
+    });
+
+    it('fills a number column with a number', () => {
+        expect(apply([{ q: 1 }, { q: null }], TransformationType.HANDLE_NULLS, { fieldName: 'q', strategy: 'value', value: '0' })).toEqual([{ q: 1 }, { q: 0 }]);
+    });
+
+    it('settles day and month for the whole column', () => {
+        const convert = (values: any[], payload = {}) => apply(values.map(d => ({ d })), TransformationType.CONVERT_TO_DATETIME, { fieldName: 'd', ...payload }).map(r => r.d);
+        expect(convert(['02/05/2023', '13/05/2023', 'unknown', null])).toEqual(['2023-05-02', '2023-05-13', null, null]);
+        expect(convert(['2023-01-01', 'Jan 5, 2023', '5/1/2023 9:30'])).toEqual(['2023-01-01', '2023-01-05', '2023-05-01 09:30']);
+        expect(convert(['02/05/2023'], { dayFirst: true })).toEqual(['2023-05-02']);
+    });
+
+    it('matches a typed list in a rule', () => {
+        const rules = [{ id: 'r', sourceField: 'c', condition: FilterCondition.IS_ONE_OF, value: 'Pune, Goa', output: 'yes' }];
+        expect(apply([{ c: 'Goa' }, { c: 'Delhi' }], TransformationType.CREATE_CATEGORICAL_COLUMN, { newFieldName: 'n', rules, defaultValue: 'no' }).map(r => r.n)).toEqual(['yes', 'no']);
+    });
+
+    it('knows which names a step would overwrite', () => {
+        expect(namesAddedBy(TransformationType.RENAME_FIELD, { oldName: 'a', newName: 'b' })).toEqual(['b']);
+        expect(namesAddedBy(TransformationType.RENAME_FIELD, { oldName: 'a', newName: 'a' })).toEqual([]);
+        expect(namesAddedBy(TransformationType.SPLIT_COLUMN, { newColumnNames: ['a 1', 'a 2'] })).toEqual(['a 1', 'a 2']);
+    });
+});
+
+it('filters dates between two days, both included', () => {
+    const data = ['2023-12-31', '2024-01-01', '2024-01-31 18:30:00', '2024-02-01'].map(day => ({ day }));
+    const keep = (condition: FilterCondition, values: any[]) => applyFilters(data, [{ ...pill('day'), filter: { condition, values } }]).map(r => r.day);
+    expect(keep(FilterCondition.BETWEEN, ['2024-01-01', '2024-01-31'])).toEqual(['2024-01-01', '2024-01-31 18:30:00']);
+    expect(keep(FilterCondition.GREATER_THAN, ['2024-01-31'])).toEqual(['2024-02-01']);
+});
+
+describe('charts with two category fields', () => {
+    const shelves = { rows: [pill('region')], columns: [pill('year')], values: [pill('sales')] };
+
+    it('shows whole totals in a pie, not the first year only', () => {
+        const chart = run(widget(ChartType.PIE, shelves));
+        expect(chart.datasets.map((d: any) => d.data)).toEqual([[40, 20]]);
+        expect(generateTitle(widget(ChartType.PIE, shelves))).toBe('sales by region');
+    });
+
+    it('takes the second field from Columns in a sankey and a treemap', () => {
+        expect(run(widget(ChartType.SANKEY, shelves)).links).toHaveLength(3);
+        expect(run(widget(ChartType.TREEMAP, shelves)).datasets[0].data[0]).toMatchObject({ name: 'East', value: 40, children: [{ name: '2023' }, { name: '2024' }] });
+    });
+
+    it('puts the median between the two middle values', () => {
+        expect(run(widget(ChartType.BOXPLOT, { values: [pill('sales')] })).datasets[0].data[0]).toEqual({ min: 5, q1: 8.75, median: 12.5, q3: 18.75, max: 30 });
+    });
 });

@@ -4,7 +4,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { Badge } from '../ui/Badge';
 import { Database, Filter as Funnel, GitBranch, Puzzle as PuzzlePiece, Share2 as ShareNetwork, Table } from 'lucide-react';
-import { WidgetState, Transformation } from '../../utils/types';
+import { Transformation } from '../../utils/types';
 
 const LineageNode: FC<{ icon: ReactNode; title: string; children: ReactNode; }> = ({ icon, title, children }) => (
     <div className="bg-card rounded-lg border">
@@ -28,6 +28,7 @@ export const DataLineageModal: FC = () => {
         closeDataLineageModal,
         activePage,
         dataSources,
+        getWidgetDataset,
         getTransformationsForSource,
         relationships,
         globalFilters,
@@ -40,15 +41,10 @@ export const DataLineageModal: FC = () => {
     const widget = activePage.widgets.find(w => w.id === widgetId);
     if (!widget) return null;
 
-    const getSourceNamesFromWidget = (w: WidgetState): string[] => {
-        const fieldNames = _.flatMap(Object.values(w.shelves), shelf => (shelf || []).map(pill => pill.name));
-        const sourceNames = _.uniq(fieldNames.map(name => name.split('.')[0]));
-        return sourceNames;
-    };
-
-    const sourceNames = getSourceNamesFromWidget(widget);
-    const widgetSources = sourceNames.map(name => [...dataSources.values()].find(ds => ds.name === name)).filter(Boolean);
-    const widgetSourceIds = widgetSources.map(ds => ds?.id).filter(Boolean) as string[];
+    // Every field name starts with the name of its source, and that name can hold dots of its own
+    const names = Object.values(widget.shelves).flatMap(shelf => (shelf || []).map(pill => pill.name));
+    const widgetSources = (getWidgetDataset(widget).dataset?.sources ?? []).filter(source => names.some(name => name.startsWith(`${source.name}.`)));
+    const widgetSourceIds = widgetSources.map(source => source.id);
 
     const formatFilterValue = (values: any[]) => {
         if (values.length > 2) return `${values.length} values`;

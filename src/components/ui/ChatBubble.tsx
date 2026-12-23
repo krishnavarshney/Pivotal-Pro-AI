@@ -74,13 +74,7 @@ export const ChatBubble: FC<{ message: AiChatMessage }> = ({ message }) => {
                     ) : (
                         <>
                             <div className={`
-                                    prose prose-sm dark:prose-invert max-w-none
-                                    prose-headings:font-display prose-headings:font-bold prose-headings:text-foreground
-                                    prose-p:text-foreground/90 prose-p:leading-relaxed
-                                    prose-strong:text-foreground prose-strong:font-semibold
-                                    prose-ul:my-2 prose-li:my-0.5
-                                    prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-sm
-                                    prose-pre:bg-muted prose-pre:p-3 prose-pre:rounded-lg
+                                    rich-text text-sm
                                     ${message.isStreaming ? 'typing-cursor' : ''}
                                 `}>
                                 <ReactMarkdown 

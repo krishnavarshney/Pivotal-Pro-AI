@@ -1,4 +1,5 @@
 import { Field, ChartType, AggregationType, Transformation, TransformationType, AiDataSuggestion, AIConfig, AiChatMessage, ProcessedData, AdvancedAnalysisResult, WidgetState, AiDashboardSuggestion, ProactiveInsight, FilterCondition, NlpFilterResult, InsightType, AiWidgetSuggestion } from '../utils/types';
+import { CHART_CHOICES } from '../utils/chartShelves';
 import { formatValue } from '../utils/dataProcessing/formatting';
 import { FORMULA_FUNCTION_DEFINITIONS } from '../utils/dataProcessing/formulaEngine';
 import { generate, generateJson, generateList, generateStream, Type } from './aiProvider';
@@ -40,7 +41,7 @@ const chartSuggestionSchema = {
     type: Type.OBJECT,
     properties: {
         title: { type: Type.STRING, description: "A concise, descriptive title for the chart." },
-        chartType: { type: Type.STRING, enum: Object.values(ChartType), description: "The best chart type for the user's request." },
+        chartType: { type: Type.STRING, enum: CHART_CHOICES, description: "The best chart type for the user's request." },
         shelves: {
             type: Type.OBJECT,
             properties: {
@@ -334,7 +335,7 @@ const dashboardSuggestionSchema = {
                         type: Type.OBJECT,
                         properties: {
                             title: { type: Type.STRING, description: "A concise, descriptive title for the chart." },
-                            chartType: { type: Type.STRING, enum: Object.values(ChartType).filter(t => t !== ChartType.CONTROL), description: "The best chart type for this visualization." },
+                            chartType: { type: Type.STRING, enum: CHART_CHOICES, description: "The best chart type for this visualization." },
                             shelves: {
                                 type: Type.OBJECT,
                                 properties: {
@@ -563,7 +564,7 @@ const widgetSuggestionSchema = {
     type: Type.OBJECT,
     properties: {
         title: { type: Type.STRING, description: "A concise, descriptive title for the chart." },
-        chartType: { type: Type.STRING, enum: Object.values(ChartType).filter(t => t !== ChartType.CONTROL), description: "The best chart type for this visualization." },
+        chartType: { type: Type.STRING, enum: CHART_CHOICES, description: "The best chart type for this visualization." },
         shelves: {
             type: Type.OBJECT,
             properties: {

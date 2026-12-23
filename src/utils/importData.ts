@@ -90,6 +90,42 @@ export const findUnclearDate = (values: unknown[]): { example: string; reason: '
     return { example: ambiguous, reason: 'undecided' };
 };
 
+const LOOSE_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T](\d{1,2}:\d{2}(?::\d{2})?))?$/;
+
+/** Whether 03/04/2024 is the 3rd of April in this column. Null when the rows do not settle it. */
+export const isDayFirst = (values: unknown[]): boolean | null => {
+    const dates = values.flatMap(value => (typeof value === 'string' && LOOSE_DATE.exec(value.trim())) || []) as string[];
+    let [day, month] = [false, false];
+    for (let i = 0; i < dates.length; i += 5) {
+        if (Number(dates[i + 1]) > 12) day = true;
+        if (Number(dates[i + 2]) > 12) month = true;
+    }
+    if (dates.length === 0) return false;
+    return day === month ? null : day;
+};
+
+/** Reads one cell as a date, in the text form every date has here. Null when it is not a date. */
+export const toDateText = (value: unknown, dayFirst: boolean): string | null => {
+    if (isBlank(value)) return null;
+    if (value instanceof Date) return isNaN(value.getTime()) ? null : formatDateKey(value);
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 1800 && value <= 2200) return `${value}-01-01`;
+    if (typeof value === 'string') {
+        const text = value.trim();
+        if (ISO_DATE.test(text)) return text;
+        const parts = LOOSE_DATE.exec(text);
+        if (parts) {
+            const [, first, second, year, time] = parts;
+            const [day, month] = dayFirst ? [first, second] : [second, first];
+            if (Number(month) < 1 || Number(month) > 12 || Number(day) < 1 || Number(day) > 31) return null;
+            return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}${time ? ` ${time.padStart(time.length + (time.indexOf(':') === 1 ? 1 : 0), '0')}` : ''}`;
+        }
+        // "Jan 5, 2023" is a date. The browser would also find one in "Order 5".
+        if (!/\b\d{4}\b/.test(text)) return null;
+    }
+    const date = new Date(value as string | number);
+    return isNaN(date.getTime()) ? null : formatDateKey(date);
+};
+
 /**
  * Gives every row the same columns and decides per column, not per cell, whether it is numeric.
  * One stray "N/A" keeps a column as text instead of producing a mix of both.

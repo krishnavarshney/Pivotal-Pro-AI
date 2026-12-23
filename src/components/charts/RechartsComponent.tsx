@@ -118,7 +118,6 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
         const isDark = mode === 'dark';
         const tickColor = colors?.muted ?? (isDark ? '#94a3b8' : '#6b7280'); // Muted Foreground
         const gridColor = colors?.line ?? (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)');
-        const legendColor = colors?.text ?? (isDark ? '#e2e8f0' : '#334155'); // Foreground
         const tooltipCursorFill = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.03)';
 
         const customizedLegendPayload = datasets.map((ds, i) => ({
@@ -190,7 +189,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                     <PieChart {...commonProps}>
                         <Tooltip content={<CustomTooltip widget={widget} />} />
                         <Legend payload={pieLegendPayload} onClick={handleLegendClick} {...getLegendProps()} />
-                        <Pie data={pieData} dataKey={datasets[0].label} nameKey="name" cx="50%" cy="50%" outerRadius={80} label={{fill: legendColor}}>
+                        <Pie data={pieData} dataKey={datasets[0].label} nameKey="name" cx="50%" cy="50%" outerRadius="70%" label={({ value }: any) => formatValue(value, widget.shelves?.values?.[0]?.formatting, widget.shelves?.values?.[0]?.aggregation)}>
                             {pieData.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={chartColors[labels.indexOf(entry.name as string) % chartColors.length]} fillOpacity={isSourceOfFilter ? (_.isEqual(entry.name, selectedValue) ? 1 : 0.3) : 1} />
                             ))}
@@ -255,10 +254,8 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         ))}
                     </RadarChart>
                 );
-            case ChartType.GAUGE:
-                return <div className="text-center text-muted-foreground p-4">Gauge charts are not yet supported by Recharts.</div>;
             default:
-                return <div className="text-center text-muted-foreground p-4">This chart type is not yet supported by Recharts.</div>;
+                return <></>;
         }
     };
 

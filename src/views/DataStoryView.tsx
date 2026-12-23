@@ -493,7 +493,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                              <div className="p-4 flex-grow">
                                  <h3 className="font-bold text-lg text-foreground">{story.title}</h3>
                                  <p className="text-sm text-muted-foreground mt-1">{story.description}</p>
-                                 <p className="text-xs text-muted-foreground mt-4">{story.pages.length} page{story.pages.length !== 1 && 's'}</p>
+                                 <p className="text-xs text-muted-foreground mt-4">{story.pages.length} {story.pages.length === 1 ? 'slide' : 'slides'}</p>
                              </div>
                              <div className="p-3 border-t border-border flex items-center justify-between">
                                  <Button variant="default" size="sm" onClick={() => onPresent(story)}><Presentation size={14}/> Present</Button>

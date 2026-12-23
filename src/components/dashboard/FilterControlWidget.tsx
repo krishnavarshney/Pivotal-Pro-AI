@@ -5,7 +5,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useDistinctValues } from '../../hooks/useDistinctValues';
 import { AggregationType, Field, FieldType, FilterCondition, WidgetState } from '../../utils/types';
-import { formatDateKey } from '../../utils/dataProcessing/aggregation';
+import { toGroupValue } from '../../utils/dataProcessing/aggregation';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
@@ -27,10 +27,19 @@ const useExtent = (field: Field): [number, number] | null => {
         const numbers = rows.flatMap(row => {
             const value = row[field.name];
             if (typeof value === 'number') return [value];
-            const time = value == null ? NaN : new Date(value).getTime();
-            return Number.isNaN(time) ? [] : [time];
+            return [];
         });
         return numbers.length > 0 ? [_.min(numbers)!, _.max(numbers)!] : null;
+    }, [rows, field.name]);
+};
+
+/** The first and the last day, as text. */
+const useDays = (field: Field): [string, string] | null => {
+    const { getRowsFor } = useDashboard();
+    const rows = getRowsFor(field.name);
+    return useMemo(() => {
+        const days = rows.map(row => String(toGroupValue(row[field.name])).slice(0, 10)).filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day));
+        return days.length > 0 ? [_.min(days)!, _.max(days)!] : null;
     }, [rows, field.name]);
 };
 
@@ -58,14 +67,12 @@ const RangeControl: FC<ControlProps> = ({ field, values, onChange }) => {
 };
 
 const DateControl: FC<ControlProps> = ({ field, values, onChange }) => {
-    const extent = useExtent(field);
+    const extent = useDays(field);
     if (!extent) return <p className="p-4 text-sm text-muted-foreground">No dates to filter.</p>;
-    const dates = values.length === 2 ? values : extent.map(time => new Date(time));
-    const [start, end] = dates.map(date => formatDateKey(new Date(date)).slice(0, 10));
+    const [start, end] = values.length === 2 ? values : extent;
     const update = (from: string, to: string) => {
         if (!from || !to || to < from) return;
-        // Local midnight to the end of the last day
-        onChange(FilterCondition.BETWEEN, [new Date(`${from}T00:00:00`), new Date(`${to}T23:59:59`)]);
+        onChange(FilterCondition.BETWEEN, [from, to]);
     };
     const input = (label: string, value: string, change: (next: string) => void) => (
         <label className="block text-xs text-muted-foreground">
@@ -81,12 +88,25 @@ const DateControl: FC<ControlProps> = ({ field, values, onChange }) => {
     );
 };
 
-const ListControl: FC<ControlProps & { isDropdown: boolean }> = ({ field, values, onChange, isDropdown }) => {
+const ListControl: FC<ControlProps & { display: NonNullable<WidgetState['controlSettings']>['display'] | undefined }> = ({ field, values, onChange, display }) => {
     const options = useDistinctValues(field.name);
     const [search, setSearch] = useState('');
     const change = (next: any[]) => onChange(FilterCondition.IS_ONE_OF, next.length > 0 ? next : null);
 
-    if (isDropdown) {
+    if (display === 'tabs') {
+        const tab = (label: string, isOn: boolean, next: any[]) => (
+            <button key={label} aria-pressed={isOn} onClick={() => change(next)} className={cn('px-3 py-1.5 rounded-md text-sm font-medium', isOn ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground hover:bg-accent')}>
+                {label}
+            </button>
+        );
+        return (
+            <div role="group" aria-label={field.simpleName} className="p-3 h-full overflow-y-auto flex flex-wrap content-start gap-2">
+                {tab('All', values.length === 0, [])}
+                {options.slice(0, MAX_OPTIONS).map(option => tab(String(option), values.includes(option), [option]))}
+            </div>
+        );
+    }
+    if (display === 'dropdown') {
         return (
             <div className="p-3">
                 <select
@@ -146,7 +166,7 @@ export const FilterControlWidget: FC<{ widget: WidgetState }> = ({ widget }) => 
     };
     if (field.type === FieldType.MEASURE) return <RangeControl {...props} />;
     if (field.type === FieldType.DATETIME) return <DateControl {...props} />;
-    return <ListControl {...props} isDropdown={widget.controlSettings?.display === 'dropdown'} />;
+    return <ListControl {...props} display={widget.controlSettings?.display} />;
 };
 
 const NO_VALUES: any[] = [];

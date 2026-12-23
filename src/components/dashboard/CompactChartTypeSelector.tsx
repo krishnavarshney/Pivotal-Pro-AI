@@ -4,6 +4,7 @@ import {
     BarChartHorizontal, Construction, Box, Filter, Share2, Radar, GaugeCircle 
 } from 'lucide-react';
 import { ChartType } from '../../utils/types';
+import { CHART_CHOICES } from '../../utils/chartShelves';
 
 const chartIcons: Record<string, ReactElement> = {
     [ChartType.BAR]: <BarChart size={20} />,
@@ -30,8 +31,8 @@ export const CompactChartTypeSelector: FC<{
 }> = ({ currentType, onChange, onClose }) => {
     return (
         <div className="grid grid-cols-4 gap-2">
-            {Object.values(ChartType)
-                .filter(t => t !== ChartType.CONTROL && t !== ChartType.TABLE && t !== ChartType.KPI)
+            {CHART_CHOICES
+                .filter(t => t !== ChartType.TABLE && t !== ChartType.KPI)
                 .map(type => (
                     <button
                         key={type}

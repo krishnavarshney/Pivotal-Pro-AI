@@ -8,7 +8,7 @@ export const EngineSettings: React.FC = () => {
     const { chartLibrary, setChartLibrary } = useDashboard();
     
     return (
-        <Section title="Chart engine" description="Select the rendering library for visualizations. This may affect appearance and performance.">
+        <Section title="Chart engine" description="Select the rendering library for visualizations. Some chart types, such as treemaps and gauges, are always drawn by ECharts.">
             <div className="flex flex-col md:flex-row gap-4">
                 {(['recharts', 'apexcharts', 'echarts'] as ChartLibrary[]).map(lib => (
                         <button

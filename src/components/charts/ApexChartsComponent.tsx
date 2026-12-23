@@ -82,7 +82,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             formatter: _.escape,
         },
         xaxis: {
-            categories: labels,
+            ...([ChartType.SCATTER, ChartType.BUBBLE].includes(chartType) ? { type: 'numeric' } : { categories: labels }),
             labels: {
                 formatter: (val: any) => isHorizontal ? formatValue(val, widget.shelves.values[0]?.formatting) : formatValue(val),
                 trim: true,
@@ -99,12 +99,8 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             x: { formatter: (val, { w }) => _.escape((w.globals.isBarHorizontal ? w.globals.yLabelFormatters[0] : w.globals.xLabelFormatter)(val)) },
             y: {
                 title: { formatter: name => (name ? `${_.escape(name)}: ` : '') },
-                formatter: (val, { seriesIndex, dataPointIndex, w }) => {
+                formatter: (val, { seriesIndex }) => {
                     const pill = widget.shelves.values[seriesIndex];
-                    if (chartType === ChartType.BOXPLOT && w.config.series[seriesIndex]?.data[dataPointIndex]?.y) {
-                         const seriesData = w.config.series[seriesIndex].data[dataPointIndex].y;
-                         return `Max: ${formatValue(seriesData[4])}<br>Q3: ${formatValue(seriesData[3])}<br>Median: ${formatValue(seriesData[2])}<br>Q1: ${formatValue(seriesData[1])}<br>Min: ${formatValue(seriesData[0])}`;
-                    }
                     return _.escape(pill ? formatValue(val, pill.formatting, pill.aggregation) : formatValue(val));
                 }
             }
@@ -174,78 +170,9 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             apexChartType = 'bubble';
             series = datasets.map(ds => ({ name: ds.label, data: (ds.data || []).map(d => d ? [d.x, d.y, d.r] : null).filter(Boolean) }));
             break;
-        case ChartType.TREEMAP:
-            apexChartType = 'treemap';
-            options.legend!.show = false;
-            options.plotOptions = { treemap: { distributed: true, enableShades: false }};
-            series = [{ data: datasets[0]?.data.map((d: any) => ({ x: d.name, y: d.value })) || [] }];
-            break;
-        case ChartType.BOXPLOT:
-            apexChartType = 'boxPlot';
-            series = [{ name: datasets[0]?.label || 'BoxPlot', data: labels.map((label, i) => {
-                const dataPoint = datasets[0]?.data[i];
-                if (!dataPoint) return null;
-                return { x: label, y: [dataPoint.min, dataPoint.q1, dataPoint.median, dataPoint.q3, dataPoint.max]};
-            }).filter(Boolean) }];
-            break;
-        case ChartType.FUNNEL:
-            apexChartType = 'bar';
-            options.plotOptions = { bar: { borderRadius: 0, horizontal: true, barHeight: '80%', isFunnel: true } };
-            options.xaxis = { categories: labels };
-            options.yaxis = { labels: { show: false } };
-            series = [{ name: datasets[0]?.label || 'Funnel', data: datasets[0]?.data || [] }];
-            break;
-        case ChartType.DUAL_AXIS:
-            apexChartType = 'line'; // Mixed chart type base
-            const valuesCount = widget.shelves.values.length;
-            series = datasets.map((ds, i) => {
-                const type = i < valuesCount ? 'bar' : 'line';
-                return { name: ds.label, type, data: ds.data };
-            });
-            options.stroke = { width: datasets.map((_, i) => (i < valuesCount ? 0 : 3)), curve: 'straight' };
-            options.yaxis = [
-                {
-                    seriesName: datasets[0]?.label,
-                    title: { text: widget.shelves.values[0]?.simpleName },
-                    labels: { formatter: (val) => formatValue(val, widget.shelves.values[0]?.formatting) }
-                },
-                {
-                    seriesName: datasets[valuesCount]?.label,
-                    opposite: true,
-                    title: { text: widget.shelves.values2?.[0]?.simpleName },
-                    labels: { formatter: (val) => formatValue(val, widget.shelves.values2?.[0]?.formatting) }
-                }
-            ];
-            break;
         case ChartType.RADAR:
             apexChartType = 'radar';
             series = datasets.map(ds => ({ name: ds.label, data: ds.data }));
-            break;
-        case ChartType.GAUGE:
-            apexChartType = 'radialBar';
-            series = datasets[0]?.data || [];
-            options.plotOptions = {
-                radialBar: {
-                    hollow: {
-                        size: '70%',
-                    },
-                    dataLabels: {
-                        name: {
-                            show: false,
-                        },
-                        value: {
-                            formatter: (val: number) => {
-                                const pill = widget.shelves.values[0];
-                                return pill ? formatValue(val, pill.formatting, pill.aggregation) : formatValue(val);
-                            },
-                            fontSize: '2rem',
-                            fontWeight: 'bold',
-                            color: colors?.text ?? (mode === 'dark' ? '#e2e8f0' : '#334155'),
-                        }
-                    }
-                }
-            };
-            options.labels = [datasets[0]?.label || ''];
             break;
         default:
             apexChartType = 'bar';
@@ -259,7 +186,8 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     
     return (
         <div ref={chartWrapperRef} className="w-full h-full">
-            <ApexChart options={options} series={series} type={apexChartType} height="100%" width="100%" />
+            {/* Drawn again for a new type: changed in place, the library keeps settings of the old one and loses points and colours */}
+            <ApexChart key={`${apexChartType}-${isHorizontal}`} options={options} series={series} type={apexChartType} height="100%" width="100%" />
         </div>
     );
 };

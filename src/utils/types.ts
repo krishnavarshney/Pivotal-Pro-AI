@@ -830,7 +830,7 @@ export interface DataContextProps {
     addTransformation: (sourceId: string, type: TransformationType, payload: any) => Promise<void>;
     removeTransformation: (sourceId: string, transformId: string) => Promise<void>;
     resetAllTransformations: (sourceId: string) => Promise<void>;
-    addCalculatedField: (sourceId: string, fieldName: string, formula: string) => Promise<void>;
+    addCalculatedField: (sourceId: string, fieldName: string, formula: string, fieldType: FieldType) => Promise<void>;
     addParameter: (p: Omit<Parameter, 'id'>) => void;
     updateParameter: (id: string, updates: Partial<Parameter>) => void;
     removeParameter: (id: string) => void;

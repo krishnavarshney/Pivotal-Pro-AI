@@ -5,11 +5,12 @@ import {
 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType, WidgetState } from '../../utils/types';
+import { CHART_CHOICES } from '../../utils/chartShelves';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '../ui/DropdownMenu';
 
 type Level = 'main' | 'analyze' | 'chartType';
 
-const CHART_TYPES = Object.values(ChartType).filter(type => type !== ChartType.CONTROL && type !== ChartType.KPI);
+const CHART_TYPES = CHART_CHOICES.filter(type => type !== ChartType.KPI);
 
 export const WidgetMenu: FC<{
     widget: WidgetState;

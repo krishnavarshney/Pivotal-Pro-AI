@@ -62,12 +62,19 @@ const groupDates = (rows: Row[], { shelves }: WidgetState, grains: Map<string, D
     });
 };
 
+/** One ring or one funnel has room for a single field. */
+const HAS_ONE_FIELD = [ChartType.PIE, ChartType.FUNNEL, ChartType.BOXPLOT];
+
+/** Ticking fields fills Rows first and then Columns. These charts take the fields in that order. */
+const fieldsInOrder = ({ shelves }: WidgetState): Pill[] => [...(shelves.rows || []), ...(shelves.columns || [])];
+
 const AGGREGATION_WORDS: Partial<Record<AggregationType, string>> = { [AggregationType.SUM]: '', [AggregationType.COUNT]: 'Number of ', [AggregationType.AVERAGE]: 'Average ' };
 
 export const generateTitle = ({ chartType, shelves }: WidgetState): string => {
     const nameOf = (pill: Pill) => `${AGGREGATION_WORDS[pill.aggregation] ?? `${_.capitalize(pill.aggregation)} of `}${pill.simpleName}`;
     const values = [...(shelves.values || []), ...(shelves.values2 || [])].map(nameOf).join(' and ');
-    const dimensions = [...(shelves.rows || []), ...(shelves.columns || [])];
+    const all = [...(shelves.rows || []), ...(shelves.columns || [])];
+    const dimensions = HAS_ONE_FIELD.includes(chartType) ? all.slice(0, 1) : all;
     if (chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE) return dimensions.map(p => p.simpleName).join(' against ') || chartType;
     return [values, dimensions.map(p => p.simpleName).join(' and ')].filter(Boolean).join(' by ') || chartType;
 };
@@ -286,7 +293,7 @@ const processScatter = (rows: Row[], widget: WidgetState, chartType: ChartType):
 };
 
 const processBoxPlot = (rows: Row[], widget: WidgetState, chartType: ChartType): ProcessedData => {
-    const catPill = widget.shelves.rows?.[0];
+    const catPill = fieldsInOrder(widget)[0];
     const valuePill = widget.shelves.values?.[0];
     if (!valuePill) return nodata('A box plot needs a number field on Values.');
     const groups = catPill ? groupRows(rows, row => row[catPill.name]) : new Map<any, Row[]>([[valuePill.simpleName, rows]]);
@@ -294,16 +301,21 @@ const processBoxPlot = (rows: Row[], widget: WidgetState, chartType: ChartType):
     const data = labels.map(label => {
         const sorted = groups.get(label)!.map(row => row[valuePill.name]).filter(v => typeof v === 'number' && isFinite(v)).sort((a, b) => a - b);
         if (sorted.length === 0) return null;
-        const at = (fraction: number) => sorted[Math.floor(sorted.length * fraction)];
+        // Between two values, as spreadsheets do: the median of 1, 2, 3 and 4 is 2.5
+        const at = (fraction: number) => {
+            const position = (sorted.length - 1) * fraction;
+            const below = sorted[Math.floor(position)];
+            return below + (sorted[Math.ceil(position)] - below) * (position % 1);
+        };
         return { min: sorted[0], q1: at(0.25), median: at(0.5), q3: at(0.75), max: sorted[sorted.length - 1] };
     });
     return { type: 'chart', labels, datasets: [{ label: valuePill.simpleName, data, valuePillName: valuePill.name }], chartType };
 };
 
 const processTreemap = (rows: Row[], widget: WidgetState): ProcessedData => {
-    const pills = widget.shelves.rows || [];
+    const pills = fieldsInOrder(widget);
     const valuePill = widget.shelves.values?.[0];
-    if (pills.length === 0 || !valuePill) return nodata('Treemap requires at least one dimension on Rows and one measure on Values.');
+    if (pills.length === 0 || !valuePill) return nodata('A treemap needs at least one category field and a number field on Values.');
     const total = accumulateRows(rows, valuePill).sum;
     const nest = (members: Row[], level: number): any[] =>
         Array.from(groupRows(members, row => row[pills[level].name]), ([name, group]) => {
@@ -330,6 +342,8 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
     const undrilled = allPills.filter(pill => !widget.drillPath?.some(level => level.fieldName === pill.name));
     let rowPills = depth > 0 ? (undrilled.length > 0 ? undrilled : allPills.slice(-1)) : widget.shelves.rows || [];
     let colPills = depth > 0 ? [] : widget.shelves.columns || [];
+    // Splitting by a second field would draw only its first value, and call that the total
+    if (HAS_ONE_FIELD.includes(chartType) && rowPills.length > 0) colPills = [];
     // Time belongs on the axis. As a series, every month would need a colour of its own.
     if (HAS_TIME_AXIS.includes(chartType) && colPills.length === 1 && grains.has(colPills[0].name) && rowPills.length > 0 && !rowPills.some(pill => grains.has(pill.name))) {
         [rowPills, colPills] = [colPills, rowPills];
@@ -454,8 +468,8 @@ export const processWidgetData = (
         case ChartType.BUBBLE:
             return processScatter(rows, widget, chartType);
         case ChartType.SANKEY: {
-            const pills = widget.shelves.rows || [];
-            if (pills.length < 2 || !first) return nodata('A Sankey chart needs at least two fields on Rows and a number field on Values.');
+            const pills = fieldsInOrder(widget);
+            if (pills.length < 2 || !first) return nodata('A Sankey chart needs at least two category fields and a number field on Values.');
             return processSankey(rows, pills, first);
         }
         case ChartType.HEATMAP: {

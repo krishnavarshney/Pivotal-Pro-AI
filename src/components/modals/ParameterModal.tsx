@@ -6,7 +6,7 @@ import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from 
 import { Button } from '../ui/Button';
 import { inputClasses } from '../ui/utils';
 import { SlidersHorizontal, Plus, Trash2, Pencil } from 'lucide-react';
-import _ from 'lodash';
+import { notificationService } from '../../services/notificationService';
 
 export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { parameters, addParameter, removeParameter, updateParameter, openInputModal } = useDashboard();
@@ -16,6 +16,10 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
 
     const handleAdd = () => {
         if (!newName.trim()) return;
+        if (parameters.some(p => p.name === newName.trim())) {
+            notificationService.error('There is already a parameter with this name.');
+            return;
+        }
         addParameter({
             name: newName.trim(),
             type: newType,
@@ -51,11 +55,16 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                             <div key={p.id} className="flex items-center justify-between p-2 bg-secondary rounded-lg">
                                 <div className="flex flex-col">
                                     <span className="font-semibold text-sm">{p.name}</span>
-                                    <span className="text-xs text-muted-foreground">Type: {p.type}, Current: {String(p.currentValue)}</span>
                                 </div>
-                                <div className="flex items-center">
-                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditName(p)}><Pencil size={16} /></Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => removeParameter(p.id)}><Trash2 size={16} /></Button>
+                                <div className="flex items-center gap-1">
+                                    <input
+                                        key={String(p.currentValue)} type={p.type === 'number' ? 'number' : 'text'} aria-label={`Value of ${p.name}`} defaultValue={String(p.currentValue)}
+                                        onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+                                        onBlur={e => updateParameter(p.id, { currentValue: p.type === 'number' ? Number(e.target.value) : e.target.value })}
+                                        className={`${inputClasses} h-8 w-32`}
+                                    />
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Rename ${p.name}`} onClick={() => handleEditName(p)}><Pencil size={16} /></Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={`Delete ${p.name}`} onClick={() => removeParameter(p.id)}><Trash2 size={16} /></Button>
                                 </div>
                             </div>
                         ))}
@@ -65,7 +74,7 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                         <input type="text" placeholder="Parameter name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
                         <div className="flex gap-2">
                             <select value={newType} onChange={e => setNewType(e.target.value as any)} className={inputClasses}>
-                                <option value="string">String</option>
+                                <option value="string">Text</option>
                                 <option value="number">Number</option>
                             </select>
                              <input type={newType} placeholder="Default value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>

@@ -1,6 +1,7 @@
 import { useState, FC, ReactElement } from 'react';
 import { BarChart3 as ChartBar, LineChart as ChartLine, TrendingUp as ChartLineUp, PieChart as ChartPie, ScatterChart as DotsNine, Type as TextT, SquareSigma as NumberSquareOne, LayoutDashboard as GridFour, LayoutGrid as Barricade, BarChartHorizontal as ChartBarHorizontal, SlidersHorizontal, Package, Filter as Funnel, CircleDot as CirclesFour, ChevronDown as CaretDown, Share2 as ShareNetwork, Gauge, Radar } from 'lucide-react';
 import { ChartType } from '../../utils/types';
+import { CHART_CHOICES } from '../../utils/chartShelves';
 import { Popover } from './Popover';
 import { cn, inputClasses } from './utils';
 
@@ -49,7 +50,7 @@ export const ChartTypeSelector: FC<{
             }
             contentClassName="w-[var(--radix-popover-trigger-width)] p-2 grid grid-cols-3 gap-2"
         >
-            {({ close }) => Object.values(ChartType).filter(t => t !== ChartType.CONTROL).map(type => (
+            {({ close }) => CHART_CHOICES.map(type => (
                 <button
                     key={type}
                     type="button"

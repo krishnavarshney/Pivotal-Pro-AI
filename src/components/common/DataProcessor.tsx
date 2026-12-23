@@ -23,6 +23,9 @@ const CHARTS = {
     apexcharts: lazy(() => import('../charts/ApexChartsComponent').then(m => ({ default: m.ApexChartsComponent }))),
 };
 
+/** What the two smaller libraries draw well. ECharts draws the rest, whichever library is chosen. */
+const DRAWN_BY_EVERY_LIBRARY = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.PIE, ChartType.SCATTER, ChartType.BUBBLE, ChartType.RADAR];
+
 /** The parts of the widget that change its numbers. Moving a column or renaming the title must not recompute them. */
 const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings', 'kpiSettings'];
 
@@ -237,8 +240,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
             );
             case 'chart':
             case 'sankey': {
-                if (data.type === 'sankey' && chartLibrary !== 'echarts') return <Message>Sankey charts need ECharts. Choose it in Settings, under Engine.</Message>;
-                const Chart = CHARTS[chartLibrary] || CHARTS.echarts;
+                const Chart = (DRAWN_BY_EVERY_LIBRARY.includes(widget.chartType) && CHARTS[chartLibrary]) || CHARTS.echarts;
                 return (
                     <Suspense fallback={<WidgetSkeleton />}>
                         <div role="figure" aria-label={describeChart(widget, data)} className="h-full w-full">

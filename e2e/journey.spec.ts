@@ -248,7 +248,7 @@ test('work is never lost: comments, deleted widgets, bookmarks and stories', asy
         await page.unroute('**/stories');
         await page.getByRole('button', { name: 'Save & close' }).click();
         await expect(page.getByRole('heading', { name: 'Untitled story' })).toBeVisible();
-        await expect(page.getByText('1 page', { exact: true })).toBeVisible();
+        await expect(page.getByText('1 slide', { exact: true })).toBeVisible();
     });
 
     await test.step('undo brings back a deleted widget on a phone, after another change too', async () => {
@@ -271,8 +271,44 @@ test('work is never lost: comments, deleted widgets, bookmarks and stories', asy
     });
 });
 
+test('clean messy columns, scroll through them, and refuse a name that is taken', async ({ page }) => {
+    await signUp(page);
+    const lines = Array.from({ length: 1500 }, (_, i) => `${String((i % 28) + 1).padStart(2, '0')}/02/2023,"$1,${String(i % 1000).padStart(3, '0')}",City ${i}`);
+    await upload(page, csv('messy.csv', `When,Price,City\n01/02/2023,N/A,City x\n${lines.join('\n')}\n`));
+    await open(page, 'Clean');
+    const step = async (field: string, item: string) => {
+        await page.locator('th', { hasText: field }).getByRole('button').last().click();
+        await page.getByText(item, { exact: true }).click();
+    };
+    await step('Price', 'Treat as number');
+    const row = page.locator('tbody tr').filter({ has: page.getByText('City 0', { exact: true }) });
+    await expect(row).toContainText('2023-02-01');
+    await expect(row).toContainText('1000');
+
+    await step('City', 'Rename...');
+    await page.getByLabel('New field name').or(page.getByRole('dialog').locator('input')).first().fill('Price');
+    await page.getByRole('button', { name: 'Rename', exact: true }).click();
+    await expect(page.getByText('There is already a field called "Price"')).toBeVisible();
+
+    await page.locator('table').locator('..').evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(page.getByText('City 1499', { exact: true })).toBeInViewport();
+    await expect(page.locator('th', { hasText: 'City' })).toBeInViewport();
+});
+
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('the screen still answers after the cleaning panel closes', async ({ page }) => {
+        await signUp(page);
+        await upload(page, ORDERS);
+        await open(page, 'Clean');
+        await page.getByRole('button', { name: 'Steps and fields' }).click();
+        await page.getByRole('button', { name: 'Calculated field' }).click();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await page.getByRole('button', { name: 'Close' }).click();
+        await open(page, 'Browse');
+        await expect(page.getByPlaceholder('Search all rows')).toBeVisible();
+    });
 
     test('make a widget in three steps and see it on the page', async ({ page }) => {
         await signUp(page);

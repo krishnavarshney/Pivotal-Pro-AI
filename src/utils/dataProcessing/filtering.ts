@@ -1,5 +1,5 @@
 import { Pill, FilterCondition, FilterConfig } from '../types';
-import { toGroupValue } from './aggregation';
+import { formatDateKey, toGroupValue } from './aggregation';
 import { grainOf, toPeriod } from './periods';
 
 type Row = { [key: string]: any };
@@ -10,6 +10,13 @@ const isFilledIn = ({ condition, values }: FilterConfig) =>
     condition === FilterCondition.IS_ONE_OF || condition === FilterCondition.IS_NOT_ONE_OF ? values.length > 0 : values.some(v => !isBlank(v));
 
 type Predicate = (value: any) => boolean;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Dates are text in the rows. A limit that is a day covers that whole day, also when the rows have a time. */
+const toComparable = (limit: any): { limit: any; read: (value: any) => any } => {
+    const text = limit instanceof Date ? formatDateKey(limit) : limit;
+    return { limit: text, read: typeof text === 'string' && DAY.test(text) ? value => (typeof value === 'string' ? value.slice(0, 10) : value) : value => value };
+};
 
 /** Matches exact values, and dates against the period they fall in: "2016-03-08" is one of ["2016-03"]. */
 const isOneOf = (values: any[]): Predicate => {
@@ -28,6 +35,7 @@ export const isInGroup = (name: string, value: any): ((row: Row) => boolean) => 
 const createPredicate = (condition: FilterCondition, values: any[]): Predicate | null => {
     const first = values[0];
     const text = String(first).toLowerCase();
+    const from = toComparable(first);
     switch (condition) {
         case FilterCondition.IS_ONE_OF: return isOneOf(values);
         case FilterCondition.IS_NOT_ONE_OF: {
@@ -36,37 +44,19 @@ const createPredicate = (condition: FilterCondition, values: any[]): Predicate |
         }
         case FilterCondition.EQUALS: return v => v == first;
         case FilterCondition.NOT_EQUALS: return v => v != first;
-        case FilterCondition.GREATER_THAN: return v => v > first;
-        case FilterCondition.LESS_THAN: return v => v < first;
-        case FilterCondition.GREATER_THAN_OR_EQUAL: return v => v >= first;
-        case FilterCondition.LESS_THAN_OR_EQUAL: return v => v <= first;
-        case FilterCondition.BETWEEN: return v => (isBlank(first) || v >= first) && (isBlank(values[1]) || v <= values[1]);
+        case FilterCondition.GREATER_THAN: return v => from.read(v) > from.limit;
+        case FilterCondition.LESS_THAN: return v => from.read(v) < from.limit;
+        case FilterCondition.GREATER_THAN_OR_EQUAL: return v => from.read(v) >= from.limit;
+        case FilterCondition.LESS_THAN_OR_EQUAL: return v => from.read(v) <= from.limit;
+        case FilterCondition.BETWEEN: {
+            const to = toComparable(values[1]);
+            return v => (isBlank(first) || from.read(v) >= from.limit) && (isBlank(values[1]) || to.read(v) <= to.limit);
+        }
         case FilterCondition.CONTAINS: return v => String(v).toLowerCase().includes(text);
         case FilterCondition.DOES_NOT_CONTAIN: return v => !String(v).toLowerCase().includes(text);
         case FilterCondition.STARTS_WITH: return v => String(v).toLowerCase().startsWith(text);
         case FilterCondition.ENDS_WITH: return v => String(v).toLowerCase().endsWith(text);
         default: return null;
-    }
-};
-
-/** Date columns are compared on a timeline for ranges, and by their displayed text for everything else. */
-const createDatePredicate = (condition: FilterCondition, values: any[]): ((value: Date) => boolean) => {
-    const start = new Date(values[0]).getTime();
-    switch (condition) {
-        case FilterCondition.BETWEEN: {
-            const end = new Date(values[1]).getTime();
-            if (isBlank(values[0])) return v => v.getTime() <= end;
-            if (isBlank(values[1])) return v => v.getTime() >= start;
-            return v => v.getTime() >= start && v.getTime() <= end;
-        }
-        case FilterCondition.GREATER_THAN: return v => v.getTime() > start;
-        case FilterCondition.LESS_THAN: return v => v.getTime() < start;
-        case FilterCondition.GREATER_THAN_OR_EQUAL: return v => v.getTime() >= start;
-        case FilterCondition.LESS_THAN_OR_EQUAL: return v => v.getTime() <= start;
-        default: {
-            const matches = createPredicate(condition, values);
-            return v => !matches || matches(toGroupValue(v));
-        }
     }
 };
 
@@ -76,14 +66,12 @@ export const applyFilters = <T extends Row>(data: T[], filters: Pill[]): T[] => 
         .map(({ name, filter }) => ({
             name,
             matches: createPredicate(filter!.condition, filter!.values),
-            matchesDate: createDatePredicate(filter!.condition, filter!.values),
         }));
     if (active.length === 0) return data;
 
-    return data.filter(row => active.every(({ name, matches, matchesDate }) => {
-        const value = row[name];
+    return data.filter(row => active.every(({ name, matches }) => {
+        const value = toGroupValue(row[name]);
         if (value === undefined || value === null) return false;
-        if (value instanceof Date) return matchesDate(value);
         return !matches || matches(value);
     }));
 };

@@ -11,6 +11,8 @@ import { Filter, ArrowLeft } from 'lucide-react';
 
 import { notificationService } from '../../services/notificationService';
 
+const readNumber = (text: string) => (text === '' ? null : Number(text));
+
 export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill: Pill | null; onSave: (p: Pill) => void; onBack?: () => void }> = ({ isOpen, onClose, pill, onSave, onBack }) => {
     const [config, setConfig] = useState<FilterConfig>({ condition: FilterCondition.IS_ONE_OF, values: [] });
     
@@ -31,12 +33,7 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
     const handleSave = () => {
         onSave({ ...pill, filter: config });
         
-        const valueStr = config.values.join(', ');
-        if (config.condition === FilterCondition.IS_ONE_OF || config.condition === FilterCondition.EQUALS) {
-             notificationService.success(`${valueStr} is filtered in ${pill.simpleName} column`);
-        } else {
-             notificationService.success(`${pill.simpleName} ${config.condition} ${valueStr} filter applied`);
-        }
+        notificationService.success(`Filter on ${pill.simpleName} saved.`);
 
         onClose();
     };
@@ -62,7 +59,7 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
                     {isMultiValue ? (
                         <MultiValueInput options={allValuesForField} selectedValues={config.values} onChange={v => setConfig({ ...config, values: v })} />
                     ) : (
-                        <input type="text" value={config.values[0] || ''} onChange={e => setConfig({ ...config, values: [e.target.value] })} className={inputClasses} />
+                        <input type="text" value={config.values[0] ?? ''} onChange={e => setConfig({ ...config, values: [e.target.value] })} className={inputClasses} />
                     )}
                 </div>
             );
@@ -81,9 +78,9 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
                         </SelectContent>
                     </Select>
                     <div className="flex gap-2">
-                         <input type="number" value={config.values[0] || ''} onChange={e => setConfig({ ...config, values: [parseFloat(e.target.value), config.values[1]] })} className={inputClasses} />
+                         <input type="number" value={config.values[0] ?? ''} onChange={e => setConfig({ ...config, values: [readNumber(e.target.value), config.values[1]] })} className={inputClasses} />
                         {isRangeValue && <span className="p-2">and</span>}
-                        {isRangeValue && <input type="number" value={config.values[1] || ''} onChange={e => setConfig({ ...config, values: [config.values[0], parseFloat(e.target.value)] })} className={inputClasses} />}
+                        {isRangeValue && <input type="number" value={config.values[1] ?? ''} onChange={e => setConfig({ ...config, values: [config.values[0], readNumber(e.target.value)] })} className={inputClasses} />}
                     </div>
                 </div>
             );

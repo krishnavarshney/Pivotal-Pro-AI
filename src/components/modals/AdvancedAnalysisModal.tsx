@@ -111,7 +111,7 @@ export const AdvancedAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; r
                                     </div>
                                     <div className="flex-grow">
                                         <h5 className="font-semibold mb-1 text-foreground">{detail.heading}</h5>
-                                        <FormattedInsight text={detail.content} className="prose-sm"/>
+                                        <FormattedInsight text={detail.content} className="text-sm"/>
                                     </div>
                                 </MotionDiv>
                             ))}

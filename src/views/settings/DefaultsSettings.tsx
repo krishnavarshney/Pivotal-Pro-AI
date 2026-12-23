@@ -2,6 +2,7 @@ import React from 'react';
 import { Section } from '../../components/common/Section';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType } from '../../utils/types';
+import { CHART_CHOICES } from '../../utils/chartShelves';
 import { COLOR_PALETTES, paletteLabel } from '../../utils/constants';
 import { inputClasses } from '../../components/ui/utils';
 
@@ -20,7 +21,7 @@ export const DefaultsSettings: React.FC = () => {
                     <div>
                     <label className="text-sm font-medium text-muted-foreground">Default chart type</label>
                     <select value={dashboardDefaults.chartType} onChange={e => setDashboardDefaults(d => ({ ...d, chartType: e.target.value as ChartType }))} className={`${inputClasses} mt-1`}>
-                        {(Object.values(ChartType) as ChartType[]).filter(t => t !== ChartType.CONTROL).map(type => <option key={type} value={type}>{type}</option>)}
+                        {CHART_CHOICES.map(type => <option key={type} value={type}>{type}</option>)}
                     </select>
                 </div>
             </div>
