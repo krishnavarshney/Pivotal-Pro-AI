@@ -1,10 +1,7 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { useAuth } from '../../contexts/AuthProvider';
-import { CommentThread } from './CommentThread';
-import { v4 as uuidv4 } from 'uuid';
 import { cn } from '../ui/utils';
 
 export const CommentOverlay: React.FC = () => {
@@ -12,44 +9,22 @@ export const CommentOverlay: React.FC = () => {
         dashboardMode, 
         activePage, 
         addComment, 
-        updateComment, 
-        deleteComment,
         activeCommentThread,
         setActiveCommentThread,
         setDashboardMode
     } = useDashboard();
-    const { user } = useAuth();
 
     if (dashboardMode !== 'comment' || !activePage) return null;
 
     const handleCanvasClick = (e: React.MouseEvent) => {
-        // Prevent creating a comment if clicking on an existing pin or thread
-        if ((e.target as HTMLElement).closest('.comment-pin') || (e.target as HTMLElement).closest('.comment-thread')) return;
+        // Prevent creating a comment if clicking on an existing pin
+        if ((e.target as HTMLElement).closest('.comment-pin')) return;
 
         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
         addComment('canvas', { x, y });
-    };
-
-    const handleReply = (text: string) => {
-        if (!activeCommentThread || !user) return;
-
-        const newMessage = {
-            id: uuidv4(),
-            author: user.name || 'User',
-            text,
-            timestamp: new Date().toISOString()
-        };
-
-        const updatedComment = {
-            ...activeCommentThread,
-            messages: [...activeCommentThread.messages, newMessage]
-        };
-
-        updateComment(updatedComment.id, updatedComment.messages);
-        setActiveCommentThread(updatedComment);
     };
 
     return (
@@ -61,6 +36,7 @@ export const CommentOverlay: React.FC = () => {
             {(activePage.comments || []).map(comment => (
                 <motion.button
                     key={comment.id}
+                    aria-label={`Comment by ${comment.messages[0]?.author || 'you'}`}
                     initial={{ scale: 0, y: -20 }}
                     animate={{ scale: 1, y: 0 }}
                     className={cn(
@@ -78,25 +54,6 @@ export const CommentOverlay: React.FC = () => {
                 </motion.button>
             ))}
 
-            {/* Active Thread */}
-            <AnimatePresence>
-                {activeCommentThread && (
-                    <div className="comment-thread" onClick={e => e.stopPropagation()}>
-                        <CommentThread 
-                            comment={activeCommentThread}
-                            // A pin without a message was only a click
-                            onClose={() => (activeCommentThread.messages.length === 0 ? deleteComment(activeCommentThread.id) : setActiveCommentThread(null))}
-                            onReply={handleReply}
-                            onResolve={() => {
-                                deleteComment(activeCommentThread.id);
-                            }}
-                            onDelete={() => {
-                                deleteComment(activeCommentThread.id);
-                            }}
-                        />
-                    </div>
-                )}
-            </AnimatePresence>
             {/* Exit Button */}
             <button
                 onClick={(e) => {

@@ -65,7 +65,6 @@ export const ModalsContainer: FC = () => {
         templatePreviewModalState,
         closeTemplatePreviewModal,
         activeCommentThread,
-        setActiveCommentThread,
         splitColumnModalState,
         closeSplitColumnModal,
         mergeColumnsModalState,
@@ -158,10 +157,7 @@ export const ModalsContainer: FC = () => {
                 onBack={fieldMappingModalState.onBack}
             />}
             {isCommandPaletteOpen && <CommandPaletteModal isOpen={isCommandPaletteOpen} onClose={closeCommandPalette} />}
-            {activeCommentThread && <CommentThreadModal
-                comment={activeCommentThread}
-                onClose={() => setActiveCommentThread(null)}
-            />}
+            {activeCommentThread && <CommentThreadModal key={activeCommentThread.id} comment={activeCommentThread} />}
             {splitColumnModalState?.isOpen && <SplitColumnModal
                 isOpen={splitColumnModalState?.isOpen ?? false}
                 onClose={closeSplitColumnModal}

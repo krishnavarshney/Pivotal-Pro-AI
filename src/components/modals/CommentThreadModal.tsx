@@ -1,120 +1,103 @@
-import { v4 as newId } from 'uuid';
-
 import { useState, useRef, useEffect, FC } from 'react';
-import _ from 'lodash';
-import { motion } from 'framer-motion';
+import { v4 as newId } from 'uuid';
+import { motion, useDragControls } from 'framer-motion';
+import { formatDistanceToNow } from 'date-fns';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useAuth } from '../../contexts/AuthProvider';
-import { DashboardComment, DashboardCommentMessage } from '../../utils/types';
+import { useEscape, useFocusTrap } from '../../hooks/useLayer';
+import { DashboardComment } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { textareaClasses } from '../ui/utils';
-import { X, Send as PaperPlaneTilt } from 'lucide-react';
+import { Send, Trash2, X } from 'lucide-react';
 
-function formatTimeAgo(dateString: string) {
-    const date = new Date(dateString);
-    const now = new Date();
-    const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
-    if (seconds < 60) return "just now";
-    const minutes = Math.round(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
-    const hours = Math.round(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.round(hours / 24);
-    return `${days}d ago`;
-}
-
-export const CommentThreadModal: FC<{ comment: DashboardComment | null; onClose: () => void; }> = ({ comment, onClose }) => {
-    const { updateComment } = useDashboard();
+export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment }) => {
+    const { updateComment, deleteComment, setActiveCommentThread } = useDashboard();
     const { user } = useAuth();
     const [newMessage, setNewMessage] = useState('');
-    const dragConstraintsRef = useRef<HTMLDivElement>(null);
+    const dragArea = useRef<HTMLDivElement>(null);
+    const windowRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
-    const MotionDiv = motion.div as any;
-    const MotionHeader = motion.header as any;
-    
-    // Check if the first message is empty (i.e., this is a new thread)
-    const isNewThread = comment && comment.messages.length === 1 && comment.messages[0].text === '';
-    
-    useEffect(() => {
-        if (isNewThread) {
-            // Focus the input for the first message
-            inputRef.current?.focus();
-        }
-    }, [isNewThread, comment]);
-    
-    const handleSend = () => {
-        if (!newMessage.trim() || !comment || !user) return;
-        
-        const message: DashboardCommentMessage = {
-            id: newId(),
-            author: user.name,
-            text: newMessage.trim(),
-            timestamp: new Date().toISOString(),
-        };
-        
-        // If it's a new thread, replace the initial empty message
-        const updatedMessages = isNewThread ? [message] : [...comment.messages, message];
+    const dragControls = useDragControls();
 
-        updateComment(comment.id, updatedMessages);
+    // Early versions started a thread with an empty message
+    const messages = comment.messages.filter(message => message.text);
+    const isNewThread = messages.length === 0;
+
+    // A pin without a message was only a click
+    const close = () => (isNewThread ? deleteComment(comment.id) : setActiveCommentThread(null));
+    useEscape(true, close);
+    useFocusTrap(windowRef);
+    useEffect(() => {
+        if (isNewThread) inputRef.current?.focus();
+    }, [isNewThread]);
+
+    const handleSend = () => {
+        if (!newMessage.trim() || !user) return;
+        const next = [...messages, { id: newId(), author: user.name, text: newMessage.trim(), timestamp: new Date().toISOString() }];
+        updateComment(comment.id, next);
+        setActiveCommentThread({ ...comment, messages: next });
         setNewMessage('');
     };
-    
-    if (!comment) return null;
 
     return (
-        <div ref={dragConstraintsRef} className="fixed inset-0 pointer-events-none z-[60]">
-             <MotionDiv
+        <div ref={dragArea} className="fixed inset-0 pointer-events-none z-[60]">
+            <motion.div
+                ref={windowRef}
+                role="dialog"
+                aria-label="Comment"
+                tabIndex={-1}
                 drag
-                dragConstraints={dragConstraintsRef}
+                // Only the header drags, so that messages scroll and text can be selected by touch
+                dragListener={false}
+                dragControls={dragControls}
+                dragConstraints={dragArea}
                 dragMomentum={false}
-                initial={{ opacity: 0, scale: 0.9, x: `calc(50vw - 160px)`, y: `calc(50vh - 200px)` }}
+                initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ duration: 0.2 }}
-                className="pointer-events-auto absolute w-80 bg-popover text-popover-foreground rounded-xl shadow-2xl border border-border flex flex-col"
+                className="pointer-events-auto absolute left-[calc(50%-10rem)] top-[max(1rem,calc(50%-200px))] w-80 bg-popover text-popover-foreground rounded-xl shadow-2xl border border-border flex flex-col focus:outline-none"
             >
-                <MotionHeader
-                    drag
-                    dragMomentum={false}
-                    dragConstraints={dragConstraintsRef}
-                    className="p-3 border-b border-border flex items-center justify-between cursor-grab active:cursor-grabbing"
-                >
-                    <h3 className="font-semibold text-sm">Comment Thread</h3>
-                    <Button variant="ghost" size="icon" aria-label="Close" className="h-7 w-7 cursor-pointer" onClick={onClose}><X size={16}/></Button>
-                </MotionHeader>
-                <div className="flex-grow p-3 space-y-3 max-h-80 overflow-y-auto">
-                    {comment.messages.filter(msg => msg.text !== '').map(msg => (
-                        <div key={msg.id} className="text-sm">
-                            <div className="flex items-baseline justify-between">
-                                <span className="font-semibold">{msg.author}</span>
-                                <span className="text-xs text-muted-foreground">{formatTimeAgo(msg.timestamp)}</span>
+                <header onPointerDown={event => dragControls.start(event)} className="p-3 border-b border-border flex items-center gap-1 cursor-grab active:cursor-grabbing touch-none">
+                    <h3 className="font-semibold text-sm flex-grow">Comment</h3>
+                    {!isNewThread && <Button variant="ghost" size="icon" aria-label="Delete comment" className="h-7 w-7" onClick={() => deleteComment(comment.id)}><Trash2 size={16} /></Button>}
+                    <Button variant="ghost" size="icon" aria-label="Close" className="h-7 w-7" onClick={close}><X size={16} /></Button>
+                </header>
+                {!isNewThread && (
+                    <div className="p-3 space-y-3 max-h-[min(20rem,40vh)] overflow-y-auto">
+                        {messages.map(message => (
+                            <div key={message.id} className="text-sm">
+                                <div className="flex items-baseline justify-between gap-2">
+                                    <span className="font-semibold">{message.author}</span>
+                                    <span className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}</span>
+                                </div>
+                                <p className="text-foreground/90 whitespace-pre-wrap break-words">{message.text}</p>
                             </div>
-                            <p className="text-foreground/90 whitespace-pre-wrap">{msg.text}</p>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                )}
                 <footer className="p-3 border-t border-border">
                     <div className="relative">
-                        <textarea 
+                        <textarea
                             ref={inputRef}
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
+                                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                                     e.preventDefault();
                                     handleSend();
                                 }
                             }}
-                            placeholder={isNewThread ? "Add your comment..." : "Reply..."}
+                            aria-label={isNewThread ? 'Your comment' : 'Your reply'}
+                            placeholder={isNewThread ? 'Add your comment...' : 'Reply...'}
                             rows={2}
-                            className={`${textareaClasses} pr-10`}
+                            className={`${textareaClasses} pr-12`}
                         />
                         <Button size="icon" aria-label="Send" className="absolute right-2 bottom-2 h-8 w-8" onClick={handleSend} disabled={!newMessage.trim()}>
-                            <PaperPlaneTilt size={16}/>
+                            <Send size={16} />
                         </Button>
                     </div>
                 </footer>
-            </MotionDiv>
+            </motion.div>
         </div>
     );
 };
