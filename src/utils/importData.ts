@@ -132,7 +132,16 @@ export const toDateText = (value: unknown, dayFirst: boolean): string | null => 
  */
 export const toTable = (source: Row[]): ImportedTable => {
     const columns = new Set<string>();
-    for (const row of source) for (const key in row) columns.add(key);
+    for (const row of source) {
+        for (const key in row) {
+            columns.add(key);
+            const value = row[key];
+            // The database cannot store NUL. It mostly means UTF-16 without a byte order mark, so dropping it would garble letters such as é.
+            if (key.includes('\0') || (typeof value === 'string' && value.includes('\0'))) {
+                throw new Error('This data holds characters that cannot be saved. Save the file as "CSV UTF-8" and upload it again.');
+            }
+        }
+    }
 
     const rows: Row[] = source.map(() => ({}));
     const fields: ImportedTable['fields'] = { dimensions: [], measures: [] };
@@ -177,6 +186,7 @@ const readCsv = (input: File | string): Promise<Row[]> =>
         Papa.parse<Row>(input as any, {
             header: true,
             skipEmptyLines: 'greedy',
+            // No encoding: the browser follows a UTF-16 byte order mark. Reading in chunks (step, chunk) would lose it after the first.
             // Keeps the page responsive while a large file is read
             worker: typeof input !== 'string',
             complete: ({ data }) => {

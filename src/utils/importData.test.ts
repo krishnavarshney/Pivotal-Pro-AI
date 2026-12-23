@@ -36,3 +36,10 @@ it('keeps ids, postcodes and years out of the numbers', async () => {
     expect(fields.dimensions.map(f => f.name)).toEqual(['Row ID', 'customerId', 'Postal Code', 'Year']);
     expect(fields.measures.map(f => f.name)).toEqual(['Paid', 'Bid', 'Sales per year', 'Order ID total']);
 });
+
+it('refuses NUL characters, which the database cannot store', async () => {
+    // UTF-16 saved without a byte order mark reads like this
+    await expect(readCsvText('N\0a\0m\0e\0\n\0A\0n\0n\0')).rejects.toThrow('CSV UTF-8');
+    await expect(readCsvText('Name,V\nA\0nn,1\n')).rejects.toThrow('CSV UTF-8');
+    expect(() => toTable([{ 'Na\0me': 1 }])).toThrow('CSV UTF-8');
+});
