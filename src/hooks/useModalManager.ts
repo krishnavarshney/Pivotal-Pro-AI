@@ -1,6 +1,6 @@
 import { v4 as newId } from 'uuid';
 import { useState, useMemo } from 'react';
-import { Pill, ValueFormat, Field, Template, DashboardPage, AdvancedAnalysisResult, DashboardComment, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
+import { Pill, ValueFormat, Field, Template, DashboardPage, AdvancedAnalysisResult, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
 import _ from 'lodash';
 
 export const useModalManager = () => {
@@ -26,7 +26,6 @@ export const useModalManager = () => {
     const [splitColumnModalState, setSplitColumnModalState] = useState<{ isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void }>({ isOpen: false, field: null, onConfirm: () => { } });
     const [mergeColumnsModalState, setMergeColumnsModalState] = useState<{ isOpen: boolean; onConfirm: (payload: any) => void; availableFields: Field[] }>({ isOpen: false, onConfirm: () => { }, availableFields: [] });
     const [advancedAnalysisModalState, setAdvancedAnalysisModalState] = useState<{ isOpen: boolean; result: AdvancedAnalysisResult | null; title: string }>({ isOpen: false, result: null, title: '' });
-    const [activeCommentThread, setActiveCommentThread] = useState<DashboardComment | null>(null);
     const [whatIfConfigModalState, setWhatIfConfigModalState] = useState<{ isOpen: boolean, widgetId: string | null }>({ isOpen: false, widgetId: null });
     const [isGenerateStoryModalOpen, setGenerateStoryModalOpen] = useState(false);
     const [focusedWidgetId, setFocusedWidgetId] = useState<string | null>(null);
@@ -110,7 +109,6 @@ export const useModalManager = () => {
         splitColumnModalState,
         mergeColumnsModalState,
         advancedAnalysisModalState,
-        activeCommentThread,
         whatIfConfigModalState,
         isGenerateStoryModalOpen,
         focusedWidgetId,
@@ -181,8 +179,6 @@ export const useModalManager = () => {
         openAdvancedAnalysisModal: (result: AdvancedAnalysisResult | null, title: string) => setAdvancedAnalysisModalState({ isOpen: true, result, title }),
         closeAdvancedAnalysisModal: () => setAdvancedAnalysisModalState({ isOpen: false, result: null, title: '' }),
 
-        setActiveCommentThread,
-
         openWhatIfConfigModal: (widgetId: string) => setWhatIfConfigModalState({ isOpen: true, widgetId }),
         closeWhatIfConfigModal: () => setWhatIfConfigModalState({ isOpen: false, widgetId: null }),
 
@@ -216,7 +212,7 @@ export const useModalManager = () => {
         selectFieldModalState, isChatModalOpen, addFieldModalState, valueFormatModalState, confirmationModalState,
         inputModalState, isParameterModalOpen, isAddControlModalOpen, templatePreviewModalState,
         fieldMappingModalState, createTemplateModalState, isCommandPaletteOpen, addToStoryModalState, splitColumnModalState,
-        mergeColumnsModalState, advancedAnalysisModalState, activeCommentThread, whatIfConfigModalState, isGenerateStoryModalOpen,
+        mergeColumnsModalState, advancedAnalysisModalState, whatIfConfigModalState, isGenerateStoryModalOpen,
         focusedWidgetId, dataLineageModalState, isPerformanceAnalyzerOpen, isAiInsightStarterModalOpen, isAddDataSourceModalOpen,
         dataSourceConnectionModalState, nlpDisambiguationModalState
     ]);

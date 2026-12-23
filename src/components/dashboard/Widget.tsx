@@ -45,7 +45,7 @@ const localChartIcons: Record<string, React.ReactElement> = {
 
 export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     const { 
-        saveWidget, dashboardMode, addComment, setActiveCommentThread, activePage
+        saveWidget, dashboardMode, addComment, openComment, activePage
     } = useDashboard();
 
     const [isChartTypePopoverOpen, setChartTypePopoverOpen] = useState(false);
@@ -182,7 +182,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                         exit={{ scale: 0, opacity: 0 }}
                         onClick={(e: MouseEvent) => {
                             e.stopPropagation();
-                            setActiveCommentThread(comment);
+                            openComment(comment.id);
                         }}
                         className="absolute z-10 w-8 h-8 rounded-full bg-primary shadow-lg flex items-center justify-center text-primary-foreground font-bold text-xs"
                         style={{

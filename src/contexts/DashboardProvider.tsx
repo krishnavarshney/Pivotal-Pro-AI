@@ -167,10 +167,10 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const layouts = activePage?.layouts || {};
     const globalFilters = activePage?.globalFilters || [];
     const collapsedRows = activePage?.collapsedRows || [];
-    const unreadNotificationCount = allNotifications.filter(n => !n.read).length;
     // A filter counts only while the widget that set it is on the page, or nothing would show why the numbers are lower
     const crossFilter = widgets.some(w => w.id === chosenCrossFilter?.sourceWidgetId) ? chosenCrossFilter : null;
     const controlFilters = useMemo(() => dropOrphanedFilters(chosenControlFilters, widgets), [chosenControlFilters, widgets]);
+    const unreadNotificationCount = allNotifications.filter(n => !n.read).length;
 
     const setView = (view: DashboardContextProps['currentView'], options?: any) => {
         setCurrentView(view);
@@ -344,16 +344,59 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     // --- Comments ---
+    const [openedComment, setOpenedComment] = useState<{ id: string; pageId: string } | null>(null);
+    // Outlives the window, so that text comes back when someone decides to keep it
+    const commentDraft = useRef('');
+    const lastComment = useRef<DashboardComment | null>(null);
+    const activeComment = currentView === 'dashboard' && activePage?.id === openedComment?.pageId
+        ? activePage?.comments?.find(c => c.id === openedComment?.id) : undefined;
+
+    /** Closes the comment window and then goes on. Asks first when something was typed and not sent. */
+    const closeComment = (goOn: () => void = () => {}, onCancel?: () => void) => {
+        const close = () => {
+            commentDraft.current = '';
+            setOpenedComment(null);
+            // A pin without a message was only a click
+            if (openedComment) updatePage(openedComment.pageId, p => ({ ...p, comments: (p.comments || []).filter(c => c.id !== openedComment.id || c.messages.some(m => m.text)) }));
+            goOn();
+        };
+        if (!openedComment || !commentDraft.current.trim()) return close();
+        modalManager.openConfirmationModal({
+            title: 'Discard your comment?',
+            message: 'You have not sent it yet.',
+            confirmLabel: 'Discard',
+            cancelLabel: 'Keep writing',
+            onConfirm: close,
+            onCancel,
+        });
+    };
+
+    // The comment is out of sight: another page or screen is open, or an undo removed it
+    useEffect(() => {
+        if (activeComment) lastComment.current = activeComment;
+        if (activeComment || !openedComment) return;
+        const { id, pageId } = openedComment;
+        // Without its page there is nothing to go back to
+        if (!pages.some(p => p.id === pageId)) commentDraft.current = '';
+        closeComment(undefined, () => {
+            const comment = lastComment.current;
+            if (comment) updatePage(pageId, p => (p.comments?.some(c => c.id === id) ? p : { ...p, comments: [...(p.comments || []), comment] }));
+            setActivePageId(pageId);
+            setView('dashboard');
+        });
+    }, [openedComment, activeComment]);
+
+    const openComment = (id: string) => {
+        if (activePageId && id !== openedComment?.id) closeComment(() => setOpenedComment({ id, pageId: activePageId }));
+    };
+
     const addComment = (widgetId: string, position: { x: number; y: number }) => {
         if (!activePageId) return;
-        const newComment: DashboardComment = {
-            id: newId(),
-            widgetId,
-            position,
-            messages: []
-        };
-        updatePage(activePageId, p => ({ ...p, comments: [...(p.comments || []), newComment] }));
-        modalManager.setActiveCommentThread(newComment);
+        closeComment(() => {
+            const id = newId();
+            updatePage(activePageId, p => ({ ...p, comments: [...(p.comments || []), { id, widgetId, position, messages: [] }] }));
+            setOpenedComment({ id, pageId: activePageId });
+        });
     };
 
     const updateComment = (commentId: string, messages: DashboardCommentMessage[]) => {
@@ -364,18 +407,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         }));
     };
 
-    const deleteComment = (commentId: string) => {
-        if (!activePageId) return;
-        updatePage(activePageId, p => ({
-            ...p,
-            comments: (p.comments || []).filter(c => c.id !== commentId)
-        }));
-        if (modalManager.activeCommentThread?.id === commentId) {
-            modalManager.setActiveCommentThread(null);
-        }
-    };
-    
-
+    const deleteComment = (commentId: string) => closeComment(() => {
+        if (activePageId) updatePage(activePageId, p => ({ ...p, comments: (p.comments || []).filter(c => c.id !== commentId) }));
+    });
 
     // --- Widget Editor ---
     const openWidgetEditorModal = (widgetId?: string | null) => {
@@ -537,6 +571,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         createStoryFromWidget,
         addWidgetToStory,
         handleExportDashboard, exportWidget, clearApplicationState,
+        activeComment, commentDraft, openComment, closeComment: () => closeComment(),
         addComment,
         updateComment,
         deleteComment,

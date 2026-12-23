@@ -9,8 +9,8 @@ export const CommentOverlay: React.FC = () => {
         dashboardMode, 
         activePage, 
         addComment, 
-        activeCommentThread,
-        setActiveCommentThread,
+        activeComment,
+        openComment,
         setDashboardMode
     } = useDashboard();
 
@@ -41,12 +41,12 @@ export const CommentOverlay: React.FC = () => {
                     animate={{ scale: 1, y: 0 }}
                     className={cn(
                         "absolute w-8 h-8 -ml-4 -mt-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-xs font-bold comment-pin",
-                        activeCommentThread?.id === comment.id ? "bg-primary text-primary-foreground z-50 ring-4 ring-primary/20" : "bg-muted text-muted-foreground hover:bg-primary/20"
+                        activeComment?.id === comment.id ? "bg-primary text-primary-foreground z-50 ring-4 ring-primary/20" : "bg-muted text-muted-foreground hover:bg-primary/20"
                     )}
                     style={{ left: comment.position.x, top: comment.position.y }}
                     onClick={(e) => {
                         e.stopPropagation();
-                        setActiveCommentThread(comment);
+                        openComment(comment.id);
                     }}
                 >
                     <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-current opacity-50" />

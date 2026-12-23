@@ -11,9 +11,9 @@ import { textareaClasses } from '../ui/utils';
 import { Send, Trash2, X } from 'lucide-react';
 
 export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment }) => {
-    const { updateComment, deleteComment, setActiveCommentThread } = useDashboard();
+    const { updateComment, deleteComment, closeComment, commentDraft } = useDashboard();
     const { user } = useAuth();
-    const [newMessage, setNewMessage] = useState('');
+    const [newMessage, setNewMessage] = useState(commentDraft.current);
     const dragArea = useRef<HTMLDivElement>(null);
     const windowRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -23,24 +23,26 @@ export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment 
     const messages = comment.messages.filter(message => message.text);
     const isNewThread = messages.length === 0;
 
-    // A pin without a message was only a click
-    const close = () => (isNewThread ? deleteComment(comment.id) : setActiveCommentThread(null));
-    useEscape(true, close);
+    useEscape(true, closeComment);
     useFocusTrap(windowRef);
     useEffect(() => {
         if (isNewThread) inputRef.current?.focus();
     }, [isNewThread]);
 
+    const changeText = (text: string) => {
+        setNewMessage(text);
+        commentDraft.current = text;
+    };
+
     const handleSend = () => {
         if (!newMessage.trim() || !user) return;
         const next = [...messages, { id: newId(), author: user.name, text: newMessage.trim(), timestamp: new Date().toISOString() }];
         updateComment(comment.id, next);
-        setActiveCommentThread({ ...comment, messages: next });
-        setNewMessage('');
+        changeText('');
     };
 
     return (
-        <div ref={dragArea} className="fixed inset-0 pointer-events-none z-[60]">
+        <div ref={dragArea} className="fixed inset-0 pointer-events-none z-50">
             <motion.div
                 ref={windowRef}
                 role="dialog"
@@ -60,7 +62,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment 
                 <header onPointerDown={event => dragControls.start(event)} className="p-3 border-b border-border flex items-center gap-1 cursor-grab active:cursor-grabbing touch-none">
                     <h3 className="font-semibold text-sm flex-grow">Comment</h3>
                     {!isNewThread && <Button variant="ghost" size="icon" aria-label="Delete comment" className="h-7 w-7" onClick={() => deleteComment(comment.id)}><Trash2 size={16} /></Button>}
-                    <Button variant="ghost" size="icon" aria-label="Close" className="h-7 w-7" onClick={close}><X size={16} /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Close" className="h-7 w-7" onClick={closeComment}><X size={16} /></Button>
                 </header>
                 {!isNewThread && (
                     <div className="p-3 space-y-3 max-h-[min(20rem,40vh)] overflow-y-auto">
@@ -80,7 +82,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment 
                         <textarea
                             ref={inputRef}
                             value={newMessage}
-                            onChange={(e) => setNewMessage(e.target.value)}
+                            onChange={(e) => changeText(e.target.value)}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                                     e.preventDefault();

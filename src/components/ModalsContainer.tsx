@@ -64,7 +64,7 @@ export const ModalsContainer: FC = () => {
         closeAddControlModal,
         templatePreviewModalState,
         closeTemplatePreviewModal,
-        activeCommentThread,
+        activeComment,
         splitColumnModalState,
         closeSplitColumnModal,
         mergeColumnsModalState,
@@ -131,6 +131,7 @@ export const ModalsContainer: FC = () => {
                 onConfirm={confirmationModalState?.onConfirm || (() => {})}
                 confirmLabel={confirmationModalState?.confirmLabel}
                 cancelLabel={confirmationModalState?.cancelLabel}
+                onCancel={confirmationModalState?.onCancel}
             />}
             {isParameterModalOpen && <ParameterModal isOpen={isParameterModalOpen} onClose={closeParameterModal} />}
             {inputModalState?.isOpen && <InputModal
@@ -157,7 +158,7 @@ export const ModalsContainer: FC = () => {
                 onBack={fieldMappingModalState.onBack}
             />}
             {isCommandPaletteOpen && <CommandPaletteModal isOpen={isCommandPaletteOpen} onClose={closeCommandPalette} />}
-            {activeCommentThread && <CommentThreadModal key={activeCommentThread.id} comment={activeCommentThread} />}
+            {activeComment && <CommentThreadModal key={activeComment.id} comment={activeComment} />}
             {splitColumnModalState?.isOpen && <SplitColumnModal
                 isOpen={splitColumnModalState?.isOpen ?? false}
                 onClose={closeSplitColumnModal}

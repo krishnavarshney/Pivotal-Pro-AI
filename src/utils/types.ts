@@ -102,6 +102,7 @@ export interface Confirmation {
     onConfirm: () => void;
     confirmLabel?: string;
     cancelLabel?: string;
+    onCancel?: () => void;
 }
 
 export interface ValueFormat {
@@ -988,7 +989,9 @@ export interface DashboardContextProps extends DataContextProps {
     splitColumnModalState: { isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void };
     mergeColumnsModalState: { isOpen: boolean; onConfirm: (payload: any) => void; availableFields: Field[] };
     advancedAnalysisModalState: { isOpen: boolean; result: AdvancedAnalysisResult | null; title: string };
-    activeCommentThread: DashboardComment | null;
+    /** The comment in the open window. Only comments of the page on screen. */
+    activeComment: DashboardComment | undefined;
+    commentDraft: RefObject<string>;
     whatIfConfigModalState: { isOpen: boolean; widgetId: string | null };
     isGenerateStoryModalOpen: boolean;
     focusedWidgetId: string | null;
@@ -1037,7 +1040,8 @@ export interface DashboardContextProps extends DataContextProps {
     closeMergeColumnsModal: () => void;
     openAdvancedAnalysisModal: (result: AdvancedAnalysisResult, title: string) => void;
     closeAdvancedAnalysisModal: () => void;
-    setActiveCommentThread: Dispatch<SetStateAction<DashboardComment | null>>;
+    openComment: (commentId: string) => void;
+    closeComment: () => void;
     openWhatIfConfigModal: (widgetId: string) => void;
     closeWhatIfConfigModal: () => void;
     openGenerateStoryModal: () => void;
