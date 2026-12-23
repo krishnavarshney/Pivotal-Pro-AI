@@ -144,11 +144,11 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], { mode, colo
     const isShared = hasAxes && !isPoints && chartType !== ChartType.BOXPLOT;
     const describe = (p: any): string => {
         const format = formatFor(chartType === ChartType.RADAR ? p.dataIndex : p.seriesIndex);
-        if (isPoints) return [shelves.columns?.[0], shelves.rows?.[0], chartType === ChartType.BUBBLE && shelves.values?.[0]].map((pill, i) => (pill ? `${safe(pill.simpleName)}: <strong>${formatValue(p.value[i], pill.formatting)}</strong>` : '')).filter(Boolean).join('<br/>');
-        if (chartType === ChartType.BOXPLOT) return ['Lowest', 'Lower quarter', 'Middle', 'Upper quarter', 'Highest'].map((name, i) => `${name}: <strong>${format(p.value[i + 1])}</strong>`).join('<br/>');
-        if (chartType === ChartType.RADAR) return labels.map((label, i) => `${safe(label)}: <strong>${format(p.value[i])}</strong>`).join('<br/>');
+        if (isPoints) return [shelves.columns?.[0], shelves.rows?.[0], chartType === ChartType.BUBBLE && shelves.values?.[0]].map((pill, i) => (pill ? `${safe(pill.simpleName)}: <strong>${safe(formatValue(p.value[i], pill.formatting))}</strong>` : '')).filter(Boolean).join('<br/>');
+        if (chartType === ChartType.BOXPLOT) return ['Lowest', 'Lower quarter', 'Middle', 'Upper quarter', 'Highest'].map((name, i) => `${name}: <strong>${safe(format(p.value[i + 1]))}</strong>`).join('<br/>');
+        if (chartType === ChartType.RADAR) return labels.map((label, i) => `${safe(label)}: <strong>${safe(format(p.value[i]))}</strong>`).join('<br/>');
         const name = chartType === ChartType.TREEMAP || itemsWithLegend ? p.name : p.seriesName;
-        return `${p.marker || ''}${safe(name)}: <strong>${format(p.value)}</strong>`;
+        return `${p.marker || ''}${safe(name)}: <strong>${safe(format(p.value))}</strong>`;
     };
     const tooltip = {
         ...base.tooltip,

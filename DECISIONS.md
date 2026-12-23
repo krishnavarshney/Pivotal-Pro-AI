@@ -35,3 +35,5 @@
 **Templates say what fits.** "Fits your data: 3 of 7 charts" counts a chart only when its fields match by name. A guess that just took any number column would promise too much.
 
 **Three themes.** Thirteen were too many to keep readable. A saved theme that is gone becomes Pivotal Pro, light or dark kept. Custom colours are now applied, and a card colour the text cannot be read on is not used.
+
+**Text from files and AI is shown as text.** It is escaped where a library or our own code writes HTML, not when it is stored, so "A & B" stays "A & B" in exports and tables. Pictures in AI answers are left out, because their address can carry data out.

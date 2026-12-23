@@ -49,6 +49,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const isHorizontalLegend = !chartSettings?.legendPosition || ['top', 'bottom'].includes(chartSettings.legendPosition);
 
     // --- Base Options ---
+    // Names come from uploaded files. The library writes them as HTML in the legend and the tooltip, and as text everywhere else
     const options: ApexOptions = {
         chart: {
             background: 'transparent',
@@ -78,6 +79,7 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             position: chartSettings?.legendPosition || 'bottom',
             horizontalAlign: isHorizontalLegend ? 'center' : 'left',
             offsetY: 5,
+            formatter: _.escape,
         },
         xaxis: {
             categories: labels,
@@ -93,14 +95,17 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
         },
         tooltip: {
             theme: mode,
+            // What the axis shows for this point
+            x: { formatter: (val, { w }) => _.escape((w.globals.isBarHorizontal ? w.globals.yLabelFormatters[0] : w.globals.xLabelFormatter)(val)) },
             y: {
+                title: { formatter: name => (name ? `${_.escape(name)}: ` : '') },
                 formatter: (val, { seriesIndex, dataPointIndex, w }) => {
                     const pill = widget.shelves.values[seriesIndex];
                     if (chartType === ChartType.BOXPLOT && w.config.series[seriesIndex]?.data[dataPointIndex]?.y) {
                          const seriesData = w.config.series[seriesIndex].data[dataPointIndex].y;
                          return `Max: ${formatValue(seriesData[4])}<br>Q3: ${formatValue(seriesData[3])}<br>Median: ${formatValue(seriesData[2])}<br>Q1: ${formatValue(seriesData[1])}<br>Min: ${formatValue(seriesData[0])}`;
                     }
-                    return pill ? formatValue(val, pill.formatting, pill.aggregation) : formatValue(val);
+                    return _.escape(pill ? formatValue(val, pill.formatting, pill.aggregation) : formatValue(val));
                 }
             }
         },

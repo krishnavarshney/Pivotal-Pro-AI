@@ -85,6 +85,8 @@ export const ChatBubble: FC<{ message: AiChatMessage }> = ({ message }) => {
                                 `}>
                                 <ReactMarkdown 
                                     remarkPlugins={[remarkGfm]}
+                                    // The address of a picture could carry data out
+                                    disallowedElements={['img']}
                                     components={{
                                         table: ({node, ...props}) => <div className="overflow-x-auto my-4 border rounded-lg"><table {...props} className="w-full text-sm text-left" /></div>,
                                         thead: ({node, ...props}) => <thead {...props} className="bg-muted/50 text-xs uppercase font-semibold" />,
