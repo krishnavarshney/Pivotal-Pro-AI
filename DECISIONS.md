@@ -47,3 +47,5 @@
 **The source is part of a name only when needed.** After a join, two columns called Region are shown as "Region (orders)" and "Region (managers)". Saved widgets pick this up as they are drawn. A title that is already there stays.
 
 **An unsaved story is kept on the server.** It is part of the workspace settings, not of the browser, where the next person on the computer could read it.
+
+**No default login secret.** The server does not start without a `JWT_SECRET` of at least 16 characters, because a default in the code lets anyone forge a login. The API docs are only shown in development, so a plain start does not publish them.

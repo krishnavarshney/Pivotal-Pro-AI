@@ -12,7 +12,11 @@ async function bootstrap() {
   configureApp(app);
   app.enableShutdownHooks();
 
-  if (process.env.NODE_ENV !== 'production') {
+  // Off unless asked for, so that a plain start does not publish them
+  if (
+    process.env.NODE_ENV === 'development' ||
+    process.env.npm_lifecycle_event === 'dev' // npm run dev, without shell syntax Windows lacks
+  ) {
     const config = new DocumentBuilder()
       .setTitle('Pivotal Pro AI API')
       .setVersion('1.0')

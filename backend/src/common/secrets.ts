@@ -11,12 +11,9 @@ const MASK = '••••';
 export function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
   if (secret && secret.length >= 16) return secret;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error(
-      'JWT_SECRET must be set to a random string of at least 16 characters.',
-    );
-  }
-  return secret || 'dev-only-insecure-secret';
+  throw new Error(
+    'JWT_SECRET is missing or shorter than 16 characters. Create one with: openssl rand -hex 32, then put JWT_SECRET=<that value> in .env or backend/.env.',
+  );
 }
 
 const key = () =>

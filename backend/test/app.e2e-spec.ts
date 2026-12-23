@@ -12,6 +12,7 @@ process.env.MAX_STORAGE_MB_PER_USER = '1';
 process.env.AI_DAILY_REQUESTS_PER_USER = '2';
 process.env.GEMINI_API_KEY = '';
 process.env.API_KEY = '';
+process.env.JWT_SECRET ||= randomUUID();
 
 if (!/test/.test(process.env.DATABASE_URL ?? '')) {
   throw new Error(
