@@ -80,7 +80,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment | null; onClose:
                     className="p-3 border-b border-border flex items-center justify-between cursor-grab active:cursor-grabbing"
                 >
                     <h3 className="font-semibold text-sm">Comment Thread</h3>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 cursor-pointer" onClick={onClose}><X size={16}/></Button>
+                    <Button variant="ghost" size="icon" aria-label="Close" className="h-7 w-7 cursor-pointer" onClick={onClose}><X size={16}/></Button>
                 </MotionHeader>
                 <div className="flex-grow p-3 space-y-3 max-h-80 overflow-y-auto">
                     {comment.messages.filter(msg => msg.text !== '').map(msg => (
@@ -109,7 +109,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment | null; onClose:
                             rows={2}
                             className={`${textareaClasses} pr-10`}
                         />
-                        <Button size="icon" className="absolute right-2 bottom-2 h-8 w-8" onClick={handleSend} disabled={!newMessage.trim()}>
+                        <Button size="icon" aria-label="Send" className="absolute right-2 bottom-2 h-8 w-8" onClick={handleSend} disabled={!newMessage.trim()}>
                             <PaperPlaneTilt size={16}/>
                         </Button>
                     </div>

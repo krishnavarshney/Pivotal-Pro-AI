@@ -53,7 +53,7 @@ export const BulkActionsBar: FC = () => {
 
                     <Button variant="destructive" size="sm" onClick={deleteSelectedWidgets}><Trash2 size={16} /> Delete</Button>
                     
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={deselectAllWidgets}><X size={16} /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Clear selection" className="h-8 w-8" onClick={deselectAllWidgets}><X size={16} /></Button>
                 </div>
             </motion.div>
         </div>

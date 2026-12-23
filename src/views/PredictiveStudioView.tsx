@@ -344,7 +344,7 @@ export const PredictiveStudioView: FC = () => {
     return (
         <div className="h-full flex flex-col bg-background">
             <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
-            <div className="flex-grow flex flex-col lg:flex-row min-h-0">
+            <div className="flex-grow flex flex-col lg:flex-row min-h-0 max-lg:overflow-y-auto">
                 <aside className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
                     <Step step={1} title="Select Model Type" isComplete={!!modelType} isEnabled={true}>
                         <div className="space-y-3">
@@ -407,7 +407,7 @@ export const PredictiveStudioView: FC = () => {
                     </div>
                 </aside>
 
-                <div className="flex-grow min-h-0">
+                <div className="flex-grow max-lg:flex-shrink-0 min-h-0">
                     {selectedModel ? (
                         <ResultTabs key={selectedModel.id} model={selectedModel} />
                     ) : (

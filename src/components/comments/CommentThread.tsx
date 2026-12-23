@@ -30,7 +30,7 @@ export const CommentThread: React.FC<CommentThreadProps> = ({ comment, onClose, 
             className="absolute z-50 w-80 bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col"
             style={{
                 top: comment.position.y,
-                left: comment.position.x + 40, // Offset to the right of the pin
+                left: `min(${comment.position.x + 40}px, calc(100% - 21rem))`, // To the right of the pin, but never off the screen
                 maxHeight: '400px'
             }}
         >

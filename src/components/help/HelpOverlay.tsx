@@ -61,7 +61,7 @@ export const HelpOverlay: React.FC = () => {
             {/* The shadow darkens everything around the element that is being explained */}
             {active && (
                 <div
-                    className="absolute shadow-[0_0_0_9999px_rgba(0,0,0,0.6)] pointer-events-none"
+                    className={cn("absolute shadow-[0_0_0_9999px_rgba(0,0,0,0.6)] pointer-events-none", active.position === 'left' && "rounded-full")}
                     style={{ top: active.rect.top, left: active.rect.left, width: active.rect.width, height: active.rect.height }}
                 />
             )}
