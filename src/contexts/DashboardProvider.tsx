@@ -29,6 +29,7 @@ import { useAutosave } from '../hooks/useAutosave';
 import { usePreference } from '../hooks/usePreference';
 import { extractTemplate, fillTemplate } from '../utils/templates';
 import { resolveTheme } from '../utils/theme';
+import { dropOrphanedFilters } from '../utils/controlFilters';
 
 const EMPTY_STATE: UndoableState = {
     workspaces: [],
@@ -125,10 +126,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setControlFilters({});
     }, [activePageId]);
 
-    // A cross filter goes with the widget that set it
+    // A filter goes with the widget that set it, or it would stay active with nothing on the page that shows it
     useEffect(() => {
         const isThere = workspaces.some(ws => ws.pages?.some(page => page.widgets.some(w => w.id === crossFilter?.sourceWidgetId)));
         if (crossFilter && !isThere) setCrossFilter(null);
+        setControlFilters(filters => dropOrphanedFilters(filters, workspaces));
     }, [workspaces, crossFilter]);
 
     // Fetch stories when workspace changes
