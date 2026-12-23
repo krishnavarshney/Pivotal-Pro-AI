@@ -3,7 +3,7 @@ import { Check, ChevronDown, Database, Layers } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Popover } from '../ui/Popover';
 
-/** Chooses which data the field lists show. Linked sources appear as one entry. */
+/** Chooses which data the field lists show. Joined sources appear as one entry. */
 export const DatasetSelector: FC = () => {
     const { datasets, activeDataset, setActiveDataset } = useDashboard();
     const [open, setOpen] = useState(false);
@@ -46,7 +46,7 @@ export const DatasetSelector: FC = () => {
                         <div className="flex-1 min-w-0">
                             <div className="text-sm font-medium text-foreground truncate" title={dataset.name}>{dataset.name}</div>
                             <div className="text-xs text-muted-foreground">
-                                {dataset.sources.length > 1 ? `${dataset.sources.length} linked sources` : `${(dataset.sources[0].data?.length || 0).toLocaleString()} rows`}
+                                {dataset.sources.length > 1 ? `${dataset.sources.length} joined sources` : `${(dataset.sources[0].data?.length || 0).toLocaleString()} rows`}
                             </div>
                         </div>
                         {dataset.id === activeDataset.id && <Check size={16} className="text-primary flex-shrink-0" />}

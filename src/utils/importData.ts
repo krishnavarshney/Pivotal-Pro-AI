@@ -65,21 +65,29 @@ export const dateReader = (values: unknown[]): ((value: any) => string) | null =
     };
 };
 
-/** Why a column of dates such as 03/04/2024 cannot be read: nothing settles which number is the day, or rows disagree. Null for any other column. */
-export const findUnclearDate = (values: unknown[]): { example: string; isMixed: boolean } | null => {
+/**
+ * Why a column of dates such as 03/04/2024 cannot be read: rows disagree on which number is the day, a value such as
+ * 13/25/2024 is no date, or nothing settles the order. Null for any other column.
+ */
+export const findUnclearDate = (values: unknown[]): { example: string; reason: 'mixed' | 'invalid' | 'undecided' } | null => {
     let isDayFirst = false;
     let isMonthFirst = false;
-    let example = '';
+    let ambiguous = '';
+    let invalid = '';
     for (const value of values) {
         const match = typeof value === 'string' && SLASH_DATE.exec(value.trim());
         if (!match) return null;
         const [first, second] = [Number(match[1]) > 12, Number(match[2]) > 12];
-        if (first) isDayFirst = true;
-        if (second) isMonthFirst = true;
-        if (!example && !first && !second) example = value.trim();
+        // Neither number can be the month, so it says nothing about the order
+        if (first && second) invalid ||= value.trim();
+        else if (first) isDayFirst = true;
+        else if (second) isMonthFirst = true;
+        else ambiguous ||= value.trim();
     }
-    if (values.length === 0 || isDayFirst !== isMonthFirst) return null;
-    return { example: example || String(values[0]).trim(), isMixed: isDayFirst };
+    if (isDayFirst && isMonthFirst) return { example: ambiguous || String(values[0]).trim(), reason: 'mixed' };
+    if (invalid) return { example: invalid, reason: 'invalid' };
+    if (values.length === 0 || isDayFirst || isMonthFirst) return null;
+    return { example: ambiguous, reason: 'undecided' };
 };
 
 /**

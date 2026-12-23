@@ -54,7 +54,11 @@ export const customThemeVars = (custom: CustomThemeConfig = {}) => {
         set(text, '--foreground', '--card-foreground', '--popover-foreground', '--secondary-foreground', '--accent-foreground');
         set(surface, '--card', '--popover');
         set(mix(text, page, 0.06), '--secondary', '--muted', '--accent');
-        set(mix(text, page, 0.72), '--muted-foreground');
+        // Secondary text is quieter than the rest, as far as it stays readable on every surface
+        const surfaces = [page, surface, mix(text, page, 0.06)];
+        let share = 0.72;
+        while (share < 1 && surfaces.some(s => contrast(mix(text, page, share), s) < 4.5)) share += 0.01;
+        set(mix(text, page, Math.min(share, 1)), '--muted-foreground');
         set(mix(text, page, 0.15), '--border');
         set(mix(text, page, 0.25), '--input');
 
@@ -79,10 +83,9 @@ export const chartSurface = ({ name, mode, custom }: ThemeConfig) => {
     const panel = vars['--card'];
     if (!panel) return { mode };
     const text = vars['--card-foreground'];
-    const muted = contrast(vars['--muted-foreground'], panel) >= 4.5 ? vars['--muted-foreground'] : text;
     return {
         mode: textOn(panel) === '#ffffff' ? 'dark' as const : 'light' as const,
         // The page's border colour glares on a card at the other end, so gridlines get their own
-        colors: { text, muted, line: mix(text, panel, 0.15), panel },
+        colors: { text, muted: vars['--muted-foreground'], line: mix(text, panel, 0.15), panel },
     };
 };

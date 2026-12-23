@@ -33,9 +33,9 @@ export const GlobalFilterShelf: FC = () => {
             <div className="flex items-center gap-x-4 flex-wrap">
                 <div className="flex items-center gap-2 flex-shrink-0">
                      <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
-                        <Filter size={14} /> Page Filters
+                        <Filter size={14} /> Page filters
                     </Button>
-                    <HelpIcon helpText="Page Filters apply to all widgets on this page. Cross-filters are temporary filters created by clicking on data points within a widget." />
+                    <HelpIcon helpText="Page filters apply to all widgets on this page. Cross-filters are temporary filters created by clicking on data points within a widget." />
                 </div>
                 <div className="flex-grow flex items-center gap-2 flex-wrap min-h-[36px]">
                      <AnimatePresence>

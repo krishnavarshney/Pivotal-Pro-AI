@@ -88,7 +88,7 @@ export const HelpOverlay: React.FC = () => {
             )}
 
             <Button variant="secondary" className="absolute bottom-6 left-1/2 -translate-x-1/2 shadow-lg" onClick={exit}>
-                <X size={16} /> Exit Help Mode
+                <X size={16} /> Exit help mode
             </Button>
         </div>
     );

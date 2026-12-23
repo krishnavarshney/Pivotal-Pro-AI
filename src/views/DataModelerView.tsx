@@ -336,7 +336,7 @@ export const DataModelerView: FC = () => {
     return (
         <div className="h-full flex flex-col bg-secondary/30">
             <DataHeader>
-                 <HelpIcon helpText="Drag fields between tables to create joins. Click on a join line to edit its properties like join type (inner, left, etc.). This model defines how your data sources are connected for analysis." />
+                 <HelpIcon helpText="Drag a field of one source onto a field of another to join them. Click a join line to change the join type." />
                  {isMobile && (
                     <div className="flex items-center gap-2">
                         <Button variant="outline" size="icon" aria-label="Sources" onClick={() => setSourcesOpen(true)}><Database size={16}/></Button>

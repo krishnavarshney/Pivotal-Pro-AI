@@ -373,10 +373,10 @@ const RowsTable: FC<{ fields: Field[]; rows: any[] }> = ({ fields, rows }) => {
 };
 
 export const DataExplorerView: FC = () => {
-    const { activeDataset, blendedData, blendedFields, explorerState, openFilterConfigModal, openSelectFieldModal } = useDashboard();
+    const { activeDataset, blendedData, blendedFields, openFilterConfigModal, openSelectFieldModal } = useDashboard();
     const [searchTerm, setSearchTerm] = useState('');
     const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
-    const [activeFilters, setActiveFilters] = useState<Pill[]>(explorerState?.initialFilters || []);
+    const [activeFilters, setActiveFilters] = useState<Pill[]>([]);
     const { isMobile } = useSidebar();
     const [isSchemaOpen, setSchemaOpen] = useState(false);
     const [isFiltersOpen, setFiltersOpen] = useState(false);

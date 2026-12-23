@@ -129,8 +129,8 @@ export const WidgetEditorModal: FC = () => {
     const isSectionEditor = editingWidgetState.displayMode === 'section';
     
     const title = editingWidgetState.id === 'new' 
-        ? (isSectionEditor ? 'Create New Section' : 'Create Widget')
-        : (isSectionEditor ? 'Edit Section' : 'Edit Widget');
+        ? (isSectionEditor ? 'New section' : 'New widget')
+        : (isSectionEditor ? 'Edit section' : 'Edit widget');
     
     const containerClassName = isMobile
         ? "left-0 top-0 translate-x-0 translate-y-0 w-full max-w-none h-[100dvh]"

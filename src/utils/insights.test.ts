@@ -33,8 +33,7 @@ describe('findInsights', () => {
         expect(ofType(even, InsightType.TREND)[0].description).toBe('Sales went from 1,200 in Jan 2024 to 960 in Feb 2024.');
         // Sales that jump up and down every month have not changed in a way that stands out
         const wild = setup(monthly({ A: [100, 40, 100, 40, 90, 35], B: [10, 10, 10, 10, 10, 10], C: [-5, -5, 3, 2, 1, 2] }), ['Day'], ['Region'], ['Sales']).found;
-        expect(wild.map(f => f.type)).toEqual([InsightType.ANOMALY, InsightType.TREND]);
-        expect(wild[1].description).toMatch(/ Changes this big are common here: 3 of 7 earlier ones from month to month\.$/);
+        expect(wild.map(f => f.type)).toEqual([InsightType.ANOMALY]);
         expect(ofType(setup(monthly({ A: [100, 95] }), ['Day'], ['Region'], ['Sales']).found, InsightType.TREND)).toEqual([]);
     });
 
@@ -213,4 +212,16 @@ it('knows which numbers must not be added up', () => {
         'Profit Margin', 'gross_margin', 'Growth', 'Sales growth', 'Conversion', 'Unit Cost', 'unitCost', 'Cost per Click', 'Revenue Per User', 'Cost/Unit', 'Market Share', 'Utilisation', 'Utilization', 'Yield', 'Price Index', 'BMI', 'CTR', 'avgCPC', 'Occupancy', 'Rank'].filter(name => !isRate(name))).toEqual([]);
     expect(['Sales', 'Storage', 'Pages', 'Quantity', 'Packages', 'Operating cost',
         'Conversions', 'Units', 'Units Sold', 'Unit Sales', 'Shares', 'Profit', 'Cost', 'Discount Amount', 'Total Price', 'Conversion Value', 'Margin Amount', 'Tax/Fees', 'Person Hours', 'Percussion'].filter(isRate)).toEqual([]);
+});
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'January', 'February', 'March', 'April', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+it.each<[kind: string, expected: boolean, names: string[]]>([
+    ['months', false, MONTHS.flatMap(month => [month, month.toUpperCase(), `${month} Sales`, `Sales ${month}`, `${month} 2024`, `${month}-24`])],
+    ['words with a second meaning', false, ['Business Unit Revenue', 'Business Unit Cost', 'business_unit_revenue', 'businessUnitCost', 'Per Diem', 'Share Capital', 'Shares', 'Shares sold', 'Units', 'Conversions']],
+    ['totals that hold a rate word', false, ['Share Count', 'Retention Amount', 'Index-free amounts', 'Rating Count', 'Total number', 'Retention Amount (USD)', 'Share Count 2024', 'Number of Ratings', 'Count of scores', 'Margin amount', 'Total margin']],
+    ['rates', true, ['Margin', 'Profit Margin', 'Unit Cost', 'Conversion Rate', 'Share', 'Market Share', 'Retention', 'Price Index', 'Average Order Count', 'Avg Amount', 'Orders per Customer Total', 'Cost/Unit', 'Share of Total', 'Percent of Total', 'Discount Amount %']],
+])('tells rates from totals: %s', (_kind, expected, names) => {
+    expect(names.filter(name => isRate(name) !== expected)).toEqual([]);
 });

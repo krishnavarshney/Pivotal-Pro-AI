@@ -30,7 +30,7 @@ export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; templ
                         {onBack && <Button variant="ghost" size="icon" className="h-8 w-8 -ml-2" aria-label="Back" onClick={() => { onClose(); onBack(); }}><ArrowLeft size={16} /></Button>}
                         {template.name}
                     </DialogTitle>
-                    <DialogDescription>Choose the columns it should use. Charts that need a column you don't have are left out.</DialogDescription>
+                    <DialogDescription>Choose the columns it should use. Charts that need an empty field are left out.</DialogDescription>
                 </DialogHeader>
                 <div className="flex-grow overflow-y-auto p-6 space-y-4">
                     {template.requiredFields.map(({ id, displayName, description, type }) => (
@@ -39,10 +39,13 @@ export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; templ
                                 <span className="block text-sm font-medium">{displayName}</span>
                                 <span className="block text-xs text-muted-foreground">{description}</span>
                             </label>
-                            <select id={`map-${id}`} value={mappings.get(id) || ''} onChange={e => change(id, e.target.value)} className={inputClasses}>
-                                <option value="">Not in my data</option>
-                                {(type === FieldType.MEASURE ? blendedFields.measures : blendedFields.dimensions).map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
-                            </select>
+                            <div>
+                                <select id={`map-${id}`} value={mappings.get(id) || ''} onChange={e => change(id, e.target.value)} className={inputClasses} aria-describedby={mappings.has(id) ? undefined : `map-${id}-empty`}>
+                                    <option value="">Empty</option>
+                                    {(type === FieldType.MEASURE ? blendedFields.measures : blendedFields.dimensions).map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
+                                </select>
+                                {!mappings.has(id) && <p id={`map-${id}-empty`} className="mt-1 text-xs font-medium">Still empty. Its charts are left out.</p>}
+                            </div>
                         </div>
                     ))}
                 </div>

@@ -170,13 +170,23 @@ export class AiService {
   }
 
   private async sharedProviders(): Promise<string[]> {
-    const rows = await this.prisma.provider.findMany({
-      where: SHARED_PROVIDER,
-      select: { type: true },
-    });
-    const types = rows.map((row) => row.type);
+    const types = (await this.sharedRows()).map((row) => row.type);
     if (envGeminiKey()) types.push('gemini');
     return [...new Set(types)];
+  }
+
+  /** The shared rows that can answer, best first. Only Gemini has a model to fall back on without a list. */
+  private async sharedRows() {
+    const rows = await this.prisma.provider.findMany({
+      where: SHARED_PROVIDER,
+      orderBy: { priority: 'desc' },
+    });
+    return rows.flatMap((row) => {
+      const listed = (row.config as { models?: string[] } | null)?.models;
+      const fallback = row.type === 'gemini' ? [DEFAULT_GEMINI_MODEL] : [];
+      const models = listed?.length ? listed : fallback;
+      return models.length ? [{ ...row, models }] : [];
+    });
   }
 
   /** The user's own key first, then a provider added by an admin, then the server's Gemini key. */
@@ -187,16 +197,12 @@ export class AiService {
     const own = (await this.loadConfig(userId)).providers?.[provider]?.apiKey;
     if (own) return { apiKey: decryptSecret(own), providerId: OWN_KEY };
 
-    const shared = await this.prisma.provider.findFirst({
-      where: { type: provider, ...SHARED_PROVIDER },
-      orderBy: { priority: 'desc' },
-    });
+    const shared = (await this.sharedRows()).find((r) => r.type === provider);
     if (shared) {
-      const models = (shared.config as { models?: string[] } | null)?.models;
       return {
         apiKey: decryptSecret(shared.apiKeyMasked!),
         providerId: shared.id,
-        models,
+        models: shared.models,
       };
     }
 
@@ -246,15 +252,8 @@ export class AiService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-    const allowed = key.models?.length
-      ? key.models
-      : dto.provider === 'gemini'
-        ? [DEFAULT_GEMINI_MODEL]
-        : [];
-    if (!allowed.length)
-      throw new BadRequestException(
-        `The shared ${dto.provider} provider has no models set.`,
-      );
+    // Only the server's Gemini key comes without a list.
+    const allowed = key.models ?? [DEFAULT_GEMINI_MODEL];
     return dto.model && allowed.includes(dto.model) ? dto.model : allowed[0];
   }
 

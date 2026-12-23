@@ -39,10 +39,25 @@ test.afterEach(() => expect(problems).toEqual([]));
 
 test('upload two files, join them, filter, and find everything again after a reload', async ({ page }) => {
     await signUp(page);
+    const tabs = page.getByRole('navigation', { name: 'Data' });
+    await open(page, 'Data');
+    for (const name of ['Clean', 'Join', 'Browse']) await expect(tabs.getByRole('button', { name })).toBeDisabled();
     await upload(page, ORDERS);
     await upload(page, MANAGERS);
 
+    // Clean and Browse stay on the source that was picked
+    const picked = page.getByLabel('Source to clean').locator('option:checked');
     await open(page, 'Data');
+    for (const name of ['managers.csv', 'orders.csv']) {
+        await open(page, 'Sources');
+        await open(page, `Clean ${name}`);
+        await expect(picked).toHaveText(name);
+        await open(page, 'Browse');
+        await expect(page.getByRole('columnheader', { name: name === 'orders.csv' ? 'Sales' : 'Manager' })).toBeVisible();
+        await open(page, 'Clean');
+        await expect(picked).toHaveText(name);
+    }
+
     await open(page, 'Join');
     const region = page.getByText('Region', { exact: true });
     await region.nth(0).dragTo(region.nth(1));
@@ -54,7 +69,7 @@ test('upload two files, join them, filter, and find everything again after a rel
     await expect(page.locator('table')).toContainText('Li');
     await total(page, '60');
 
-    await page.getByRole('button', { name: 'Page Filters' }).click();
+    await page.getByRole('button', { name: 'Page filters' }).click();
     await page.getByRole('dialog').getByText('Product', { exact: true }).click();
     await page.getByRole('dialog').getByText('Lamp', { exact: true }).click();
     const saved = page.waitForResponse(r => r.url().includes('/api/pages/') && r.request().method() === 'PATCH' && r.request().postData()!.includes('Lamp'));
@@ -116,7 +131,7 @@ test('Escape closes one layer at a time and never drops unsaved work', async ({ 
     await open(page, 'New page');
     await page.getByRole('button', { name: 'Use this' }).first().click();
     await page.getByText('Create a widget').click();
-    const editor = page.getByRole('dialog', { name: 'Create Widget' });
+    const editor = page.getByRole('dialog', { name: 'New widget' });
     const question = page.getByRole('dialog', { name: 'Discard this widget?' });
     await editor.getByLabel('Select Day', { exact: true }).click();
     await editor.getByLabel('Select Sales', { exact: true }).click();
@@ -152,7 +167,7 @@ test.describe('on a phone', () => {
         await page.getByRole('button', { name: 'Use this' }).first().click();
         await page.getByText('Create a widget').click();
 
-        const editor = page.getByRole('dialog', { name: 'Create Widget' });
+        const editor = page.getByRole('dialog', { name: 'New widget' });
         const step = (name: string) => expect(editor.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
         await step('Fields');
         await editor.getByRole('tab', { name: 'Fields' }).press('ArrowRight');

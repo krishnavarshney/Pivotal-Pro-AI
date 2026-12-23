@@ -26,13 +26,15 @@ it('turns a page into a template and back', () => {
     expect(fillTemplate(template.page, new Map([[fields[2].name, fields[3].name]]), fields).widgets![0].shelves.values![0]).toMatchObject({ name: fields[3].name, simpleName: 'Profit' });
 });
 
-it('counts the charts that fit by name, not the ones filled with any number column', () => {
+it('fills and counts only the charts whose fields match by name', () => {
     const template = DASHBOARD_TEMPLATES.find(t => t.name === 'Weekly Sales Review')!;
     // Sales, Profit, Sales Trend and Sales by Region. No category, customer or product column.
     expect(countFit(template, fields)).toEqual({ fits: 4, total: 7 });
 
     const unrelated = [field('Weight', FieldType.MEASURE), field('Height', FieldType.MEASURE)];
-    expect(fillTemplate(template.page, suggestMappings(template, unrelated), unrelated).widgets).toHaveLength(2);
+    // No number column stands in for Sales or Profit
+    expect(suggestMappings(template, unrelated).size).toBe(0);
+    expect(fillTemplate(template.page, suggestMappings(template, unrelated), unrelated).widgets!.filter(w => w.shelves.values?.length)).toEqual([]);
     expect(countFit(template, unrelated)).toEqual({ fits: 0, total: 7 });
     expect(countFit(DASHBOARD_TEMPLATES[0], fields)).toEqual({ fits: 0, total: 0 });
 });
@@ -60,9 +62,9 @@ it('does not count a shared word such as "ID" or "name" as a fit', () => {
 
 it('matches a plain date or amount column', () => {
     const plain = [field('Date', FieldType.DATETIME), field('Amount', FieldType.MEASURE)];
-    expect(suggestMappings(byName('HR Analytics'), plain, false).get('start_date')).toBe('orders.csv.Date');
-    expect(suggestMappings(byName('Financial Health Overview'), plain, false).get('amount')).toBe('orders.csv.Amount');
-    expect(suggestMappings(byName('Weekly Sales Review'), plain, false).has('sales')).toBe(false);
+    expect(suggestMappings(byName('HR Analytics'), plain).get('start_date')).toBe('orders.csv.Date');
+    expect(suggestMappings(byName('Financial Health Overview'), plain).get('amount')).toBe('orders.csv.Amount');
+    expect(suggestMappings(byName('Weekly Sales Review'), plain).has('sales')).toBe(false);
 });
 
 it('ignores the table name in the fields of a saved page', () => {

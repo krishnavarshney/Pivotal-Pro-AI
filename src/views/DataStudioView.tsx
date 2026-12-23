@@ -193,7 +193,7 @@ const StudioSidebar: React.FC<{
                                         </Reorder.Item>
                                     ))}
                                 </Reorder.Group>
-                                {!isGenerating && transformations.length === 0 && aiSuggestions.length === 0 && <p className="text-center text-muted-foreground text-sm p-4">No transformations yet.</p>}
+                                {!isGenerating && transformations.length === 0 && aiSuggestions.length === 0 && <p className="text-center text-muted-foreground text-sm p-4">No cleaning steps yet.</p>}
                             </div>
                         )}
                     </MotionDiv>
@@ -206,8 +206,8 @@ const StudioSidebar: React.FC<{
                     </Button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'formula')}><Calculator/> Calculated Field</Button>
-                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Categorical Field</Button>
+                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'formula')}><Calculator/> Calculated field</Button>
+                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Categorical field</Button>
                 </div>
             </div>
         </div>
