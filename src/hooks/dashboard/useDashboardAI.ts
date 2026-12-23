@@ -121,8 +121,8 @@ export const useDashboardAI = ({
             }
         } else {
             // Use streaming for general conversation
+            let fullResponse = '';
             try {
-                let fullResponse = '';
                 const stream = aiService.getChatResponseStream(aiConfig, historyForAi, allFields, dataSample);
                 for await (const chunk of stream) {
                     fullResponse += chunk;
@@ -130,8 +130,10 @@ export const useDashboardAI = ({
                 }
                 setAiChatHistory(prev => prev.map(m => m.id === thinkingMessage.id ? { ...m, isStreaming: false } : m));
             } catch (e) {
-                const errorMessage: AiChatMessage = { id: newId(), role: 'assistant', content: `Error: ${(e as Error).message}` };
-                setAiChatHistory(prev => prev.filter(m => m.id !== thinkingMessage.id).concat(errorMessage));
+                // What was already written stays, with the reason below it
+                const content = [fullResponse, `Error: ${(e as Error).message}`].filter(Boolean).join('\n\n');
+                const errorMessage: AiChatMessage = { id: thinkingMessage.id, role: 'assistant', content, isStreaming: false };
+                setAiChatHistory(prev => prev.map(m => m.id === thinkingMessage.id ? errorMessage : m));
             }
         }
     };

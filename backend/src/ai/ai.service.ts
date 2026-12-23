@@ -36,6 +36,22 @@ type AiConfig = {
 type Usage = { tokensIn: number; tokensOut: number };
 type ResolvedKey = { apiKey: string; providerId: number; models?: string[] };
 
+/** What Gemini, OpenAI and Anthropic each call stopping at the length limit. */
+const CUT_OFF = ['MAX_TOKENS', 'length', 'max_tokens'];
+
+/** Half an answer, or none, must not pass for a whole one. */
+function checkEnd(text: string, stopReason?: string) {
+  // Reasoning models can spend the whole limit before they write anything
+  if (!text.trim())
+    throw new BadGatewayException(
+      'The AI returned no text. Try again, or ask for something shorter.',
+    );
+  if (stopReason && CUT_OFF.includes(stopReason))
+    throw new BadGatewayException(
+      'The answer was cut off because it was too long. Ask for something shorter.',
+    );
+}
+
 function mapKeys(
   config: AiConfig,
   change: (key: string, provider: string) => string | undefined,
@@ -104,9 +120,8 @@ export class AiService {
       if (dto.provider === 'gemini')
         yield* this.gemini(key.apiKey, model, dto, usage, abortSignal);
       else if (dto.provider === 'openai')
-        yield await this.openai(key.apiKey, model, dto, usage, abortSignal);
-      else
-        yield await this.anthropic(key.apiKey, model, dto, usage, abortSignal);
+        yield* this.openai(key.apiKey, model, dto, usage, abortSignal);
+      else yield* this.anthropic(key.apiKey, model, dto, usage, abortSignal);
     } catch (error) {
       if (signal?.aborted) return;
       throw this.toHttpError(dto.provider, error);
@@ -317,16 +332,23 @@ export class AiService {
         responseSchema: dto.schema,
       },
     });
+    let text = '';
+    let stopReason: string | undefined;
     for await (const chunk of stream) {
+      stopReason = chunk.candidates?.[0]?.finishReason ?? stopReason;
       usage.tokensIn = chunk.usageMetadata?.promptTokenCount ?? usage.tokensIn;
       usage.tokensOut =
         chunk.usageMetadata?.candidatesTokenCount ?? usage.tokensOut;
-      if (chunk.text) yield chunk.text;
+      if (chunk.text) {
+        text += chunk.text;
+        yield chunk.text;
+      }
     }
+    checkEnd(text, stopReason);
   }
 
   // `temperature` is not sent to OpenAI or Anthropic: their newer models reject it.
-  private async openai(
+  private async *openai(
     apiKey: string,
     model: string,
     dto: GenerateDto,
@@ -352,10 +374,13 @@ export class AiService {
     );
     usage.tokensIn = result.usage?.prompt_tokens ?? 0;
     usage.tokensOut = result.usage?.completion_tokens ?? 0;
-    return (result.choices?.[0]?.message?.content ?? '') as string;
+    const choice = result.choices?.[0];
+    const text: string = choice?.message?.content ?? '';
+    if (text) yield text;
+    checkEnd(text, choice?.finish_reason);
   }
 
-  private async anthropic(
+  private async *anthropic(
     apiKey: string,
     model: string,
     dto: GenerateDto,
@@ -375,8 +400,10 @@ export class AiService {
     );
     usage.tokensIn = result.usage?.input_tokens ?? 0;
     usage.tokensOut = result.usage?.output_tokens ?? 0;
-    return (result.content?.find((block: any) => block.type === 'text')?.text ??
-      '') as string;
+    const text: string =
+      result.content?.find((block: any) => block.type === 'text')?.text ?? '';
+    if (text) yield text;
+    checkEnd(text, result.stop_reason);
   }
 
   private anthropicHeaders = (apiKey: string) => ({

@@ -28,6 +28,7 @@ jest.mock('../src/proxy/safe-fetch', () => {
   return { ...actual, safeFetch: jest.fn(actual.safeFetch) };
 });
 
+import { AiService } from '../src/ai/ai.service';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -849,6 +850,106 @@ describe('API', () => {
         await admin.post(`/api/admin/providers/${old}/delete`).expect(200);
         await admin.post(`/api/admin/providers/${fresh}/delete`).expect(200);
       });
+    });
+
+    it('never passes a cut-off or empty answer off as a whole one', async () => {
+      const key = { apiKey: 'sk-secret-9876' };
+      await mallory
+        .put('/api/ai/config')
+        .send({ providers: { gemini: key, openai: key, anthropic: key } })
+        .expect(200);
+      const user = await prisma.user.findFirstOrThrow({
+        where: { name: 'mallory' },
+      });
+      // What each provider sends back, stopped by the length limit or not
+      const replies: Record<string, (text: string, cut: boolean) => Response> =
+        {
+          gemini: (text, cut) =>
+            new Response(
+              `data: ${JSON.stringify({
+                candidates: [
+                  {
+                    content: { role: 'model', parts: text ? [{ text }] : [] },
+                    finishReason: cut ? 'MAX_TOKENS' : 'STOP',
+                  },
+                ],
+                usageMetadata: {
+                  promptTokenCount: 3,
+                  candidatesTokenCount: 1,
+                },
+              })}\n\n`,
+              { headers: { 'content-type': 'text/event-stream' } },
+            ),
+          openai: (content, cut) =>
+            Response.json({
+              choices: [
+                {
+                  message: { content },
+                  finish_reason: cut ? 'length' : 'stop',
+                },
+              ],
+              usage: { prompt_tokens: 3, completion_tokens: 1 },
+            }),
+          anthropic: (text, cut) =>
+            Response.json({
+              content: text ? [{ type: 'text', text }] : [],
+              stop_reason: cut ? 'max_tokens' : 'end_turn',
+              usage: { input_tokens: 3, output_tokens: 1 },
+            }),
+        };
+      const messages = [{ role: 'user', content: 'hi' }];
+      for (const [provider, reply] of Object.entries(replies)) {
+        const answer = (text: string, cut: boolean) =>
+          fetchMock.mockImplementation(() => Promise.resolve(reply(text, cut)));
+        const body = { provider, model: 'cut-test', messages };
+        const send = (path: string, extra?: object) =>
+          mallory
+            .post(`/api/ai/${path}`)
+            // An address of its own, so this does not use up the rate limit of the other tests
+            .set('X-Forwarded-For', '198.51.100.7')
+            .send({ ...body, ...extra });
+
+        answer('half', true);
+        const streamed = await send('generate/stream').expect(200);
+        expect(streamed.text).toContain('data: {"text":"half"}');
+        expect(streamed.text).toMatch(/data: \{"error":"[^"]*cut off/);
+        const json = await send('generate', { json: true }).expect(502);
+        expect(json.body.message).toMatch(/cut off because it was too long/);
+        expect(JSON.stringify(json.body)).not.toContain('half');
+
+        answer('', true);
+        const empty = await send('generate/stream').expect(502);
+        expect(empty.body.message).toMatch(/no text/);
+        answer('', false);
+        await send('generate').expect(502);
+
+        answer('whole', false);
+        expect((await send('generate').expect(200)).body).toEqual({
+          text: 'whole',
+        });
+        const done = await send('generate/stream').expect(200);
+        expect(done.text).toBe('data: {"text":"whole"}\n\n');
+      }
+      // Every call is billed, however it ended
+      const billed = await prisma.tokenUsage.findMany({
+        where: { userId: user.id, model: 'cut-test' },
+      });
+      expect(billed.map((u) => [u.tokensIn, u.tokensOut])).toEqual(
+        Array(18).fill([3, 1]),
+      );
+
+      // Whoever cancelled gets no complaint about the missing text
+      fetchMock.mockImplementation(() =>
+        Promise.resolve(replies.openai('', false)),
+      );
+      const cancelled = app
+        .get(AiService)
+        .generateStream(
+          user.id,
+          { provider: 'openai', model: 'cut-test', messages: [] },
+          AbortSignal.abort(),
+        );
+      expect(await cancelled.next()).toMatchObject({ done: true });
     });
   });
 
