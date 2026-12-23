@@ -818,6 +818,8 @@ export interface DataContextProps {
     addDataSourceFromFile: (file: File) => Promise<string | null>;
     loadSampleData: (sampleKey: 'sales' | 'iris' | 'both') => Promise<string | null>;
     createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<string | null>;
+    /** Asks once more for rows that could not be loaded. */
+    reloadRows: (source: DataSource) => Promise<void>;
     refreshApiDataSource: (source: DataSource) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
     setRelationships: Dispatch<SetStateAction<Relationship[]>>;

@@ -8,6 +8,7 @@ import { buildDatasets, Dataset } from '../utils/dataProcessing/blending';
 import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
 import { ImportedTable, readCsvText, readFile, toTable } from '../utils/importData';
 import { dataSourceService, fetchApiRows } from '../services/dataSourceService';
+import { api } from '../services/http';
 import { notificationService } from '../services/notificationService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
 import { useAutosave } from '../hooks/useAutosave';
@@ -217,6 +218,14 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const addTransformation = (sourceId: string, type: TransformationType, payload: any) =>
         applyTransformations(sourceId, [...getTransformationsForSource(sourceId), { id: newId(), type, payload }]);
 
+    const reloadRows = async ({ id, name }: DataSource) => {
+        try {
+            patchSource(id, { data: await api<any[]>(`/data-sources/${id}/data`), status: 'connected' });
+        } catch (error) {
+            notificationService.error(`"${name}" could not be loaded. ${errorText(error)}`);
+        }
+    };
+
     const value: DataContextProps = {
         dataSources,
         transformedSources,
@@ -237,6 +246,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         addDataSourceFromFile,
         loadSampleData,
         createDataSourceFromConnection,
+        reloadRows,
         refreshApiDataSource,
         removeDataSource,
         setRelationships,

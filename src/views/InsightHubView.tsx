@@ -48,7 +48,8 @@ const Message: FC<{ title: string; children: ReactNode }> = ({ title, children }
 );
 
 export const InsightHubView: FC = () => {
-    const { insights, activeDataset, blendedData, blendedFields, getWidgetDataset, updateInsightStatus, generateNewInsights, isAiReady, openAddDataSourceModal } = useDashboard();
+    const { insights, activeDataset, blendedData, blendedFields, getWidgetDataset, updateInsightStatus, generateNewInsights, isAiReady, openAddDataSourceModal, reloadRows } = useDashboard();
+    const [isRetrying, setIsRetrying] = useState(false);
     const [tab, setTab] = useState<'all' | 'saved'>('all');
     const listRef = useRef<HTMLDivElement>(null);
 
@@ -64,6 +65,13 @@ export const InsightHubView: FC = () => {
         .filter(insight => insight.status !== InsightStatus.DISMISSED);
     const saved = all.filter(insight => insight.status === InsightStatus.SAVED);
     const shown = tab === 'saved' ? saved : all;
+
+    const broken = activeDataset?.sources.filter(source => source.status === 'error' && source.data.length === 0) ?? [];
+    const retry = async () => {
+        setIsRetrying(true);
+        await Promise.all(broken.map(reloadRows));
+        setIsRetrying(false);
+    };
 
     const dismiss = (insight: Insight) => {
         updateInsightStatus(insight, InsightStatus.DISMISSED);
@@ -82,6 +90,7 @@ export const InsightHubView: FC = () => {
                 <Button className="mt-6" onClick={openAddDataSourceModal}><Plus size={16} /> Add data</Button>
             </Message>
         )
+        : broken.length > 0 ? null
         : found.length > 0 ? <Message title="Nothing left to show">You dismissed everything that stood out in {activeDataset.name}.</Message>
         : <Message title="Nothing stands out">We looked in {activeDataset.name} for changes over time, groups that hold much of a total or lose money, unusual values and numbers that move together.</Message>;
 
@@ -103,9 +112,15 @@ export const InsightHubView: FC = () => {
                                 </button>
                             ))}
                         </div>
-                        {isAiReady && activeDataset && <Button size="sm" variant="secondary" onClick={() => void generateNewInsights()}>Ask AI for more</Button>}
+                        {isAiReady && activeDataset && broken.length === 0 && <Button size="sm" variant="secondary" onClick={() => void generateNewInsights()}>Ask AI for more</Button>}
                     </div>
                     <div ref={listRef} tabIndex={-1} className="outline-none">
+                        {tab === 'all' && broken.length > 0 && (
+                            <Message title={`${broken.map(({ name }) => name).join(' and ')} could not be loaded`}>
+                                <p role="alert">So we could not look for what stands out in {broken.length > 1 ? 'them' : 'it'}.</p>
+                                <Button className="mt-6" onClick={() => void retry()} disabled={isRetrying}>{isRetrying ? 'Loading...' : 'Try again'}</Button>
+                            </Message>
+                        )}
                         {shown.length === 0 ? empty : (
                             <ul className="divide-y divide-border">
                                 {shown.map(insight => (
