@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma, Provider } from '@prisma/client';
-import { decryptSecret, encryptSecret, maskSecret } from '../common/secrets';
+import { encryptSecret, maskSecret, readKey } from '../common/secrets';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateProviderDto } from './dto/admin.dto';
 
@@ -9,11 +9,14 @@ const PERIOD_DAYS = { day: 1, week: 7, month: 30 };
 const MAX_PAGE_SIZE = 100;
 
 /** Keys never leave the server, so admins see the last four characters only. */
-const hideKey = <T extends Provider>(provider: T): T => ({
-  ...provider,
-  apiKeyMasked:
-    provider.apiKeyMasked && maskSecret(decryptSecret(provider.apiKeyMasked)),
-});
+const hideKey = <T extends Provider>(provider: T) => {
+  const key = readKey(provider.apiKeyMasked ?? undefined);
+  return {
+    ...provider,
+    apiKeyMasked: provider.apiKeyMasked && maskSecret(key),
+    keyUnreadable: Boolean(provider.apiKeyMasked) && !key,
+  };
+};
 
 @Injectable()
 export class AdminService {

@@ -752,6 +752,104 @@ describe('API', () => {
       update.mockRestore();
       await generate(alice).expect(429);
     });
+
+    const withOtherSecret = async (run: () => Promise<void>) => {
+      const secret = process.env.ENCRYPTION_KEY;
+      process.env.ENCRYPTION_KEY = 'another secret than before';
+      try {
+        await run();
+      } finally {
+        if (secret === undefined) delete process.env.ENCRYPTION_KEY;
+        else process.env.ENCRYPTION_KEY = secret;
+      }
+    };
+    const ownKey = (apiKey: string) => ({
+      providers: { openai: { enabled: true, apiKey, models: [] } },
+    });
+
+    it('asks for an own key again when it can no longer be read', async () => {
+      const nina = await signUp('nina');
+      await nina
+        .put('/api/ai/config')
+        .send(ownKey('sk-old-key-1111'))
+        .expect(200);
+      const stored = async () =>
+        (await prisma.user.findFirstOrThrow({ where: { name: 'nina' } }))
+          .aiConfig;
+      const before = await stored();
+
+      await withOtherSecret(async () => {
+        const read = await nina.get('/api/ai/config').expect(200);
+        expect(read.body.providers.openai.apiKey).toBe('••••');
+        // The shared key from the test above must not be used instead
+        for (const res of [
+          await generate(nina).expect(400),
+          await nina
+            .post('/api/ai/models')
+            .send({ provider: 'openai', apiKey: '••••' })
+            .expect(400),
+        ]) {
+          expect(res.body.message).toMatch(/no longer be read.*Settings/);
+        }
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        await nina.put('/api/ai/config').send(read.body).expect(200);
+        expect(await stored()).toEqual(before);
+
+        const saved = await nina
+          .put('/api/ai/config')
+          .send(ownKey('sk-new-key-2222'))
+          .expect(200);
+        expect(saved.body.providers.openai.apiKey).toBe('••••2222');
+        await generate(nina).expect(200);
+        expect(sentKey()).toBe('Bearer sk-new-key-2222');
+      });
+    });
+
+    it('skips a shared key that can no longer be read and lets an admin remove it', async () => {
+      const omar = await signUp('omar');
+      const admin = request.agent(app.getHttpServer());
+      await admin
+        .post('/api/auth/login')
+        .send({ email: 'eve@example.com', password: 'correct horse' })
+        .expect(200);
+      const add = async (name: string, apiKey: string) =>
+        (
+          await admin
+            .post('/api/admin/providers')
+            .send({ name, type: 'openai', apiKey, models: ['cheap'] })
+            .expect(201)
+        ).body.id as number;
+      const old = await add('Old', 'sk-old-shared-3333');
+      await prisma.provider.update({
+        where: { id: old },
+        data: { priority: 10 },
+      });
+      await prisma.provider.deleteMany({ where: { id: { not: old } } });
+
+      await withOtherSecret(async () => {
+        const config = await omar.get('/api/ai/config').expect(200);
+        expect(config.body.sharedProviders).toEqual([]);
+        const refused = await generate(omar).expect(400);
+        expect(refused.body.message).toMatch(/No AI key/);
+
+        const fresh = await add('Fresh', 'sk-new-shared-4444');
+        await generate(omar).expect(200);
+        expect(sentKey()).toBe('Bearer sk-new-shared-4444');
+
+        const list = await admin.get('/api/admin/providers').expect(200);
+        expect(list.body).toMatchObject([
+          { id: old, apiKeyMasked: '••••', keyUnreadable: true },
+          { id: fresh, apiKeyMasked: '••••4444', keyUnreadable: false },
+        ]);
+        await admin
+          .post(`/api/admin/providers/${old}/toggle`)
+          .send({ enabled: false })
+          .expect(200);
+        await admin.post(`/api/admin/providers/${old}/delete`).expect(200);
+        await admin.post(`/api/admin/providers/${fresh}/delete`).expect(200);
+      });
+    });
   });
 
   describe('profile', () => {

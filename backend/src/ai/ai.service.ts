@@ -8,10 +8,10 @@ import {
 } from '@nestjs/common';
 import { GoogleGenAI } from '@google/genai';
 import {
-  decryptSecret,
   encryptSecret,
   isMasked,
   maskSecret,
+  readKey,
 } from '../common/secrets';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CloudProvider, GenerateDto, ListModelsDto } from './dto/ai.dto';
@@ -60,7 +60,7 @@ export class AiService {
 
   async getConfig(userId: string) {
     const config = mapKeys(await this.loadConfig(userId), (key) =>
-      maskSecret(decryptSecret(key)),
+      maskSecret(readKey(key)),
     );
     return { ...config, sharedProviders: await this.sharedProviders() };
   }
@@ -188,7 +188,9 @@ export class AiService {
       const listed = (row.config as { models?: string[] } | null)?.models;
       const fallback = row.type === 'gemini' ? [DEFAULT_GEMINI_MODEL] : [];
       const models = listed?.length ? listed : fallback;
-      return models.length ? [{ ...row, models }] : [];
+      // A key that cannot be read is skipped, so the next provider can answer.
+      const apiKey = readKey(row.apiKeyMasked!);
+      return models.length && apiKey ? [{ ...row, apiKey, models }] : [];
     });
   }
 
@@ -198,12 +200,20 @@ export class AiService {
     provider: CloudProvider,
   ): Promise<ResolvedKey> {
     const own = (await this.loadConfig(userId)).providers?.[provider]?.apiKey;
-    if (own) return { apiKey: decryptSecret(own), providerId: OWN_KEY };
+    if (own) {
+      // No fallback to the shared key: they chose to use their own.
+      const apiKey = readKey(own);
+      if (!apiKey)
+        throw new BadRequestException(
+          'Your saved AI key can no longer be read. Enter it again in Settings, under AI Provider.',
+        );
+      return { apiKey, providerId: OWN_KEY };
+    }
 
     const shared = (await this.sharedRows()).find((r) => r.type === provider);
     if (shared) {
       return {
-        apiKey: decryptSecret(shared.apiKeyMasked!),
+        apiKey: shared.apiKey,
         providerId: shared.id,
         models: shared.models,
       };

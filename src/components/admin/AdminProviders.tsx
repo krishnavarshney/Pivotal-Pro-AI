@@ -45,7 +45,7 @@ export const AdminProviders: FC = () => {
                         <li key={provider.id} className="py-3 flex items-center gap-4">
                             <div className="min-w-0 flex-1">
                                 <p className="font-medium">{provider.name}</p>
-                                <p className="text-sm text-muted-foreground truncate">{provider.type}, key {provider.apiKeyMasked}, {provider.config?.models?.join(', ') || 'no models'}</p>
+                                <p className="text-sm text-muted-foreground truncate">{provider.type}, key {provider.keyUnreadable ? 'unreadable (delete and add it again)' : provider.apiKeyMasked}, {provider.config?.models?.join(', ') || 'no models'}</p>
                             </div>
                             <ToggleSwitch label="On" enabled={provider.enabled} disabled={isBusy} onChange={enabled => run(() => adminService.toggleProvider(provider.id, enabled))} />
                             <Button

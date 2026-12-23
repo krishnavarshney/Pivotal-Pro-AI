@@ -7,11 +7,11 @@ import {
 import type { Prisma } from '@prisma/client';
 import { createGunzip } from 'zlib';
 import {
-  decryptSecret,
   encryptSecret,
   isEncrypted,
   isMasked,
   maskSecret,
+  readKey,
 } from '../common/secrets';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SafeRequest } from '../proxy/safe-fetch';
@@ -36,15 +36,6 @@ const withRelations = {
 } satisfies Prisma.DataSourceInclude;
 
 type SourceRow = Prisma.DataSourceGetPayload<{ include: typeof withRelations }>;
-
-/** Empty when there is no key, or when it was encrypted with another secret. */
-const readKey = (stored?: string): string => {
-  try {
-    return decryptSecret(stored ?? '');
-  } catch {
-    return '';
-  }
-};
 
 /** The key never leaves the server. */
 const hideKey = (stored: Prisma.JsonValue) => {

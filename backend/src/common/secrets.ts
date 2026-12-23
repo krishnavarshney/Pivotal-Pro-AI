@@ -42,6 +42,15 @@ export function decryptSecret(stored: string): string {
   ]).toString('utf8');
 }
 
+/** Empty when there is no key, or when it was encrypted with another secret. */
+export const readKey = (stored?: string): string => {
+  try {
+    return decryptSecret(stored ?? '');
+  } catch {
+    return '';
+  }
+};
+
 /** Four characters would give away most of a short key, so that one is hidden whole. */
 export const maskSecret = (plain: string) =>
   MASK + (plain.length < 8 ? '' : plain.slice(-4));

@@ -3,7 +3,7 @@ import { api } from './http';
 
 export interface Overview { totalUsers: number; activeProviders: number; requestsToday: number; tokensToday: number; storedBytes: number }
 export interface UsageDay { date: string; newUsers: number; newWorkspaces: number; newWidgets: number; tokens: number }
-export interface SharedProvider { id: number; name: string; type: AIProviderType; enabled: boolean; priority: number; apiKeyMasked: string; config: { models?: string[] } | null }
+export interface SharedProvider { id: number; name: string; type: AIProviderType; enabled: boolean; priority: number; apiKeyMasked: string; keyUnreadable: boolean; config: { models?: string[] } | null }
 export interface AuditEntry { id: string; action: string; resource: string; afterJson: string; createdAt: string; admin: { name: string; email: string } | null }
 export type AdminUser = User & { suspended: boolean };
 
