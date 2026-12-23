@@ -35,7 +35,7 @@ export function encryptSecret(plain: string): string {
 
 /** Values without the prefix are pre-encryption rows and are returned as they are. */
 export function decryptSecret(stored: string): string {
-  if (!stored.startsWith(PREFIX)) return stored;
+  if (!isEncrypted(stored)) return stored;
   const raw = Buffer.from(stored.slice(PREFIX.length), 'base64');
   const decipher = createDecipheriv('aes-256-gcm', key(), raw.subarray(0, 12));
   decipher.setAuthTag(raw.subarray(12, 28));
@@ -45,5 +45,8 @@ export function decryptSecret(stored: string): string {
   ]).toString('utf8');
 }
 
-export const maskSecret = (plain: string) => MASK + plain.slice(-4);
+/** Four characters would give away most of a short key, so that one is hidden whole. */
+export const maskSecret = (plain: string) =>
+  MASK + (plain.length < 8 ? '' : plain.slice(-4));
+export const isEncrypted = (value: string) => value.startsWith(PREFIX);
 export const isMasked = (value: string) => value.startsWith(MASK);

@@ -6,9 +6,18 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { createGunzip } from 'zlib';
+import {
+  decryptSecret,
+  encryptSecret,
+  isEncrypted,
+  isMasked,
+  maskSecret,
+} from '../common/secrets';
 import { PrismaService } from '../prisma/prisma.service';
+import type { SafeRequest } from '../proxy/safe-fetch';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import {
+  ConnectionDetailsDto,
   CreateDataSourceDto,
   UpdateDataSourceDto,
 } from './dto/data-source.dto';
@@ -28,14 +37,33 @@ const withRelations = {
 
 type SourceRow = Prisma.DataSourceGetPayload<{ include: typeof withRelations }>;
 
+/** Empty when there is no key, or when it was encrypted with another secret. */
+const readKey = (stored?: string): string => {
+  try {
+    return decryptSecret(stored ?? '');
+  } catch {
+    return '';
+  }
+};
+
+/** The key never leaves the server. */
+const hideKey = (stored: Prisma.JsonValue) => {
+  const details = stored as ConnectionDetailsDto | null;
+  return details?.apiKey
+    ? { ...details, apiKey: maskSecret(readKey(details.apiKey)) }
+    : details;
+};
+
 /** Maps the stored row to the shape the UI uses. Row data is fetched separately. */
 const toResponse = ({
   fieldsSchema,
   content,
+  connectionDetails,
   lastSyncedAt,
   ...source
 }: SourceRow) => ({
   ...source,
+  connectionDetails: hideKey(connectionDetails),
   fields: fieldsSchema,
   rowCount: content?.rowCount ?? 0,
   byteSize: content?.byteSize ?? 0,
@@ -80,8 +108,13 @@ export class DataSourcesService {
   async create(userId: string, dto: CreateDataSourceDto) {
     await this.workspaces.assertOwner(userId, dto.workspaceId);
     const { fields, connectionDetails, ...rest } = dto;
+    const details = connectionDetails && { ...connectionDetails };
+    if (details?.apiKey)
+      details.apiKey = isMasked(details.apiKey)
+        ? undefined // a mask is not a key
+        : encryptSecret(details.apiKey);
     const source = await this.prisma.dataSource.create({
-      data: { ...rest, connectionDetails, fieldsSchema: fields },
+      data: { ...rest, connectionDetails: details, fieldsSchema: fields },
       include: withRelations,
     });
     return toResponse(source);
@@ -106,7 +139,7 @@ export class DataSourcesService {
   }
 
   async update(userId: string, id: string, dto: UpdateDataSourceDto) {
-    await this.assertOwner(userId, id);
+    await this.loadDetails(userId, id);
     const { transformations, fields, ...rest } = dto;
     await this.prisma.$transaction(async (tx) => {
       await tx.dataSource.update({
@@ -125,6 +158,25 @@ export class DataSourcesService {
       });
     });
     return this.findOne(userId, id);
+  }
+
+  /** What a refresh fetches. Built from the stored details, so a key only goes where it was saved for. */
+  async getRequest(userId: string, id: string): Promise<SafeRequest> {
+    const { baseUrl, authMethod, apiHeader, apiKey } = await this.loadDetails(
+      userId,
+      id,
+    );
+    const headers: Record<string, string> = {};
+    if (authMethod === 'api_key' || authMethod === 'bearer') {
+      const key = readKey(apiKey);
+      if (!key)
+        throw new BadRequestException(
+          'The saved key can no longer be read. Connect this address again and enter the key.',
+        );
+      if (authMethod === 'bearer') headers.Authorization = `Bearer ${key}`;
+      else if (apiHeader) headers[apiHeader] = key;
+    }
+    return { url: baseUrl ?? '', headers };
   }
 
   async remove(userId: string, id: string) {
@@ -194,6 +246,29 @@ export class DataSourcesService {
     return this.prisma.dataSourceContent.findUniqueOrThrow({
       where: { dataSourceId: id },
     });
+  }
+
+  /** Also encrypts a key that was saved before keys were encrypted. */
+  private async loadDetails(
+    userId: string,
+    id: string,
+  ): Promise<ConnectionDetailsDto> {
+    const source = await this.prisma.dataSource.findFirst({
+      where: { id, workspace: { userId } },
+      select: { connectionDetails: true },
+    });
+    if (!source) throw new NotFoundException('Data source not found.');
+    const details = (source.connectionDetails ?? {}) as ConnectionDetailsDto;
+    if (!details.apiKey || isEncrypted(details.apiKey)) return details;
+    const connectionDetails = {
+      ...details,
+      apiKey: encryptSecret(details.apiKey),
+    };
+    await this.prisma.dataSource.update({
+      where: { id },
+      data: { connectionDetails },
+    });
+    return connectionDetails;
   }
 
   private async assertOwner(userId: string, id: string) {

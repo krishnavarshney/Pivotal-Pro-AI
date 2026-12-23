@@ -36,4 +36,6 @@
 
 **Three themes.** Thirteen were too many to keep readable. A saved theme that is gone becomes Pivotal Pro, light or dark kept. Custom colours are now applied, and a card colour the text cannot be read on is not used.
 
+**The key of a connected address stays on the server.** It is stored encrypted and shown masked. A refresh names only the data source: the server takes the address and the key from the database, so nobody can have the key sent to another address. That is also why a saved address cannot be edited. A key inside the address itself (`?api_key=`) is not hidden, use the header for that.
+
 **Text from files and AI is shown as text.** It is escaped where a library or our own code writes HTML, not when it is stored, so "A & B" stays "A & B" in exports and tables. Pictures in AI answers are left out, because their address can carry data out.

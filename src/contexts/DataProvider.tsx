@@ -7,7 +7,7 @@ import {
 import { buildDatasets, Dataset } from '../utils/dataProcessing/blending';
 import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
 import { ImportedTable, readCsvText, readFile, toTable } from '../utils/importData';
-import { dataSourceService, fetchApiRows } from '../services/dataSourceService';
+import { dataSourceService, fetchApiRows, refreshApiRows } from '../services/dataSourceService';
 import { notificationService } from '../services/notificationService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
 import { useAutosave } from '../hooks/useAutosave';
@@ -171,13 +171,13 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         });
 
     const refreshApiDataSource = async (source: DataSource) => {
-        if (source.type !== 'api' || !source.connectionDetails) return;
+        if (source.type !== 'api') return;
         patchSource(source.id, { status: 'syncing' });
         try {
-            const { rows, fields } = toTable(await fetchApiRows(source.connectionDetails));
+            const { rows, fields } = toTable(await refreshApiRows(source.id));
             await dataSourceService.update(source.id, { fields });
             const saved = await dataSourceService.saveRows(source.id, rows);
-            patchSource(source.id, { data: rows, fields, status: 'connected', lastSync: saved.lastSync, byteSize: saved.byteSize });
+            patchSource(source.id, { data: rows, fields, status: 'connected', lastSync: saved.lastSync, rowCount: saved.rowCount, byteSize: saved.byteSize });
             notificationService.success(`"${source.name}" is up to date.`);
         } catch (error) {
             patchSource(source.id, { status: 'error' });

@@ -6,7 +6,7 @@
 - A field's `name` includes its source id, `simpleName` is what people see. Match on `name`.
 - Scatter and bubble charts keep X in `columns` and Y in `rows`. Change types through `switchChartType`, or the fields end up in the wrong place.
 - ECharts draws on a canvas and cannot read CSS variables. Its colours are repeated in `EChartsComponent.tsx`, and custom theme colours reach charts through `chartSurface` in `theme.ts`.
-- Changing `ENCRYPTION_KEY` makes stored AI keys unreadable. People then have to enter them again.
+- Changing `ENCRYPTION_KEY` makes stored AI keys and the keys of connected addresses unreadable. People then have to enter them again.
 - `gemini-flash-latest` is the default model so that a retired version does not break AI. It has not been tested with a real key.
 - Git history before the merge contains a `.env` with real-looking keys. Treat them as leaked.
 - A grouped date is text such as `2016-03` or `2016-Q1`. Filters and drill steps store that text, and `periods.ts` matches it against full dates.
