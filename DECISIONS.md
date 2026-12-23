@@ -6,7 +6,7 @@
 
 **Calculations in the browser.** 100,000 rows pivot in about 0.1 seconds there, and it costs the free server nothing. The price is that all rows are downloaded.
 
-**Datasets are stored gzipped, as one block.** They are only ever read whole. This also makes 1 GB of free storage go much further.
+**Datasets are stored gzipped, as one block.** They are only ever read whole. This also makes 1 GB of free storage go much further. The server sends and reads them in pieces of 256 KB and saves one at a time, because Prisma needs many times the size of a value in memory and whole datasets got the 512 MB server killed.
 
 **One storage limit covers everything an account stores.** Each write is measured in the database, inside its own transaction, and undone when it goes past the limit. Changes that do not add anything always work, so a full account can clean up. Writes of one account go one after the other, so they cannot take all database connections from the others.
 

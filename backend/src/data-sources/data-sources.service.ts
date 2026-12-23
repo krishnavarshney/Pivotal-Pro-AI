@@ -13,7 +13,7 @@ import {
   maskSecret,
   readKey,
 } from '../common/secrets';
-import { assertFits, mb, storageWrite } from '../common/storage';
+import { assertFits, inTurn, mb, SLOW, storageWrite } from '../common/storage';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SafeRequest } from '../proxy/safe-fetch';
 import { WorkspacesService } from '../workspaces/workspaces.service';
@@ -88,6 +88,13 @@ async function assertGzippedJsonArray(bytes: Buffer): Promise<void> {
 
 @Injectable()
 export class DataSourcesService {
+  /**
+   * Prisma needs many times the size of a value in memory. Whole datasets in one call
+   * got a 512 MB server killed, so they go to and from the database in pieces.
+   * 256 KB peaked about 100 MB lower than 1 MB and was as fast.
+   */
+  pieceBytes = 256 * 1024;
+
   constructor(
     private prisma: PrismaService,
     private workspaces: WorkspacesService,
@@ -188,29 +195,36 @@ export class DataSourcesService {
     await this.assertOwner(userId, id);
     await assertGzippedJsonArray(bytes);
 
-    // Prisma types Bytes as Uint8Array<ArrayBuffer>, while request buffers may be pooled
-    const data = {
-      bytes: new Uint8Array(bytes),
-      encoding: 'gzip',
-      rowCount,
-      byteSize: bytes.length,
-    };
-    await storageWrite(this.prisma, userId, async (tx, used) => {
-      const old = await tx.dataSourceContent.findUnique({
-        where: { dataSourceId: id },
-        select: { byteSize: true },
-      });
-      assertFits(used, used - (old?.byteSize ?? 0) + bytes.length);
-      await tx.dataSourceContent.upsert({
-        where: { dataSourceId: id },
-        create: { dataSourceId: id, ...data },
-        update: data,
-      });
-      await tx.dataSource.update({
-        where: { id },
-        data: { lastSyncedAt: new Date(), status: 'connected' },
-      });
-    });
+    const data = { encoding: 'gzip', rowCount, byteSize: bytes.length };
+    // Waits before it takes one of the few database connections
+    await inTurn('dataset', () =>
+      storageWrite(this.prisma, userId, async (tx, used) => {
+        const old = await tx.dataSourceContent.findUnique({
+          where: { dataSourceId: id },
+          select: { byteSize: true },
+        });
+        assertFits(used, used - (old?.byteSize ?? 0) + bytes.length);
+        // Put together in a temporary table: appending to the row would rewrite it for every piece
+        await tx.$executeRaw`CREATE TEMP TABLE dataset_piece (n int, piece bytea) ON COMMIT DROP`;
+        for (let at = 0; at < bytes.length; at += this.pieceBytes) {
+          const piece = bytes.subarray(at, at + this.pieceBytes);
+          await tx.$executeRaw`INSERT INTO dataset_piece VALUES (${at}::int, ${piece})`;
+        }
+        await tx.dataSourceContent.upsert({
+          where: { dataSourceId: id },
+          create: { dataSourceId: id, bytes: new Uint8Array(), ...data },
+          update: data,
+        });
+        await tx.$executeRaw`
+          UPDATE "DataSourceContent"
+          SET bytes = (SELECT string_agg(piece, ''::bytea ORDER BY n) FROM dataset_piece)
+          WHERE "dataSourceId" = ${id}`;
+        await tx.dataSource.update({
+          where: { id },
+          data: { lastSyncedAt: new Date(), status: 'connected' },
+        });
+      }),
+    );
     return this.findOne(userId, id);
   }
 
@@ -224,10 +238,27 @@ export class DataSourcesService {
     return content ? `"${id}-${content.updatedAt.getTime()}"` : null;
   }
 
+  /** One snapshot for all pieces, so a save in between cannot mix old and new bytes. */
   getContent(id: string) {
-    return this.prisma.dataSourceContent.findUniqueOrThrow({
-      where: { dataSourceId: id },
-    });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const { encoding } = await tx.dataSourceContent.findUniqueOrThrow({
+          where: { dataSourceId: id },
+          select: { encoding: true },
+        });
+        const pieces: Uint8Array[] = [];
+        let last: Uint8Array;
+        do {
+          const from = pieces.length * this.pieceBytes + 1;
+          [{ piece: last }] = await tx.$queryRaw<{ piece: Uint8Array }[]>`
+            SELECT substring(bytes FROM ${from}::int FOR ${this.pieceBytes}::int) AS piece
+            FROM "DataSourceContent" WHERE "dataSourceId" = ${id}`;
+          pieces.push(last);
+        } while (last.length === this.pieceBytes);
+        return { encoding, bytes: Buffer.concat(pieces) };
+      },
+      { ...SLOW, isolationLevel: 'RepeatableRead' },
+    );
   }
 
   /** Also encrypts a key that was saved before keys were encrypted. */

@@ -2,6 +2,14 @@ import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { randomBytes, randomUUID } from 'crypto';
+import { once } from 'events';
+import {
+  createServer,
+  request as httpRequest,
+  type IncomingMessage,
+  type RequestListener,
+} from 'http';
+import type { AddressInfo } from 'net';
 import request from 'supertest';
 import { gunzipSync, gzipSync } from 'zlib';
 
@@ -31,6 +39,7 @@ jest.mock('../src/proxy/safe-fetch', () => {
 import { AiService } from '../src/ai/ai.service';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { DataSourcesService } from '../src/data-sources/data-sources.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { safeFetch } from '../src/proxy/safe-fetch';
 
@@ -317,6 +326,136 @@ describe('API', () => {
         where: { dataSourceId: id },
       });
       expect(JSON.parse(gunzipSync(stored.bytes).toString())).toEqual(rows);
+    });
+
+    it('turns uploads away while too many wait in memory', async () => {
+      const server = createServer(
+        app.getHttpAdapter().getInstance() as RequestListener,
+      ).listen(0);
+      const { port } = server.address() as AddressInfo;
+      const put = (length: number) =>
+        httpRequest({
+          port,
+          method: 'PUT',
+          path: '/api/data-sources/x/data?rows=1',
+          headers: {
+            'content-type': 'application/gzip',
+            'content-length': length,
+          },
+        }).on('error', () => undefined);
+      const answer = async (length: number) => {
+        const req = put(length);
+        const response = once(req, 'response');
+        req.end(Buffer.alloc(length));
+        return ((await response) as [IncomingMessage])[0].statusCode;
+      };
+      // Eight that announce 10 MB and never finish
+      const slow = Array.from({ length: 8 }, () => put(10 * 1024 * 1024));
+      slow.forEach((req) => req.flushHeaders());
+      await new Promise((done) => setTimeout(done, 100));
+      expect(await answer(100)).toBe(503);
+      slow[0].destroy();
+      await new Promise((done) => setTimeout(done, 100));
+      expect(await answer(100)).toBe(401); // read, and only then asked to sign in
+      slow.forEach((req) => req.destroy());
+      server.close();
+    });
+
+    describe('in pieces', () => {
+      const pieceBytes = 1000;
+      const makeRows = (size: number) => [
+        { text: randomBytes(size).toString('base64') },
+      ];
+      const stored = async (id: string) => {
+        const { bytes, byteSize } =
+          await prisma.dataSourceContent.findUniqueOrThrow({
+            where: { dataSourceId: id },
+          });
+        expect(byteSize).toBe(bytes.length);
+        return Buffer.from(bytes);
+      };
+      let service: DataSourcesService;
+      let normal: number;
+      let id: string;
+      beforeEach(async () => {
+        service = app.get(DataSourcesService);
+        normal = service.pieceBytes;
+        service.pieceBytes = pieceBytes;
+        id = await createSource(alice);
+      });
+      afterEach(async () => {
+        service.pieceBytes = normal;
+        await alice.delete(`/api/data-sources/${id}`).expect(204);
+      });
+
+      it('returns the same bytes, and a smaller dataset leaves nothing behind', async () => {
+        for (const size of [20_000, 5_000]) {
+          const value = makeRows(size);
+          const body = gz(value);
+          await upload(alice, id, body).expect(200);
+          expect((await stored(id)).equals(body)).toBe(true);
+          expect((await service.getContent(id)).bytes.equals(body)).toBe(true);
+          const res = await alice.get(`/api/data-sources/${id}/data`);
+          expect(res.body).toEqual(value);
+        }
+        service.pieceBytes = (await stored(id)).length; // ends exactly on a piece
+        expect(
+          (await service.getContent(id)).bytes.equals(await stored(id)),
+        ).toBe(true);
+      });
+
+      it('keeps the old data when a save fails midway, and saves again after', async () => {
+        const old = gz(makeRows(3_000));
+        const next = gz(makeRows(5_000));
+        await upload(alice, id, old).expect(200);
+
+        const begin = prisma.$transaction.bind(prisma) as (
+          work: (tx: object) => Promise<unknown>,
+          options?: object,
+        ) => Promise<unknown>;
+        // Each round breaks a later call, up to the one that puts the pieces together
+        for (const failAt of [1, 3, Math.ceil(next.length / pieceBytes) + 2]) {
+          let calls = 0;
+          const spy = jest.spyOn(prisma, '$transaction').mockImplementation(((
+            work: (tx: object) => Promise<unknown>,
+            options?: object,
+          ) =>
+            begin(
+              (tx) =>
+                work(
+                  new Proxy(tx, {
+                    get: (target, key) => {
+                      if (key === '$executeRaw' && ++calls === failAt)
+                        throw new Error('connection lost');
+                      return Reflect.get(target, key) as unknown;
+                    },
+                  }),
+                ),
+              options,
+            )) as never);
+          await upload(alice, id, next).expect(500);
+          spy.mockRestore();
+          expect((await stored(id)).equals(old)).toBe(true);
+        }
+        await upload(alice, id, next).expect(200);
+        expect((await stored(id)).equals(next)).toBe(true);
+      });
+
+      it('never mixes old and new bytes when a save lands during a download', async () => {
+        const versions = [gz(makeRows(20_000)), gz(makeRows(20_000))];
+        await upload(alice, id, versions[0]).expect(200);
+        for (let round = 1; round <= 6; round++) {
+          let saving = true;
+          const save = upload(alice, id, versions[round % 2])
+            .expect(200)
+            .then(() => (saving = false));
+          while (saving) {
+            const { bytes } = await service.getContent(id);
+            expect(versions.some((v) => v.equals(bytes))).toBe(true);
+          }
+          await save;
+        }
+      });
     });
 
     it('rejects bad uploads', async () => {

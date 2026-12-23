@@ -46,17 +46,34 @@ async function measure(tx: Prisma.TransactionClient, userId: string) {
   return bytes;
 }
 
+/** A large dataset takes about 40 calls. This leaves room for a slow line to a hosted database. */
+export const SLOW = { maxWait: 20_000, timeout: 120_000 };
+
 const queues = new Map<string, Promise<unknown>>();
 
-/** Writes of one account wait here, not in the database, where each would hold one of the few connections. */
-function inTurn<T>(userId: string, run: () => Promise<T>): Promise<T> {
-  const turn = (queues.get(userId) ?? Promise.resolve()).then(run, run);
-  queues.set(userId, turn);
-  const leave = () => {
-    if (queues.get(userId) === turn) queues.delete(userId);
-  };
-  turn.then(leave, leave);
-  return turn;
+/**
+ * Runs one after the other per key. Waiting happens here, not in the database, where each would hold one of the few connections.
+ * A failed run does not stop the next, nor does one on a dead connection: Prisma's timeout only counts once a running query returns.
+ */
+export function inTurn<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const before = queues.get(key) ?? Promise.resolve();
+  const result = before.then(run);
+  const free = before.then(
+    () =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, SLOW.maxWait + SLOW.timeout);
+        const done = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        result.then(done, done);
+      }),
+  );
+  queues.set(key, free);
+  void free.then(() => {
+    if (queues.get(key) === free) queues.delete(key);
+  });
+  return result;
 }
 
 /**
@@ -69,17 +86,13 @@ export function storageWrite<T>(
   write: (tx: Prisma.TransactionClient, used: number) => Promise<T>,
 ): Promise<T> {
   return inTurn(userId, () =>
-    prisma.$transaction(
-      async (tx) => {
-        // Also holds with a second server, as during a deploy. New rows that point to the user are not blocked.
-        await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${userId} FOR NO KEY UPDATE`;
-        const used = await measure(tx, userId);
-        const result = await write(tx, used);
-        assertFits(used, await measure(tx, userId));
-        return result;
-      },
-      // The defaults of 2 and 5 seconds are too short for a big upload to a small database
-      { maxWait: 10_000, timeout: 60_000 },
-    ),
+    prisma.$transaction(async (tx) => {
+      // Also holds with a second server, as during a deploy. New rows that point to the user are not blocked.
+      await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${userId} FOR NO KEY UPDATE`;
+      const used = await measure(tx, userId);
+      const result = await write(tx, used);
+      assertFits(used, await measure(tx, userId));
+      return result;
+    }, SLOW),
   );
 }

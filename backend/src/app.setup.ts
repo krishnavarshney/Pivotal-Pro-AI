@@ -45,10 +45,32 @@ export function configureApp(app: NestExpressApplication) {
   );
   app.use(compression());
   app.use(express.json({ limit: '5mb' }));
+  app.use(limitUploadsInMemory);
   app.use(express.raw({ type: 'application/gzip', limit: MAX_DATASET_BYTES }));
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   serveFrontend(app);
+}
+
+/** Uploads wait in memory for their turn to be saved. More than this at once would end a 512 MB server. */
+export const MAX_WAITING_BYTES = 8 * MAX_DATASET_BYTES;
+let waitingBytes = 0;
+
+function limitUploadsInMemory(req: Request, res: Response, next: NextFunction) {
+  if (!req.is('application/gzip')) return next();
+  // Without a length, count the most it can be
+  const size = Math.min(
+    Number(req.headers['content-length'] ?? MAX_DATASET_BYTES),
+    MAX_DATASET_BYTES,
+  );
+  if (waitingBytes + size > MAX_WAITING_BYTES)
+    return void res.status(503).json({
+      statusCode: 503,
+      message: 'The server is busy with other uploads. Try again in a minute.',
+    });
+  waitingBytes += size;
+  res.on('close', () => (waitingBytes -= size));
+  next();
 }
 
 /** Serves the built SPA from the same origin as the API: one process, no CORS, first-party cookies. */
