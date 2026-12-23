@@ -38,7 +38,7 @@ export const BookmarkMenu: FC = () => {
                         {bookmarks.map(bm => (
                             <div key={bm.id} className="group flex items-center justify-between p-2 rounded hover:bg-accent">
                                 <button onClick={() => {applyBookmark(bm as BookmarkType); close();}} className="truncate text-sm font-medium">{bm.name}</button>
-                                <button onClick={() => removeBookmark(bm.id)} className="p-1 rounded opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive" aria-label={`Delete bookmark ${bm.name}`}><Trash2 size={14}/></button>
+                                <button onClick={() => removeBookmark(bm.id)} className="p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 text-muted-foreground hover:text-destructive" aria-label={`Delete bookmark ${bm.name}`}><Trash2 size={14}/></button>
                             </div>
                         ))}
                          {bookmarks.length === 0 && <p className="text-center text-sm text-muted-foreground p-4">No bookmarks yet.</p>}

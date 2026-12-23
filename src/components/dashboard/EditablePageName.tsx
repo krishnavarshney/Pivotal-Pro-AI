@@ -78,7 +78,7 @@ export const EditablePageName: FC = () => {
                     </h1>
                     <button
                         onClick={() => setIsEditing(true)}
-                        className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:hidden hover:bg-secondary rounded transition-all"
+                        className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 max-sm:hidden hover:bg-secondary rounded transition-all"
                         aria-label="Edit page name"
                     >
                         <Edit2 size={14} className="text-muted-foreground" />

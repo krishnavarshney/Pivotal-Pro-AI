@@ -73,5 +73,7 @@ export default {
         "highlight-pulse": "highlight-pulse 2s infinite",
       },
     }
-  }
+  },
+  // Buttons that wait for a mouse must stay visible where there is none
+  plugins: [({ addVariant }) => addVariant('no-hover', '@media (hover: none)')],
 };

@@ -212,7 +212,7 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
         <MotionDiv ref={combinedRef} style={{ top: layout.y, left: layout.x, width: layout.width, height: layout.height, opacity: isDragging ? 0.7 : 1 }} className={cn("absolute bg-card rounded-lg border border-border flex flex-col group/node", isOverNode && canDropNode && "ring-2 ring-primary ring-offset-4 ring-offset-background transition-all duration-200")}>
             <header className="p-2.5 font-bold text-sm bg-secondary text-foreground rounded-t-lg cursor-move flex items-center justify-between flex-shrink-0">
                 <div className="flex items-center gap-2 truncate"><Database size={16} /> {source.name}</div>
-                <button onClick={() => onRemove(source.id)} className="p-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 opacity-0 group-hover/node:opacity-100 transition-opacity" aria-label={`Remove ${source.name} from canvas`}><Trash2 size={14} /></button>
+                <button onClick={() => onRemove(source.id)} className="p-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 opacity-0 group-hover/node:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 transition-opacity" aria-label={`Remove ${source.name} from canvas`}><Trash2 size={14} /></button>
             </header>
             <div className="flex-grow text-sm overflow-y-auto" tabIndex={0} role="region" aria-label={`Fields of ${source.name}`}>
                 {allFields.map(field => (
