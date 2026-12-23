@@ -359,6 +359,14 @@ export interface MergeColumnsPayload {
     deleteOriginals: boolean;
 }
 
+export interface MergeColumnsRequest {
+    availableFields: Field[];
+    rows: any[];
+    /** Picked already when the dialog opens. */
+    firstField?: string;
+    onConfirm: (payload: MergeColumnsPayload) => void;
+}
+
 export interface Transformation {
     id: string;
     type: TransformationType;
@@ -826,11 +834,8 @@ export interface DataContextProps {
     setDataModelerLayout: Dispatch<SetStateAction<DataModelerLayout>>;
     setDataStudioCanvasLayout: Dispatch<SetStateAction<DataStudioCanvasLayout>>;
     getTransformationsForSource: (sourceId: string) => Transformation[];
-    applyTransformations: (sourceId: string, newTransforms: Transformation[]) => Promise<void>;
-    addTransformation: (sourceId: string, type: TransformationType, payload: any) => Promise<void>;
-    removeTransformation: (sourceId: string, transformId: string) => Promise<void>;
-    resetAllTransformations: (sourceId: string) => Promise<void>;
-    addCalculatedField: (sourceId: string, fieldName: string, formula: string, fieldType: FieldType) => Promise<void>;
+    /** Only saves, and says whether that worked. Screens change steps through `useFieldChanges`, so that widgets follow. */
+    applyTransformations: (sourceId: string, newTransforms: Transformation[]) => Promise<boolean>;
     addParameter: (p: Omit<Parameter, 'id'>) => void;
     updateParameter: (id: string, updates: Partial<Parameter>) => void;
     removeParameter: (id: string) => void;
@@ -840,6 +845,12 @@ export interface DataContextProps {
 }
 
 export interface DashboardContextProps extends DataContextProps {
+    addTransformation: (sourceId: string, type: TransformationType, payload: any) => Promise<void>;
+    removeTransformation: (sourceId: string, transformId: string) => Promise<void>;
+    reorderTransformations: (sourceId: string, steps: Transformation[]) => Promise<void>;
+    addCalculatedField: (sourceId: string, fieldName: string, formula: string, fieldType: FieldType) => Promise<void>;
+    /** Which widgets a source or a join takes with it, as a sentence. Empty when there are none. */
+    describeLossWithout: (gone: { sourceId?: string; joinIds?: string[] }) => string;
     isWorkspacesLoading: boolean;
     loadError: string | null;
     reload: () => Promise<void>;
@@ -989,7 +1000,7 @@ export interface DashboardContextProps extends DataContextProps {
     isCommandPaletteOpen: boolean;
     addToStoryModalState: { isOpen: boolean; widgetId: string | null };
     splitColumnModalState: { isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void };
-    mergeColumnsModalState: { isOpen: boolean; onConfirm: (payload: any) => void; availableFields: Field[] };
+    mergeColumnsModalState: MergeColumnsRequest | null;
     advancedAnalysisModalState: { isOpen: boolean; result: AdvancedAnalysisResult | null; title: string };
     /** The comment in the open window. Only comments of the page on screen. */
     activeComment: DashboardComment | undefined;
@@ -1038,7 +1049,7 @@ export interface DashboardContextProps extends DataContextProps {
     setAddToStoryModalState: Dispatch<SetStateAction<{ isOpen: boolean; widgetId: string | null }>>;
     openSplitColumnModal: (field: Field, onConfirm: (payload: any) => void) => void;
     closeSplitColumnModal: () => void;
-    openMergeColumnsModal: (onConfirm: (payload: any) => void, availableFields: Field[]) => void;
+    openMergeColumnsModal: (request: MergeColumnsRequest) => void;
     closeMergeColumnsModal: () => void;
     openAdvancedAnalysisModal: (result: AdvancedAnalysisResult, title: string) => void;
     closeAdvancedAnalysisModal: () => void;

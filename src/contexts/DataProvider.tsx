@@ -5,7 +5,7 @@ import {
     Transformation, TransformationType, UploadProgress, WidgetState, Workspace,
 } from '../utils/types';
 import { buildDatasets, Dataset } from '../utils/dataProcessing/blending';
-import { applyTransformsToData, applyTransformsToFields, namesAddedBy } from '../utils/dataProcessing/transformations';
+import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
 import { ImportedTable, readCsvText, readFile, toTable } from '../utils/importData';
 import { dataSourceService, fetchApiRows, refreshApiRows } from '../services/dataSourceService';
 import { api } from '../services/http';
@@ -209,21 +209,12 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         patchSource(sourceId, { transformations });
         try {
             await dataSourceService.update(sourceId, { transformations });
+            return true;
         } catch (error) {
             patchSource(sourceId, { transformations: previous });
             notificationService.error(`This step could not be saved, so it was undone. ${errorText(error)}`);
+            return false;
         }
-    };
-
-    const addTransformation = async (sourceId: string, type: TransformationType, payload: any) => {
-        const { dimensions, measures } = transformedSources.get(sourceId)?.fields ?? NO_FIELDS;
-        const names = namesAddedBy(type, payload);
-        const taken = names.find((name, i) => names.indexOf(name) !== i || [...dimensions, ...measures].some(field => field.name === name));
-        if (taken !== undefined) {
-            notificationService.error(`There is already a field called "${taken}". Choose another name.`);
-            return;
-        }
-        await applyTransformations(sourceId, [...getTransformationsForSource(sourceId), { id: newId(), type, payload }]);
     };
 
     const reloadRows = async ({ id, name }: DataSource) => {
@@ -262,12 +253,6 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         setDataStudioCanvasLayout,
         getTransformationsForSource,
         applyTransformations,
-        addTransformation,
-        removeTransformation: (sourceId, transformId) =>
-            applyTransformations(sourceId, getTransformationsForSource(sourceId).filter(t => t.id !== transformId)),
-        resetAllTransformations: sourceId => applyTransformations(sourceId, []),
-        addCalculatedField: (sourceId, fieldName, formula, fieldType) =>
-            addTransformation(sourceId, TransformationType.CREATE_CALCULATED_FIELD, { fieldName, formula, fieldType }),
         addParameter: parameter => setParameters(prev => [...prev, { ...parameter, id: newId() }]),
         updateParameter: (id, updates) => setParameters(prev => prev.map(p => (p.id === id ? { ...p, ...updates } : p))),
         removeParameter: id => setParameters(prev => prev.filter(p => p.id !== id)),

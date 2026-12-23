@@ -104,8 +104,12 @@ const joinSources = (sources: DataSource[], relationships: Relationship[]): Row[
     return rows;
 };
 
+const hasField = (source: DataSource | undefined, name: string) =>
+    source !== undefined && [...source.fields.dimensions, ...source.fields.measures].some(field => field.simpleName === name);
+
 export const buildDatasets = (dataSources: Map<string, DataSource>, relationships: Relationship[]): Dataset[] => {
-    const links = relationships.filter(r => dataSources.has(r.sourceAId) && dataSources.has(r.sourceBId) && r.sourceAId !== r.sourceBId);
+    // A join on a field that is gone would match nothing and empty every widget
+    const links = relationships.filter(r => hasField(dataSources.get(r.sourceAId), r.fieldA) && hasField(dataSources.get(r.sourceBId), r.fieldB) && r.sourceAId !== r.sourceBId);
     const visited = new Set<string>();
     const datasets: Dataset[] = [];
 
@@ -138,4 +142,52 @@ export const buildDatasets = (dataSources: Map<string, DataSource>, relationship
         });
     }
     return datasets;
+};
+
+export interface JoinFacts {
+    rows: number;
+    matchedA: number;
+    matchedB: number;
+    /** A value that is there several times on one side repeats the rows of the other side. */
+    repeatsA: boolean;
+    repeatsB: boolean;
+}
+
+/** What a join gives, counted without making its rows. */
+export const measureJoin = (a: DataSource, b: DataSource, { fieldA, fieldB, type }: Pick<Relationship, 'fieldA' | 'fieldB' | 'type'>): JoinFacts => {
+    const countKeys = (source: DataSource, field: string) => {
+        const counts = new Map<any, number>();
+        for (const row of source.data) {
+            const key = row[field];
+            if (key !== undefined && key !== null) counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return counts;
+    };
+    const inA = countKeys(a, fieldA);
+    const inB = countKeys(b, fieldB);
+    const facts: JoinFacts = { rows: 0, matchedA: 0, matchedB: 0, repeatsA: false, repeatsB: false };
+    for (const [key, timesA] of inA) {
+        const timesB = inB.get(key);
+        if (timesB === undefined) continue;
+        facts.rows += timesA * timesB;
+        facts.matchedA += timesA;
+        facts.matchedB += timesB;
+        if (timesB > 1) facts.repeatsA = true;
+        if (timesA > 1) facts.repeatsB = true;
+    }
+    if (type === 'left' || type === 'full') facts.rows += a.data.length - facts.matchedA;
+    if (type === 'right' || type === 'full') facts.rows += b.data.length - facts.matchedB;
+    return facts;
+};
+
+/** Sources that are linked already, directly or through others. A second link between them would do nothing. */
+export const areLinked = (relationships: Relationship[], sourceAId: string, sourceBId: string): boolean => {
+    const reached = new Set([sourceAId]);
+    for (const id of reached) {
+        for (const join of relationships) {
+            if (join.sourceAId === id) reached.add(join.sourceBId);
+            if (join.sourceBId === id) reached.add(join.sourceAId);
+        }
+    }
+    return reached.has(sourceBId);
 };

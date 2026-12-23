@@ -197,6 +197,10 @@ const FUNCTION_NAMES = Object.keys(FORMULA_FUNCTIONS);
 const FUNCTION_CALLS = new RegExp(`\\b(${FUNCTION_NAMES.join('|')})\\b(?=\\s*\\()`, 'gi');
 const TEXT_OR_FIELD = /("[^"]*"|'[^']*'|\[[^\]]+\])/;
 
+/** Leaves text such as "[Sales]" alone. */
+export const renameInFormula = (formula: string, from: string, to: string): string =>
+    formula.split(TEXT_OR_FIELD).map(part => (part === `[${from}]` ? `[${to}]` : part)).join('');
+
 /** Compile once, then call it for each row. */
 const compileFormula = (formula: string): CompiledFormula => {
     const fail = (error: unknown) => `#ERROR: ${(error as Error).message}`;

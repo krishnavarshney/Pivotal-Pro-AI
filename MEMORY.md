@@ -13,3 +13,4 @@
 - Anything that opens on top of the page needs `useEscape` from `useLayer.ts`. A listener of its own closes two layers at once.
 - A new theme needs an entry in `THEME_DEFINITIONS`, or `resolveTheme` turns it back into Pivotal Pro. In `styles.css` it only needs the colours it changes.
 - Names on screen changed, saved ids did not: `insightHub` is "Find what changed", `studio` is Clean, `modeler` is Join, `explorer` is Browse. Saved workspaces hold these ids.
+- Change cleaning steps through `useFieldChanges`. `applyTransformations` alone only saves them, and widgets would lose their fields.

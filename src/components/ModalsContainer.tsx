@@ -165,12 +165,7 @@ export const ModalsContainer: FC = () => {
                 field={splitColumnModalState?.field || null}
                 onConfirm={splitColumnModalState?.onConfirm || (() => {})}
             />}
-            {mergeColumnsModalState?.isOpen && <MergeColumnsModal
-                isOpen={mergeColumnsModalState?.isOpen ?? false}
-                onClose={closeMergeColumnsModal}
-                onConfirm={mergeColumnsModalState?.onConfirm || (() => {})}
-                availableFields={mergeColumnsModalState?.availableFields || []}
-            />}
+            {mergeColumnsModalState && <MergeColumnsModal {...mergeColumnsModalState} onClose={closeMergeColumnsModal} />}
             {advancedAnalysisModalState.isOpen && <AdvancedAnalysisModal
                 isOpen={advancedAnalysisModalState.isOpen}
                 onClose={closeAdvancedAnalysisModal}

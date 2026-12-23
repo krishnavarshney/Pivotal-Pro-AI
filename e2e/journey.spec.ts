@@ -59,7 +59,8 @@ test('upload two files, join them, filter, and find everything again after a rel
     }
 
     await open(page, 'Join');
-    const region = page.getByText('Region', { exact: true });
+    // Not the hidden options of the form beside the canvas
+    const region = page.getByText('Region', { exact: true }).filter({ visible: true });
     await region.nth(0).dragTo(region.nth(1));
 
     await open(page, 'New page');
@@ -340,4 +341,85 @@ test.describe('on a phone', () => {
         await expect(editor).toHaveCount(0);
         await expect(page.getByRole('figure', { name: /Sales by Region/ })).toBeVisible();
     });
+});
+
+test('a renamed field keeps its widgets and its join, and losing a field is asked first', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Data');
+    await upload(page, MANAGERS);
+
+    await open(page, 'Join');
+    const joins = page.getByRole('complementary', { name: 'Joins' });
+    await expect(joins.getByText('Together: 4 rows')).toBeVisible();
+    await joins.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(joins.getByRole('heading', { name: 'Join details' })).toBeVisible();
+
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['Product', 'Manager', 'Sales']);
+    // East 40 under Li, West 20 under Bo, each in its own column
+    await total(page, '2040');
+
+    const openClean = async () => {
+        await open(page, 'Data');
+        await open(page, 'Sources');
+        await open(page, 'Clean orders.csv');
+    };
+    const fieldMenu = async (field: string, item: string) => {
+        await page.getByRole('columnheader', { name: field }).getByRole('button').last().click();
+        await page.getByText(item, { exact: true }).click();
+    };
+    const rename = async (from: string, to: string) => {
+        await fieldMenu(from, 'Rename...');
+        await page.getByRole('dialog').locator('input').fill(to);
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('columnheader', { name: to })).toBeVisible();
+    };
+    await openClean();
+    await rename('Region', 'Area');
+    await rename('Product', 'Item');
+    await rename('Sales', 'Revenue');
+    await open(page, 'New page 1');
+    await expect(page.locator('table')).toContainText('Item');
+    await expect(page.locator('table')).toContainText('Li');
+    await total(page, '2040');
+
+    await openClean();
+    const question = page.getByRole('dialog', { name: 'Change your data?' });
+    await fieldMenu('Revenue', 'Delete');
+    await expect(question).toContainText('1 widget will stop working');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+
+    await page.getByRole('button', { name: 'Merge columns' }).click();
+    const merge = page.getByRole('dialog', { name: 'Merge columns' });
+    await merge.getByText('Area', { exact: true }).click();
+    await merge.getByText('Item', { exact: true }).click();
+    await expect(merge.getByRole('list', { name: 'Preview' })).toContainText('East Lamp');
+    await merge.getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(page.getByRole('columnheader', { name: 'Area Item' })).toBeVisible();
+});
+
+test('a story that was not saved is still there after a reload, and gone once discarded', async ({ page }) => {
+    const draftSaved = (draft: RegExp) => page.waitForResponse(r => r.request().method() === 'PATCH' && draft.test(r.request().postData() ?? ''));
+    const title = page.locator('input').first();
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Stories');
+    await open(page, 'New story');
+    const kept = draftSaved(/"storyDraft":\{.*Quarter draft/);
+    await title.fill('Quarter draft');
+    await kept;
+    await page.reload();
+    await open(page, 'Stories');
+    await expect(title).toHaveValue('Quarter draft');
+
+    const dropped = draftSaved(/"storyDraft":null/);
+    await page.getByRole('button', { name: /^(Cancel|Close|Back)/ }).first().click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await dropped;
+    await page.reload();
+    await open(page, 'Stories');
+    await expect(page.getByRole('button', { name: 'New story' }).first()).toBeVisible();
 });

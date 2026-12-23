@@ -58,6 +58,11 @@ body[data-theme="pivotal-pro"] {
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.08);
 }
+/* Date pickers, scrollbars and other parts the browser draws itself */
+body.dark {
+  color-scheme: dark;
+}
+
 body.dark[data-theme="pivotal-pro"] {
   --background-values: 195 16% 7%; --background: hsl(var(--background-values));
   --foreground-values: 165 12% 93%; --foreground: hsl(var(--foreground-values));

@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'react';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
-import { Field, FieldType, FilterCondition, Pill } from '../utils/types';
+import { Field, FieldType, Pill } from '../utils/types';
 import { Search, Filter, X, Check, List, Columns } from 'lucide-react';
+import { describeFilter } from '../utils/describeFilter';
 import { Button } from '../components/ui/Button';
 import { inputClasses, cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
@@ -292,10 +293,7 @@ const FiltersPanel: FC<{
                             <p className="font-semibold text-sm text-foreground">{getCleanName(pill.simpleName)}</p>
                             <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1.5 -m-0.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><X size={14}/></button>
                         </div>
-                        <div className="flex items-center gap-2 mt-2">
-                            <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-background">{pill.filter?.condition}</Badge>
-                            <p className="text-xs text-muted-foreground font-mono truncate">{(pill.filter?.values ?? []).filter(value => value != null).map(value => formatValue(value)).join(pill.filter?.condition === FilterCondition.BETWEEN ? ' and ' : ', ')}</p>
-                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground break-words">{describeFilter(pill)}</p>
                     </div>
                 </MotionDiv>
             ))}

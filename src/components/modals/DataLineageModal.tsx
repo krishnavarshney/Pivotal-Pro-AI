@@ -4,6 +4,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { Badge } from '../ui/Badge';
 import { Database, Filter as Funnel, GitBranch, Puzzle as PuzzlePiece, Share2 as ShareNetwork, Table } from 'lucide-react';
+import { describeFilter } from '../../utils/describeFilter';
 import { Transformation } from '../../utils/types';
 
 const LineageNode: FC<{ icon: ReactNode; title: string; children: ReactNode; }> = ({ icon, title, children }) => (
@@ -46,11 +47,6 @@ export const DataLineageModal: FC = () => {
     const widgetSources = (getWidgetDataset(widget).dataset?.sources ?? []).filter(source => names.some(name => name.startsWith(`${source.name}.`)));
     const widgetSourceIds = widgetSources.map(source => source.id);
 
-    const formatFilterValue = (values: any[]) => {
-        if (values.length > 2) return `${values.length} values`;
-        return values.join(', ');
-    };
-    
     const relevantTransforms = widgetSourceIds.flatMap(id => getTransformationsForSource(id));
     const relevantRelationships = relationships.filter(rel => widgetSourceIds.includes(rel.sourceAId) || widgetSourceIds.includes(rel.sourceBId));
     const allFilters = [...globalFilters, ...(crossFilter ? [crossFilter.filter] : []), ...(widget.shelves.filters || [])];
@@ -92,9 +88,9 @@ export const DataLineageModal: FC = () => {
                     <LineageConnector />
 
                     <LineageNode icon={<Funnel size={20} />} title="Filters applied">
-                        {globalFilters.map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Global:</Badge> <span>{f.simpleName} {f.filter?.condition} {formatFilterValue(f.filter?.values || [])}</span></div>)}
-                        {crossFilter && <div className="flex items-center gap-2"><Badge>Cross-filter:</Badge> <span>{crossFilter.filter.simpleName} {crossFilter.filter.filter?.condition} {formatFilterValue(crossFilter.filter.filter?.values || [])}</span></div>}
-                        {(widget.shelves.filters || []).map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Local:</Badge> <span>{f.simpleName} {f.filter?.condition} {formatFilterValue(f.filter?.values || [])}</span></div>)}
+                        {globalFilters.map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Global:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
+                        {crossFilter && <div className="flex items-center gap-2"><Badge>Cross-filter:</Badge> <span>{crossFilter.filter.simpleName} {describeFilter(crossFilter.filter)}</span></div>}
+                        {(widget.shelves.filters || []).map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Local:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
                         {allFilters.length === 0 && <p className="text-muted-foreground">No filters applied.</p>}
                     </LineageNode>
                     <LineageConnector />

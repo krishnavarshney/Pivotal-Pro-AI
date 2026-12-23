@@ -19,6 +19,10 @@ const formatTransformPayload = (transform: Transformation): string => {
     if (!transform.payload) return '';
     try {
         if (typeof transform.payload === 'object') {
+             const { payload } = transform;
+             if (transform.type === TransformationType.RENAME_FIELD) return `${payload.oldName} is now ${payload.newName}`;
+             if (transform.type === TransformationType.DELETE_FIELD) return payload.name;
+             if (transform.type === TransformationType.MERGE_COLUMNS) return `${payload.columnsToMerge.join(' and ')} into ${payload.newFieldName}`;
              if (transform.type === TransformationType.CREATE_CATEGORICAL_COLUMN) {
                 return `New field: ${transform.payload.newFieldName} (${(transform.payload.rules?.length || 0)} conditions)`;
              }
@@ -119,6 +123,7 @@ const StudioSidebar: React.FC<{
     onRemoveTransform: (id: string) => void;
     onReorderTransforms: (transforms: Transformation[]) => void;
     openFieldContextMenu: (e: React.MouseEvent, field: Field) => void;
+    onMerge: () => void;
 }> = (props) => {
     const { addTransformation, openAddFieldModal, aiConfig, isAiReady } = useDashboard();
     const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms } = props;
@@ -210,6 +215,7 @@ const StudioSidebar: React.FC<{
                 <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'formula')}><Calculator/> Calculated field</Button>
                     <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Categorical field</Button>
+                    <Button variant="outline" className="col-span-2" onClick={props.onMerge}><ArrowLeftRight/> Merge columns</Button>
                 </div>
             </div>
         </div>
@@ -290,13 +296,13 @@ export const DataStudioView: React.FC = () => {
         studioSourceId, 
         setView, 
         getTransformationsForSource, 
-        applyTransformations, 
+        reorderTransformations, 
         addTransformation, 
         removeTransformation, 
-        openConfirmationModal, 
         openContextMenu, 
         openInputModal, 
         openSplitColumnModal, 
+        openMergeColumnsModal, 
         parameters, 
         openParameterModal,
     } = useDashboard();
@@ -321,6 +327,15 @@ export const DataStudioView: React.FC = () => {
 
     const handleSort = (key: string) => setSort(prev => (prev?.key === key && prev.order === 'asc' ? { key, order: 'desc' } : { key, order: 'asc' }));
 
+    const allTransformedFields = [...transformedFields.dimensions, ...transformedFields.measures];
+
+    const openMerge = (firstField?: string) => openMergeColumnsModal({
+        availableFields: allTransformedFields,
+        rows: transformedData,
+        firstField,
+        onConfirm: payload => addTransformation(activeSource.id, TransformationType.MERGE_COLUMNS, payload),
+    });
+
     const openFieldContextMenu = (e: React.MouseEvent, field: Field) => {
         e.preventDefault();
         let items: ContextMenuItem[] = [
@@ -336,7 +351,7 @@ export const DataStudioView: React.FC = () => {
                 onConfirm: (newName) => addTransformation(activeSource.id, TransformationType.RENAME_FIELD, { oldName: field.name, newName })
             }) },
             { label: 'Duplicate...', icon: <Copy/>, onClick: () => openInputModal({ title: `Duplicate ${field.simpleName}`, inputLabel: "New field name", initialValue: `${field.simpleName}_copy`, onConfirm: (newName) => addTransformation(activeSource.id, TransformationType.DUPLICATE_FIELD, { fieldName: field.name, newFieldName: newName }) })},
-            { label: 'Delete...', icon: <Trash/>, onClick: () => openConfirmationModal({ title: 'Delete field?', message: `Delete "${field.simpleName}"?`, onConfirm: () => addTransformation(activeSource.id, TransformationType.DELETE_FIELD, { name: field.name }) }) },
+            { label: 'Delete', icon: <Trash/>, onClick: () => addTransformation(activeSource.id, TransformationType.DELETE_FIELD, { name: field.name }) },
         ];
         
         const typeChangeItems: ContextMenuItem[] = [{ label: '---', onClick:()=>{} }];
@@ -359,11 +374,10 @@ export const DataStudioView: React.FC = () => {
                 { label: 'Trim whitespace', icon: <Baseline/>, onClick: () => addTransformation(activeSource.id, TransformationType.STANDARDIZE_TEXT, { fieldName: field.name, operation: 'trim' }) }
             );
         }
-        items.push({ label: '---', onClick: ()=>{}}, { label: 'Fill nulls...', icon: <CircleSlash/>, onClick: () => openInputModal({ title: `Fill nulls in "${field.simpleName}"`, inputLabel: 'Value to fill with', onConfirm: (value) => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'value', value }) }) });
+        items.push({ label: '---', onClick: ()=>{}}, { label: 'Merge with...', icon: <ArrowLeftRight/>, onClick: () => openMerge(field.name) }, { label: 'Fill nulls...', icon: <CircleSlash/>, onClick: () => openInputModal({ title: `Fill nulls in "${field.simpleName}"`, inputLabel: 'Value to fill with', onConfirm: (value) => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'value', value }) }) });
         openContextMenu(e.clientX, e.clientY, items);
     };
 
-    const allTransformedFields = [...transformedFields.dimensions, ...transformedFields.measures];
 
     const sidebar = (
         <StudioSidebar
@@ -371,7 +385,8 @@ export const DataStudioView: React.FC = () => {
             transformations={transformations}
             transformedFields={transformedFields}
             onRemoveTransform={(id) => removeTransformation(activeSource.id, id)}
-            onReorderTransforms={(newTransforms) => applyTransformations(activeSource.id, newTransforms)}
+            onMerge={() => openMerge()}
+            onReorderTransforms={(newTransforms) => reorderTransformations(activeSource.id, newTransforms)}
             openFieldContextMenu={openFieldContextMenu}
         />
     );

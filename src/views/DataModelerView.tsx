@@ -1,10 +1,12 @@
 import { v4 as newId } from 'uuid';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
-import React, { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect, FC } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, FC } from 'react';
 import _ from 'lodash';
 import { motion } from 'framer-motion';
 import { useDrag, useDrop } from 'react-dnd';
-import { Database, Link, Share2, GitBranch, Trash2 } from 'lucide-react';
+import { JoinPanel } from '../components/data/JoinPanel';
+import { areLinked } from '../utils/dataProcessing/blending';
+import { Database, Share2, GitBranch, Trash2 } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
 import { Relationship, DataSource, Field, DND_ITEM_TYPE, RelationshipFieldDragItem } from '../utils/types';
@@ -56,72 +58,6 @@ const ModelerSidebar: FC<{
     );
 }
 
-// --- Inspector Panel ---
-const JoinInspector: FC<{
-    relationship: Relationship | null;
-    sources: Map<string, DataSource>;
-    onUpdate: (id: string, updates: Partial<Relationship>) => void;
-    onRemove: (id: string) => void;
-}> = ({ relationship, sources, onUpdate, onRemove }) => {
-    if (!relationship) {
-        return (
-            <div className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col items-center justify-center p-6 text-center h-full">
-                <GitBranch size={48} strokeWidth={1} className="text-muted-foreground mb-4" />
-                <h3 className="font-semibold text-foreground">Join details</h3>
-                <p className="text-sm text-muted-foreground mt-1">Select a join line on the canvas to see and change it.</p>
-            </div>
-        );
-    }
-
-    const sourceA = sources.get(relationship.sourceAId);
-    const sourceB = sources.get(relationship.sourceBId);
-
-    if (!sourceA || !sourceB) return <div>A source of this join was not found.</div>;
-
-    return (
-        <aside className="w-full md:w-[350px] flex-shrink-0 bg-background border-l border-border flex flex-col">
-             <div className="p-4 border-b border-border flex-shrink-0">
-                <h3 className="text-base font-bold text-foreground">Join details</h3>
-             </div>
-             <div className="flex-grow p-4 space-y-6">
-                <div className="p-4 bg-secondary rounded-lg border border-border">
-                     <div className="flex items-center gap-3">
-                        <div className="flex-1 text-center space-y-1">
-                            <span className="text-xs text-muted-foreground">Source A</span>
-                            <p className="font-semibold text-foreground truncate">{sourceA.name}</p>
-                            <p className="font-mono text-xs bg-primary/10 text-primary p-1 rounded">{relationship.fieldA}</p>
-                        </div>
-                        <Link strokeWidth={3} className="text-primary" />
-                         <div className="flex-1 text-center space-y-1">
-                            <span className="text-xs text-muted-foreground">Source B</span>
-                            <p className="font-semibold text-foreground truncate">{sourceB.name}</p>
-                            <p className="font-mono text-xs bg-primary/10 text-primary p-1 rounded">{relationship.fieldB}</p>
-                        </div>
-                     </div>
-                </div>
-
-                <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-1">Join type</label>
-                    <select
-                        value={relationship.type}
-                        onChange={e => onUpdate(relationship.id, { type: e.target.value as any })}
-                        className="block w-full rounded-lg border-border bg-background py-2 px-3 text-sm text-foreground placeholder-muted-foreground transition duration-150 ease-in-out focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
-                    >
-                        <option value="inner">Inner join</option>
-                        <option value="left">Left join</option>
-                        <option value="right">Right join</option>
-                        <option value="full">Full outer join</option>
-                    </select>
-                </div>
-                
-                <div className="pt-4 border-t border-border">
-                    <Button variant="destructive" onClick={() => onRemove(relationship.id)} className="w-full"><Trash2 /> Remove join</Button>
-                </div>
-             </div>
-        </aside>
-    );
-};
-
 // --- Canvas Components ---
 const JoinLine: FC<{ rel: Relationship; color: string; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; canvasRef: React.RefObject<HTMLDivElement | null>; isSelected: boolean; onSelect: () => void; }> = ({ rel, color, fieldRefs, canvasRef, isSelected, onSelect }) => {
     const [path, setPath] = useState('');
@@ -155,10 +91,10 @@ const JoinLine: FC<{ rel: Relationship; color: string; fieldRefs: React.MutableR
             window.removeEventListener('resize', debouncedCalculatePath);
             debouncedCalculatePath.cancel();
         };
-    }, [rel, fieldRefs, canvasRef]);
+    });
 
     return (
-        <g onClick={onSelect} className="cursor-pointer">
+        <g onClick={onSelect} className="cursor-pointer" style={{ pointerEvents: 'stroke' }}>
             <path d={path} stroke="transparent" strokeWidth="12" fill="none" />
             <path d={path} stroke={color} strokeWidth={isSelected ? 4 : 2.5} fill="none" className="transition-all" />
         </g>
@@ -193,13 +129,14 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
     
     const [{ isOverNode, canDropNode }, dropNode] = useDrop(() => ({
         accept: DND_ITEM_TYPE.RELATIONSHIP_FIELD,
-        drop: (item: RelationshipFieldDragItem) => onFieldDropOnNode(item, source.id),
+        // A field in this box may have taken the drop already
+        drop: (item: RelationshipFieldDragItem, monitor) => { if (!monitor.didDrop()) onFieldDropOnNode(item, source.id); },
         canDrop: (item: RelationshipFieldDragItem) => item.sourceId !== source.id,
         collect: monitor => ({
             isOverNode: !!monitor.isOver({ shallow: true }),
             canDropNode: monitor.canDrop(),
         }),
-    }));
+    }), [source.id, onFieldDropOnNode]);
 
     const combinedRef = (el: HTMLDivElement | null) => {
         drag(el);
@@ -224,8 +161,8 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
 };
 
 const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string; }) => void; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; color?: string; }> = ({ source, field, onDrop, fieldRefs, color }) => {
-    const [, drag] = useDrag(() => ({ type: DND_ITEM_TYPE.RELATIONSHIP_FIELD, item: { sourceId: source.id, sourceName: source.name, fieldName: field.simpleName } as RelationshipFieldDragItem }));
-    const [{ isOver }, drop] = useDrop(() => ({ accept: DND_ITEM_TYPE.RELATIONSHIP_FIELD, drop: (item: RelationshipFieldDragItem) => onDrop(item, { sourceId: source.id, fieldName: field.simpleName }), collect: monitor => ({ isOver: !!monitor.isOver() }) }));
+    const [, drag] = useDrag(() => ({ type: DND_ITEM_TYPE.RELATIONSHIP_FIELD, item: { sourceId: source.id, sourceName: source.name, fieldName: field.simpleName } as RelationshipFieldDragItem }), [source.id, source.name, field.simpleName]);
+    const [{ isOver }, drop] = useDrop(() => ({ accept: DND_ITEM_TYPE.RELATIONSHIP_FIELD, drop: (item: RelationshipFieldDragItem) => onDrop(item, { sourceId: source.id, fieldName: field.simpleName }), collect: monitor => ({ isOver: !!monitor.isOver() }) }), [source.id, field.simpleName, onDrop]);
 
     const combinedRef = (el: HTMLDivElement | null) => {
         drag(drop(el));
@@ -247,7 +184,8 @@ const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: Relation
 
 // --- Main View ---
 export const DataModelerView: FC = () => {
-    const { dataSources, relationships, setRelationships, dataModelerLayout, setDataModelerLayout } = useDashboard();
+    // With the names from Clean, because the join runs on the cleaned rows
+    const { transformedSources: sources, relationships, setRelationships, dataModelerLayout, setDataModelerLayout, openConfirmationModal, describeLossWithout } = useDashboard();
     const [selectedRelationshipId, setSelectedRelationshipId] = useState<string | null>(null);
     const canvasRef = useRef<HTMLDivElement>(null);
     const fieldRefs = useRef(new Map<string, HTMLDivElement | null>());
@@ -264,14 +202,14 @@ export const DataModelerView: FC = () => {
     }, [isMobile, selectedRelationshipId]);
 
     useEffect(() => {
-        if(Object.keys(dataModelerLayout).length === 0 && dataSources.size > 0) {
+        if(Object.keys(dataModelerLayout).length === 0 && sources.size > 0) {
             const initialLayout: typeof dataModelerLayout = {};
-            Array.from(dataSources.keys()).slice(0,2).forEach((id, i) => {
+            Array.from(sources.keys()).slice(0,2).forEach((id, i) => {
                 initialLayout[id] = { x: 50 + i * 280, y: 50, width: 220, height: 400 };
             });
             setDataModelerLayout(initialLayout);
         }
-    }, [dataSources, dataModelerLayout, setDataModelerLayout]);
+    }, [sources, dataModelerLayout, setDataModelerLayout]);
 
     const handleAddSourceToCanvas = (id: string) => {
         if (!dataModelerLayout[id]) {
@@ -280,46 +218,67 @@ export const DataModelerView: FC = () => {
         if (isMobile) setSourcesOpen(false);
     };
 
-    const handleRemoveSourceFromCanvas = (id: string) => {
-        setDataModelerLayout(p => _.omit(p, id));
-        setRelationships(prev => prev.filter(r => r.sourceAId !== id && r.sourceBId !== id));
+    const addJoin = (join: Omit<Relationship, 'id'>) => {
+        const nameOf = (id: string) => sources.get(id)?.name;
+        if (areLinked(relationships, join.sourceAId, join.sourceBId)) {
+            notificationService.error(`${nameOf(join.sourceAId)} and ${nameOf(join.sourceBId)} are joined already. Change or remove that join instead.`);
+            return;
+        }
+        const id = newId();
+        setRelationships(prev => [...prev, { ...join, id }]);
+        handleAddSourceToCanvas(join.sourceAId);
+        handleAddSourceToCanvas(join.sourceBId);
+        setSelectedRelationshipId(id);
+        notificationService.success(`Joined ${nameOf(join.sourceAId)} and ${nameOf(join.sourceBId)} on ${join.fieldA}.`);
     };
 
-    const handleDropOnField = useCallback((source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string; }) => {
-        if (source.sourceId === target.sourceId) return;
-        const newRel: Relationship = { id: newId(), sourceAId: source.sourceId, fieldA: source.fieldName, sourceBId: target.sourceId, fieldB: target.fieldName, type: 'inner' };
-        setRelationships(prev => [...prev, newRel]);
-    }, [setRelationships]);
-    
-    const handleDropOnNode = (sourceItem: RelationshipFieldDragItem, targetSourceId: string) => {
-        if (sourceItem.sourceId === targetSourceId) return;
+    /** Asks when widgets need the join. */
+    const removeJoin = ({ id }: Relationship) => {
+        const remove = () => setRelationships(prev => prev.filter(join => join.id !== id));
+        const loss = describeLossWithout({ joinIds: [id] });
+        if (!loss) return remove();
+        openConfirmationModal({ title: 'Remove this join?', message: loss, confirmLabel: 'Remove', onConfirm: remove });
+    };
 
-        const targetSource = dataSources.get(targetSourceId);
-        if (!targetSource) return;
+    const handleRemoveSourceFromCanvas = (id: string) => {
+        const joins = relationships.filter(join => join.sourceAId === id || join.sourceBId === id);
+        const hide = () => setDataModelerLayout(p => _.omit(p, id));
+        if (joins.length === 0) return hide();
+        const loss = describeLossWithout({ joinIds: joins.map(join => join.id) });
+        openConfirmationModal({
+            title: `Take ${sources.get(id)?.name} off the canvas?`,
+            message: `This also removes ${joins.length === 1 ? 'its join' : `its ${joins.length} joins`}. ${loss}`.trim(),
+            confirmLabel: 'Remove',
+            onConfirm: () => {
+                setRelationships(prev => prev.filter(join => !joins.includes(join)));
+                hide();
+            },
+        });
+    };
 
-        const allTargetFields = [...targetSource.fields.dimensions, ...targetSource.fields.measures];
-        const matchingField = allTargetFields.find(f => f.simpleName === sourceItem.fieldName);
+    const handleDropOnField = (source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string }) => {
+        if (source.sourceId !== target.sourceId) addJoin({ sourceAId: source.sourceId, fieldA: source.fieldName, sourceBId: target.sourceId, fieldB: target.fieldName, type: 'inner' });
+    };
 
-        if (matchingField) {
-            const newRel: Relationship = {
-                id: newId(),
-                sourceAId: sourceItem.sourceId,
-                fieldA: sourceItem.fieldName,
-                sourceBId: targetSourceId,
-                fieldB: matchingField.simpleName,
-                type: 'inner',
-            };
-            setRelationships(prev => [...prev, newRel]);
-            notificationService.success(`Joined ${sourceItem.sourceName} and ${targetSource.name} on ${sourceItem.fieldName}.`);
+    const handleDropOnNode = (source: RelationshipFieldDragItem, targetSourceId: string) => {
+        const target = sources.get(targetSourceId);
+        if (!target || source.sourceId === targetSourceId) return;
+        if ([...target.fields.dimensions, ...target.fields.measures].some(field => field.simpleName === source.fieldName)) {
+            handleDropOnField(source, { sourceId: targetSourceId, fieldName: source.fieldName });
         } else {
-            notificationService.info(`No matching field for "${sourceItem.fieldName}" found in ${targetSource.name}.`);
+            notificationService.info(`${target.name} has no field called "${source.fieldName}". Drop it on the field that matches.`);
         }
     };
 
     const onUpdateRelationship = (id: string, updates: Partial<Relationship>) => setRelationships(prev => prev.map(r => r.id === id ? { ...r, ...updates } : r));
-    const onRemoveRelationship = (id: string) => setRelationships(prev => prev.filter(r => r.id !== id));
-    
-    const canvasSources = useMemo(() => Array.from(dataSources.values()).filter((ds: DataSource) => canvasSourceIds.includes(ds.id)), [dataSources, canvasSourceIds]);
+
+    const canvasSources = useMemo(() => Array.from(sources.values()).filter((ds: DataSource) => canvasSourceIds.includes(ds.id)), [sources, canvasSourceIds]);
+
+    const joinPanel = {
+        sources, relationships, onAdd: addJoin, onUpdate: onUpdateRelationship, onRemove: removeJoin,
+        selected: relationships.find(r => r.id === selectedRelationshipId),
+        onSelect: setSelectedRelationshipId,
+    };
 
     const { relationshipColors, fieldJoinColors } = useMemo(() => {
         const relColors = new Map<string, string>();
@@ -336,20 +295,20 @@ export const DataModelerView: FC = () => {
     return (
         <div className="h-full flex flex-col bg-secondary/30">
             <DataHeader>
-                 <HelpIcon helpText="Drag a field of one source onto a field of another to join them. Click a join line to change the join type." />
+                 <HelpIcon helpText="Join two sources in the panel, or drag a field of one onto the matching field of the other. Click a line to change or remove a join." />
                  {isMobile && (
                     <div className="flex items-center gap-2">
                         <Button variant="outline" size="icon" aria-label="Sources" onClick={() => setSourcesOpen(true)}><Database size={16}/></Button>
-                        <Button variant="outline" size="icon" aria-label="Joins" onClick={() => setInspectorOpen(true)} disabled={relationships.length === 0}><GitBranch size={16}/></Button>
+                        <Button variant="outline" size="icon" aria-label="Joins" onClick={() => setInspectorOpen(true)}><GitBranch size={16}/></Button>
                     </div>
                 )}
             </DataHeader>
             <div className="flex-grow flex min-h-0">
-                {!isMobile && <ModelerSidebar allSources={Array.from(dataSources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />}
+                {!isMobile && <ModelerSidebar allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />}
                 {isMobile && (
                     <Sheet open={isSourcesOpen} onOpenChange={setSourcesOpen}>
                         <SheetContent side="left" className="w-[300px] p-0 flex flex-col">
-                           <ModelerSidebarContent allSources={Array.from(dataSources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />
+                           <ModelerSidebarContent allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />
                         </SheetContent>
                     </Sheet>
                 )}
@@ -359,7 +318,7 @@ export const DataModelerView: FC = () => {
                             <div className="text-center p-8 bg-card rounded-lg">
                                  <Share2 size={48} className="mx-auto text-primary" strokeWidth={1} />
                                 <h2 className="mt-4 text-xl font-bold font-display text-foreground">No sources on the canvas</h2>
-                                <p className="mt-2 max-w-sm mx-auto text-muted-foreground">Add two sources from the Sources list, then drag a field onto the matching field of the other.</p>
+                                <p className="mt-2 max-w-sm mx-auto text-muted-foreground">Add two sources from the Sources list to see how they fit together.</p>
                             </div>
                         </div>
                     ) : (
@@ -375,11 +334,11 @@ export const DataModelerView: FC = () => {
                         </>
                     )}
                 </div>
-                {!isMobile && <JoinInspector relationship={relationships.find(r => r.id === selectedRelationshipId) || null} sources={dataSources} onUpdate={onUpdateRelationship} onRemove={onRemoveRelationship} />}
+                {!isMobile && <JoinPanel {...joinPanel} className="w-[350px] flex-shrink-0 border-l border-border" />}
                 {isMobile && (
                     <Sheet open={isInspectorOpen} onOpenChange={setInspectorOpen}>
-                        <SheetContent side="right" className="w-[350px] p-0 flex flex-col">
-                            <JoinInspector relationship={relationships.find(r => r.id === selectedRelationshipId) || null} sources={dataSources} onUpdate={onUpdateRelationship} onRemove={onRemoveRelationship} />
+                        <SheetContent side="right" className="w-[350px] max-w-[95vw] p-0 flex flex-col">
+                            <JoinPanel {...joinPanel} className="flex-1" />
                         </SheetContent>
                     </Sheet>
                 )}

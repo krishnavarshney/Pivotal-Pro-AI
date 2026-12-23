@@ -19,6 +19,7 @@ import { useData } from './DataContext';
 import { useDashboardWorkspaces } from '../hooks/dashboard/useDashboardWorkspaces';
 import { useDashboardPages } from '../hooks/dashboard/useDashboardPages';
 import { useDashboardWidgets } from '../hooks/dashboard/useDashboardWidgets';
+import { useFieldChanges } from '../hooks/dashboard/useFieldChanges';
 import { useDashboardExport } from '../hooks/dashboard/useDashboardExport';
 import { useDashboardAI } from '../hooks/dashboard/useDashboardAI';
 import { getAiConfig, saveAiConfig as saveAiConfigService } from '../services/aiService';
@@ -66,19 +67,25 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const [insights, setInsights] = useState<Insight[]>([]);
     const [userTemplates, setUserTemplates] = useState<Template[]>([]);
     const [predictiveModels, setPredictiveModels] = useState<PredictiveModelResult[]>([]);
+    const [editingStory, setEditingStory] = useState<{ story: Story, focusPageId?: string } | null>(null);
     const [openedWorkspaceId, setOpenedWorkspaceId] = useState<string | null>(null);
 
     const openWorkspace = (workspace: Workspace) => {
         setInsights(workspace.settings?.insights || []);
         setUserTemplates(workspace.settings?.userTemplates || []);
         setPredictiveModels(workspace.settings?.predictiveModels || []);
+        // A story that was open and not saved
+        setEditingStory(workspace.settings?.storyDraft ? { story: workspace.settings.storyDraft } : null);
         setOpenedWorkspaceId(workspace.id);
         return dataContext.openWorkspace(workspace);
     };
-    const workspaceSettings = useMemo(() => ({ insights, userTemplates, predictiveModels }), [insights, userTemplates, predictiveModels]);
+    const [stories, setStories] = useState<Story[]>([]);
+    // Kept on the server until it is saved or closed, so a reload does not lose it
+    const storyDraft = useMemo(() => (editingStory && hasUnsavedChanges(editingStory.story, stories) ? editingStory.story : null), [editingStory, stories]);
+    const workspaceSettings = useMemo(() => ({ insights, userTemplates, predictiveModels, storyDraft }), [insights, userTemplates, predictiveModels, storyDraft]);
     useAutosave(workspaceSettings, openedWorkspaceId, value => saveWorkspaceSettings(openedWorkspaceId!, value));
 
-    const { state, setState: setUndoableState, undo, redo, canUndo, canRedo } = useHistoryState(EMPTY_STATE);
+    const { state, setState: setUndoableState, rewriteHistory, undo, redo, canUndo, canRedo } = useHistoryState(EMPTY_STATE);
     const { workspaces } = state;
     const { activeWorkspaceId, activePageId, setActivePageId, setWorkspaces, isWorkspacesLoading, loadError, reload } =
         useDashboardWorkspaces(currentUser?.id, workspaces, setUndoableState, openWorkspace);
@@ -116,8 +123,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const [newlyAddedPillId, setNewlyAddedPillId] = useState<string | null>(null);
     
     // --- Feature State ---
-    const [stories, setStories] = useState<Story[]>([]);
-    const [editingStory, setEditingStory] = useState<{ story: Story, focusPageId?: string } | null>(null);
     const [chosenCrossFilter, setCrossFilter] = useState<CrossFilterState>(null);
     const [chosenControlFilters, setControlFilters] = useState<ControlFilterState>({});
 
@@ -221,6 +226,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     } = useDashboardWidgets(activePageId, updatePage, modalManager, dashboardMode);
 
     const { exportWidgets } = useDashboardExport(activePage, globalFilters, crossFilter, controlFilters, dataContext, setLoadingState);
+
+    const fieldChanges = useFieldChanges({
+        dataContext, state, activeWorkspaceId, rewriteHistory, setCrossFilter, setControlFilters, setPredictiveModels, setInsights,
+        openConfirmationModal: modalManager.openConfirmationModal,
+    });
 
     const createStory = async (draft: Partial<Story>) => {
         if (!activeWorkspaceId) return;
@@ -526,6 +536,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
     const value: DashboardContextProps = {
         ...dataContext,
+        ...fieldChanges,
         addDataSourceFromFile,
         loadSampleData: async key => showSummary(await dataContext.loadSampleData(key)),
         createDataSourceFromConnection: async config => {

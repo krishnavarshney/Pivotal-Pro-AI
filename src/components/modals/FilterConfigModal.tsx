@@ -1,28 +1,19 @@
 import { useState, useEffect, FC } from 'react';
-import _ from 'lodash';
-import { useDistinctValues } from '../../hooks/useDistinctValues';
-import { Pill, FilterConfig, FilterCondition, FieldType } from '../../utils/types';
+import { Pill, FilterConfig, FilterCondition } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
-import { inputClasses } from '../ui/utils';
-import { MultiValueInput } from '../ui/MultiValueInput';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/Select';
+import { firstCondition, FilterInput } from './FilterInput';
 import { Filter, ArrowLeft } from 'lucide-react';
 
 import { notificationService } from '../../services/notificationService';
 
-const readNumber = (text: string) => (text === '' ? null : Number(text));
-
 export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill: Pill | null; onSave: (p: Pill) => void; onBack?: () => void }> = ({ isOpen, onClose, pill, onSave, onBack }) => {
     const [config, setConfig] = useState<FilterConfig>({ condition: FilterCondition.IS_ONE_OF, values: [] });
     
-    const allValuesForField = useDistinctValues(pill?.name);
-
     useEffect(() => {
         if (pill) {
-            const initialCondition = pill.filter?.condition || (pill.type === FieldType.DIMENSION ? FilterCondition.IS_ONE_OF : FilterCondition.EQUALS);
             setConfig({
-                condition: initialCondition,
+                condition: pill.filter?.condition ?? firstCondition(pill.type),
                 values: pill.filter?.values || [],
             });
         }
@@ -36,55 +27,6 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
         notificationService.success(`Filter on ${pill.simpleName} saved.`);
 
         onClose();
-    };
-
-    const isMultiValue = [FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF].includes(config.condition);
-    const isRangeValue = [FilterCondition.BETWEEN].includes(config.condition);
-
-    const renderFilterInput = () => {
-        if (pill.type === FieldType.DIMENSION || pill.type === FieldType.DATETIME) {
-            const conditionOptions = [
-                FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF, FilterCondition.CONTAINS,
-                FilterCondition.DOES_NOT_CONTAIN, FilterCondition.EQUALS, FilterCondition.NOT_EQUALS,
-                FilterCondition.STARTS_WITH, FilterCondition.ENDS_WITH,
-            ];
-            return (
-                <div className="space-y-4">
-                    <Select value={config.condition} onValueChange={c => setConfig({ ...config, condition: c as FilterCondition, values: [] })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            {conditionOptions.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                    {isMultiValue ? (
-                        <MultiValueInput options={allValuesForField} selectedValues={config.values} onChange={v => setConfig({ ...config, values: v })} />
-                    ) : (
-                        <input type="text" value={config.values[0] ?? ''} onChange={e => setConfig({ ...config, values: [e.target.value] })} className={inputClasses} />
-                    )}
-                </div>
-            );
-        } else { // Measure
-            const conditionOptions = [
-                FilterCondition.EQUALS, FilterCondition.NOT_EQUALS, FilterCondition.GREATER_THAN,
-                FilterCondition.LESS_THAN, FilterCondition.GREATER_THAN_OR_EQUAL, FilterCondition.LESS_THAN_OR_EQUAL,
-                FilterCondition.BETWEEN,
-            ];
-            return (
-                <div className="space-y-4">
-                    <Select value={config.condition} onValueChange={c => setConfig({ ...config, condition: c as FilterCondition, values: [] })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            {conditionOptions.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                    <div className="flex gap-2">
-                         <input type="number" value={config.values[0] ?? ''} onChange={e => setConfig({ ...config, values: [readNumber(e.target.value), config.values[1]] })} className={inputClasses} />
-                        {isRangeValue && <span className="p-2">and</span>}
-                        {isRangeValue && <input type="number" value={config.values[1] ?? ''} onChange={e => setConfig({ ...config, values: [config.values[0], readNumber(e.target.value)] })} className={inputClasses} />}
-                    </div>
-                </div>
-            );
-        }
     };
 
     return (
@@ -101,7 +43,7 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
                         <Filter size={20} /> Configure filter: {pill.simpleName}
                     </DialogTitle>
                 </DialogHeader>
-                <div className="p-6">{renderFilterInput()}</div>
+                <div className="p-6"><FilterInput pill={pill} config={config} onChange={setConfig} /></div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
                     <Button onClick={handleSave}>Save</Button>

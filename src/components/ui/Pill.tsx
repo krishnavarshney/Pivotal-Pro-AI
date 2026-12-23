@@ -5,6 +5,7 @@ import { useDrag, useDrop, DragSourceMonitor } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 import { Hash, Type, Clock, X, Link } from 'lucide-react';
 import { FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
+import { describeFilter } from '../../utils/describeFilter';
 import { Badge } from './Badge';
 import { cn } from './utils';
 
@@ -86,10 +87,7 @@ export const ShelfPill: FC<{
             return `${pill.aggregation}(${pill.simpleName})`;
         }
         if (shelfId === 'filters' || shelfId === 'globalFilters') {
-            if (pill.filter) {
-                const valueText = pill.filter.values.length > 1 ? `${pill.filter.values.length} values` : pill.filter.values[0];
-                return `${pill.simpleName} ${pill.filter.condition} ${valueText}`;
-            }
+            return `${pill.simpleName} ${describeFilter(pill)}`.trim();
         }
         return pill.simpleName;
     };

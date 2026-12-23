@@ -293,7 +293,8 @@ export const applyTransformsToData = (
             case TransformationType.MERGE_COLUMNS: {
                 const { newFieldName, columnsToMerge, separator, deleteOriginals } = t.payload as MergeColumnsPayload;
                 transformedData.forEach(row => {
-                    row[newFieldName] = columnsToMerge.map(col => row[col]).join(separator);
+                    // An empty cell would leave a separator with nothing beside it
+                    row[newFieldName] = columnsToMerge.map(col => row[col]).filter(value => !isBlank(value)).join(separator) || null;
                     if (deleteOriginals) {
                         columnsToMerge.forEach(col => delete row[col]);
                     }

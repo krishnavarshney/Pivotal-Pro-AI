@@ -11,7 +11,7 @@ const ICONS = { database: Database, file: FileSpreadsheet, cloud: Cloud, api: Li
 const formatSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
-    const { setView, removeDataSource, refreshApiDataSource, openConfirmationModal } = useDashboard();
+    const { setView, removeDataSource, refreshApiDataSource, openConfirmationModal, describeLossWithout } = useDashboard();
     const Icon = ICONS[source.type || 'file'];
     const columns = source.fields.dimensions.length + source.fields.measures.length;
     const facts = [
@@ -35,7 +35,7 @@ const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
                 <Button variant="outline" size="sm" onClick={() => setView('studio', { sourceId: source.id })} aria-label={`Clean ${source.name}`}>Clean</Button>
                 <Button
                     variant="ghost" size="icon" aria-label={`Delete ${source.name}`}
-                    onClick={() => openConfirmationModal({ title: `Delete ${source.name}?`, message: 'Widgets that use it stop working. It cannot be undone.', onConfirm: () => void removeDataSource(source.id) })}
+                    onClick={() => openConfirmationModal({ title: `Delete ${source.name}?`, message: `${describeLossWithout({ sourceId: source.id })} It cannot be undone.`.trim(), onConfirm: () => void removeDataSource(source.id) })}
                 >
                     <Trash2 size={16} />
                 </Button>

@@ -39,3 +39,9 @@
 **The key of a connected address stays on the server.** It is stored encrypted and shown masked. A refresh names only the data source: the server takes the address and the key from the database, so nobody can have the key sent to another address. That is also why a saved address cannot be edited. A key inside the address itself (`?api_key=`) is not hidden, use the header for that.
 
 **Text from files and AI is shown as text.** It is escaped where a library or our own code writes HTML, not when it is stored, so "A & B" stays "A & B" in exports and tables. Pictures in AI answers are left out, because their address can carry data out.
+
+**A renamed field takes its widgets along.** Widgets, page filters, bookmarks, joins, findings and models all follow, and so does every undo step, because cleaning steps are not part of undo. A title nobody typed changes too, a typed one stays. Slides show live widgets, so they follow as well. The app asks before a field goes away that a widget uses, and names the widgets.
+
+**A join says what it does to the rows.** Matching a value that is there several times repeats the other side, and totals become too high without any error. The panel counts this before joining. Two sources can only be linked once, a second link would do nothing.
+
+**An unsaved story is kept on the server.** It is part of the workspace settings, not of the browser, where the next person on the computer could read it.
