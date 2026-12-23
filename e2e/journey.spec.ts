@@ -423,3 +423,24 @@ test('a story that was not saved is still there after a reload, and gone once di
     await open(page, 'Stories');
     await expect(page.getByRole('button', { name: 'New story' }).first()).toBeVisible();
 });
+
+test('a join shows which source a name is from, and does not inflate its totals', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Data');
+    await upload(page, csv('targets.csv', 'Region,Target\nEast,100\nWest,200\n'));
+    await open(page, 'Join');
+    const joins = page.getByRole('complementary', { name: 'Joins' });
+    await expect(joins.getByText('It counts once in a total')).toBeVisible();
+    await joins.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(joins.getByRole('heading', { name: 'Join details' })).toBeVisible();
+
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await expect(page.getByLabel('Select Region (orders)', { exact: true })).toBeVisible();
+    await addTable(page, ['Region (targets)', 'Target']);
+    await expect(page.locator('table')).toContainText('Region (targets)');
+    // Each region has two orders
+    await expect(page.locator('table tr').last()).toHaveText(/Grand total\s*300$/);
+});

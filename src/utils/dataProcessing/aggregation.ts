@@ -1,4 +1,4 @@
-import { AggregationType } from '../types';
+import { AggregationType, Pill } from '../types';
 
 /** Running totals for one group and one measure. Every aggregation falls out of a single pass. */
 export interface Accumulator {
@@ -7,7 +7,12 @@ export interface Accumulator {
     sum: number;
     min: number;
     max: number;
+    /** Source rows counted already. Only kept where a join repeats them. */
+    seen?: Set<unknown>;
 }
+
+/** A field to add up, and how a join treats the source it comes from. */
+export type CountedPill = Pill & { rowId?: symbol; isRepeated?: boolean };
 
 export const createAccumulator = (): Accumulator => ({ rows: 0, count: 0, sum: 0, min: Infinity, max: -Infinity });
 
@@ -18,6 +23,19 @@ export const accumulate = (acc: Accumulator, value: unknown): void => {
     acc.sum += value;
     if (value < acc.min) acc.min = value;
     if (value > acc.max) acc.max = value;
+};
+
+/** Adds one field of a joined row. A manager with 20 orders is in 20 of them, and their target still counts once. */
+export const accumulateField = (acc: Accumulator, row: Record<any, any>, { name, rowId, isRepeated }: CountedPill): void => {
+    if (rowId) {
+        const id = row[rowId as any];
+        if (id === undefined) return;
+        if (isRepeated) {
+            if (acc.seen?.has(id)) return;
+            (acc.seen ??= new Set()).add(id);
+        }
+    }
+    accumulate(acc, row[name]);
 };
 
 export const resolveAggregate = (acc: Accumulator | undefined, agg: AggregationType, grandTotal = 0): number | null => {

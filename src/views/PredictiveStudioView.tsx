@@ -300,9 +300,10 @@ export const PredictiveStudioView: FC = () => {
 
     const availableFeatures = useMemo(() => {
         if (!targetVariable) return [];
-        const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
-        return isForecast ? dateFields : allFields.filter(f => f.name !== targetVariable.name && !f.isCalculated);
-    }, [targetVariable, blendedFields, isForecast]);
+        // Where a join repeats the target, only fields of its own source have one value per row
+        const { dimensions, measures } = activeDataset?.getTableFor(targetVariable.name).fields ?? blendedFields;
+        return isForecast ? dimensions.filter(f => f.type === FieldType.DATETIME) : [...dimensions, ...measures].filter(f => f.name !== targetVariable.name && !f.isCalculated);
+    }, [targetVariable, activeDataset, blendedFields, isForecast]);
 
     const handleModelTypeSelect = (type: PredictiveModelType) => {
         setModelType(type);
@@ -316,8 +317,7 @@ export const PredictiveStudioView: FC = () => {
         // Lets the button show that it is busy before the calculation takes the thread
         await new Promise(resolve => setTimeout(resolve, 30));
         try {
-            const names = [targetVariable, ...featureVariables].map(f => f.name);
-            const result = runPredictiveModel(modelType, targetVariable, featureVariables, getRowsFor(...names));
+            const result = runPredictiveModel(modelType, targetVariable, featureVariables, getRowsFor(targetVariable.name));
             addPredictiveModel(result);
             setSelectedModelId(result.id);
         } catch (e) {
@@ -382,6 +382,9 @@ export const PredictiveStudioView: FC = () => {
                     <Step step={3} title="Select feature variables" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
                         <p className="text-muted-foreground mb-2">{isForecast ? 'Which date should it follow?' : 'What might influence it?'}</p>
                         <div className="max-h-48 overflow-y-auto space-y-2 p-2 bg-secondary rounded-lg border">
+                            {targetVariable && availableFeatures.length === 0 && (
+                                <p className="p-1.5 text-sm text-muted-foreground">{targetVariable.simpleName} has no {isForecast ? 'date' : 'other field'} in its own source, so there is nothing to go by.</p>
+                            )}
                             {availableFeatures.map(field => (
                                 <label key={field.name} className="flex items-center gap-2 p-1.5 rounded hover:bg-background cursor-pointer">
                                     <input

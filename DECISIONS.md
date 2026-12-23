@@ -42,6 +42,8 @@
 
 **A renamed field takes its widgets along.** Widgets, page filters, bookmarks, joins, findings and models all follow, and so does every undo step, because cleaning steps are not part of undo. A title nobody typed changes too, a typed one stays. Slides show live widgets, so they follow as well. The app asks before a field goes away that a widget uses, and names the widgets.
 
-**A join says what it does to the rows.** Matching a value that is there several times repeats the other side, and totals become too high without any error. The panel counts this before joining. Two sources can only be linked once, a second link would do nothing.
+**A join does not inflate totals.** Matching a value that is there several times repeats the other side. Every joined row therefore remembers the source rows it was made from, and a number counts each of its own source rows once per group and once in the total. A manager's target shows in full for each product they sold, so those groups can add up to more than the total. The alternative, summing before joining, makes the person choose the level first. Findings, models and column statistics use a table without repeats. Two sources can only be linked once, a second link would do nothing.
+
+**The source is part of a name only when needed.** After a join, two columns called Region are shown as "Region (orders)" and "Region (managers)". Saved widgets pick this up as they are drawn. A title that is already there stays.
 
 **An unsaved story is kept on the server.** It is part of the workspace settings, not of the browser, where the next person on the computer could read it.

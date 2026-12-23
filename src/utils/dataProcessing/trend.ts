@@ -1,6 +1,6 @@
 import _ from 'lodash';
-import { AggregationType, DateGrain, Pill } from '../types';
-import { Accumulator, accumulate, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
+import { AggregationType, DateGrain } from '../types';
+import { Accumulator, accumulateField, CountedPill, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
 import { fillPeriods, suggestGrain, toPeriod, toTime } from './periods';
 
 type Row = Record<string, any>;
@@ -61,7 +61,7 @@ const isComplete = (grain: DateGrain, periods: Found, timed: boolean): boolean =
 const GRAINS: DateGrain[] = ['minute', 'hour', 'day', 'month', 'quarter', 'year'];
 
 /** 'longer' when longer periods may still give an answer, null when none would be honest. */
-const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed: boolean): Trend | 'longer' | null => {
+const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: CountedPill, timed: boolean): Trend | 'longer' | null => {
     const groups = new Map<string, { acc: Accumulator; first: string; last: string }>();
     rows.forEach((row, i) => {
         const date = dates[i];
@@ -71,7 +71,7 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
         if (!group) groups.set(period, (group = { acc: createAccumulator(), first: date, last: date }));
         if (date < group.first) group.first = date;
         if (date > group.last) group.last = date;
-        accumulate(group.acc, row[value.name]);
+        accumulateField(group.acc, row, value);
     });
 
     const found = _.sortBy(Array.from(groups), ([period]) => period);
@@ -104,7 +104,7 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: Pill, timed
     return 'longer';
 };
 
-export const findTrend = (rows: Row[], dateField: string, value: Pill): Trend | null => {
+export const findTrend = (rows: Row[], dateField: string, value: CountedPill): Trend | null => {
     if (value.aggregation === AggregationType.PERCENT_OF_TOTAL) return null;
     const dates = rows.map(row => toGroupValue(row[dateField]));
     const suggested = GRAINS.indexOf(suggestGrain(dates));

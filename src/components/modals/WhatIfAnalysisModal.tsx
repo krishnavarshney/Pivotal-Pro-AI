@@ -13,7 +13,7 @@ const signed = (value: number, options = {}) => `${value > 0 ? '+' : ''}${format
 export const WhatIfAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; widgetId: string | null }> = ({ isOpen, onClose, widgetId }) => {
     const { activePage, getWidgetDataset } = useDashboard();
     const widget = activePage?.widgets.find(w => w.id === widgetId);
-    const { dataset, rows } = useMemo(() => (widget ? getWidgetDataset(widget) : { dataset: undefined, rows: [] }), [widget, getWidgetDataset]);
+    const dataset = useMemo(() => (widget ? getWidgetDataset(widget).dataset : undefined), [widget, getWidgetDataset]);
     const measures = dataset?.fields.measures.filter(f => !f.isCalculated) || [];
 
     const [target, setTarget] = useState('');
@@ -28,10 +28,11 @@ export const WhatIfAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; wid
         || measures.find(f => widget?.shelves.values.some(p => p.name === f.name && p.type === FieldType.MEASURE))
         || measures[0];
     // More drivers than this do not fit, and the wrong ones only add noise
-    const drivers = measures.filter(f => f.name !== targetField?.name).slice(0, 6);
+    const { rows, fields } = useMemo(() => (dataset && targetField ? dataset.getTableFor(targetField.name) : { rows: [], fields: undefined }), [dataset, targetField]);
+    const drivers = measures.filter(f => f.name !== targetField?.name && fields?.measures.some(own => own.name === f.name)).slice(0, 6);
 
     const { result, problem } = useMemo(() => {
-        if (!targetField || drivers.length === 0) return { problem: 'This needs a dataset with at least two number fields.' };
+        if (!targetField || drivers.length === 0) return { problem: 'This needs at least two number fields from the same source.' };
         try {
             return { result: simulateWhatIf(rows, targetField.name, drivers.map(f => ({ name: f.name, label: f.simpleName, multiplier: multipliers[f.name] ?? 1 }))) };
         } catch (e) {

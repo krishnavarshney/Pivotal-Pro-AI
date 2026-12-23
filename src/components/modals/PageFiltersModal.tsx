@@ -17,6 +17,7 @@ const FilterCard: React.FC<{
     onChange: (newConfig: FilterConfig) => void;
     onRemove: () => void;
 }> = ({ pill, onChange, onRemove }) => {
+    const { getFieldLabel } = useDashboard();
     const [isExpanded, setExpanded] = useState(!pill.filter?.values?.length);
     const MotionSection = motion.section as any;
 
@@ -25,7 +26,7 @@ const FilterCard: React.FC<{
     return (
         <div className="bg-card rounded-lg border border-border">
             <header className="flex items-center p-3 cursor-pointer" onClick={() => setExpanded(!isExpanded)}>
-                <span className="flex-grow font-semibold text-sm text-foreground truncate pr-2">{pill.simpleName}</span>
+                <span className="flex-grow font-semibold text-sm text-foreground truncate pr-2">{getFieldLabel(pill)}</span>
                 <span className="text-xs text-muted-foreground truncate hidden sm:block">{summary}</span>
                 <div className="flex items-center pl-2">
                     <button onClick={(e) => { e.stopPropagation(); onRemove(); }} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>

@@ -1,6 +1,7 @@
 import _ from 'lodash';
 import { AggregationType, DateGrain, FieldType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
-import { Accumulator, accumulate, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
+import { Accumulator, accumulateField, CountedPill, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
+import { getFieldFacts } from './blending';
 import { applyFilters, isInGroup } from './filtering';
 import { formatValue } from './formatting';
 import { fillPeriods, formatPeriod, suggestGrain, toPeriod } from './periods';
@@ -31,9 +32,25 @@ function groupRows<T>(rows: readonly T[], keyOf: (row: T) => any): Map<any, T[]>
 
 const accumulateRows = (rows: readonly Row[], pill: Pill): Accumulator => {
     const acc = createAccumulator();
-    for (const row of rows) accumulate(acc, row[pill.name]);
+    for (const row of rows) accumulateField(acc, row, pill);
     return acc;
 };
+
+/** One point per source row when all fields come from a source that a join repeats. */
+const onlyOnce = (rows: Row[], pills: CountedPill[]): Row[] => {
+    const [{ rowId, isRepeated }] = pills;
+    if (!rowId || !isRepeated || pills.some(pill => pill.rowId !== rowId)) return rows;
+    return _.uniqBy(rows.filter(row => row[rowId as any] !== undefined), rowId as any);
+};
+
+/** Names and origins come from the data as it is now, not from when the widget was made. */
+const withFacts = (widget: WidgetState, facts: ReturnType<typeof getFieldFacts>): WidgetState => (facts ? {
+    ...widget,
+    shelves: _.mapValues(widget.shelves, shelf => shelf?.map(pill => {
+        const { label = pill.simpleName, rowId, isRepeated } = facts.get(pill.name) ?? {};
+        return { ...pill, simpleName: label, rowId, isRepeated };
+    })) as WidgetState['shelves'],
+} : widget);
 
 const HAS_TIME_AXIS = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.DUAL_AXIS];
 
@@ -53,7 +70,7 @@ const findGrains = (rows: Row[], { shelves }: WidgetState, chartType: ChartType)
 /** Replaces dates by their period. Only the fields the widget reads are copied. */
 const groupDates = (rows: Row[], { shelves }: WidgetState, grains: Map<string, DateGrain>): Row[] => {
     if (grains.size === 0) return rows;
-    const names = _.uniq(Object.values(shelves).flatMap(shelf => (Array.isArray(shelf) ? shelf.map((pill: Pill) => pill.name) : [])));
+    const names = _.uniq(Object.values(shelves).flatMap(shelf => (Array.isArray(shelf) ? shelf.flatMap(({ name, rowId }: CountedPill) => (rowId ? [name, rowId] : [name])) : []))) as string[];
     return rows.map(row => {
         const copy: Row = {};
         for (const name of names) copy[name] = row[name];
@@ -109,9 +126,8 @@ const accumulateCells = (rows: Row[], valuePills: Pill[], columns: PivotColumns 
     for (const row of rows) {
         const cell = cells && cells[columns!.indexOf(row)];
         for (let v = 0; v < valuePills.length; v++) {
-            const value = row[valuePills[v].name];
-            accumulate(totals[v], value);
-            if (cell) accumulate((cell[v] ??= createAccumulator()), value);
+            accumulateField(totals[v], row, valuePills[v]);
+            if (cell) accumulateField((cell[v] ??= createAccumulator()), row, valuePills[v]);
         }
     }
     return { totals, cells };
@@ -272,7 +288,7 @@ const processScatter = (rows: Row[], widget: WidgetState, chartType: ChartType):
         return nodata(isBubble ? 'A bubble chart needs a number field on X, one on Y and one on Values for the size.' : 'A scatter plot needs a number field on X and one on Y.');
     }
 
-    const usable = rows.filter(row => row[xPill.name] != null && row[yPill.name] != null);
+    const usable = onlyOnce(rows, [xPill, yPill, ...(isBubble ? [sizePill!] : []), ...(catPill ? [catPill] : [])]).filter(row => row[xPill.name] != null && row[yPill.name] != null);
     // Every n-th row keeps the overall shape and always picks the same points
     const step = Math.max(1, usable.length / MAX_SCATTER_POINTS);
     const points = step === 1 ? usable : Array.from({ length: MAX_SCATTER_POINTS }, (_unused, i) => usable[Math.floor(i * step)]);
@@ -299,7 +315,7 @@ const processBoxPlot = (rows: Row[], widget: WidgetState, chartType: ChartType):
     const groups = catPill ? groupRows(rows, row => row[catPill.name]) : new Map<any, Row[]>([[valuePill.simpleName, rows]]);
     const labels = _.sortBy(Array.from(groups.keys()));
     const data = labels.map(label => {
-        const sorted = groups.get(label)!.map(row => row[valuePill.name]).filter(v => typeof v === 'number' && isFinite(v)).sort((a, b) => a - b);
+        const sorted = onlyOnce(groups.get(label)!, [valuePill]).map(row => row[valuePill.name]).filter(v => typeof v === 'number' && isFinite(v)).sort((a, b) => a - b);
         if (sorted.length === 0) return null;
         // Between two values, as spreadsheets do: the median of 1, 2, 3 and 4 is 2.5
         const at = (fraction: number) => {
@@ -377,7 +393,7 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
             if (!line) cells.set(r, (line = new Map()));
             let accs = line.get(c);
             if (!accs) line.set(c, (accs = valuePills.map(createAccumulator)));
-            for (let v = 0; v < valuePills.length; v++) accumulate(accs[v], row[valuePills[v].name]);
+            for (let v = 0; v < valuePills.length; v++) accumulateField(accs[v], row, valuePills[v]);
         }
         const labels = withGaps(_.sortBy(Array.from(cells.keys())));
         const showColumn = (key: string) => (colPills.length === 1 && grains.has(colPills[0].name) ? formatPeriod(key) : key.replace(/ \| /g, ' - '));
@@ -399,7 +415,7 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
         if (key === undefined || key === null) continue;
         let accs = groups.get(key);
         if (!accs) groups.set(key, (accs = valuePills.map(createAccumulator)));
-        for (let v = 0; v < valuePills.length; v++) accumulate(accs[v], row[valuePills[v].name]);
+        for (let v = 0; v < valuePills.length; v++) accumulateField(accs[v], row, valuePills[v]);
     }
     let labels = withGaps(_.sortBy(Array.from(groups.keys())));
     const sort = widget.sort?.[0];
@@ -418,14 +434,16 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
 
 export const processWidgetData = (
     data: any[],
-    widget: WidgetState,
+    savedWidget: WidgetState,
     globalFilters: Pill[],
     crossFilter: CrossFilterState,
     _parameters: Parameter[],
     controlFilters?: ControlFilterState,
     dateFields: string[] = []
 ): ProcessedData => {
-    if (!widget.shelves) return nodata('Widget is not configured properly.');
+    if (!savedWidget.shelves) return nodata('Widget is not configured properly.');
+    const facts = getFieldFacts(data);
+    const widget = withFacts(savedWidget, facts);
     if (data.length === 0) return nodata('No data available.');
 
     const chartType = widget.displayMode === 'table' ? ChartType.TABLE : widget.chartType;
@@ -443,7 +461,7 @@ export const processWidgetData = (
     rows = groupDates(rows, widget, grains);
 
     const values = widget.shelves.values || [];
-    const first = values[0];
+    const first: CountedPill | undefined = values[0];
     switch (chartType) {
         case ChartType.TABLE: return processTable(rows, widget, grains);
         case ChartType.TREEMAP: return processTreemap(rows, widget);
@@ -460,7 +478,9 @@ export const processWidgetData = (
             const label = `${first.aggregation}(${first.simpleName})`;
             const chosen = widget.kpiSettings?.dateField;
             // A saved template can name a field that this data does not have
-            const dateField = chosen === 'none' ? undefined : [chosen, ...dateFields].find(name => name && name in filtered[0]);
+            // The months of the orders say nothing about the target of a manager
+            const ownDates = first.isRepeated ? dateFields.filter(name => facts?.get(name)?.rowId === first.rowId) : dateFields;
+            const dateField = chosen === 'none' ? undefined : [chosen, ...ownDates].find(name => name && name in filtered[0]);
             const trend = dateField ? findTrend(filtered, dateField, first) : null;
             return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) }, ...(trend && { trend }) };
         }

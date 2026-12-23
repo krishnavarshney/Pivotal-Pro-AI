@@ -96,7 +96,10 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         return datasets.find(d => fieldNames.every(name => d.fieldNames.has(name))) ?? datasets.find(d => fieldNames.some(name => d.fieldNames.has(name)));
     }, [datasets, activeDataset]);
 
-    const getRowsFor = useCallback((...fieldNames: string[]) => findDataset(fieldNames)?.getRows() ?? NO_ROWS, [findDataset]);
+    const getRowsFor = useCallback((fieldName: string) => findDataset([fieldName])?.getTableFor(fieldName).rows ?? NO_ROWS, [findDataset]);
+
+    const labels = useMemo(() => new Map(datasets.flatMap(({ fields }) => [...fields.dimensions, ...fields.measures].map(f => [f.name, f.simpleName]))), [datasets]);
+    const getFieldLabel = useCallback(({ name, simpleName }: { name: string; simpleName: string }) => labels.get(name) ?? simpleName, [labels]);
 
     const getSampleRows = useCallback((count: number) => {
         const fields = [...blendedFields.dimensions, ...blendedFields.measures];
@@ -239,6 +242,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         blendedData,
         blendedFields,
         getRowsFor,
+        getFieldLabel,
         getSampleRows,
         getWidgetDataset,
         openWorkspace,

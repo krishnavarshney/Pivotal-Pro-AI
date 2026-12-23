@@ -84,8 +84,11 @@ const toWidget = (chartType: ChartType, shelves: Partial<WidgetState['shelves']>
     return { ...widget, title: generateTitle(widget) };
 };
 
+/** "Region (orders)" is judged by the words of the column, not of the file. */
+const columnOf = (field: Field): string => field.columnName ?? field.simpleName;
+
 const readNumbers = (rows: Row[], field: Field): NumberColumn => {
-    const rate = isRate(field.simpleName);
+    const rate = isRate(columnOf(field));
     const values = new Float64Array(rows.length);
     for (let i = 0; i < rows.length; i++) {
         const value = rows[i][field.name];
@@ -96,7 +99,7 @@ const readNumbers = (rows: Row[], field: Field): NumberColumn => {
 
 /** Returns null for a field that does not sort the rows into a few groups. */
 const readCategory = (rows: Row[], field: Field): Category | null => {
-    if (isIdentifier(field.simpleName)) return null;
+    if (isIdentifier(columnOf(field))) return null;
     const names: any[] = [null];
     const known = new Map<any, number>([[null, 0], [undefined, 0], ['', 0]]);
     const codes = new Uint8Array(rows.length);
@@ -227,7 +230,7 @@ const findChanges = (rows: Row[], date: Field, numbers: NumberColumn[], categori
         const title = previous.value > 0 && current.value >= 0 && Math.abs(change) <= 10 ? `${label} ${verb} ${showPercent(Math.abs(change))}`
             : crosses ? `${label} ${verb} ${difference > 0 ? 'above' : 'below'} 0`
             : `${label} ${verb} from ${show(previous.value)} to ${show(current.value)}`;
-        const isBad = difference > 0 !== isRiseGood(field.simpleName);
+        const isBad = difference > 0 !== isRiseGood(columnOf(field));
         return [{
             isRate: rate,
             effect: Math.abs(change) * (isBad ? 1.5 : 1),

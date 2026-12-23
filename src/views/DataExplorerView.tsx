@@ -18,13 +18,6 @@ import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
 import { Badge } from '../components/ui/Badge';
 
-// Helper to clean column names
-const getCleanName = (name: string) => {
-    if (!name) return '';
-    const parts = name.split(/[./]/);
-    return parts[parts.length - 1];
-};
-
 const SchemaField: FC<{
     field: Field;
     isSelected: boolean;
@@ -41,7 +34,7 @@ const SchemaField: FC<{
             )}
         >
             <span className="relative z-10"><FieldTypeIcon type={field.type} /></span>
-            <span className="truncate flex-grow relative z-10">{getCleanName(field.simpleName)}</span>
+            <span className="truncate flex-grow relative z-10">{field.simpleName}</span>
             {isSelected && (
                 <motion.div 
                     layoutId="active-field-indicator"
@@ -197,10 +190,10 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
 
 const SchemaPanel: FC<{
     fields: Field[],
-    data: any[],
     visibleColumns: string[],
     onToggleColumn: (field: string) => void
-}> = ({ fields, data, visibleColumns, onToggleColumn }) => {
+}> = ({ fields, visibleColumns, onToggleColumn }) => {
+    const { getRowsFor } = useDashboard();
     const [selectedField, setSelectedField] = useState<Field | null>(null);
     const [isManaging, setIsManaging] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -237,7 +230,7 @@ const SchemaPanel: FC<{
                             {fields.map(f => (
                                 <label key={f.name} className="flex items-center gap-3 p-2 rounded-md hover:bg-accent cursor-pointer transition-colors">
                                     <input type="checkbox" checked={visibleColumns.includes(f.name)} onChange={() => onToggleColumn(f.name)} className="h-4 w-4 rounded text-primary focus:ring-ring" />
-                                    <span className="text-sm">{getCleanName(f.simpleName)}</span>
+                                    <span className="text-sm">{f.simpleName}</span>
                                 </label>
                             ))}
                         </div>
@@ -249,7 +242,7 @@ const SchemaPanel: FC<{
                                     <AnimatePresence>
                                         {selectedField?.name === f.name && (
                                             <MotionDiv initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                                                <FieldProfile field={selectedField} data={data} />
+                                                <FieldProfile field={selectedField} data={getRowsFor(selectedField.name)} />
                                             </MotionDiv>
                                         )}
                                     </AnimatePresence>
@@ -290,7 +283,7 @@ const FiltersPanel: FC<{
                 <MotionDiv key={pill.id} layout initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }}>
                     <div onClick={() => onEditFilter(pill)} className="p-3 rounded-lg bg-secondary/50 cursor-pointer hover:bg-secondary transition-all group">
                         <div className="flex items-start justify-between">
-                            <p className="font-semibold text-sm text-foreground">{getCleanName(pill.simpleName)}</p>
+                            <p className="font-semibold text-sm text-foreground">{pill.simpleName}</p>
                             <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1.5 -m-0.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><X size={14}/></button>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground break-words">{describeFilter(pill)}</p>
@@ -339,7 +332,7 @@ const RowsTable: FC<{ fields: Field[]; rows: any[] }> = ({ fields, rows }) => {
                             {fields.map(field => (
                                 <th key={field.name} scope="col" aria-sort={sort?.name === field.name ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'} className="p-0 font-medium">
                                     <button onClick={() => cycle(field.name)} className={cn('w-full px-3 py-2 whitespace-nowrap', field.type === FieldType.MEASURE ? 'text-right' : 'text-left')}>
-                                        {getCleanName(field.simpleName)} {sort?.name === field.name && (sort.direction === 'asc' ? '↑' : '↓')}
+                                        {field.simpleName} {sort?.name === field.name && (sort.direction === 'asc' ? '↑' : '↓')}
                                     </button>
                                 </th>
                             ))}
@@ -402,7 +395,7 @@ export const DataExplorerView: FC = () => {
 
     const schemaPanel = (
         <SchemaPanel
-            fields={allFields} data={blendedData} visibleColumns={visibleFields.map(f => f.name)}
+            fields={allFields} visibleColumns={visibleFields.map(f => f.name)}
             onToggleColumn={name => setHiddenColumns(c => (c.includes(name) ? c.filter(n => n !== name) : [...c, name]))}
         />
     );

@@ -50,14 +50,14 @@ export const suggestMappings = (template: Template, fields: Field[]): Map<string
         const key = words(id.endsWith(`.${displayName}`) ? displayName : id);
         const wanted = new Set([...key, ...words(displayName)]);
         const isSameThing = (field: Field) => {
-            const own = words(field.simpleName);
+            const own = words(field.columnName ?? field.simpleName);
             const shared = own.filter(word => wanted.has(word));
             if (shared.some(word => !GENERIC.has(word))) return true;
             const plainDate = type === FieldType.DATETIME && own.every(word => GENERIC.has(word));
             return shared.length > 0 && (plainDate || key.every(word => GENERIC.has(word)));
         };
         const score = (field: Field) => {
-            const own = words(field.simpleName);
+            const own = words(field.columnName ?? field.simpleName);
             return own.filter(word => wanted.has(word)).length / Math.max(own.length, 1);
         };
         // A saved page names its own columns, also ones `words` cannot read

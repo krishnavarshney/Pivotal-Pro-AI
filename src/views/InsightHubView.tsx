@@ -48,14 +48,14 @@ const Message: FC<{ title: string; children: ReactNode }> = ({ title, children }
 );
 
 export const InsightHubView: FC = () => {
-    const { insights, activeDataset, blendedData, blendedFields, getWidgetDataset, updateInsightStatus, generateNewInsights, isAiReady, openAddDataSourceModal, reloadRows } = useDashboard();
+    const { insights, activeDataset, getWidgetDataset, updateInsightStatus, generateNewInsights, isAiReady, openAddDataSourceModal, reloadRows } = useDashboard();
     const [isRetrying, setIsRetrying] = useState(false);
     const [tab, setTab] = useState<'all' | 'saved'>('all');
     const listRef = useRef<HTMLDivElement>(null);
 
-    const found = useMemo(() => findInsights(blendedData, blendedFields).map((finding): Insight => ({
+    const found = useMemo(() => (activeDataset?.getTables() ?? []).flatMap(({ rows, fields }) => findInsights(rows, fields)).map((finding): Insight => ({
         ...finding, status: InsightStatus.NEW, dataSource: activeDataset?.name ?? '', timestamp: new Date().toISOString(),
-    })), [blendedData, blendedFields, activeDataset?.name]);
+    })), [activeDataset]);
 
     // What the data says now comes first, then what was kept from other data, earlier data or AI
     const stored = new Map(insights.map(insight => [insight.id, insight]));

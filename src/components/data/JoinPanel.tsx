@@ -1,5 +1,5 @@
 import { FC, useMemo, useState } from 'react';
-import { ArrowLeft, Link, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Info, Link, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { areLinked, measureJoin } from '../../utils/dataProcessing/blending';
 import { DataSource, Relationship } from '../../utils/types';
 import { Button } from '../ui/Button';
@@ -9,14 +9,15 @@ type NewJoin = Omit<Relationship, 'id'>;
 
 const fieldNames = (source: DataSource | undefined) => (source ? [...source.fields.dimensions, ...source.fields.measures].map(field => field.simpleName) : []);
 
-/** What the join does to the rows, and a warning when it makes totals too high. */
+/** What the join does to the rows. */
 const JoinFactsView: FC<{ a: DataSource; b: DataSource; join: NewJoin }> = ({ a, b, join }) => {
     const { fieldA, fieldB, type } = join;
     const facts = useMemo(() => measureJoin(a, b, { fieldA, fieldB, type }), [a, b, fieldA, fieldB, type]);
     const repeated = [facts.repeatsA && a.name, facts.repeatsB && b.name].filter(Boolean);
-    const warning = facts.rows === 0 || facts.matchedA === 0
+    const isUnmatched = facts.rows === 0 || facts.matchedA === 0;
+    const message = isUnmatched
         ? 'No values match. Pick fields that hold the same values, written the same way.'
-        : repeated.length > 0 && `Rows of ${repeated.join(' and ')} are repeated, because a value has several matches. Totals of ${repeated.length > 1 ? 'their' : 'its'} numbers will be too high.`;
+        : repeated.length > 0 && `One row of ${repeated.join(' or ')} can match several rows. It counts once in a total and once in each group it belongs to, so groups can add up to more than the total.`;
     return (
         <div className="space-y-2 text-sm" role="status">
             <ul className="text-muted-foreground tabular-nums">
@@ -24,7 +25,7 @@ const JoinFactsView: FC<{ a: DataSource; b: DataSource; join: NewJoin }> = ({ a,
                 <li>{facts.matchedB.toLocaleString()} of {b.data.length.toLocaleString()} rows in {b.name} have a match</li>
                 <li>Together: {facts.rows.toLocaleString()} rows</li>
             </ul>
-            {warning && <p className="flex gap-2 rounded-lg border border-border bg-secondary p-3 text-foreground"><TriangleAlert size={16} className="mt-0.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />{warning}</p>}
+            {message && <p className="flex gap-2 rounded-lg border border-border bg-secondary p-3 text-foreground">{isUnmatched ? <TriangleAlert size={16} className="mt-0.5 flex-shrink-0 text-amber-600 dark:text-amber-400" /> : <Info size={16} className="mt-0.5 flex-shrink-0 text-muted-foreground" />}{message}</p>}
         </div>
     );
 };

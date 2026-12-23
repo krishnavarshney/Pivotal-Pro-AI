@@ -57,6 +57,8 @@ export enum FieldType {
 export interface Field {
     name: string;
     simpleName: string;
+    /** The name without its source, when `simpleName` had to say which source it is from. */
+    columnName?: string;
     type: FieldType;
     isCalculated?: boolean;
     formula?: string; // For numeric calculations
@@ -816,8 +818,10 @@ export interface DataContextProps {
     /** Rows and fields of the active dataset. */
     blendedData: any[];
     blendedFields: { dimensions: Field[]; measures: Field[] };
-    /** Rows of the dataset that holds these fields. */
-    getRowsFor: (...fieldNames: string[]) => any[];
+    /** The rows to calculate this field from, without repeats from a join. */
+    getRowsFor: (fieldName: string) => any[];
+    /** The short name, with its source while another joined source uses the same name. */
+    getFieldLabel: (field: Pick<Pill, 'name' | 'simpleName'>) => string;
     /** A few rows of the active dataset with short field names, for AI prompts. */
     getSampleRows: (count: number) => Record<string, any>[];
     getWidgetDataset: (widget: WidgetState) => { dataset: Dataset | undefined; missing: string[]; rows: any[] };

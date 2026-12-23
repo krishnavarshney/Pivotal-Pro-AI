@@ -6,6 +6,7 @@ import { getEmptyImage } from 'react-dnd-html5-backend';
 import { Hash, Type, Clock, X, Link } from 'lucide-react';
 import { FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
 import { describeFilter } from '../../utils/describeFilter';
+import { useDashboard } from '../../contexts/DashboardProvider';
 import { Badge } from './Badge';
 import { cn } from './utils';
 
@@ -52,11 +53,13 @@ export const ShelfPill: FC<{
     onClick: () => void;
     onContextMenu: (e: MouseEvent) => void;
     isNew?: boolean;
-}> = ({ pill, index, shelfId, onRemove, onMovePill, onClick, onContextMenu, isNew = false }) => {
+}> = ({ pill: savedPill, index, shelfId, onRemove, onMovePill, onClick, onContextMenu, isNew = false }) => {
+    const { getFieldLabel } = useDashboard();
+    const pill = { ...savedPill, simpleName: getFieldLabel(savedPill) };
     const dragRef = useRef<HTMLDivElement>(null);
     const [{ isDragging }, drag, dragPreview] = useDrag({
         type: DND_ITEM_TYPE.SHELF_PILL,
-        item: { pill, index, shelfId } as ShelfPillDragItem,
+        item: { pill: savedPill, index, shelfId } as ShelfPillDragItem,
         collect: (monitor: DragSourceMonitor) => ({ isDragging: monitor.isDragging() }),
     });
     
