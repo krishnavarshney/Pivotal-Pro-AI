@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import _ from 'lodash';
 import { UndoableState } from '../utils/types';
 
@@ -17,7 +17,7 @@ export const useHistoryState = <T extends UndoableState>(initialState: T, maxHis
             const currentState = history[pointer];
             const resolvedState = typeof newState === 'function' ? (newState as (prevState: T) => T)(currentState) : newState;
 
-            if (_.isEqual(resolvedState, currentState)) {
+            if (!fromImport && _.isEqual(resolvedState, currentState)) {
                 return current; // No change, don't add to history
             }
 
@@ -41,6 +41,9 @@ export const useHistoryState = <T extends UndoableState>(initialState: T, maxHis
         });
     }, [maxHistory]);
 
+    /** Changes every step, so that undo cannot bring back something that no longer exists. */
+    const rewriteHistory = useCallback((update: (entry: T) => T) => setHistoryState(prev => ({ ...prev, history: prev.history.map(update) })), []);
+
     const undo = useCallback(() => setHistoryState(prev => ({
         ...prev,
         pointer: Math.max(0, prev.pointer - 1)
@@ -54,5 +57,5 @@ export const useHistoryState = <T extends UndoableState>(initialState: T, maxHis
     const canUndo = pointer > 0;
     const canRedo = pointer < history.length - 1;
 
-    return { state, setState, undo, redo, canUndo, canRedo };
+    return { state, setState, rewriteHistory, undo, redo, canUndo, canRedo };
 };

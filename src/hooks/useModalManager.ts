@@ -1,12 +1,12 @@
-import React, { useState, useCallback, useMemo } from 'react';
-import { Pill, ValueFormat, Field, TransformationType, Template, DashboardPage, AdvancedAnalysisResult, DashboardComment, WidgetState, FieldType, AggregationType, Connector } from '../utils/types';
+import { v4 as newId } from 'uuid';
+import { useState, useMemo } from 'react';
+import { Pill, ValueFormat, Field, MergeColumnsRequest, Template, DashboardPage, AdvancedAnalysisResult, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
 import _ from 'lodash';
 
 export const useModalManager = () => {
     // --- Modal States ---
     const [isWidgetEditorModalOpen, setWidgetEditorModalOpen] = useState(false);
     const [editingWidgetState, setEditingWidgetState] = useState<WidgetState | null>(null);
-    const [widgetEditorAIPrompt, setWidgetEditorAIPrompt] = useState<string | null>(null);
     const [filterConfigModalState, setFilterConfigModalState] = useState<{ isOpen: boolean; pill: Pill | null; onSave: ((p: Pill) => void) | null, onBack?: () => void }>({ isOpen: false, pill: null, onSave: null });
     const [isPageFiltersModalOpen, setPageFiltersModalOpen] = useState(false);
     // FIX: Changed `selectFieldModalOpen` to `selectFieldModalState` to match the required type in `DashboardContextProps`.
@@ -14,7 +14,7 @@ export const useModalManager = () => {
     const [isChatModalOpen, setChatModalOpen] = useState(false);
     const [addFieldModalState, setAddFieldModalState] = useState<{ isOpen: boolean; sourceId: string | null; initialStep?: 'formula' | 'grouping' }>({ isOpen: false, sourceId: null });
     const [valueFormatModalState, setValueFormatModalState] = useState<{ isOpen: boolean; pill: Pill | null; onSave: ((f: ValueFormat) => void) | null }>({ isOpen: false, pill: null, onSave: null });
-    const [confirmationModalState, setConfirmationModalState] = useState<{ isOpen: boolean; title: string; message: string; onConfirm: () => void } | null>(null);
+    const [confirmationModalState, setConfirmationModalState] = useState<({ isOpen: boolean } & Confirmation) | null>(null);
     const [inputModalState, setInputModalState] = useState<{ isOpen: boolean; title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void; inputType?: string; actionLabel?: string } | null>(null);
     const [isParameterModalOpen, setParameterModalOpen] = useState(false);
     const [isAddControlModalOpen, setAddControlModalOpen] = useState(false);
@@ -24,20 +24,17 @@ export const useModalManager = () => {
     const [isCommandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [addToStoryModalState, setAddToStoryModalState] = useState<{ isOpen: boolean; widgetId: string | null }>({ isOpen: false, widgetId: null });
     const [splitColumnModalState, setSplitColumnModalState] = useState<{ isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void }>({ isOpen: false, field: null, onConfirm: () => { } });
-    const [mergeColumnsModalState, setMergeColumnsModalState] = useState<{ isOpen: boolean; onConfirm: (payload: any) => void; availableFields: Field[] }>({ isOpen: false, onConfirm: () => { }, availableFields: [] });
+    const [mergeColumnsModalState, setMergeColumnsModalState] = useState<MergeColumnsRequest | null>(null);
     const [advancedAnalysisModalState, setAdvancedAnalysisModalState] = useState<{ isOpen: boolean; result: AdvancedAnalysisResult | null; title: string }>({ isOpen: false, result: null, title: '' });
-    const [activeCommentThread, setActiveCommentThread] = useState<DashboardComment | null>(null);
     const [whatIfConfigModalState, setWhatIfConfigModalState] = useState<{ isOpen: boolean, widgetId: string | null }>({ isOpen: false, widgetId: null });
     const [isGenerateStoryModalOpen, setGenerateStoryModalOpen] = useState(false);
     const [focusedWidgetId, setFocusedWidgetId] = useState<string | null>(null);
     const [dataLineageModalState, setDataLineageModalState] = useState<{ isOpen: boolean; widgetId: string | null; }>({ isOpen: false, widgetId: null });
     const [isPerformanceAnalyzerOpen, setPerformanceAnalyzerOpen] = useState(false);
-    const [isTemplateModalOpen, setTemplateModalOpen] = useState(false);
     const [isAiInsightStarterModalOpen, setAiInsightStarterModalOpen] = useState(false);
     const [isAddDataSourceModalOpen, setAddDataSourceModalOpen] = useState(false);
     const [dataSourceConnectionModalState, setDataSourceConnectionModalState] = useState<{ isOpen: boolean; connector: Connector | null }>({ isOpen: false, connector: null });
     const [nlpDisambiguationModalState, setNlpDisambiguationModalState] = useState<{ isOpen: boolean; term: string; fields: string[] }>({ isOpen: false, term: '', fields: [] });
-    const [isGettingStartedModalOpen, setGettingStartedModalOpen] = useState(false);
 
 
     const toggleFieldInEditorShelves = (field: Field) => {
@@ -59,7 +56,7 @@ export const useModalManager = () => {
             } else {
                 // Add the field intelligently
                 const newPill: Pill = {
-                    id: _.uniqueId('pill_'),
+                    id: newId(),
                     name: field.name,
                     simpleName: field.simpleName,
                     type: field.type,
@@ -91,16 +88,9 @@ export const useModalManager = () => {
         });
     };
 
-    const openGettingStartedModal = useCallback(() => setGettingStartedModalOpen(true), []);
-    const closeGettingStartedModal = useCallback(() => {
-        setGettingStartedModalOpen(false);
-        localStorage.setItem('hasSeenGettingStartedModal', 'true');
-    }, []);
-
     return useMemo(() => ({
         isWidgetEditorModalOpen,
         editingWidgetState,
-        widgetEditorAIPrompt,
         filterConfigModalState,
         isPageFiltersModalOpen,
         selectFieldModalState,
@@ -111,7 +101,6 @@ export const useModalManager = () => {
         inputModalState,
         isParameterModalOpen,
         isAddControlModalOpen,
-        isTemplateModalOpen,
         templatePreviewModalState,
         fieldMappingModalState,
         createTemplateModalState,
@@ -120,7 +109,6 @@ export const useModalManager = () => {
         splitColumnModalState,
         mergeColumnsModalState,
         advancedAnalysisModalState,
-        activeCommentThread,
         whatIfConfigModalState,
         isGenerateStoryModalOpen,
         focusedWidgetId,
@@ -131,7 +119,6 @@ export const useModalManager = () => {
         dataSourceConnectionModalState,
         nlpDisambiguationModalState,
         setEditingWidgetState,
-        setWidgetEditorAIPrompt,
 
         openWidgetEditorModal: () => setWidgetEditorModalOpen(true),
         closeWidgetEditorModal: () => { setWidgetEditorModalOpen(false); setEditingWidgetState(null); },
@@ -155,7 +142,7 @@ export const useModalManager = () => {
         openValueFormatModal: (pill: Pill, onSave: (f: ValueFormat) => void) => setValueFormatModalState({ isOpen: true, pill, onSave }),
         closeValueFormatModal: () => setValueFormatModalState({ isOpen: false, pill: null, onSave: null }),
 
-        openConfirmationModal: (config: { title: string; message: string; onConfirm: () => void }) => setConfirmationModalState({ ...config, isOpen: true }),
+        openConfirmationModal: (config: Confirmation) => setConfirmationModalState({ ...config, isOpen: true }),
         closeConfirmationModal: () => setConfirmationModalState(null),
 
         openInputModal: (config: { title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void; inputType?: string; actionLabel?: string }) => setInputModalState({ ...config, isOpen: true }),
@@ -167,8 +154,6 @@ export const useModalManager = () => {
         openAddControlModal: () => setAddControlModalOpen(true),
         closeAddControlModal: () => setAddControlModalOpen(false),
 
-        openTemplateModal: () => setTemplateModalOpen(true),
-        closeTemplateModal: () => setTemplateModalOpen(false),
 
         openTemplatePreviewModal: (template: Template) => setTemplatePreviewModalState({ isOpen: true, template }),
         closeTemplatePreviewModal: () => setTemplatePreviewModalState({ isOpen: false, template: null }),
@@ -188,13 +173,11 @@ export const useModalManager = () => {
         openSplitColumnModal: (field: Field, onConfirm: (payload: any) => void) => setSplitColumnModalState({ isOpen: true, field, onConfirm }),
         closeSplitColumnModal: () => setSplitColumnModalState({ isOpen: false, field: null, onConfirm: () => { } }),
 
-        openMergeColumnsModal: (onConfirm: (payload: any) => void, availableFields: Field[]) => setMergeColumnsModalState({ isOpen: true, onConfirm, availableFields }),
-        closeMergeColumnsModal: () => setMergeColumnsModalState({ isOpen: false, onConfirm: () => { }, availableFields: [] }),
+        openMergeColumnsModal: (request: MergeColumnsRequest) => setMergeColumnsModalState(request),
+        closeMergeColumnsModal: () => setMergeColumnsModalState(null),
 
         openAdvancedAnalysisModal: (result: AdvancedAnalysisResult | null, title: string) => setAdvancedAnalysisModalState({ isOpen: true, result, title }),
         closeAdvancedAnalysisModal: () => setAdvancedAnalysisModalState({ isOpen: false, result: null, title: '' }),
-
-        setActiveCommentThread,
 
         openWhatIfConfigModal: (widgetId: string) => setWhatIfConfigModalState({ isOpen: true, widgetId }),
         closeWhatIfConfigModal: () => setWhatIfConfigModalState({ isOpen: false, widgetId: null }),
@@ -224,17 +207,14 @@ export const useModalManager = () => {
         openNlpDisambiguationModal: (term: string, fields: string[]) => setNlpDisambiguationModalState({ isOpen: true, term, fields }),
         closeNlpDisambiguationModal: () => setNlpDisambiguationModalState({ isOpen: false, term: '', fields: [] }),
 
-        isGettingStartedModalOpen,
-        openGettingStartedModal,
-        closeGettingStartedModal,
     }), [
-        isWidgetEditorModalOpen, editingWidgetState, widgetEditorAIPrompt, filterConfigModalState, isPageFiltersModalOpen,
+        isWidgetEditorModalOpen, editingWidgetState, filterConfigModalState, isPageFiltersModalOpen,
         selectFieldModalState, isChatModalOpen, addFieldModalState, valueFormatModalState, confirmationModalState,
-        inputModalState, isParameterModalOpen, isAddControlModalOpen, isTemplateModalOpen, templatePreviewModalState,
+        inputModalState, isParameterModalOpen, isAddControlModalOpen, templatePreviewModalState,
         fieldMappingModalState, createTemplateModalState, isCommandPaletteOpen, addToStoryModalState, splitColumnModalState,
-        mergeColumnsModalState, advancedAnalysisModalState, activeCommentThread, whatIfConfigModalState, isGenerateStoryModalOpen,
+        mergeColumnsModalState, advancedAnalysisModalState, whatIfConfigModalState, isGenerateStoryModalOpen,
         focusedWidgetId, dataLineageModalState, isPerformanceAnalyzerOpen, isAiInsightStarterModalOpen, isAddDataSourceModalOpen,
-        dataSourceConnectionModalState, nlpDisambiguationModalState, isGettingStartedModalOpen, openGettingStartedModal, closeGettingStartedModal
+        dataSourceConnectionModalState, nlpDisambiguationModalState
     ]);
 };
 

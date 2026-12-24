@@ -5,11 +5,11 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 export const EditablePageName: FC = () => {
     const { activePage, updatePage } = useDashboard();
     const [isEditing, setIsEditing] = useState(false);
-    const [value, setValue] = useState(activePage?.name || 'Dashboard');
+    const [value, setValue] = useState(activePage?.name || 'Page');
     const inputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        setValue(activePage?.name || 'Dashboard');
+        setValue(activePage?.name || 'Page');
     }, [activePage?.name]);
 
     useEffect(() => {
@@ -27,7 +27,7 @@ export const EditablePageName: FC = () => {
     };
 
     const handleCancel = () => {
-        setValue(activePage?.name || 'Dashboard');
+        setValue(activePage?.name || 'Page');
         setIsEditing(false);
     };
 
@@ -40,11 +40,11 @@ export const EditablePageName: FC = () => {
     };
 
     if (!activePage) {
-        return <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground">Dashboard</h1>;
+        return <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground">Page</h1>;
     }
 
     return (
-        <div className="flex items-center gap-2 group">
+        <div className="flex items-center gap-2 group min-w-0">
             {isEditing ? (
                 <>
                     <input
@@ -78,7 +78,7 @@ export const EditablePageName: FC = () => {
                     </h1>
                     <button
                         onClick={() => setIsEditing(true)}
-                        className="p-1 opacity-0 group-hover:opacity-100 hover:bg-secondary rounded transition-all"
+                        className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 max-sm:hidden hover:bg-secondary rounded transition-all"
                         aria-label="Edit page name"
                     >
                         <Edit2 size={14} className="text-muted-foreground" />

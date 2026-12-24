@@ -41,7 +41,7 @@ export const SectionHeaderWidget: FC<{ widget: WidgetState }> = ({ widget }) => 
 
     return (
         <div style={style} className="rounded-lg flex flex-col h-full w-full group/widget overflow-hidden relative transition-all duration-200">
-            <header className="drag-handle flex items-center p-2 h-full flex-shrink-0 gap-1 cursor-move">
+            <header className="drag-handle flex items-center p-2 no-hover:pr-32 h-full flex-shrink-0 gap-1 cursor-move">
                  <div className={cn("flex-grow flex items-center gap-2 group/title truncate nodrag", settings?.textAlign === 'center' && 'justify-center', settings?.textAlign === 'right' && 'justify-end')} onClick={(e) => { e.stopPropagation(); if (!isEditingTitle) setIsEditingTitle(true); }}>
                     {isEditingTitle ? (
                         <input
@@ -64,15 +64,15 @@ export const SectionHeaderWidget: FC<{ widget: WidgetState }> = ({ widget }) => 
                              }}>
                                 {widget.title}
                             </h3>
-                            <span className="icon-hover-anim"><Pencil size={16} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" /></span>
+                            <Pencil size={16} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" />
                         </div>
                     )}
                 </div>
-                <div className="absolute top-1/2 right-2 -translate-y-1/2 opacity-0 group-hover/widget:opacity-100 transition-opacity nodrag flex items-center gap-1">
-                    <Button variant="secondary" size="sm" onClick={() => openWidgetEditorModal(widget.id)}>
+                <div className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg bg-card opacity-0 group-hover/widget:opacity-100 focus-within:opacity-100 no-hover:opacity-100 transition-opacity nodrag flex items-center gap-1">
+                    <Button variant="secondary" size="sm" aria-label={`Edit ${widget.title}`} onClick={() => openWidgetEditorModal(widget.id)}>
                         <Pencil size={14} /> Edit
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:bg-destructive/10" onClick={() => removeWidget(widget.id)}>
+                    <Button variant="ghost" size="icon" aria-label={`Delete ${widget.title}`} className="h-7 w-7 text-destructive hover:bg-destructive/10" onClick={() => removeWidget(widget.id)}>
                         <Trash2 size={14} />
                     </Button>
                 </div>

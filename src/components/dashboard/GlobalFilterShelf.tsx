@@ -1,16 +1,15 @@
-import React, { FC } from 'react';
-import { Filter, Aperture } from 'lucide-react';
+import { FC } from 'react';
+import { Filter, MousePointerClick } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
-import { HelpIcon } from '../ui/HelpIcon';
 import { ShelfPill } from '../ui/Pill';
 import { NlpFilterBar } from './NlpFilterBar';
 
 const MotionDiv = motion.div;
 
 export const GlobalFilterShelf: FC = () => {
-    const { activePage, setGlobalFilters, openPageFiltersModal, crossFilter, setCrossFilter, openFilterConfigModal, newlyAddedPillId } = useDashboard();
+    const { activePage, setGlobalFilters, openPageFiltersModal, crossFilter, setCrossFilter, openFilterConfigModal, newlyAddedPillId, isAiReady } = useDashboard();
     
     const globalFilters = activePage?.globalFilters || [];
 
@@ -29,13 +28,12 @@ export const GlobalFilterShelf: FC = () => {
     };
     
     return (
-        <div id="onboarding-filters" className="glass-panel rounded-lg px-3 py-2 border border-border">
-            <div className="flex items-center gap-4 flex-wrap">
+        <div className="px-4 sm:px-6 pt-2">
+            <div className="flex items-center gap-x-4 flex-wrap">
                 <div className="flex items-center gap-2 flex-shrink-0">
-                     <Button variant="outline" size="sm" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
-                        <span className="icon-hover-anim"><Filter size={14} /></span> Page Filters
+                     <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
+                        <Filter size={14} /> Page filters
                     </Button>
-                    <HelpIcon helpText="Page Filters apply to all widgets on this dashboard page. Cross-filters are temporary filters created by clicking on data points within a widget." />
                 </div>
                 <div className="flex-grow flex items-center gap-2 flex-wrap min-h-[36px]">
                      <AnimatePresence>
@@ -61,7 +59,7 @@ export const GlobalFilterShelf: FC = () => {
                     ))}
                      {crossFilter && (
                          <MotionDiv initial={{opacity:0, scale:0.5}} animate={{opacity:1, scale:1}} exit={{opacity:0, scale:0.5}}>
-                            <div className="group relative">
+                            <div title="From your click on a chart">
                                 <ShelfPill
                                     pill={crossFilter.filter}
                                     index={0}
@@ -70,16 +68,14 @@ export const GlobalFilterShelf: FC = () => {
                                     onClick={() => {}}
                                     onMovePill={() => {}}
                                     onContextMenu={() => {}}
+                                    icon={<MousePointerClick size={14} className="mr-1.5 flex-shrink-0 text-primary" aria-hidden />}
                                 />
-                                 <div className="absolute -top-2 -left-2 p-1 bg-primary text-primary-foreground rounded-full animate-border-glow">
-                                    <span className="icon-hover-anim"><Aperture size={12} strokeWidth={3}/></span>
-                                </div>
                             </div>
                          </MotionDiv>
                      )}
                      </AnimatePresence>
                 </div>
-                <NlpFilterBar />
+                {isAiReady && <div className="max-sm:hidden flex-grow flex justify-end"><NlpFilterBar /></div>}
             </div>
         </div>
     );

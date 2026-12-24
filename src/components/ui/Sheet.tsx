@@ -1,22 +1,17 @@
-import React, { useContext, useEffect, createContext, FC, ReactNode } from 'react';
+import { useContext, useRef, createContext, FC, MouseEvent, ReactNode } from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from './utils';
+import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 
 const SheetContext = createContext({
     open: false,
-    onOpenChange: (open: boolean) => {}
+    onOpenChange: (_open: boolean) => {}
 });
 
 export const Sheet: FC<{ open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }> = ({ open, onOpenChange, children }) => {
-    useEffect(() => {
-        const handleEsc = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onOpenChange(false);
-        };
-        document.addEventListener('keydown', handleEsc);
-        return () => document.removeEventListener('keydown', handleEsc);
-    }, [onOpenChange]);
+    useEscape(open, () => onOpenChange(false));
 
     if (typeof document === 'undefined') return null;
 
@@ -67,26 +62,32 @@ const sheetVariants = {
 export const SheetContent: FC<{ children: ReactNode; className?: string; side?: 'top' | 'bottom' | 'left' | 'right' }> = ({ children, className, side = 'right' }) => {
     const { onOpenChange } = useContext(SheetContext);
     const variants = sheetVariants[side];
+    const contentRef = useRef<HTMLDivElement>(null);
+    useFocusTrap(contentRef);
     const MotionDiv = motion.div as any;
 
     return (
         <>
             <SheetOverlay />
              <MotionDiv
+                ref={contentRef}
+                tabIndex={-1}
+                role="dialog"
+                aria-modal="true"
                 initial={variants.initial}
                 animate={variants.animate}
                 exit={variants.exit}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 className={cn(
-                    "fixed z-50 flex h-full flex-col glass-panel text-card-foreground shadow-lg",
+                    "focus:outline-none fixed z-50 flex h-full flex-col bg-card border border-border text-card-foreground shadow-lg",
                     variants.className,
                     className
                 )}
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e: MouseEvent) => e.stopPropagation()}
              >
                 {children}
                  <button onClick={() => onOpenChange(false)} className="absolute right-4 top-4 rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none p-1">
-                    <span className="icon-hover-anim inline-block"><X className="h-4 w-4" /></span>
+                    <X className="h-4 w-4" />
                     <span className="sr-only">Close</span>
                 </button>
             </MotionDiv>
@@ -98,7 +99,4 @@ export const SheetHeader: FC<{ children: ReactNode; className?: string }> = ({ c
 );
 export const SheetTitle: FC<{ children: ReactNode; className?: string }> = ({ children, className }) => (
      <h2 className={cn("text-lg font-semibold text-foreground", className)}>{children}</h2>
-);
-export const SheetDescription: FC<{ children: ReactNode; className?: string }> = ({ children, className }) => (
-    <p className={cn("text-sm text-muted-foreground", className)}>{children}</p>
 );

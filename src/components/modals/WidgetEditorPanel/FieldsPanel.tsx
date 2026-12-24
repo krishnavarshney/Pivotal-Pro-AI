@@ -1,7 +1,8 @@
-import React, { useState, useMemo, useEffect, useCallback, FC } from 'react';
+import { useState, useMemo, useEffect, FC } from 'react';
+import { FieldTypeIcon } from '../../../components/ui/FieldTypeIcon';
 import { useDashboard } from '../../../contexts/DashboardProvider';
-import { Field, FieldType, DND_ITEM_TYPE, FieldDragItem } from '../../../utils/types';
-import { Search, Type, Hash, Clock } from 'lucide-react';
+import { Field, DND_ITEM_TYPE, FieldDragItem } from '../../../utils/types';
+import { Search } from 'lucide-react';
 import { FieldInfoPopover } from '../../ui/FieldInfoPopover';
 import { inputClasses, cn } from '../../ui/utils';
 import { Checkbox } from '../../ui/Checkbox';
@@ -10,7 +11,7 @@ import { getEmptyImage } from 'react-dnd-html5-backend';
 import _ from 'lodash';
 
 const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
-    const { editingWidgetState, toggleFieldInEditorShelves, blendedData } = useDashboard();
+    const { editingWidgetState, toggleFieldInEditorShelves } = useDashboard();
     
     const isChecked = useMemo(() => {
         if (!editingWidgetState) return false;
@@ -32,13 +33,6 @@ const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
         dragPreview(getEmptyImage(), { captureDraggingState: true });
     }, [dragPreview]);
 
-    const getIcon = () => {
-        switch(field.type) {
-            case FieldType.MEASURE: return <Hash size={14} className="text-green-500" />;
-            case FieldType.DATETIME: return <Clock size={14} className="text-purple-500" />;
-            default: return <Type size={14} className="text-blue-500" />;
-        }
-    };
     
     return (
         <div className={cn(
@@ -52,8 +46,8 @@ const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
                 aria-label={`Select ${field.simpleName}`}
             />
             <div ref={drag as any} className="flex-grow flex items-center gap-2 cursor-grab truncate">
-                {getIcon()}
-                <FieldInfoPopover field={field} isDragging={isDragging} blendedData={blendedData}>
+                <FieldTypeIcon type={field.type} size={14} />
+                <FieldInfoPopover field={field} isDragging={isDragging}>
                     <span className="font-medium text-sm text-foreground truncate cursor-help">{field.simpleName}</span>
                 </FieldInfoPopover>
             </div>
@@ -63,10 +57,7 @@ const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
 
 
 export const FieldsPanel: FC = () => {
-    const { 
-        blendedFields, 
-        blendedData
-    } = useDashboard();
+    const { blendedFields } = useDashboard();
     const [fieldSearch, setFieldSearch] = useState('');
 
     const filteredFields = useMemo(() => {
@@ -85,13 +76,13 @@ export const FieldsPanel: FC = () => {
             <div className="flex-grow p-4 overflow-y-auto space-y-4">
                 {filteredFields.dimensions.length > 0 && (
                     <div>
-                        <h4 className="font-semibold text-xs text-blue-500 uppercase tracking-wider mb-2 px-1">Dimensions</h4>
+                        <h4 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Categories</h4>
                         <div className="space-y-2">{filteredFields.dimensions.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
                     </div>
                 )}
                  {filteredFields.measures.length > 0 && (
                     <div>
-                        <h4 className="font-semibold text-xs text-green-500 uppercase tracking-wider mb-2 px-1">Measures</h4>
+                        <h4 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Numbers</h4>
                         <div className="space-y-2">{filteredFields.measures.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
                     </div>
                 )}

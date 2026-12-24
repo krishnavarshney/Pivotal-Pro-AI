@@ -1,9 +1,10 @@
-import React, { FC, ReactElement } from 'react';
+import { FC, ReactElement } from 'react';
 import { 
     BarChart, LineChart, AreaChart, PieChart, AppWindow, Dot, Table, Grid, 
     BarChartHorizontal, Construction, Box, Filter, Share2, Radar, GaugeCircle 
 } from 'lucide-react';
 import { ChartType } from '../../utils/types';
+import { CHART_CHOICES } from '../../utils/chartShelves';
 
 const chartIcons: Record<string, ReactElement> = {
     [ChartType.BAR]: <BarChart size={20} />,
@@ -30,17 +31,18 @@ export const CompactChartTypeSelector: FC<{
 }> = ({ currentType, onChange, onClose }) => {
     return (
         <div className="grid grid-cols-4 gap-2">
-            {Object.values(ChartType)
-                .filter(t => t !== ChartType.CONTROL && t !== ChartType.TABLE && t !== ChartType.KPI)
+            {CHART_CHOICES
+                .filter(t => t !== ChartType.TABLE && t !== ChartType.KPI)
                 .map(type => (
                     <button
                         key={type}
                         type="button"
+                        aria-pressed={currentType === type}
                         onClick={() => { onChange(type); onClose(); }}
-                        className={`flex flex-col items-center justify-center p-2 rounded-lg transition-colors text-foreground ${currentType === type ? 'bg-primary/10 text-primary' : 'hover:bg-accent'}`}
+                        className={`flex flex-col items-center justify-center p-2 rounded-lg transition-colors text-foreground ${currentType === type ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary' : 'hover:bg-accent'}`}
                         title={type}
                     >
-                        <span className="icon-hover-anim">{chartIcons[type]}</span>
+                        {chartIcons[type]}
                         <span className="text-xs mt-1">{type}</span>
                     </button>
                 ))

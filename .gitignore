@@ -23,3 +23,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Agent skills are restored from skills-lock.json with `npx skills install`
+.claude/skills
+.agents
+coverage
+test-results
+playwright-report

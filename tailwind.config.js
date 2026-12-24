@@ -1,0 +1,79 @@
+// The themes in src/styles.css use hsl and oklch, so opacity (bg-primary/10) is mixed in instead of set as a channel
+const color = name => `color-mix(in srgb, var(${name}) calc(<alpha-value> * 100%), transparent)`;
+
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './index.tsx', './src/**/*.{ts,tsx}'],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['var(--font-sans)', 'sans-serif'],
+        display: ['var(--font-display)', 'sans-serif'],
+        mono: ['var(--font-mono)', 'monospace'],
+      },
+      colors: {
+        border: color('--border'),
+        input: color('--input'),
+        ring: color('--ring'),
+        background: color('--background'),
+        foreground: color('--foreground'),
+        primary: {
+          DEFAULT: color('--primary'),
+          foreground: color('--primary-foreground'),
+        },
+        secondary: {
+          DEFAULT: color('--secondary'),
+          foreground: color('--secondary-foreground'),
+        },
+        destructive: {
+          DEFAULT: color('--destructive'),
+          foreground: color('--destructive-foreground'),
+        },
+        muted: {
+          DEFAULT: color('--muted'),
+          foreground: color('--muted-foreground'),
+        },
+        accent: {
+          DEFAULT: color('--accent'),
+          foreground: color('--accent-foreground'),
+        },
+        popover: {
+          DEFAULT: color('--popover'),
+          foreground: color('--popover-foreground'),
+        },
+        card: {
+          DEFAULT: color('--card'),
+          foreground: color('--card-foreground'),
+        },
+      },
+      borderRadius: {
+        xl: `calc(var(--radius) + 4px)`,
+        lg: `var(--radius)`,
+        md: `calc(var(--radius) - 4px)`,
+        sm: `calc(var(--radius) - 8px)`,
+      },
+      accentColor: {
+        primary: color('--primary'),
+      },
+      boxShadow: {
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
+        xl: 'var(--shadow-xl)',
+      },
+      keyframes: {
+        "highlight-pulse": {
+          '0%': { boxShadow: '0 0 0 0 color-mix(in srgb, var(--primary) 70%, transparent)' },
+          '70%': { boxShadow: '0 0 0 10px color-mix(in srgb, var(--primary) 0%, transparent)' },
+          '100%': { boxShadow: '0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent)' }
+        },
+      },
+      animation: {
+        "highlight-pulse": "highlight-pulse 2s infinite",
+      },
+    }
+  },
+  // Buttons that wait for a mouse must stay visible where there is none
+  plugins: [({ addVariant }) => addVariant('no-hover', '@media (hover: none)')],
+};

@@ -1,13 +1,14 @@
-import React, { FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { Badge } from '../ui/Badge';
-import { Database, Funnel, GitBranch, PuzzlePiece, ShareNetwork, Table } from 'phosphor-react';
-import { WidgetState, Transformation, FilterCondition } from '../../utils/types';
+import { Database, Filter as Funnel, GitBranch, Puzzle as PuzzlePiece, Share2 as ShareNetwork, Table } from 'lucide-react';
+import { describeFilter } from '../../utils/describeFilter';
+import { Transformation } from '../../utils/types';
 
 const LineageNode: FC<{ icon: ReactNode; title: string; children: ReactNode; }> = ({ icon, title, children }) => (
-    <div className="bg-card rounded-lg border shadow-sm">
+    <div className="bg-card rounded-lg border">
         <div className="p-3 border-b flex items-center gap-3 bg-secondary/50 rounded-t-lg">
             <span className="text-primary">{icon}</span>
             <h3 className="font-semibold text-foreground">{title}</h3>
@@ -28,6 +29,7 @@ export const DataLineageModal: FC = () => {
         closeDataLineageModal,
         activePage,
         dataSources,
+        getWidgetDataset,
         getTransformationsForSource,
         relationships,
         globalFilters,
@@ -40,24 +42,16 @@ export const DataLineageModal: FC = () => {
     const widget = activePage.widgets.find(w => w.id === widgetId);
     if (!widget) return null;
 
-    const getSourceNamesFromWidget = (w: WidgetState): string[] => {
-        const fieldNames = _.flatMap(Object.values(w.shelves), shelf => (shelf || []).map(pill => pill.name));
-        const sourceNames = _.uniq(fieldNames.map(name => name.split('.')[0]));
-        return sourceNames;
-    };
+    // Every field name starts with the name of its source, and that name can hold dots of its own
+    const names = Object.values(widget.shelves).flatMap(shelf => (shelf || []).map(pill => pill.name));
+    const widgetSources = (getWidgetDataset(widget).dataset?.sources ?? []).filter(source => names.some(name => name.startsWith(`${source.name}.`)));
+    const widgetSourceIds = widgetSources.map(source => source.id);
 
-    const sourceNames = getSourceNamesFromWidget(widget);
-    const widgetSources = sourceNames.map(name => [...dataSources.values()].find(ds => ds.name === name)).filter(Boolean);
-    const widgetSourceIds = widgetSources.map(ds => ds?.id).filter(Boolean) as string[];
-
-    const formatFilterValue = (values: any[]) => {
-        if (values.length > 2) return `${values.length} values`;
-        return values.join(', ');
-    };
-    
     const relevantTransforms = widgetSourceIds.flatMap(id => getTransformationsForSource(id));
     const relevantRelationships = relationships.filter(rel => widgetSourceIds.includes(rel.sourceAId) || widgetSourceIds.includes(rel.sourceBId));
-    const allFilters = [...globalFilters, ...(crossFilter ? [crossFilter.filter] : []), ...(widget.shelves.filters || [])];
+    // The chart that was clicked is not filtered by the click
+    const applied = crossFilter?.sourceWidgetId === widget.id ? null : crossFilter;
+    const allFilters = [...globalFilters, ...(applied ? [applied.filter] : []), ...(widget.shelves.filters || [])];
 
     return (
         <Dialog open={isOpen} onOpenChange={closeDataLineageModal}>
@@ -65,12 +59,12 @@ export const DataLineageModal: FC = () => {
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <ShareNetwork size={20} /> Data Lineage: {widget.title}
+                        <ShareNetwork size={20} /> Data lineage: {widget.title}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[70vh] overflow-y-auto space-y-4">
                     
-                    <LineageNode icon={<Database size={20} />} title="Data Sources">
+                    <LineageNode icon={<Database size={20} />} title="Sources">
                         {widgetSources.length > 0 ? widgetSources.map(ds => ds && (
                             <div key={ds.id}><Badge variant="secondary">{ds.name}</Badge></div>
                         )) : <p className="text-muted-foreground">No direct data sources found.</p>}
@@ -84,26 +78,26 @@ export const DataLineageModal: FC = () => {
                     </LineageNode>
                     <LineageConnector />
                     
-                    <LineageNode icon={<GitBranch size={20} />} title="Joins / Relationships">
+                    <LineageNode icon={<GitBranch size={20} />} title="Joins">
                         {relevantRelationships.length > 0 ? relevantRelationships.map(rel => (
                             <div key={rel.id} className="flex items-center flex-wrap gap-2">
                                 <Badge variant="secondary">{dataSources.get(rel.sourceAId)?.name}</Badge>
                                 <span className="mx-2 font-mono text-xs">{rel.type}</span>
                                 <Badge variant="secondary">{dataSources.get(rel.sourceBId)?.name}</Badge>
                             </div>
-                        )) : <p className="text-muted-foreground">No relationships defined.</p>}
+                        )) : <p className="text-muted-foreground">No joins yet.</p>}
                     </LineageNode>
                     <LineageConnector />
 
-                    <LineageNode icon={<Funnel size={20} />} title="Filters Applied">
-                        {globalFilters.map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Global:</Badge> <span>{f.simpleName} {f.filter?.condition} {formatFilterValue(f.filter?.values || [])}</span></div>)}
-                        {crossFilter && <div className="flex items-center gap-2"><Badge>Cross-Filter:</Badge> <span>{crossFilter.filter.simpleName} {crossFilter.filter.filter?.condition} {formatFilterValue(crossFilter.filter.filter?.values || [])}</span></div>}
-                        {(widget.shelves.filters || []).map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Local:</Badge> <span>{f.simpleName} {f.filter?.condition} {formatFilterValue(f.filter?.values || [])}</span></div>)}
+                    <LineageNode icon={<Funnel size={20} />} title="Filters applied">
+                        {globalFilters.map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Global:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
+                        {applied && <div className="flex items-center gap-2"><Badge>Cross-filter:</Badge> <span>{applied.filter.simpleName} {describeFilter(applied.filter)}</span></div>}
+                        {(widget.shelves.filters || []).map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Local:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
                         {allFilters.length === 0 && <p className="text-muted-foreground">No filters applied.</p>}
                     </LineageNode>
                     <LineageConnector />
                     
-                     <LineageNode icon={<Table size={20} />} title="Final Widget">
+                     <LineageNode icon={<Table size={20} />} title="Final widget">
                         <div><Badge variant="outline">{widget.title}</Badge></div>
                         <p className="text-muted-foreground">Type: {widget.chartType}</p>
                     </LineageNode>

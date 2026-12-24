@@ -1,4 +1,4 @@
-import React, { FC } from 'react';
+import { FC } from 'react';
 import { useDragLayer } from 'react-dnd';
 import { DND_ITEM_TYPE, FieldDragItem, ShelfPillDragItem, RelationshipFieldDragItem } from '../../utils/types';
 import { FieldPillPreview, ShelfPillPreview, RelationshipFieldPreview } from './Pill';

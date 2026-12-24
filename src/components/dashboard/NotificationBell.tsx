@@ -45,7 +45,7 @@ const NotificationItem: FC<{ notification: ToastNotification }> = ({ notificatio
             )}
         >
             {!notification.read && (
-                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0 animate-pulse" />
+                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0" />
             )}
             <div className={cn("p-2 rounded-lg flex-shrink-0", config.bg, notification.read && "ml-2")}>
                 <Icon size={16} className={config.color} />
@@ -59,7 +59,7 @@ const NotificationItem: FC<{ notification: ToastNotification }> = ({ notificatio
                         {notification.description}
                     </p>
                 )}
-                <p className="text-xs text-muted-foreground/70 mt-1.5">
+                <p className="text-xs text-muted-foreground mt-1.5">
                     {formatTimeAgo(notification.timestamp)}
                 </p>
             </div>
@@ -84,11 +84,10 @@ export const NotificationBell: FC = () => {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             trigger={
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(!isOpen)} className="relative h-9 w-9">
-                    <Bell size={18} />
+                <Button variant="ghost" size="icon" onClick={() => setIsOpen(!isOpen)} className="relative h-9 w-9" aria-label={hasUnread ? `Notifications, ${unreadNotificationCount} unread` : 'Notifications'}>
+                    <Bell size={16} />
                     {hasUnread && (
                         <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center">
-                            <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-75 animate-ping" />
                             <span className="relative inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground ring-2 ring-background">
                                 {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
                             </span>

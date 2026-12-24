@@ -7,8 +7,7 @@ import { Button } from '../ui/Button';
 import { textareaClasses } from '../ui/utils';
 import { ChatBubble } from '../ui/ChatBubble';
 // FIX: Changed 'PaperPlaneTilt' import from 'lucide-react' to 'phosphor-react'.
-import { Sparkle, Trash2, X, Brain } from 'lucide-react';
-import { PaperPlaneTilt } from 'phosphor-react';
+import { Send as PaperPlaneTilt, Sparkle, Trash2, X, Brain } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { WidgetState, AiChatMessage } from '../../utils/types';
 
@@ -49,7 +48,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
     
     const handleClearChat = () => {
         openConfirmationModal({
-            title: "Clear Chat History?",
+            title: "Clear chat history?",
             message: "Are you sure you want to delete this conversation?",
             onConfirm: clearAiChatHistory,
         });
@@ -64,24 +63,25 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                 containerClassName="w-[95%] max-w-3xl"
                 className="max-h-[85vh] h-[85vh] flex flex-col p-0"
                 hideCloseButton
+                label="Ask AI"
             >
-                <header className="flex-shrink-0 flex items-center justify-between p-4 glass-header border-b border-border/50">
+                <header className="flex-shrink-0 flex items-center justify-between p-4 border-b border-border/50">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
                             <Sparkle size={22} className="text-primary"/>
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-foreground font-display">AI Assistant</h3>
+                            <h3 className="text-lg font-bold text-foreground font-display">Ask AI</h3>
                             <p className="text-sm text-muted-foreground">Ask questions about your data.</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
                         {aiChatHistory.length > 0 && (
                             <Button variant="ghost" size="sm" onClick={handleClearChat}>
-                                <Trash2 size={16} /> Clear Chat
+                                <Trash2 size={16} /> Clear chat
                             </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}><X size={16}/></Button>
+                        <Button aria-label="Close" variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}><X size={16}/></Button>
                     </div>
                 </header>
 
@@ -99,7 +99,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                     </div>
                 </main>
                 
-                <footer className="p-4 border-t border-border/50 glass-header flex-shrink-0 space-y-3 bg-background/50 backdrop-blur-sm">
+                <footer className="p-4 border-t border-border/50 flex-shrink-0 space-y-3 bg-background">
                     <AnimatePresence>
                     {lastAiMessage && lastAiMessage.followUpSuggestions && (
                         <MotionDiv 
@@ -116,7 +116,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                     )}
                     </AnimatePresence>
                     {widgetInContext && (
-                        <div className="bg-primary/5 border border-primary/20 text-foreground p-2 rounded-lg text-sm flex items-center justify-between gap-2 shadow-sm">
+                        <div className="bg-primary/5 border border-primary/20 text-foreground p-2 rounded-lg text-sm flex items-center justify-between gap-2">
                            <div className="flex items-center gap-2 overflow-hidden">
                              <span className="font-semibold text-primary whitespace-nowrap">Context:</span>
                              <span className="text-foreground/90 truncate font-medium">{widgetInContext.title}</span>
@@ -130,17 +130,17 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={handleKeyDown}
-                            placeholder={widgetInContext ? `Ask about "${widgetInContext.title}"...` : "Ask the AI anything about your data..."}
-                            className={`${textareaClasses} pr-12 min-h-[50px] max-h-[200px] resize-none py-3 shadow-sm border-border/60 focus:border-primary/50 focus:ring-primary/20 bg-background`}
+                            placeholder={widgetInContext ? `Ask about "${widgetInContext.title}"...` : "Ask AI anything about your data..."}
+                            className={`${textareaClasses} pr-12 min-h-[50px] max-h-[200px] resize-none py-3 border-border/60 focus:border-primary/50 focus:ring-primary/20 bg-background`}
                             rows={1}
                         />
-                        <Button
+                        <Button aria-label="Send"
                             size="icon"
-                            className="absolute right-2 bottom-2 h-8 w-8 transition-all duration-200"
+                            className="absolute right-2 bottom-2 h-8 w-8"
                             onClick={handleSend}
                             disabled={!input.trim()}
                         >
-                            <PaperPlaneTilt size={16} weight="fill" />
+                            <PaperPlaneTilt size={16} />
                         </Button>
                     </div>
                 </footer>

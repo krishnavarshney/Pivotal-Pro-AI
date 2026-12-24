@@ -1,57 +1,40 @@
-import React, { useState, useMemo, useEffect, FC, MouseEvent } from 'react';
+import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'react';
+import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
-import { Field, FieldType, Pill, ChartType } from '../utils/types';
-import { Search, Filter, Type, Hash, X, Check, Database, List, Clock, Info, Columns, ChevronDown, BarChart2 } from 'lucide-react';
+import { Field, FieldType, Pill } from '../utils/types';
+import { Search, Filter, X, Check, List, Columns } from 'lucide-react';
+import { describeFilter } from '../utils/describeFilter';
 import { Button } from '../components/ui/Button';
 import { inputClasses, cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import _ from 'lodash';
+import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { formatValue } from '../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../utils/dataProcessing/statistics';
 import { applyFilters } from '../utils/dataProcessing/filtering';
 import { ResponsiveContainer, BarChart, Bar, AreaChart, Area, YAxis, Cell, Tooltip as RechartsTooltip } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ViewHeader } from '../components/common/ViewHeader';
+import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
-import { DataTable } from '../components/ui/DataTable';
-import { ColumnDef, VisibilityState } from '@tanstack/react-table';
-import { DataTableColumnHeader } from '../components/ui/DataTableColumnHeader';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/Select';
 import { Badge } from '../components/ui/Badge';
-import { WidgetSkeleton } from '../components/ui/WidgetSkeleton';
-
-// Helper to clean column names
-const getCleanName = (name: string) => {
-    if (!name) return '';
-    const parts = name.split(/[./]/);
-    return parts[parts.length - 1];
-};
 
 const SchemaField: FC<{
     field: Field;
     isSelected: boolean;
     onSelect: () => void;
 }> = ({ field, isSelected, onSelect }) => {
-    const getIcon = () => {
-        switch (field.type) {
-            case FieldType.DIMENSION: return <Type size={16} className="text-blue-500 flex-shrink-0"/>;
-            case FieldType.MEASURE: return <Hash size={16} className="text-green-500 flex-shrink-0"/>;
-            case FieldType.DATETIME: return <Clock size={16} className="text-purple-500 flex-shrink-0"/>;
-            default: return <Info size={16} className="text-gray-500 flex-shrink-0"/>;
-        }
-    }
     return (
         <button
             onClick={onSelect}
             className={cn(
                 "w-full text-left p-2.5 flex items-center gap-2.5 rounded-lg transition-all text-sm group relative overflow-hidden",
                 isSelected 
-                    ? "bg-primary/10 text-primary font-semibold shadow-sm ring-1 ring-primary/20" 
+                    ? "bg-primary/10 text-primary font-semibold" 
                     : "hover:bg-accent hover:text-accent-foreground"
             )}
         >
-            <span className="icon-hover-anim relative z-10">{getIcon()}</span>
-            <span className="truncate flex-grow relative z-10">{getCleanName(field.simpleName)}</span>
+            <span className="relative z-10"><FieldTypeIcon type={field.type} /></span>
+            <span className="truncate flex-grow relative z-10">{field.simpleName}</span>
             {isSelected && (
                 <motion.div 
                     layoutId="active-field-indicator"
@@ -99,7 +82,7 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
         <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 space-y-5 bg-card/30 rounded-lg shadow-sm mt-2 backdrop-blur-sm"
+            className="p-4 space-y-5 mt-2"
         >
             <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Distribution</h4>
@@ -120,15 +103,15 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
                              <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
                                 <defs>
                                     <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                        <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3}/>
+                                        <stop offset="95%" stopColor="var(--primary)" stopOpacity={0}/>
                                     </linearGradient>
                                 </defs>
-                                <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1, strokeDasharray: '3 3' }} />
+                                <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }} />
                                 <Area 
                                     type="monotone" 
                                     dataKey="value" 
-                                    stroke="hsl(var(--primary))" 
+                                    stroke="var(--primary)" 
                                     strokeWidth={2}
                                     fillOpacity={1} 
                                     fill="url(#colorValue)" 
@@ -143,19 +126,19 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
                                     axisLine={false} 
                                     tickLine={false} 
                                     width={100} 
-                                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} 
+                                    tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} 
                                     tickFormatter={(value) => String(value).length > 18 ? String(value).substring(0, 18) + '...' : value} 
                                 />
-                                <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--muted)/0.2)' }} />
+                                <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: 'var(--muted)' }} />
                                 <Bar 
                                     dataKey="value" 
-                                    fill="hsl(var(--primary))" 
+                                    fill="var(--primary)" 
                                     radius={[0, 4, 4, 0]} 
                                     barSize={18} 
                                     animationDuration={800}
                                 >
-                                    {chartData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={`hsl(var(--primary) / ${0.5 + (index / chartData.length) * 0.5})`} />
+                                    {chartData.map((_entry: unknown, index: number) => (
+                                        <Cell key={`cell-${index}`} fill="var(--primary)" fillOpacity={0.5 + (index / chartData.length) * 0.5} />
                                     ))}
                                 </Bar>
                             </BarChart>
@@ -180,7 +163,7 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
                     </div>
                 </div>
                  <div className="bg-background/50 p-2.5 rounded-md transition-colors flex flex-col justify-center">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">Unique Values</span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">Unique values</span>
                     <span className="font-mono text-lg font-bold text-foreground leading-none">{formatValue((stats as any).unique)}</span>
                 </div>
             </div>
@@ -207,10 +190,10 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
 
 const SchemaPanel: FC<{
     fields: Field[],
-    data: any[],
     visibleColumns: string[],
     onToggleColumn: (field: string) => void
-}> = ({ fields, data, visibleColumns, onToggleColumn }) => {
+}> = ({ fields, visibleColumns, onToggleColumn }) => {
+    const { getRowsFor } = useDashboard();
     const [selectedField, setSelectedField] = useState<Field | null>(null);
     const [isManaging, setIsManaging] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -222,7 +205,7 @@ const SchemaPanel: FC<{
     }, [fields, searchTerm]);
 
     return (
-    <aside className="w-[320px] bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
+    <aside className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
         <div className="p-4 flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-bold text-foreground flex items-center gap-2">
@@ -236,7 +219,7 @@ const SchemaPanel: FC<{
                 <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} pl-8 h-9`} />
             </div>
         </div>
-        <div className="flex-grow overflow-y-auto p-2 custom-scrollbar">
+        <div className="flex-grow overflow-y-auto p-2">
             <AnimatePresence mode="wait">
                 <MotionDiv
                     key={isManaging ? 'manage' : 'explore'}
@@ -247,7 +230,7 @@ const SchemaPanel: FC<{
                             {fields.map(f => (
                                 <label key={f.name} className="flex items-center gap-3 p-2 rounded-md hover:bg-accent cursor-pointer transition-colors">
                                     <input type="checkbox" checked={visibleColumns.includes(f.name)} onChange={() => onToggleColumn(f.name)} className="h-4 w-4 rounded text-primary focus:ring-ring" />
-                                    <span className="text-sm">{getCleanName(f.simpleName)}</span>
+                                    <span className="text-sm">{f.simpleName}</span>
                                 </label>
                             ))}
                         </div>
@@ -259,7 +242,7 @@ const SchemaPanel: FC<{
                                     <AnimatePresence>
                                         {selectedField?.name === f.name && (
                                             <MotionDiv initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                                                <FieldProfile field={selectedField} data={data} />
+                                                <FieldProfile field={selectedField} data={getRowsFor(selectedField.name)} />
                                             </MotionDiv>
                                         )}
                                     </AnimatePresence>
@@ -272,7 +255,7 @@ const SchemaPanel: FC<{
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
             <Button variant="secondary" className="w-full" onClick={() => setIsManaging(!isManaging)}>
-                {isManaging ? <><span className="icon-hover-anim"><Check size={16}/></span> Done</> : <><span className="icon-hover-anim"><Columns size={16}/></span> Manage Columns ({visibleColumns.length}/{fields.length})</>}
+                {isManaging ? <><Check size={16}/> Done</> : <><Columns size={16}/> Manage columns ({visibleColumns.length}/{fields.length})</>}
             </Button>
         </div>
     </aside>
@@ -287,26 +270,23 @@ const FiltersPanel: FC<{
 }> = ({ filters, onRemoveFilter, onEditFilter, onAddFilter }) => {
     const MotionDiv = motion.div as any;
     return (
-    <aside className="w-[320px] bg-card flex flex-col flex-shrink-0 z-10">
+    <aside className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10">
         <div className="p-4 flex-shrink-0">
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Filter size={16} className="text-primary" />
-                Active Filters
+                Active filters
             </h3>
         </div>
-        <div className="flex-grow overflow-y-auto p-3 space-y-2 custom-scrollbar">
+        <div className="flex-grow overflow-y-auto p-3 space-y-2">
             <AnimatePresence>
             {filters.map(pill => (
                 <MotionDiv key={pill.id} layout initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }}>
                     <div onClick={() => onEditFilter(pill)} className="p-3 rounded-lg bg-secondary/50 cursor-pointer hover:bg-secondary transition-all group">
                         <div className="flex items-start justify-between">
-                            <p className="font-semibold text-sm text-foreground">{getCleanName(pill.simpleName)}</p>
-                            <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><span className="icon-hover-anim"><X size={12}/></span></button>
+                            <p className="font-semibold text-sm text-foreground">{pill.simpleName}</p>
+                            <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1.5 -m-0.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><X size={14}/></button>
                         </div>
-                        <div className="flex items-center gap-2 mt-2">
-                            <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-background">{pill.filter?.condition}</Badge>
-                            <p className="text-xs text-muted-foreground font-mono truncate">{formatValue(pill.filter?.values)}</p>
-                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground break-words">{describeFilter(pill)}</p>
                     </div>
                 </MotionDiv>
             ))}
@@ -318,264 +298,143 @@ const FiltersPanel: FC<{
                     </div>
                     <p className="text-sm text-muted-foreground">No active filters</p>
                     <Button variant="link" size="sm" onClick={onAddFilter} className="mt-2 text-primary">
-                        Add Filter
+                        Add filter
                     </Button>
                 </div>
             )}
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
             <Button variant="secondary" className="w-full" onClick={onAddFilter}>
-                <span className="icon-hover-anim"><Filter size={16}/></span> Add Filter
+                <Filter size={16}/> Add filter
             </Button>
         </div>
     </aside>
     );
 };
 
-const SchemaSkeleton = () => (
-    <div className="w-[320px] bg-card flex flex-col flex-shrink-0 z-10">
-        <div className="p-3 flex-shrink-0">
-            <div className="h-9 bg-secondary/50 rounded-md animate-pulse" />
-        </div>
-        <div className="flex-grow p-2 space-y-2 overflow-hidden">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                <div key={i} className="h-10 bg-secondary/30 rounded-md animate-pulse" />
-            ))}
-        </div>
-        <div className="p-3 flex-shrink-0">
-            <div className="h-9 bg-secondary/50 rounded-md animate-pulse" />
-        </div>
-    </div>
-);
+const PAGE_SIZE = 100;
 
-const FiltersSkeleton = () => (
-    <div className="w-[320px] bg-card flex flex-col flex-shrink-0 z-10">
-        <div className="p-4 flex-shrink-0">
-            <div className="h-6 w-32 bg-secondary/50 rounded-md animate-pulse" />
-        </div>
-        <div className="flex-grow p-3 space-y-3 overflow-hidden">
-            {[1, 2, 3].map((i) => (
-                <div key={i} className="h-20 bg-secondary/30 rounded-lg animate-pulse" />
-            ))}
-        </div>
-        <div className="p-3 flex-shrink-0">
-            <div className="h-9 bg-secondary/50 rounded-md animate-pulse" />
-        </div>
-    </div>
-);
+const RowsTable: FC<{ fields: Field[]; rows: any[] }> = ({ fields, rows }) => {
+    const [sort, setSort] = useState<{ name: string; direction: 'asc' | 'desc' } | null>(null);
+    const [page, setPage] = useState(0);
+    useEffect(() => setPage(0), [rows, sort]);
+
+    const sorted = useMemo(() => (sort ? _.orderBy(rows, [row => row[sort.name] ?? null], [sort.direction]) : rows), [rows, sort]);
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const cycle = (name: string) => setSort(s => (s?.name !== name ? { name, direction: 'asc' } : s.direction === 'asc' ? { name, direction: 'desc' } : null));
+
+    return (
+        <>
+            <div className="flex-grow overflow-auto">
+                <table className="text-sm min-w-full">
+                    <thead className="sticky top-0 bg-secondary">
+                        <tr>
+                            {fields.map(field => (
+                                <th key={field.name} scope="col" aria-sort={sort?.name === field.name ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'} className="p-0 font-medium">
+                                    <button onClick={() => cycle(field.name)} className={cn('w-full px-3 py-2 whitespace-nowrap', field.type === FieldType.MEASURE ? 'text-right' : 'text-left')}>
+                                        {field.simpleName} {sort?.name === field.name && (sort.direction === 'asc' ? '↑' : '↓')}
+                                    </button>
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                        {sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row, i) => (
+                            <tr key={i} className="hover:bg-accent">
+                                {fields.map(field => {
+                                    const text = row[field.name] == null ? '' : typeof row[field.name] === 'number' ? row[field.name].toLocaleString(undefined, { maximumFractionDigits: 6 }) : String(row[field.name]);
+                                    return <td key={field.name} title={text} className={cn('px-3 py-1.5 max-w-xs truncate', field.type === FieldType.MEASURE && 'text-right tabular-nums')}>{text}</td>;
+                                })}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                {rows.length === 0 && <p className="p-6 text-muted-foreground">No rows match.</p>}
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2 border-t border-border text-sm text-muted-foreground">
+                <span>{rows.length.toLocaleString()} rows</span>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
+                    <span className="tabular-nums">{page + 1} of {pages.toLocaleString()}</span>
+                    <Button variant="outline" size="sm" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next</Button>
+                </div>
+            </div>
+        </>
+    );
+};
 
 export const DataExplorerView: FC = () => {
-    const { blendedData, blendedFields, explorerState, openFilterConfigModal, openSelectFieldModal, dataSources } = useDashboard();
+    const { activeDataset, blendedData, blendedFields, openFilterConfigModal, openSelectFieldModal } = useDashboard();
     const [searchTerm, setSearchTerm] = useState('');
-    const [visibleColumns, setVisibleColumns] = useState<string[]>([]);
-    const [activeFilters, setActiveFilters] = useState<Pill[]>(explorerState?.initialFilters || []);
+    const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
+    const [activeFilters, setActiveFilters] = useState<Pill[]>([]);
     const { isMobile } = useSidebar();
     const [isSchemaOpen, setSchemaOpen] = useState(false);
     const [isFiltersOpen, setFiltersOpen] = useState(false);
-    const [selectedSourceId, setSelectedSourceId] = useState<string>('blended');
-    const [isLoading, setIsLoading] = useState(true);
 
-    // Simulate API loading
+    // Another dataset has other columns
+    const shownDataset = useRef(activeDataset?.id);
     useEffect(() => {
-        setIsLoading(true);
-        const timer = setTimeout(() => {
-            setIsLoading(false);
-        }, 1500);
-        return () => clearTimeout(timer);
-    }, [selectedSourceId]);
+        if (shownDataset.current === activeDataset?.id) return;
+        shownDataset.current = activeDataset?.id;
+        setHiddenColumns([]);
+        setActiveFilters([]);
+    }, [activeDataset?.id]);
 
-    // Determine data and fields based on selection
-    const { dataForExplorer, fieldsForExplorer } = useMemo(() => {
-        if (selectedSourceId === 'blended') {
-            return { dataForExplorer: blendedData, fieldsForExplorer: blendedFields };
-        }
-        const source = dataSources.get(selectedSourceId);
-        if (source) {
-            return { dataForExplorer: source.data, fieldsForExplorer: source.fields };
-        }
-        return { dataForExplorer: [], fieldsForExplorer: { dimensions: [], measures: [] } };
-    }, [selectedSourceId, blendedData, blendedFields, dataSources]);
+    const allFields = useMemo(() => [...blendedFields.dimensions, ...blendedFields.measures], [blendedFields]);
+    const visibleFields = useMemo(() => allFields.filter(f => !hiddenColumns.includes(f.name)), [allFields, hiddenColumns]);
 
-    const allFields = useMemo(() => [...fieldsForExplorer.dimensions, ...fieldsForExplorer.measures], [fieldsForExplorer]);
-
-    // Initialize visible columns (max 50)
-    useEffect(() => {
-        if (allFields.length > 0) {
-             // If we switched sources, reset visible columns
-             // Default to showing all columns if <= 50, otherwise first 50
-             const columnsToShow = allFields.map(f => f.name).slice(0, 50);
-             setVisibleColumns(columnsToShow);
-        }
-    }, [allFields]); // Depend on allFields changing (which happens when source changes)
-
-    const columnVisibility = useMemo<VisibilityState>(() => {
-        const visibility: VisibilityState = {};
-        allFields.forEach(f => {
-            visibility[f.name] = visibleColumns.includes(f.name);
-        });
-        return visibility;
-    }, [visibleColumns, allFields]);
-
-    const handleColumnVisibilityChange = (updaterOrValue: any) => {
-        const newVisibility = typeof updaterOrValue === 'function'
-            ? updaterOrValue(columnVisibility)
-            : updaterOrValue;
-        
-        const newVisibleColumns = Object.keys(newVisibility).filter(key => newVisibility[key]);
-        setVisibleColumns(newVisibleColumns);
-    };
-
-    const columns = useMemo<ColumnDef<any>[]>(() => {
-        return allFields.map(field => ({
-            accessorFn: (row) => row[field.name],
-            id: field.name,
-            header: ({ column }) => (
-                <DataTableColumnHeader column={column} title={getCleanName(field.simpleName)} />
-            ),
-            cell: (info) => <div className="truncate" title={formatValue(info.getValue())}>{formatValue(info.getValue())}</div>,
-            enableSorting: true,
-            enableHiding: true,
-        }));
-    }, [allFields]);
-
+    // Typing stays quick: the search catches up when there is time
+    const search = useDeferredValue(searchTerm.toLowerCase());
     const filteredData = useMemo(() => {
-        let data = applyFilters(dataForExplorer, activeFilters);
-        if (searchTerm) {
-            const lowerSearch = searchTerm.toLowerCase();
-            data = data.filter(row => visibleColumns.some(col => String(row[col]).toLowerCase().includes(lowerSearch)));
-        }
-        return data;
-    }, [dataForExplorer, activeFilters, searchTerm, visibleColumns]);
+        const rows = applyFilters(blendedData, activeFilters);
+        return search ? rows.filter(row => visibleFields.some(f => String(row[f.name] ?? '').toLowerCase().includes(search))) : rows;
+    }, [blendedData, activeFilters, search, visibleFields]);
 
-    const removeFilter = (pillId: string) => setActiveFilters(f => f.filter(p => p.id !== pillId));
-    const editFilter = (pill: Pill) => openFilterConfigModal(pill, (updatedPill) => setActiveFilters(f => f.map(p => p.id === updatedPill.id ? updatedPill : p)));
-    const addFilter = () => openSelectFieldModal();
+    const editFilter = (pill: Pill) => openFilterConfigModal(pill, updated => setActiveFilters(f => f.map(p => (p.id === updated.id ? updated : p))));
 
-    const dataSourceOptions = useMemo(() => {
-        const options = [];
-        if (blendedData.length > 0) {
-            options.push({ id: 'blended', name: 'Blended Data', type: 'blended' });
-        }
-        dataSources.forEach(ds => {
-            options.push({ id: ds.id, name: ds.name, type: ds.type });
-        });
-        return options;
-    }, [dataSources, blendedData]);
-
-    // Ensure selected source is valid
-    useEffect(() => {
-        if (selectedSourceId === 'blended' && blendedData.length === 0 && dataSources.size > 0) {
-            setSelectedSourceId(dataSources.keys().next().value);
-        }
-    }, [dataSources, blendedData]);
-
-
-    const commonHeader = (
-        <ViewHeader icon={<Database size={24} />} title="Data Explorer">
-            {isMobile && (
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="icon" onClick={() => setSchemaOpen(true)} aria-label="Open fields panel"><List size={16}/></Button>
-                    <Button variant="outline" size="icon" onClick={() => setFiltersOpen(true)} aria-label="Open filters panel"><Filter size={16}/></Button>
-                </div>
-            )}
-            
-            <div className="flex items-center gap-3 flex-1 max-w-3xl">
-                {/* Data Source Selector */}
-                <div className="w-[240px] flex-shrink-0">
-                    <Select value={selectedSourceId} onValueChange={setSelectedSourceId}>
-                        <SelectTrigger className="h-9 bg-background hover:bg-accent/50 transition-colors">
-                            <SelectValue placeholder="Select Data Source" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {dataSourceOptions.map(opt => (
-                                <SelectItem key={opt.id} value={opt.id}>
-                                    <div className="flex items-center gap-2">
-                                        {opt.type === 'blended' ? <SparklesIcon /> : <DatabaseIcon />}
-                                        <span className="truncate">{opt.name}</span>
-                                    </div>
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="relative flex-grow">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input type="text" placeholder="Search data..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} pl-9 h-9`} />
-                </div>
-            </div>
-            
-            <div className="flex items-center gap-2 text-sm text-muted-foreground hidden lg:flex bg-secondary/50 px-3 py-1.5 rounded-md">
-                <BarChart2 size={14} />
-                <span>{isLoading ? '...' : filteredData.length.toLocaleString()} rows</span>
-            </div>
-        </ViewHeader>
+    const schemaPanel = (
+        <SchemaPanel
+            fields={allFields} visibleColumns={visibleFields.map(f => f.name)}
+            onToggleColumn={name => setHiddenColumns(c => (c.includes(name) ? c.filter(n => n !== name) : [...c, name]))}
+        />
     );
-
-    const schemaPanel = <SchemaPanel fields={allFields} data={dataForExplorer} visibleColumns={visibleColumns} onToggleColumn={f => setVisibleColumns(c => c.includes(f) ? c.filter(n => n !== f) : [...c, f])} />;
-    const filtersPanel = <FiltersPanel filters={activeFilters} onRemoveFilter={removeFilter} onEditFilter={editFilter} onAddFilter={addFilter} />;
+    const filtersPanel = (
+        <FiltersPanel
+            filters={activeFilters} onEditFilter={editFilter}
+            onRemoveFilter={id => setActiveFilters(f => f.filter(p => p.id !== id))}
+            onAddFilter={() => openSelectFieldModal(pill => setActiveFilters(f => [...f, pill]))}
+        />
+    );
 
     return (
         <div className="flex flex-col h-full bg-background text-foreground">
-            <style>{`
-                .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-                .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-                .custom-scrollbar::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.3); border-radius: 10px; }
-                .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.5); }
-            `}</style>
-            {commonHeader}
-            <div className="flex-grow flex min-h-0">
-                {!isMobile && (isLoading ? <SchemaSkeleton /> : schemaPanel)}
-                
-                <div className="flex-grow overflow-hidden p-4 bg-secondary/10">
-                    <div className="h-full rounded-xl bg-card shadow-sm overflow-hidden flex flex-col relative">
-                        <AnimatePresence mode="wait">
-                            {isLoading ? (
-                                <motion.div
-                                    key="skeleton"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    className="absolute inset-0 z-10 bg-card"
-                                >
-                                    <WidgetSkeleton chartType={ChartType.TABLE} />
-                                </motion.div>
-                            ) : (
-                                <motion.div
-                                    key="content"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    className="h-full flex flex-col"
-                                >
-                                    <DataTable 
-                                        columns={columns} 
-                                        data={filteredData} 
-                                        columnVisibility={columnVisibility}
-                                        onColumnVisibilityChange={handleColumnVisibilityChange}
-                                    />
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
+            <DataHeader>
+                <DatasetSelector />
+                <div className="relative flex-1 min-w-40 max-w-md">
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <input type="search" placeholder="Search all rows" aria-label="Search all rows" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} pl-9 h-9`} />
                 </div>
-
-                {!isMobile && (isLoading ? <FiltersSkeleton /> : filtersPanel)}
-                
                 {isMobile && (
                     <>
-                        <Sheet open={isSchemaOpen} onOpenChange={setSchemaOpen}>
-                            <SheetContent side="left" className="w-[320px] p-0 flex flex-col">{isLoading ? <SchemaSkeleton /> : schemaPanel}</SheetContent>
-                        </Sheet>
-                        <Sheet open={isFiltersOpen} onOpenChange={setFiltersOpen}>
-                            <SheetContent side="right" className="w-[320px] p-0 flex flex-col">{isLoading ? <FiltersSkeleton /> : filtersPanel}</SheetContent>
-                        </Sheet>
+                        <Button variant="outline" size="icon" onClick={() => setSchemaOpen(true)} aria-label="Fields"><List size={16} /></Button>
+                        <Button variant="outline" size="icon" onClick={() => setFiltersOpen(true)} aria-label="Filters"><Filter size={16} /></Button>
+                    </>
+                )}
+            </DataHeader>
+            <div className="flex-grow flex min-h-0">
+                {!isMobile && schemaPanel}
+                <div className="flex-grow min-w-0 flex flex-col bg-card">
+                    <RowsTable fields={visibleFields} rows={filteredData} />
+                </div>
+                {!isMobile && filtersPanel}
+                {isMobile && (
+                    <>
+                        <Sheet open={isSchemaOpen} onOpenChange={setSchemaOpen}><SheetContent side="left" className="w-[320px] p-0 flex flex-col">{schemaPanel}</SheetContent></Sheet>
+                        <Sheet open={isFiltersOpen} onOpenChange={setFiltersOpen}><SheetContent side="right" className="w-[320px] p-0 flex flex-col">{filtersPanel}</SheetContent></Sheet>
                     </>
                 )}
             </div>
         </div>
     );
 };
-
-// Simple icons for the selector
-const DatabaseIcon = () => <Database size={14} className="text-blue-500" />;
-const SparklesIcon = () => <div className="text-purple-500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/></svg></div>;

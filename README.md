@@ -1,102 +1,163 @@
-<p align="center">
-  <img src="https://dummyimage.com/1200x260/0d1117/ffffff&text=Pivotal-Pro+AI" />
-</p>
+<div align="center">
 
-<p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/Vite-Frontend%20Bundler-yellow?style=for-the-badge&logo=vite" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/TypeScript-5.x-3178c6?style=for-the-badge&logo=typescript" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/TailwindCSS-Styling-38b2ac?style=for-the-badge&logo=tailwindcss" /></a>
-</p>
-  <strong>A Premium, Next-Generation Business Intelligence Platform</strong>
-  <br />
-  <p>Experience the future of analytics. Pivotal Pro AI combines state-of-the-art AI with a stunning, glassmorphic design to turn your data into actionable insights instantly.</p>
+<img src="public/favicon.svg" width="64" alt="">
+
+# Pivotal Pro AI
+
+**Your spreadsheet, explained.**
+
+Upload a file. Get a page of charts. See what changed, and where.
+
+![React 19](https://img.shields.io/badge/React-19-0f6b4f?style=flat-square&logo=react&logoColor=white)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-0f6b4f?style=flat-square&logo=typescript&logoColor=white)
+![NestJS 11](https://img.shields.io/badge/NestJS-11-0f6b4f?style=flat-square&logo=nestjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0f6b4f?style=flat-square&logo=postgresql&logoColor=white)
+
+[Quick start](#quick-start) · [Features](#features) · [Publish it for free](#publish-it-for-free) · [Known limits](#known-limits)
+
+<a href="brag-output/brag.mp4"><img src="docs/images/film.gif" width="100%" alt="Short film: coffee sales crash in December, the file is uploaded, a click filters the page, and the app names the South region as the reason"></a>
+
+<sub><a href="brag-output/brag.mp4">Watch the full film with sound</a> (46 seconds)</sub>
 
 </div>
 
----
+## Why
 
-## 🚀 Key Features
+You have a spreadsheet and a question. You do not have a data team, and you do not want to set up a data warehouse to learn why December was bad.
 
-Pivotal Pro AI is designed to "wow" users with both its intelligence and its aesthetics.
+Pivotal Pro AI is for one person or a small group. It goes from file to charts, says what changed and which group moved most, and lets you present the answer. The charts, findings and forecasts are calculated from your rows, in your browser. None of it needs an AI key.
 
--   **✨ Premium Design System**
-    -   **Glassmorphism & Vibrancy**: A modern, visually rich interface with smooth gradients and translucent elements.
-    -   **Micro-Animations**: Delightful interactions powered by Framer Motion that make the UI feel alive.
-    -   **Theming Engine**: Switch between curated professional themes or customize your own.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard.png" alt="A page made from a coffee sales file: two number cards with the change in December, revenue by month, revenue by channel and units by region">
+</picture>
 
--   **🤖 AI-Powered Analytics (Configure Cloud Models (Gemini, OpenAI, Anthropic) / Offline Models - Ollama)**
-    -   **Insight Starter**: Let AI analyze your dataset and automatically generate a complete, multi-widget dashboard.
-    -   **AI Chat Assistant**: A conversational interface to ask questions, get summaries, and request new charts.
-    -   **Natural Language to Chart**: Describe the chart you want in plain English, and the AI will build it.
-    -   **Advanced Analysis**: Run anomaly detection, key influencer analysis, and "what-if" scenarios on your data.
-    -   **Predictive Studio**: Build and analyze predictive models like Linear Regression to forecast outcomes.
+## Features
 
--   **📊 Intuitive Dashboarding**
-    -   **Drag & Drop Canvas**: Freely arrange and resize widgets on a responsive grid.
-    -   **Rich Visualization Library**: Bar, Line, Area, Pie, Table, KPI, Scatter, Bubble, Treemap, Heatmap, Sankey, and more.
-    -   **Deep Interactivity**: Page-level filters, cross-filtering between widgets, and interactive controls like sliders.
-    -   **Data Stories**: Weave your visualizations into a compelling, slide-by-slide narrative for presentations.
+### Click a bar, the whole page follows
 
--   **🛠️ Advanced Data Preparation**
-    -   **Data Studio**: An interactive ETL-like environment to clean, prepare, and transform your data with a live preview.
-    -   **Calculated Fields**: A powerful formula engine (similar to Excel/DAX) to create new metrics. AI can also suggest formulas from natural language.
-    -   **Data Modeler**: A visual canvas to define relationships (joins) between multiple data sources.
+Click South and every other chart shows South only. The chart you clicked keeps all its bars, so you still see the comparison. Click again to undo.
 
--   **🎨 Customizable & Collaborative**
-    -   **Theming Engine**: Switch between multiple professional themes (including light/dark modes) or create your own custom theme.
-    -   **Commenting**: Drop comments directly onto widgets to collaborate with your team.
-    -   **Templating**: Save any dashboard as a reusable template to accelerate future work.
-    -   **Command Palette**: A `Cmd/Ctrl+K` interface for lightning-fast navigation and actions.
+![South is selected, and the cards and charts show only South](docs/images/click-to-filter.png)
 
-## 💻 Tech Stack
+### Find what changed
 
--   **Framework**: React 19 with Vite
--   **Language**: TypeScript
--   **Styling**: Tailwind CSS with a custom CSS variable-based theming system
--   **UI Components**: Radix UI primitives, shadcn/ui concepts, and custom components
--   **State Management**: React Context API (`DashboardProvider` with `useReducer` and `useMemo` for performance)
--   **AI Integration**: Google Gemini API (`gemini-2.5-flash`) via a secure backend proxy
--   **Data Visualization**: ECharts, with ApexCharts & Recharts as swappable alternatives
--   **Drag & Drop**: React DnD
--   **Animation**: Framer Motion
+Big changes, groups that make up much of a total, unusual values and numbers that move together. Each finding comes with its numbers and can become a chart.
 
-## 🏃‍♀️ Running Locally
+![A list of findings. The second says revenue fell 36% and that South fell most, from 19,436 to 3,633](docs/images/find-what-changed.png)
 
-This project is configured to run locally using Vite.
+### 15 chart types
 
-**1. Prerequisites:**
-- Node.js (v18 or later recommended)
-- npm or yarn
+Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, dual axis, box plot, Sankey and map. Plus pivot tables, number cards and filter controls.
 
-**2. Installation:**
+![Twelve charts made from the same file](docs/images/charts.png)
+
+### And the rest of the work
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/pivot.png" alt="Pivot table by region, product and channel"><br><b>Pivot tables</b><br>Rows, columns, subtotals and grand totals. Open and close groups.</td>
+<td width="50%" valign="top"><img src="docs/images/join.png" alt="Two files joined on Region"><br><b>Joins</b><br>Connect two files by a column. Repeated rows do not inflate your totals.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean and map</b><br>Clean columns, add calculated fields, sort values into your own groups.</td>
+<td valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/images/story.png" alt="A slide called South is the reason, with a chart"><br><b>Stories</b><br>Slides with your charts on them. Present in the browser.</td>
+<td valign="top" align="center"><img src="docs/images/phone.png" width="200" alt="The same page on a phone"><br><b>On your phone</b><br>Pages work on small screens, in light and dark.</td>
+</tr>
+</table>
+
+**Also included:** CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, bookmarks, PDF export, and three themes or your own colours.
+
+**AI is optional.** Chat, suggested charts and written summaries work with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer. Until one is set up, the app shows "Connect AI" instead of its AI buttons.
+
+<sub>The coffee sales in the pictures are made-up sample data.</sub>
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-docker/).
+
+```bash
+git clone https://github.com/krishnavarshney/Pivotal-Pro-AI.git
+cd Pivotal-Pro-AI
+cp .env.example .env        # then set JWT_SECRET, see below
+docker compose up --build   # http://localhost:3000
+```
+
+`JWT_SECRET` signs the logins. `openssl rand -hex 32` makes a good one.
+
+Create an account and upload a file. No file at hand? Try [`coffee-orders.csv`](brag-output/work/coffee-orders.csv), the one in the pictures.
+
+<details>
+<summary><b>Run it for development</b> (Node 22 and Postgres)</summary>
+
 ```bash
 npm install
+cp .env.example backend/.env   # then fill in JWT_SECRET
+npm run migrate -w backend
+npm run dev                    # http://localhost:5173
 ```
 
-**3. Set Up Environment Variables:**
-Create a `.env` file in the root of the project. You will need a Google Gemini API key.
+Check a change:
 
-```
-# .env
-API_KEY=your_gemini_api_key_here
-```
-> **Note:** The Vite configuration (`vite.config.ts`) uses this key in a **server-side proxy only**. It is never exposed to the client browser.
-
-**4. Run the Development Server:**
 ```bash
-npm run dev
+npm run typecheck && npm run lint && npm test
+npm run test:e2e       # API tests. Empties the database in DATABASE_URL, so give it a separate one.
+npm run build && npm run test:journey   # a real browser going through the app
 ```
-The application will be available at `http://localhost:5173` (or another port if 5173 is in use).
 
-## 🏛️ Project Architecture
+</details>
 
--   **State Management**: The application's state is centralized in `src/contexts/DashboardProvider.tsx`. This provider uses a combination of `useState` and `useMemo` to manage data, UI state, and business logic, which is then made available globally via the `useDashboard` hook.
--   **AI Service Proxy**: To protect the Gemini API key, the Vite dev server includes a custom middleware that proxies all AI-related requests from the frontend. The frontend calls its own backend (`/api/gemini/generateContent`), and the middleware securely adds the API key and forwards the request to Google.
--   **Modular Structure**: The project is organized into `views` (top-level pages), `components` (reusable UI elements), `services` (API communication), `hooks`, and `utils` to maintain a clean and scalable codebase.
+## Publish it for free
 
----
+1. Create a free Postgres database on [Neon](https://neon.com) and copy its connection string.
+2. On [Render](https://render.com), choose New, Blueprint, and pick this repository. It reads `render.yaml`.
+3. Paste the connection string when Render asks for `DATABASE_URL`.
+4. Sign up in your new app, then make yourself admin. Run this on your computer: `DATABASE_URL="..." npm run make-admin -- you@example.com`
 
-<div align="center">
-  <p>Made with ❤️ and lots of data.</p>
-</div>
+What free means in practice:
+
+- The site sleeps after 15 minutes without visitors. The next visit takes about a minute.
+- Neon's free database holds 1 GB. Each account may use 25 MB for its data, pages, stories and settings together (as stored, compressed), so about 40 full accounts fit. An admin can close sign-ups.
+- Do not use Render's own free Postgres. It is deleted after 30 days.
+- Leave `GEMINI_API_KEY` empty unless you want to pay for everyone's AI use.
+
+## How it works
+
+```mermaid
+flowchart LR
+  F[CSV, Excel, JSON API] --> B
+  subgraph B[Your browser]
+    E[Filters, pivots, joins, findings, models] --> C[Charts, tables, stories]
+  end
+  B <-->|save and load| S[One Node server: React app and NestJS API]
+  S <--> P[(Postgres)]
+```
+
+- **The browser does the calculating.** 100,000 rows pivot in about 0.1 seconds, and the free server stays small.
+- **One server, one database.** Nothing else to run.
+- **Each account sees only its own data.** AI keys are stored encrypted and shown masked.
+
+## Known limits
+
+- Files up to 10 MB compressed, which is roughly 1 million small rows. All rows are held in the browser's memory.
+- Dates cannot be grouped by week.
+- Joining tables needs dragging, so it probably does not work on phones.
+- Excel files are read with `xlsx` 0.18.5, the last version on npm, which has two known security flaws. A crafted file could affect the browser tab of the person opening it, not the server.
+- Changing a password does not sign out other devices. They stay signed in for up to 7 days.
+- There is no password reset by email. An admin cannot recover a password either.
+
+## Read more
+
+| | |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | How the code is organised and its rules |
+| [DECISIONS.md](DECISIONS.md) | Why it is built this way |
+| [WORKFLOWS.md](WORKFLOWS.md) | How to make a change |
+| [PRODUCT.md](PRODUCT.md) | Who it is for, and what it will not do |
+
+## Licence
+
+Free for personal use. No open-source licence has been chosen yet.

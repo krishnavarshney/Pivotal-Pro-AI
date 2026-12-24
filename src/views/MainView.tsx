@@ -1,109 +1,64 @@
-import { FC } from 'react';
-import { useDashboard } from '../contexts/DashboardProvider';
+import { ComponentType, FC, lazy, Suspense } from 'react';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
+import { DATA_VIEWS } from '../components/common/DataHeader';
 import { AppSidebar } from '../components/dashboard/Sidebar';
-import { DashboardView } from './DashboardView';
-import { DataExplorerView } from './DataExplorerView';
-import { DataStoryView } from './DataStoryView';
-import { DataStudioView } from './DataStudioView';
-import { DataModelerView } from './DataModelerView';
-import { SettingsView } from './SettingsView';
-import { EmptyStateView } from './EmptyStateView';
-import { TemplateLibraryView } from './TemplateLibraryView';
-import { PredictiveStudioView } from './PredictiveStudioView';
-import { DataSourcesView } from './DataSourcesView';
+import { Button } from '../components/ui/Button';
+import { useAuth } from '../contexts/AuthProvider';
+import { useDashboard } from '../contexts/DashboardProvider';
 import { DashboardHomeView } from './DashboardHomeView';
-import { AdminView } from './AdminView';
-import { InsightHubView } from './InsightHubView';
-import { OnboardingView } from './OnboardingView';
-import { cn } from '../components/ui/utils';
+import { DashboardView } from './DashboardView';
+import { EmptyStateView } from './EmptyStateView';
+
+/** Loaded on first use, so opening a page does not download the other screens. */
+const VIEWS: Record<string, ComponentType> = {
+    admin: lazy(() => import('./AdminView').then(m => ({ default: m.AdminView }))),
+    datasources: lazy(() => import('./DataSourcesView').then(m => ({ default: m.DataSourcesView }))),
+    explorer: lazy(() => import('./DataExplorerView').then(m => ({ default: m.DataExplorerView }))),
+    stories: lazy(() => import('./DataStoryView').then(m => ({ default: m.DataStoryView }))),
+    studio: lazy(() => import('./DataStudioView').then(m => ({ default: m.DataStudioView }))),
+    modeler: lazy(() => import('./DataModelerView').then(m => ({ default: m.DataModelerView }))),
+    settings: lazy(() => import('./SettingsView').then(m => ({ default: m.SettingsView }))),
+    summary: lazy(() => import('./DataSummaryView').then(m => ({ default: m.DataSummaryView }))),
+    templates: lazy(() => import('./TemplateLibraryView').then(m => ({ default: m.TemplateLibraryView }))),
+    predictive: lazy(() => import('./PredictiveStudioView').then(m => ({ default: m.PredictiveStudioView }))),
+    insightHub: lazy(() => import('./InsightHubView').then(m => ({ default: m.InsightHubView }))),
+};
+
+const Spinner: FC = () => (
+    <div className="h-full min-h-40 flex items-center justify-center" role="status" aria-label="Loading">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
+    </div>
+);
 
 export const MainView: FC = () => {
-    const { 
-        currentView, 
-        workspaces,
-        activePage,
-        isWorkspacesLoading,
-        isDataSourcesLoading
-    } = useDashboard();
-    
-    const renderCurrentView = () => {
-        switch(currentView) {
-            case 'onboarding': return <OnboardingView />;
-            case 'dashboard':
-                const allPages = workspaces.flatMap(ws => ws.pages || []);
-                if (!activePage) {
-                    if (allPages.length > 0) {
-                        return <DashboardHomeView />;
-                    } else {
-                         // Fallback if showEmptyState didn't catch it (shouldn't happen with new logic)
-                         return <EmptyStateView />;
-                    }
-                }
-                return <DashboardView />;
-            case 'admin': return <AdminView />;
-            case 'datasources': return <DataSourcesView />;
-            case 'explorer': return <DataExplorerView />;
-            case 'stories': return <DataStoryView />;
-            case 'studio': return <DataStudioView />;
-            case 'modeler': return <DataModelerView />;
-            case 'settings': return <SettingsView />;
-            case 'templates': return <TemplateLibraryView />;
-            case 'predictive': return <PredictiveStudioView />;
-            case 'insightHub': return <InsightHubView />;
-            default: return <DashboardHomeView />;
-        }
-    }
-    
-    // Show loading state if data is still loading
-    if (isWorkspacesLoading || isDataSourcesLoading) {
+    const { currentView, dataSources, workspaces, activePage, isWorkspacesLoading, isDataSourcesLoading, loadError, reload } = useDashboard();
+    const { user } = useAuth();
+
+    if (loadError) {
         return (
-            <div className="flex items-center justify-center h-screen bg-transparent">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            <div className="h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+                <h1 className="text-xl font-semibold">Your workspace could not be loaded</h1>
+                <p className="text-muted-foreground max-w-md">{loadError}</p>
+                <Button onClick={reload}>Try again</Button>
             </div>
         );
     }
+    if (isWorkspacesLoading || isDataSourcesLoading) return <div className="h-screen"><Spinner /></div>;
 
-    // Logic: If user has no workspaces, show Empty State.
-    // Exception: If we are in 'onboarding' view, show that instead.
-    const showEmptyState = workspaces.length === 0 && currentView !== 'onboarding';
-    
-    const allPages = workspaces.flatMap(ws => ws.pages || []);
-    // FIX: The Getting Started view should only show when a specific page is active, not when navigating to the home view.
-    const showGettingStarted = !showEmptyState && currentView === 'dashboard' && activePage && allPages.length === 1 && activePage.widgets.length === 0;
-
-    if (showEmptyState) {
-        return (
-            <div className="h-screen bg-transparent">
-                <EmptyStateView />
-            </div>
-        );
-    }
-
-    if (currentView === 'onboarding') {
-        return (
-             <div className="h-screen bg-transparent">
-                <OnboardingView />
-            </div>
-        );
-    }
-
-    if (showGettingStarted) {
-        return (
-             <div className="flex h-screen bg-transparent p-4 gap-4">
-                <AppSidebar />
-                <main className="flex-1 relative overflow-hidden rounded-xl">
-                    <DashboardView />
-                </main>
-            </div>
-        );
+    let View = VIEWS[currentView];
+    if (dataSources.size === 0 && DATA_VIEWS.includes(currentView)) View = VIEWS.datasources;
+    if (currentView === 'admin' && user?.role !== 'ADMIN') View = DashboardHomeView;
+    if (!View) {
+        const hasPages = workspaces.some(ws => ws.pages?.length > 0);
+        View = currentView === 'dashboard' && activePage ? DashboardView : hasPages || dataSources.size > 0 ? DashboardHomeView : EmptyStateView;
     }
 
     return (
-        <div className="flex h-screen bg-transparent p-4 gap-4">
+        <div className="flex h-screen bg-background">
             <AppSidebar />
-            <main className={cn("flex-1 relative overflow-hidden rounded-xl")}>
+            <main className="flex-1 min-w-0 relative overflow-hidden">
                 <div key={`${currentView}-${activePage?.id || 'no-page'}`} className="absolute inset-0">
-                    {renderCurrentView()}
+                    <ErrorBoundary><Suspense fallback={<Spinner />}><View /></Suspense></ErrorBoundary>
                 </div>
             </main>
         </div>

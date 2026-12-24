@@ -1,0 +1,57 @@
+# Decisions
+
+**One service instead of two (December 2026).** The API serves the built frontend. One free host, no CORS, and the login cookie stays on one site. The API's history was merged into `backend/`.
+
+**No Redis, no S3.** Neither was needed: rate limits live in memory and datasets live in Postgres. Revisit when there is more than one server instance.
+
+**Calculations in the browser.** 100,000 rows pivot in about 0.1 seconds there, and it costs the free server nothing. The price is that all rows are downloaded.
+
+**Datasets are stored gzipped, as one block.** They are only ever read whole. This also makes 1 GB of free storage go much further. The server sends and reads them in pieces of 256 KB and saves one at a time, because Prisma needs many times the size of a value in memory and whole datasets got the 512 MB server killed.
+
+**One storage limit covers everything an account stores.** Each write is measured in the database, inside its own transaction, and undone when it goes past the limit. Changes that do not add anything always work, so a full account can clean up. Writes of one account go one after the other, so they cannot take all database connections from the others.
+
+**A JSON request may be 5 MB.** 1 MB is not enough: all saved prediction models travel together at about 30 KB each, and collapsing a large table saves every group name.
+
+**Only changes are saved.** Moving one widget sends one small request, not the whole workspace.
+
+**Predictions are real local models.** They used to be written by the AI, which invents numbers. Now they are calculated and tested on rows the model has not seen.
+
+**Charts group dates by period.** Plotting each date that has rows gave every gap the same width, so a trend looked faster or slower than it was. Charts now pick month, quarter and so on from the time covered, and empty periods stay on the axis. A sum or count of an empty period is 0, an average is a gap. Tables show every date until a period is chosen.
+
+**Charts go with the theme.** One series gets the colour that goes with the accent: teal beside Pivotal Pro's green, leaning to blue because green already means "up" on a KPI. Groups get clearly different hues, not shades of one, because shades read as more and less. Heatmaps do use shades, there the amount is the point. The colours were checked for colour blindness in light and dark. A custom theme's primary colour leads its charts. The group colour closest to it is dropped, the rest are ordered to stay apart, and a colour that cannot be seen on the card gets a lighter or darker shade.
+
+**Render and Neon for free hosting.** Render deletes its own free databases after 30 days. Neon does not.
+
+**`xlsx` stays at 0.18.5.** The fixed version is only on SheetJS's own server, not on npm. Files are opened in the browser of the person who chose them.
+
+**Four groups and one Data screen.** The sidebar had too much in it. The data screens are tabs of one screen, each thing has one name, and the widget menu keeps the common actions in front and the rest under Analyze.
+
+**AI is only shown when a key works.** A button that ends in "no key" wastes a click. The server lists the providers the site pays for as `sharedProviders`, worked out on each read and never stored, so the app knows without seeing a key.
+
+**Findings are calculated, not written by AI.** Most people have no key, and every number in a finding is counted from their rows. Relations are described as moving together, never as cause.
+
+**No comparison rather than a false one.** A KPI leaves out an unfinished first or last period and uses a longer period when the data is too sparse for the short one. If that leaves nothing fair to compare, it shows none. Above 1000 percent it says "Up from 16", because the percentage says nothing.
+
+**No week period.** It would reach filters, axes and saved widgets. Daily data too short for months can end up with no comparison.
+
+**A summary after every upload.** Rows, dates, empty cells and odd columns come first, then a suggested page, made without AI. A wrong column is cheaper to fix before charts use it.
+
+**Templates say what fits.** "Fits your data: 3 of 7 charts" counts a chart only when its fields match by name. A guess that just took any number column would promise too much.
+
+**Three themes.** Thirteen were too many to keep readable. A saved theme that is gone becomes Pivotal Pro, light or dark kept. Custom colours are now applied, and a card colour the text cannot be read on is not used.
+
+**An AI key that can no longer be read does not break anything.** Someone's own key asks to be entered again instead of falling back to the shared key. An unreadable shared key is skipped.
+
+**The key of a connected address stays on the server.** It is stored encrypted and shown masked. A refresh names only the data source: the server takes the address and the key from the database, so nobody can have the key sent to another address. That is also why a saved address cannot be edited. A key inside the address itself (`?api_key=`) is not hidden, use the header for that.
+
+**Text from files and AI is shown as text.** It is escaped where a library or our own code writes HTML, not when it is stored, so "A & B" stays "A & B" in exports and tables. Pictures in AI answers are left out, because their address can carry data out.
+
+**A renamed field takes its widgets along.** Widgets, page filters, bookmarks, joins, findings and models all follow, and so does every undo step, because cleaning steps are not part of undo. A title nobody typed changes too, a typed one stays. Slides show live widgets, so they follow as well. The app asks before a field goes away that a widget uses, and names the widgets.
+
+**A join does not inflate totals.** Matching a value that is there several times repeats the other side. Every joined row therefore remembers the source rows it was made from, and a number counts each of its own source rows once per group and once in the total. A manager's target shows in full for each product they sold, so those groups can add up to more than the total. The alternative, summing before joining, makes the person choose the level first. Findings, models and column statistics use a table without repeats. Two sources can only be linked once, a second link would do nothing.
+
+**The source is part of a name only when needed.** After a join, two columns called Region are shown as "Region (orders)" and "Region (managers)". Saved widgets pick this up as they are drawn. A title that is already there stays.
+
+**An unsaved story is kept on the server.** It is part of the workspace settings, not of the browser, where the next person on the computer could read it.
+
+**No default login secret.** The server does not start without a `JWT_SECRET` of at least 16 characters, because a default in the code lets anyone forge a login. The API docs are only shown in development, so a plain start does not publish them.

@@ -2,16 +2,15 @@ import React, { useState, useMemo, useEffect, FC, ReactNode } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
-import { Field, FieldType, PredictiveModelResult, PredictiveModelType, ChartType } from '../utils/types';
+import { Field, FieldType, PredictiveModelResult, PredictiveModelType, ChartType, WidgetState } from '../utils/types';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { cn, inputClasses } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
-import { Brain, Info, Sparkle, Target, SlidersHorizontal, ListChecks, LineChart, BarChart as BarChartIcon, CheckCircle, History, TrendingUp, Users, Clock, Check } from 'lucide-react';
-import { ListNumbers, ToggleLeft } from 'phosphor-react';
-import * as aiService from '../services/aiService';
+import { ListOrdered as ListNumbers, ToggleLeft, Brain, Info, SlidersHorizontal, LineChart, History, TrendingUp, Clock, Check } from 'lucide-react';
+import { runPredictiveModel } from '../utils/dataProcessing/models';
 import { EChartsComponent } from '../components/charts/EChartsComponent';
 import Slider from 'rc-slider';
 import { formatValue } from '../utils/dataProcessing/formatting';
@@ -20,11 +19,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 const MotionDiv = motion.div;
 
 const Step: FC<{ step: number; title: string; children: React.ReactNode; isComplete: boolean; isEnabled: boolean; }> = ({ step, title, children, isComplete, isEnabled }) => (
-    <div className={cn("relative pl-10 transition-opacity", !isEnabled && "opacity-50 pointer-events-none")}>
-        <div className={cn("absolute left-0 top-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all", isComplete ? "bg-primary border-primary text-primary-foreground animate-highlight-pulse" : "bg-secondary border-border text-secondary-foreground")}>
+    <div className={cn("relative pl-10 transition-opacity", !isEnabled && "pointer-events-none")}>
+        <div className={cn("absolute left-0 top-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all", isComplete ? "bg-primary border-primary text-primary-foreground" : "bg-secondary border-border text-secondary-foreground")}>
             {isComplete ? <Check size={20}/> : step}
         </div>
-        <div className={cn("pl-4 pt-1 transition-all duration-300", isEnabled ? 'opacity-100' : 'opacity-60')}>
+        <div className="pl-4 pt-1">
             <h3 className="font-semibold text-foreground">{title}</h3>
             <div className="mt-2 text-sm">{children}</div>
         </div>
@@ -67,11 +66,11 @@ const ModelHistoryPanel: FC<{
     <aside className="w-full lg:w-72 flex-shrink-0 bg-background/50 border-l border-border flex flex-col">
         <div className="p-4 border-b border-border flex items-center gap-2">
             <History size={18} />
-            <h3 className="font-semibold">Session History</h3>
+            <h3 className="font-semibold">Saved models</h3>
         </div>
         <div className="flex-grow overflow-y-auto p-2 space-y-2">
             {models.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground p-4">No models run in this session yet.</p>
+                <p className="text-center text-sm text-muted-foreground p-4">No models yet.</p>
             ) : (
                 models.map(model => (
                     <button key={model.id} onClick={() => onSelectModel(model.id)} className={cn(
@@ -89,122 +88,84 @@ const ModelHistoryPanel: FC<{
 );
 
 const Simulator: FC<{ model: PredictiveModelResult }> = ({ model }) => {
-    const { blendedData, blendedFields } = useDashboard();
-    const [simulatedValues, setSimulatedValues] = useState<Record<string, number>>({});
+    const { activeDataset, getRowsFor } = useDashboard();
+    // Only numbers have a slider. The other features stay at their most common value, which adds nothing to the formula.
+    const features = useMemo(() => (activeDataset?.fields.measures || []).filter(f => model.summary.featureVariables.includes(f.simpleName)).map(f => {
+        const values = getRowsFor(f.name).map(row => row[f.name]).filter(v => typeof v === 'number');
+        return { name: f.simpleName, min: _.min(values) ?? 0, max: _.max(values) ?? 100 };
+    }), [activeDataset, getRowsFor, model]);
+    const [values, setValues] = useState<Record<string, number>>({});
+    useEffect(() => setValues({}), [model]);
 
-    const allFields = useMemo(() => [...blendedFields.dimensions, ...blendedFields.measures], [blendedFields]);
+    const valueOf = (f: typeof features[number]) => values[f.name] ?? (f.min + f.max) / 2;
+    const coefficient = (name: string) => model.coefficients.find(c => c.feature === name)?.coefficient || 0;
+    const predicted = coefficient('(Intercept)') + _.sumBy(features, f => coefficient(f.name) * valueOf(f));
 
-    const featureRanges = useMemo(() => {
-        const ranges: Record<string, { min: number, max: number }> = {};
-        model.summary.featureVariables.forEach(featureSimpleName => {
-            const field = allFields.find(f => f.simpleName === featureSimpleName);
-            if(!field) return;
-            const values = blendedData.map(row => row[field.name]).filter(v => typeof v === 'number');
-            if (values.length > 0) {
-                ranges[featureSimpleName] = { min: _.min(values) || 0, max: _.max(values) || 100 };
-            }
-        });
-        return ranges;
-    }, [model, blendedData, allFields]);
-
-    useEffect(() => {
-        const initialValues: Record<string, number> = {};
-        model.summary.featureVariables.forEach(featureName => {
-            const range = featureRanges[featureName];
-            if (range) {
-                initialValues[featureName] = (range.min + range.max) / 2;
-            }
-        });
-        setSimulatedValues(initialValues);
-    }, [model, featureRanges]);
-    
-    const predictedValue = useMemo(() => {
-        const intercept = model.coefficients.find(c => c.feature === '(Intercept)')?.coefficient || 0;
-        const featureSum = model.summary.featureVariables.reduce((sum, featureName) => {
-            const coeff = model.coefficients.find(c => c.feature === featureName)?.coefficient || 0;
-            const value = simulatedValues[featureName] || 0;
-            return sum + (coeff * value);
-        }, 0);
-        return intercept + featureSum;
-    }, [model, simulatedValues]);
-
+    if (features.length === 0) return <p className="p-6 text-muted-foreground">None of the features in this model is a number in the current dataset.</p>;
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6">
             <div className="space-y-6">
-                <h3 className="text-lg font-bold">Adjust Feature Variables</h3>
-                {model.summary.featureVariables.map(featureName => (
-                    <div key={featureName}>
-                        <div className="flex justify-between items-baseline mb-1">
-                            <label className="font-medium text-sm text-foreground">{featureName}</label>
-                            <span className="font-mono text-sm text-primary font-semibold">{formatValue(simulatedValues[featureName], {decimalPlaces: 2})}</span>
+                {features.map(f => (
+                    <div key={f.name}>
+                        <div className="flex justify-between mb-2 text-sm">
+                            <span className="font-medium">{f.name}</span>
+                            <span className="tabular-nums">{formatValue(valueOf(f), { decimalPlaces: 2 })}</span>
                         </div>
-                        <Slider
-                            min={featureRanges[featureName]?.min || 0}
-                            max={featureRanges[featureName]?.max || 100}
-                            value={simulatedValues[featureName] || 0}
-                            onChange={(val) => setSimulatedValues(v => ({...v, [featureName]: val as number}))}
-                            step={(featureRanges[featureName] ? (featureRanges[featureName].max - featureRanges[featureName].min) : 100) / 100}
-                        />
+                        <Slider min={f.min} max={f.max} step={(f.max - f.min) / 100 || 1} value={valueOf(f)} ariaLabelForHandle={f.name} onChange={value => setValues(v => ({ ...v, [f.name]: value as number }))} />
                     </div>
                 ))}
             </div>
-            <div className="flex items-center justify-center">
-                 <div className="text-center p-6 bg-secondary rounded-xl border border-border w-full">
-                    <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Predicted {model.summary.targetVariable}</h4>
-                    <p className="text-6xl font-bold font-display text-primary my-2 tracking-tighter">
-                        {formatValue(predictedValue, {decimalPlaces: 2})}
-                    </p>
-                </div>
+            <div>
+                <p className="text-sm text-muted-foreground">Predicted {model.summary.targetVariable}</p>
+                <p className="text-4xl font-semibold tabular-nums mt-1">{formatValue(predicted, { decimalPlaces: 2 })}</p>
             </div>
         </div>
-    )
+    );
+};
+
+const Plot: FC<{ title: string; type: ChartType; labels?: string[]; datasets: { label: string; data: any[] }[]; axes?: [string, string] }> = ({ title, type, labels = [], datasets, axes }) => {
+    const { dashboardDefaults } = useDashboard();
+    // Stable, so moving between tabs or saving elsewhere does not redraw the chart
+    const { widget, data } = useMemo(() => {
+        const pill = (name: string) => ({ simpleName: name, formatting: { decimalPlaces: 2 } });
+        return {
+            widget: { chartType: type, colorPalette: dashboardDefaults.colorPalette, shelves: axes ? { columns: [pill(axes[0])], rows: [pill(axes[1])] } : { columns: [pill('')], values: [pill('')] } } as unknown as WidgetState,
+            data: { type: 'chart' as const, chartType: type, labels, datasets },
+        };
+    }, [datasets]);
+    return (
+        <Card>
+            <CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader>
+            <CardContent className="h-80"><EChartsComponent widget={widget} data={data} onElementClick={_.noop} onElementContextMenu={_.noop} /></CardContent>
+        </Card>
+    );
 };
 
 const PerformancePlots: FC<{ model: PredictiveModelResult }> = ({ model }) => {
-     const importanceData = _.orderBy(model.featureImportance, ['importance'], ['desc']);
-     return (
-         <div className="p-6 space-y-6">
-            <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Feature Importance</CardTitle></CardHeader>
-                <CardContent className="h-80">
-                    <EChartsComponent 
-                        widget={{ chartType: ChartType.BAR, shelves: {}, isStacked: false } as any}
-                        data={{ type: 'chart', labels: importanceData.map(d => d.feature), datasets: [{ label: 'Importance', data: importanceData.map(d => d.importance) }], chartType: ChartType.BAR } as any}
-                        onElementClick={() => {}}
-                        onElementContextMenu={() => {}}
-                    />
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2"><BarChartIcon size={18} /> Prediction vs. Actuals</CardTitle></CardHeader>
-                <CardContent className="h-96">
-                    <EChartsComponent 
-                        widget={{ chartType: ChartType.SCATTER, shelves: {} } as any}
-                        data={{ type: 'chart', labels: [], datasets: [{ label: 'Prediction', data: model.predictionVsActuals.map(p => ({ x: p.actual, y: p.predicted })) }], chartType: ChartType.SCATTER } as any}
-                        onElementClick={() => {}}
-                        onElementContextMenu={() => {}}
-                    />
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2"><BarChartIcon size={18} /> Residuals Plot</CardTitle></CardHeader>
-                <CardContent className="h-96">
-                     <EChartsComponent 
-                        widget={{ chartType: ChartType.SCATTER, shelves: {} } as any}
-                        data={{ type: 'chart', labels: [], datasets: [{ label: 'Residual', data: model.residuals.map(p => ({ x: p.predicted, y: p.residual })) }], chartType: ChartType.SCATTER } as any}
-                        onElementClick={() => {}}
-                        onElementContextMenu={() => {}}
-                    />
-                </CardContent>
-            </Card>
-         </div>
-     )
-}
+    const isYesNo = model.summary.modelType === PredictiveModelType.LOGISTIC_REGRESSION;
+    const { forecast, influence, fit, misses } = useMemo(() => {
+        const sorted = _.orderBy(model.featureImportance, ['importance'], ['desc']);
+        return {
+            forecast: model.forecast && [{ label: 'So far', data: model.forecast.map(p => p.actual) }, { label: 'Forecast', data: model.forecast.map(p => p.predicted) }],
+            influence: { labels: sorted.map(d => d.feature), datasets: [{ label: 'Share of influence, %', data: sorted.map(d => d.importance) }] },
+            fit: [{ label: 'Rows', data: model.predictionVsActuals.map(p => ({ x: p.actual, y: p.predicted, r: 5 })) }],
+            misses: [{ label: 'Rows', data: model.residuals.map(p => ({ x: p.predicted, y: p.residual, r: 5 })) }],
+        };
+    }, [model]);
+    return (
+        <div className="p-6 space-y-6">
+            {forecast && <Plot title={`Forecast of ${model.summary.targetVariable}`} type={ChartType.LINE} labels={model.forecast!.map(p => p.label)} datasets={forecast} />}
+            {!forecast && <Plot title="What matters most" type={ChartType.BAR} {...influence} />}
+            {!isYesNo && <Plot title="Predicted and actual. A good model follows the diagonal." type={ChartType.SCATTER} datasets={fit} axes={['Actual', 'Predicted']} />}
+            {!isYesNo && <Plot title="Misses. A pattern here means the model leaves something out." type={ChartType.SCATTER} datasets={misses} axes={['Predicted', 'Miss']} />}
+        </div>
+    );
+};
 
 const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
     <div className="p-6 space-y-6">
         <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Sparkle size={18} /> AI Summary</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> Summary</CardTitle></CardHeader>
             <CardContent>
                 <FormattedInsight text={model.summary.aiSummary} />
                 <div className="mt-4 p-3 bg-secondary rounded-lg font-mono text-sm overflow-x-auto">
@@ -213,7 +174,7 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
             </CardContent>
         </Card>
         <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> Performance Metrics</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> Performance metrics</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 {model.performanceMetrics.map(metric => (
                     <div key={metric.name}>
@@ -227,7 +188,7 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
             </CardContent>
         </Card>
         <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><ListNumbers size={18} weight="bold" /> Coefficients</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><ListNumbers size={18} /> Coefficients</CardTitle></CardHeader>
             <CardContent>
                 <Table>
                     <TableHeader>
@@ -255,11 +216,11 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
 )
 
 const ResultTabs: FC<{ model: PredictiveModelResult }> = ({ model }) => {
-    const [activeTab, setActiveTab] = useState('summary');
+    const [activeTab, setActiveTab] = useState(model.forecast ? 'plots' : 'summary');
     
     const tabs = [
         { id: 'summary', label: 'Summary', icon: <Info size={16} /> },
-        { id: 'plots', label: 'Performance Plots', icon: <LineChart size={16} /> },
+        { id: 'plots', label: 'Charts', icon: <LineChart size={16} /> },
     ];
 
     if (model.summary.modelType === PredictiveModelType.LINEAR_REGRESSION) {
@@ -306,57 +267,43 @@ const ResultTabs: FC<{ model: PredictiveModelResult }> = ({ model }) => {
 }
 
 export const PredictiveStudioView: FC = () => {
-    const { blendedData, blendedFields, aiConfig, addPredictiveModel, predictiveModels } = useDashboard();
+    const { activeDataset, blendedFields, getRowsFor, addPredictiveModel, predictiveModels } = useDashboard();
     const [modelType, setModelType] = useState<PredictiveModelType | null>(null);
     const [targetVariable, setTargetVariable] = useState<Field | null>(null);
     const [featureVariables, setFeatureVariables] = useState<Field[]>([]);
     const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const fieldAnalysis = useMemo(() => {
-        const analysis: Record<string, { uniqueValues: number; isBinary: boolean; isMulticlass: boolean }> = {};
-        blendedFields.dimensions.forEach(field => {
-            const uniqueValues = new Set(blendedData.map(row => row[field.name]));
-            const uniqueCount = uniqueValues.size;
-            analysis[field.name] = {
-                uniqueValues: uniqueCount,
-                isBinary: uniqueCount === 2,
-                isMulticlass: uniqueCount > 2 && uniqueCount <= 20,
-            };
-        });
-        return analysis;
-    }, [blendedData, blendedFields.dimensions]);
+    // Another dataset has other fields
+    useEffect(() => {
+        setTargetVariable(null);
+        setFeatureVariables([]);
+    }, [activeDataset?.id]);
 
-    const availableModels = useMemo(() => ({
-        [PredictiveModelType.LINEAR_REGRESSION]: blendedFields.measures.length > 0,
-        [PredictiveModelType.LOGISTIC_REGRESSION]: blendedFields.dimensions.some(f => fieldAnalysis[f.name]?.isBinary),
-        [PredictiveModelType.CLASSIFICATION]: blendedFields.dimensions.some(f => fieldAnalysis[f.name]?.isMulticlass),
-        [PredictiveModelType.TIME_SERIES_FORECASTING]: blendedFields.measures.length > 0 && blendedFields.dimensions.some(f => f.type === FieldType.DATETIME),
-        [PredictiveModelType.RANDOM_FOREST_CLASSIFIER]: blendedFields.dimensions.some(f => fieldAnalysis[f.name]?.isBinary || fieldAnalysis[f.name]?.isMulticlass),
-        [PredictiveModelType.K_MEANS_CLUSTERING]: blendedFields.measures.length >= 2,
-    }), [blendedFields, fieldAnalysis]);
-
-    const availableTargets = useMemo(() => {
-        if (!modelType) return [];
-        switch (modelType) {
-            case PredictiveModelType.LINEAR_REGRESSION:
-            case PredictiveModelType.TIME_SERIES_FORECASTING:
-                return blendedFields.measures;
-            case PredictiveModelType.LOGISTIC_REGRESSION:
-                return blendedFields.dimensions.filter(f => fieldAnalysis[f.name]?.isBinary);
-            case PredictiveModelType.CLASSIFICATION:
-            case PredictiveModelType.RANDOM_FOREST_CLASSIFIER:
-                return blendedFields.dimensions.filter(f => fieldAnalysis[f.name]?.isBinary || fieldAnalysis[f.name]?.isMulticlass);
-            default:
-                return [];
+    const yesNoFields = useMemo(() => blendedFields.dimensions.filter(field => {
+        const values = new Set();
+        for (const row of getRowsFor(field.name)) {
+            if (row[field.name] != null) values.add(String(row[field.name]));
+            if (values.size > 2) return false;
         }
-    }, [modelType, blendedFields, fieldAnalysis]);
+        return values.size === 2;
+    }), [blendedFields, getRowsFor]);
+    const dateFields = blendedFields.dimensions.filter(f => f.type === FieldType.DATETIME);
+
+    const availableModels: Record<PredictiveModelType, boolean> = {
+        [PredictiveModelType.LINEAR_REGRESSION]: blendedFields.measures.length > 0,
+        [PredictiveModelType.LOGISTIC_REGRESSION]: yesNoFields.length > 0,
+        [PredictiveModelType.TIME_SERIES_FORECASTING]: blendedFields.measures.length > 0 && dateFields.length > 0,
+    };
+    const isForecast = modelType === PredictiveModelType.TIME_SERIES_FORECASTING;
+    const availableTargets = modelType === PredictiveModelType.LOGISTIC_REGRESSION ? yesNoFields : blendedFields.measures;
 
     const availableFeatures = useMemo(() => {
         if (!targetVariable) return [];
-        const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
-        return allFields.filter(f => f.name !== targetVariable.name);
-    }, [targetVariable, blendedFields]);
+        // Where a join repeats the target, only fields of its own source have one value per row
+        const { dimensions, measures } = activeDataset?.getTableFor(targetVariable.name).fields ?? blendedFields;
+        return isForecast ? dimensions.filter(f => f.type === FieldType.DATETIME) : [...dimensions, ...measures].filter(f => f.name !== targetVariable.name && !f.isCalculated);
+    }, [targetVariable, activeDataset, blendedFields, isForecast]);
 
     const handleModelTypeSelect = (type: PredictiveModelType) => {
         setModelType(type);
@@ -365,48 +312,41 @@ export const PredictiveStudioView: FC = () => {
     };
     
     const handleRunModel = async () => {
-        if (!modelType || !targetVariable || featureVariables.length === 0 || !aiConfig) {
-            notificationService.error("Please complete all steps to run the model.");
-            return;
-        }
-        if (modelType === PredictiveModelType.TIME_SERIES_FORECASTING && !featureVariables.some(f => f.type === FieldType.DATETIME)) {
-            notificationService.warning("Time series forecasting requires at least one date/time feature.");
-            return;
-        }
-
+        if (!modelType || !targetVariable || featureVariables.length === 0) return;
         setIsLoading(true);
+        // Lets the button show that it is busy before the calculation takes the thread
+        await new Promise(resolve => setTimeout(resolve, 30));
         try {
-            const result = await aiService.runPredictiveModel(aiConfig, modelType, targetVariable, featureVariables, blendedData);
+            const result = runPredictiveModel(modelType, targetVariable, featureVariables, getRowsFor(targetVariable.name));
             addPredictiveModel(result);
             setSelectedModelId(result.id);
-            notificationService.success("Model ran successfully!");
         } catch (e) {
-            notificationService.error(`Model run failed: ${(e as Error).message}`);
+            notificationService.error((e as Error).message);
         } finally {
             setIsLoading(false);
         }
-    }
+    };
 
     const toggleFeature = (field: Field) => {
+        // A forecast follows one date
+        if (isForecast) return setFeatureVariables([field]);
         setFeatureVariables(current => current.some(f => f.name === field.name) ? current.filter(f => f.name !== field.name) : [...current, field]);
     };
     
     const selectedModel = useMemo(() => predictiveModels.find(m => m.id === selectedModelId), [predictiveModels, selectedModelId]);
 
     const modelOptions: {type: PredictiveModelType, icon: ReactNode, desc: string}[] = [
-        { type: PredictiveModelType.LINEAR_REGRESSION, icon: <TrendingUp size={20}/>, desc: "Predict a continuous numeric value." },
-        { type: PredictiveModelType.LOGISTIC_REGRESSION, icon: <ToggleLeft size={20}/>, desc: "Predict one of two outcomes (e.g., yes/no)." },
-        { type: PredictiveModelType.RANDOM_FOREST_CLASSIFIER, icon: <Users size={20}/>, desc: "Predict a category using a powerful ensemble model." },
-        { type: PredictiveModelType.K_MEANS_CLUSTERING, icon: <Users size={20}/>, desc: "Discover natural groups or clusters in your data." },
-        { type: PredictiveModelType.TIME_SERIES_FORECASTING, icon: <Clock size={20}/>, desc: "Forecast future values based on time." },
+        { type: PredictiveModelType.LINEAR_REGRESSION, icon: <TrendingUp size={20}/>, desc: "Predict a number from other fields." },
+        { type: PredictiveModelType.LOGISTIC_REGRESSION, icon: <ToggleLeft size={20}/>, desc: "Predict one of two outcomes, such as yes or no." },
+        { type: PredictiveModelType.TIME_SERIES_FORECASTING, icon: <Clock size={20}/>, desc: "Continue a number into the future." },
     ];
     
     return (
         <div className="h-full flex flex-col bg-background">
-            <ViewHeader icon={<Brain size={24} />} title="Predictive Studio" showBackToDashboard={true} />
-            <div className="flex-grow flex flex-col lg:flex-row min-h-0">
+            <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
+            <div className="flex-grow flex flex-col lg:flex-row min-h-0 max-lg:overflow-y-auto">
                 <aside className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
-                    <Step step={1} title="Select Model Type" isComplete={!!modelType} isEnabled={true}>
+                    <Step step={1} title="Select model type" isComplete={!!modelType} isEnabled={true}>
                         <div className="space-y-3">
                             {modelOptions.map(opt => (
                                 <ModelTypeCard 
@@ -422,9 +362,10 @@ export const PredictiveStudioView: FC = () => {
                         </div>
                     </Step>
 
-                    <Step step={2} title="Select Target Variable" isComplete={!!targetVariable} isEnabled={!!modelType}>
+                    <Step step={2} title="Select target variable" isComplete={!!targetVariable} isEnabled={!!modelType}>
                         <p className="text-muted-foreground mb-2">What do you want to predict?</p>
                         <select
+                            aria-label="Field to predict"
                             value={targetVariable?.name || ''}
                             onChange={e => {
                                 setTargetVariable(availableTargets.find(f => f.name === e.target.value) || null);
@@ -433,14 +374,17 @@ export const PredictiveStudioView: FC = () => {
                             className={inputClasses}
                             disabled={!modelType}
                         >
-                            <option value="" disabled>Choose a metric...</option>
+                            <option value="" disabled>Choose a field</option>
                             {availableTargets.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
                         </select>
                     </Step>
 
-                    <Step step={3} title="Select Feature Variables" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
-                        <p className="text-muted-foreground mb-2">Which variables might influence the target?</p>
+                    <Step step={3} title="Select feature variables" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
+                        <p className="text-muted-foreground mb-2">{isForecast ? 'Which date should it follow?' : 'What might influence it?'}</p>
                         <div className="max-h-48 overflow-y-auto space-y-2 p-2 bg-secondary rounded-lg border">
+                            {targetVariable && availableFeatures.length === 0 && (
+                                <p className="p-1.5 text-sm text-muted-foreground">{targetVariable.simpleName} has no {isForecast ? 'date' : 'other field'} in its own source, so there is nothing to go by.</p>
+                            )}
                             {availableFeatures.map(field => (
                                 <label key={field.name} className="flex items-center gap-2 p-1.5 rounded hover:bg-background cursor-pointer">
                                     <input
@@ -461,24 +405,24 @@ export const PredictiveStudioView: FC = () => {
                             disabled={!targetVariable || featureVariables.length === 0 || isLoading}
                             className="w-full text-lg h-12"
                         >
-                            {isLoading ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current"></div> : <><Sparkle /> Run Model</>}
+                            {isLoading ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current"></div> : <>Run model</>}
                         </Button>
                     </div>
                 </aside>
 
-                <main className="flex-grow min-h-0">
+                <div className="flex-grow max-lg:flex-shrink-0 min-h-0">
                     {selectedModel ? (
-                        <ResultTabs model={selectedModel}/>
+                        <ResultTabs key={selectedModel.id} model={selectedModel} />
                     ) : (
                         <div className="flex-grow flex items-center justify-center text-center p-8">
                             <div>
                                 <Brain size={48} className="text-primary mx-auto mb-4" />
-                                <h2 className="text-xl font-bold font-display">Predictive Studio</h2>
+                                <h2 className="text-xl font-bold font-display">No model yet</h2>
                                 <p className="text-muted-foreground mt-2 max-w-sm">Configure your model on the left to get started. Once you run a model, the results will appear here.</p>
                             </div>
                         </div>
                     )}
-                </main>
+                </div>
 
                 <ModelHistoryPanel models={predictiveModels} selectedModelId={selectedModelId} onSelectModel={setSelectedModelId} />
             </div>

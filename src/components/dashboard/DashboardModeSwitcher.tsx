@@ -1,4 +1,4 @@
-import React, { FC, useState } from 'react';
+import { FC, useState } from 'react';
 import { Eye, Pencil, MessageSquare, Info } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Popover } from '../ui/Popover';
@@ -12,9 +12,9 @@ export const DashboardModeSwitcher: FC = () => {
     const [isOpen, setIsOpen] = useState(false);
 
     const modes = [
-        { id: 'view', label: 'View Mode', icon: <Eye size={16}/>, description: "Interact with the dashboard." },
-        { id: 'edit', label: 'Edit Mode', icon: <Pencil size={16}/>, description: "Add, move, and resize widgets." },
-        { id: 'comment', label: 'Comment Mode', icon: <MessageSquare size={16}/>, description: "Leave comments on widgets." },
+        { id: 'view', label: 'View mode', icon: <Eye size={16}/>, description: "Click, filter and explore." },
+        { id: 'edit', label: 'Edit mode', icon: <Pencil size={16}/>, description: "Add, move, and resize widgets." },
+        { id: 'comment', label: 'Comment mode', icon: <MessageSquare size={16}/>, description: "Leave comments on widgets." },
     ];
 
     const activeMode = modes.find(m => m.id === dashboardMode) || modes[0];
@@ -25,10 +25,10 @@ export const DashboardModeSwitcher: FC = () => {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             trigger={
-                <Tooltip content="Dashboard Mode" placement="bottom">
-                    <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} className="h-9 w-9 p-0" aria-label="Change dashboard mode">
+                <Tooltip content="Page mode" placement="bottom">
+                    <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} className="h-9 w-9 p-0" aria-label="Change page mode">
                         <span className="relative">
-                            <span className="icon-hover-anim">{activeMode.icon}</span>
+                            {activeMode.icon}
                             {isSpecialModeActive && <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
                         </span>
                     </Button>
@@ -54,11 +54,11 @@ export const DashboardModeSwitcher: FC = () => {
                         <div className="flex items-start gap-3">
                             <div className="mt-0.5"><Info size={16}/></div>
                             <div>
-                                <p className="font-medium">Help Mode</p>
+                                <p className="font-medium">Help mode</p>
                                 <p className="text-xs text-muted-foreground">Display helpful tooltips.</p>
                             </div>
                         </div>
-                        <Checkbox checked={isHelpModeActive} onCheckedChange={toggleHelpMode} />
+                        <Checkbox checked={isHelpModeActive} onCheckedChange={() => { toggleHelpMode(); close(); }} />
                     </label>
                 </div>
             )}

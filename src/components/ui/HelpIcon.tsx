@@ -22,7 +22,7 @@ export const HelpIcon: React.FC<{ helpText: React.ReactNode; className?: string 
                         e.stopPropagation();
                         setIsOpen(true);
                     }}
-                    className={cn("text-primary cursor-help animate-info-pulse rounded-full", className)}
+                    className={cn("text-primary cursor-help rounded-full", className)}
                     aria-label="Show help"
                 >
                     <Info size={16} />

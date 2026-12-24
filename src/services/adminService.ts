@@ -1,89 +1,22 @@
-const API_BASE_URL = '/api/admin';
+import { AIProviderType, User } from '../utils/types';
+import { api } from './http';
 
-const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    const response = await fetch(url, {
-        ...options,
-        credentials: 'include',
-        headers: {
-            'Content-Type': 'application/json',
-            ...options.headers,
-        },
-    });
-    if (!response.ok) {
-        throw new Error(await response.text());
-    }
-    return response.json();
-};
+export interface Overview { totalUsers: number; activeProviders: number; requestsToday: number; tokensToday: number; storedBytes: number }
+export interface UsageDay { date: string; newUsers: number; newWorkspaces: number; newWidgets: number; tokens: number }
+export interface SharedProvider { id: number; name: string; type: AIProviderType; enabled: boolean; priority: number; apiKeyMasked: string; keyUnreadable: boolean; config: { models?: string[] } | null }
+export interface AuditEntry { id: string; action: string; resource: string; afterJson: string; createdAt: string; admin: { name: string; email: string } | null }
+export type AdminUser = User & { suspended: boolean };
 
-export const getOverview = async () => {
-    return fetchWithAuth(`${API_BASE_URL}/overview`);
-};
+const post = <T>(path: string, body?: object) => api<T>(`/admin${path}`, { method: 'POST', body });
 
-export const getUsageStats = async (period: 'day' | 'week' | 'month' = 'month') => {
-    return fetchWithAuth(`${API_BASE_URL}/usage?period=${period}`);
-};
-
-export const getProviders = async () => {
-    return fetchWithAuth(`${API_BASE_URL}/providers`);
-};
-
-export const toggleProvider = async (id: number, enabled: boolean) => {
-    return fetchWithAuth(`${API_BASE_URL}/providers/${id}/toggle`, {
-        method: 'POST',
-        body: JSON.stringify({ enabled }),
-    });
-};
-
-export const setProviderPriority = async (id: number, priority: number) => {
-    return fetchWithAuth(`${API_BASE_URL}/providers/${id}/priority`, {
-        method: 'POST',
-        body: JSON.stringify({ priority }),
-    });
-};
-
-export const createProvider = async (data: any) => {
-    return fetchWithAuth(`${API_BASE_URL}/providers`, {
-        method: 'POST',
-        body: JSON.stringify(data),
-    });
-};
-
-export const deleteProvider = async (id: number) => {
-    return fetchWithAuth(`${API_BASE_URL}/providers/${id}/delete`, {
-        method: 'POST',
-    });
-};
-
-export const fetchProviderModels = async (type: string, config: any) => {
-    // Note: This calls the AI controller, not Admin controller, so the URL is different
-    // We can use the same fetchWithAuth if we want, or just fetch
-    return fetchWithAuth(`/api/ai/models`, {
-        method: 'POST',
-        body: JSON.stringify({ type, config }),
-    });
-};
-
-export const getUsers = async (skip = 0, take = 20, search = '') => {
-    return fetchWithAuth(`${API_BASE_URL}/users?skip=${skip}&take=${take}&search=${search}`);
-};
-
-export const suspendUser = async (id: string) => {
-    return fetchWithAuth(`${API_BASE_URL}/users/${id}/suspend`, {
-        method: 'POST',
-    });
-};
-
-export const getAuditLogs = async (skip = 0, take = 50) => {
-    return fetchWithAuth(`${API_BASE_URL}/audit?skip=${skip}&take=${take}`);
-};
-
-export const getSettings = async () => {
-    return fetchWithAuth(`${API_BASE_URL}/settings`);
-};
-
-export const updateSetting = async (key: string, value: any) => {
-    return fetchWithAuth(`${API_BASE_URL}/settings`, {
-        method: 'POST',
-        body: JSON.stringify({ key, value }),
-    });
-};
+export const getOverview = () => api<Overview>('/admin/overview');
+export const getUsage = () => api<UsageDay[]>('/admin/usage?period=month');
+export const getProviders = () => api<SharedProvider[]>('/admin/providers');
+export const createProvider = (provider: { name: string; type: string; apiKey: string; models: string[] }) => post('/providers', provider);
+export const toggleProvider = (id: number, enabled: boolean) => post(`/providers/${id}/toggle`, { enabled });
+export const deleteProvider = (id: number) => post(`/providers/${id}/delete`);
+export const getUsers = (search: string, skip: number, take: number) => api<{ users: AdminUser[]; total: number }>(`/admin/users?${new URLSearchParams({ search, skip: String(skip), take: String(take) })}`);
+export const setSuspended = (id: string, suspended: boolean) => post(`/users/${id}/suspend`, { suspended });
+export const getAuditLogs = () => api<AuditEntry[]>('/admin/audit?take=100');
+export const getSettings = () => api<{ allowSignups?: boolean }>('/admin/settings');
+export const setAllowSignups = (value: boolean) => post('/settings', { key: 'allowSignups', value });

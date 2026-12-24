@@ -1,0 +1,38 @@
+import _ from 'lodash';
+import { ChartType, FieldType, Pill, WidgetState } from './types';
+
+/** What people can pick. A map was only ever drawn as bars, so it is not offered. Widgets saved as one keep working. */
+export const CHART_CHOICES = Object.values(ChartType).filter(type => type !== ChartType.CONTROL && type !== ChartType.MAP);
+
+const isPoints = (type: ChartType) => type === ChartType.SCATTER || type === ChartType.BUBBLE;
+
+/** Switches the chart type and moves the fields to where that type looks for them. */
+export const switchChartType = (widget: WidgetState, chartType: ChartType): WidgetState => {
+    const { shelves } = widget;
+    const next = { ...widget, chartType, displayMode: chartType === ChartType.TABLE ? 'table' : 'chart' } as WidgetState;
+    const [measures, dimensions] = _.partition(
+        _.uniqBy<Pill>([...(shelves.rows || []), ...(shelves.columns || []), ...(shelves.category || []), ...(shelves.values || []), ...(shelves.values2 || [])], pill => `${pill.name}|${pill.aggregation}`),
+        pill => pill.type === FieldType.MEASURE,
+    );
+
+    if (isPoints(chartType)) {
+        if (measures.length < 2) return next;
+        if (isPoints(widget.chartType)) {
+            const needsSize = chartType === ChartType.BUBBLE && !shelves.values?.length && shelves.rows?.length;
+            return needsSize ? { ...next, shelves: { ...shelves, values: shelves.rows.slice(0, 1) } } : next;
+        }
+        const [x, y, size = y] = measures;
+        return { ...next, shelves: { ...shelves, columns: [x], rows: [y], values: chartType === ChartType.BUBBLE ? [size] : measures.slice(2), values2: [], category: dimensions.slice(0, 1) } };
+    }
+    if (isPoints(widget.chartType)) return switchChartType({ ...next, chartType: ChartType.BAR, shelves: { ...shelves, columns: [], rows: dimensions, values: measures, values2: [], category: [] } }, chartType);
+    if (chartType === ChartType.DUAL_AXIS && !shelves.values2?.length && shelves.values?.length > 1) {
+        return { ...next, shelves: { ...shelves, values: shelves.values.slice(0, 1), values2: shelves.values.slice(1) } };
+    }
+    if (widget.chartType === ChartType.DUAL_AXIS && shelves.values2?.length) {
+        return { ...next, shelves: { ...shelves, values: [...(shelves.values || []), ...shelves.values2], values2: [] } };
+    }
+    if (chartType === ChartType.HEATMAP && !shelves.columns?.length && shelves.rows?.length > 1) {
+        return { ...next, shelves: { ...shelves, rows: shelves.rows.slice(0, 1), columns: shelves.rows.slice(1, 2) } };
+    }
+    return next;
+};

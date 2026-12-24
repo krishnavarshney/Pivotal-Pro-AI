@@ -1,12 +1,15 @@
+import { v4 as newId } from 'uuid';
+import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import React, { useState, useEffect, useMemo } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Pill, FilterConfig, FilterCondition, FieldType, Field, AggregationType } from '../../utils/types';
+import { Pill, FilterConfig, FieldType, Field, AggregationType } from '../../utils/types';
+import { describeFilter } from '../../utils/describeFilter';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
 import { inputClasses, cn } from '../ui/utils';
-import { MultiValueInput } from '../ui/MultiValueInput';
-import { Funnel, MagnifyingGlass, TextT, Hash, Clock, X, CaretDown, CheckCircle } from 'phosphor-react';
+import { firstCondition, FilterInput } from './FilterInput';
+import { Filter as Funnel, Search as MagnifyingGlass, X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const FilterCard: React.FC<{
@@ -14,65 +17,17 @@ const FilterCard: React.FC<{
     onChange: (newConfig: FilterConfig) => void;
     onRemove: () => void;
 }> = ({ pill, onChange, onRemove }) => {
-    const [isExpanded, setExpanded] = useState(pill.filter ? Object.values(pill.filter).every(v => v !== undefined) === false : true);
-    const { blendedData } = useDashboard();
+    const { getFieldLabel } = useDashboard();
+    const [isExpanded, setExpanded] = useState(!pill.filter?.values?.length);
     const MotionSection = motion.section as any;
 
-    const allValuesForField = useMemo(() => {
-        if (!pill) return [];
-        return _.sortBy(_.uniq(blendedData.map(row => row[pill.name]).filter(v => v !== null && v !== undefined)));
-    }, [blendedData, pill]);
+    const summary = describeFilter(pill) || <span className="text-amber-600 dark:text-amber-400">Not set yet</span>;
 
-    const isMultiValue = [FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF].includes(pill.filter?.condition || FilterCondition.IS_ONE_OF);
-    const isRangeValue = pill.filter?.condition === FilterCondition.BETWEEN;
-
-    const summary = useMemo(() => {
-        if (!pill.filter || !pill.filter.values || pill.filter.values.length === 0) return <span className="text-amber-500">Not configured</span>;
-        const { condition, values } = pill.filter;
-        if (values.length > 2) return `${condition} ${values.length} values`;
-        return `${condition} ${values.join(' & ')}`;
-    }, [pill.filter]);
-
-    const renderFilterInput = () => {
-        if (!pill.filter) return null;
-        const config = pill.filter;
-        
-        if (pill.type === FieldType.DIMENSION || pill.type === FieldType.DATETIME) {
-            const conditionOptions = [FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF, FilterCondition.CONTAINS, FilterCondition.DOES_NOT_CONTAIN, FilterCondition.EQUALS, FilterCondition.NOT_EQUALS, FilterCondition.STARTS_WITH, FilterCondition.ENDS_WITH];
-            return (
-                <div className="space-y-3 p-3">
-                    <select value={config.condition} onChange={e => onChange({ ...config, condition: e.target.value as FilterCondition, values: [] })} className={inputClasses}>
-                        {conditionOptions.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    {isMultiValue ? (
-                        <MultiValueInput options={allValuesForField} selectedValues={config.values} onChange={v => onChange({ ...config, values: v })} />
-                    ) : (
-                        <input type="text" value={config.values[0] || ''} onChange={e => onChange({ ...config, values: [e.target.value] })} className={inputClasses} />
-                    )}
-                </div>
-            );
-        } else { // Measure
-            const conditionOptions = [FilterCondition.EQUALS, FilterCondition.NOT_EQUALS, FilterCondition.GREATER_THAN, FilterCondition.LESS_THAN, FilterCondition.GREATER_THAN_OR_EQUAL, FilterCondition.LESS_THAN_OR_EQUAL, FilterCondition.BETWEEN];
-            return (
-                <div className="space-y-3 p-3">
-                    <select value={config.condition} onChange={e => onChange({ ...config, condition: e.target.value as FilterCondition, values: [] })} className={inputClasses}>
-                        {conditionOptions.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    <div className="flex gap-2">
-                         <input type="number" value={config.values[0] || ''} onChange={e => onChange({ ...config, values: [parseFloat(e.target.value), config.values[1]] })} className={inputClasses} />
-                        {isRangeValue && <span className="p-2">and</span>}
-                        {isRangeValue && <input type="number" value={config.values[1] || ''} onChange={e => onChange({ ...config, values: [config.values[0], parseFloat(e.target.value)] })} className={inputClasses} />}
-                    </div>
-                </div>
-            );
-        }
-    };
-    
     return (
         <div className="bg-card rounded-lg border border-border">
             <header className="flex items-center p-3 cursor-pointer" onClick={() => setExpanded(!isExpanded)}>
-                <span className="flex-grow font-semibold text-sm text-foreground truncate pr-2">{pill.simpleName}</span>
-                <span className="text-xs text-muted-foreground truncate font-mono hidden sm:block">{summary}</span>
+                <span className="flex-grow font-semibold text-sm text-foreground truncate pr-2">{getFieldLabel(pill)}</span>
+                <span className="text-xs text-muted-foreground truncate hidden sm:block">{summary}</span>
                 <div className="flex items-center pl-2">
                     <button onClick={(e) => { e.stopPropagation(); onRemove(); }} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>
                     <CaretDown size={16} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
@@ -89,7 +44,7 @@ const FilterCard: React.FC<{
                         transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
                         className="overflow-hidden border-t border-border"
                     >
-                        {renderFilterInput()}
+                        {pill.filter && <div className="p-3"><FilterInput pill={pill} config={pill.filter} onChange={onChange} /></div>}
                     </MotionSection>
                 )}
             </AnimatePresence>
@@ -127,13 +82,13 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
     const handleAddField = (field: Field) => {
         const newPill: Pill = {
-            id: _.uniqueId('filter_'),
+            id: newId(),
             name: field.name,
             simpleName: field.simpleName,
             type: field.type,
             aggregation: field.type === FieldType.MEASURE ? AggregationType.SUM : AggregationType.COUNT,
             filter: {
-                condition: field.type === FieldType.DIMENSION ? FilterCondition.IS_ONE_OF : FilterCondition.GREATER_THAN,
+                condition: firstCondition(field.type),
                 values: []
             }
         };
@@ -160,7 +115,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%] max-w-4xl" className="h-[80vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Funnel size={20} /> Page Filters</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Funnel size={20} /> Page filters</DialogTitle>
                 </DialogHeader>
 
                 {!isReady ? (
@@ -185,7 +140,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                     <main className="flex-grow flex flex-col md:flex-row gap-6 p-6 min-h-0 overflow-y-auto">
                         {/* Left Panel: Available Fields */}
                         <div className="flex flex-col border border-border bg-secondary/30 rounded-xl p-3 md:w-1/2">
-                            <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Available Fields</h3>
+                            <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Available fields</h3>
                             <div className="relative mb-2 flex-shrink-0">
                                 <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                                 <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={cn(inputClasses, 'pl-8 h-9')} />
@@ -193,7 +148,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                             <div className="space-y-1 flex-grow overflow-y-auto">
                                 {availableFields.map(field => (
                                     <button key={field.name} onClick={() => handleAddField(field)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm text-left">
-                                        {field.type === FieldType.MEASURE ? <Hash className="text-green-500" /> : field.type === FieldType.DATETIME ? <Clock className="text-purple-500"/> : <TextT className="text-blue-500" />}
+                                        <FieldTypeIcon type={field.type} />
                                         <span className="font-medium">{field.simpleName}</span>
                                     </button>
                                 ))}
@@ -202,7 +157,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                         
                         {/* Right Panel: Active Filters */}
                         <div className="flex flex-col border border-border bg-secondary/30 rounded-xl p-3 md:w-1/2">
-                             <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Active Filters ({localFilters.length})</h3>
+                             <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Active filters ({localFilters.length})</h3>
                             <div className="space-y-2 flex-grow overflow-y-auto">
                                 {localFilters.length > 0 ? (
                                     localFilters.map(pill => (
@@ -225,7 +180,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
-                    <Button onClick={handleSave}><CheckCircle size={16}/> Apply Filters</Button>
+                    <Button onClick={handleSave}><CheckCircle size={16}/> Apply filters</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

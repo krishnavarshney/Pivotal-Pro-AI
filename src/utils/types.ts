@@ -1,5 +1,7 @@
+import type { Trend } from './dataProcessing/trend';
 import { createContext, ReactNode, RefObject, Dispatch, SetStateAction } from 'react';
-import { Layout } from 'react-grid-layout';
+import type { Layout } from 'react-grid-layout';
+import type { Dataset } from './dataProcessing/blending';
 
 export const DashboardContext = createContext<DashboardContextProps | null>(null);
 
@@ -32,11 +34,6 @@ export interface ShelfPillDragItem {
     shelfId: keyof WidgetState['shelves'] | 'globalFilters';
 }
 
-export interface StudioFieldDragItem {
-    field: Field;
-    sourceType: FieldType;
-}
-
 export interface RelationshipFieldDragItem {
     sourceId: string;
     sourceName: string;
@@ -60,6 +57,8 @@ export enum FieldType {
 export interface Field {
     name: string;
     simpleName: string;
+    /** The name without its source, when `simpleName` had to say which source it is from. */
+    columnName?: string;
     type: FieldType;
     isCalculated?: boolean;
     formula?: string; // For numeric calculations
@@ -99,11 +98,23 @@ export interface FilterConfig {
     values: any[];
 }
 
+export interface Confirmation {
+    title: string;
+    message: string;
+    onConfirm: () => void;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    onCancel?: () => void;
+}
+
 export interface ValueFormat {
     prefix?: string;
     suffix?: string;
     decimalPlaces?: number;
 }
+
+/** How dates are grouped. 'exact' keeps every date as it is. */
+export type DateGrain = 'exact' | 'minute' | 'hour' | 'day' | 'month' | 'quarter' | 'year';
 
 export interface Pill {
     id: string;
@@ -115,6 +126,8 @@ export interface Pill {
     formula?: string;
     formatting?: ValueFormat;
     filter?: FilterConfig;
+    /** Left out, charts pick one from the time the data covers and tables show every date. */
+    dateGrain?: DateGrain;
 }
 
 export enum ChartType {
@@ -193,9 +206,10 @@ export interface WidgetState {
     title: string;
     chartType: ChartType;
     displayMode: WidgetDisplayMode;
-    pageId: string;
-    configuration: any;
-    layouts: any;
+    /** Set when the widget is placed on a page. Templates have none. */
+    pageId?: string;
+    configuration?: any;
+    layouts?: any;
     shelves: {
         columns: Pill[];
         rows: Pill[];
@@ -214,9 +228,9 @@ export interface WidgetState {
     chartSettings?: ChartSettings;
     drillPath?: { fieldName: string; value: any }[];
     kpiSettings?: {
-        primaryValueIndex: number;
-        secondaryValueIndex?: number;
-        comparisonMode: 'value' | 'percentage';
+        /** A field name, 'none' for no comparison, or unset to use the first date field */
+        dateField?: string;
+        riseIs?: 'good' | 'bad' | 'neutral';
     };
     mapSettings?: {
         geoField: string | null;
@@ -276,14 +290,14 @@ export interface DashboardPage {
     bookmarks: Bookmark[];
     collapsedRows: string[];
     workspaceId?: string;
-    configuration?: any;
-    widgetsData?: any;
 }
 
 export interface Workspace {
     id: string;
     name: string;
     pages: DashboardPage[];
+    /** Relationships, parameters, layouts, templates and insights. Saved with the workspace. */
+    settings?: Record<string, any>;
 }
 
 export interface UndoableState {
@@ -347,13 +361,21 @@ export interface MergeColumnsPayload {
     deleteOriginals: boolean;
 }
 
+export interface MergeColumnsRequest {
+    availableFields: Field[];
+    rows: any[];
+    /** Picked already when the dialog opens. */
+    firstField?: string;
+    onConfirm: (payload: MergeColumnsPayload) => void;
+}
+
 export interface Transformation {
     id: string;
     type: TransformationType;
     payload: any;
 }
 
-export type ConnectorType = 'postgresql' | 'mysql' | 'google_analytics' | 'salesforce' | 'rest_api' | 'csv' | 'excel' | 'parquet';
+export type ConnectorType = 'rest_api' | 'csv' | 'excel';
 
 export interface Connector {
     id: ConnectorType;
@@ -365,9 +387,6 @@ export interface Connector {
 
 export type ConnectionDetails = {
     type: ConnectorType;
-    // Database
-    host?: string; port?: number; database?: string; username?: string;
-    // API
     baseUrl?: string; authMethod?: 'api_key' | 'bearer' | 'none'; apiKey?: string; apiHeader?: string;
 };
 
@@ -385,11 +404,9 @@ export interface DataSource {
     status: 'connected' | 'disconnected' | 'pending' | 'syncing' | 'error';
     lastSync?: string; // ISO date string
     connectionDetails?: ConnectionDetails;
-    // New properties for DataSourcesView
-    health?: number; // 0-100
-    size?: number; // in MB
-    tables?: number;
-    queryTime?: number; // in ms
+    rowCount?: number;
+    /** Compressed size on the server. */
+    byteSize?: number;
     icon?: 'database' | 'file-spreadsheet' | 'cloud' | 'api';
     technology?: string;
     transformations?: Transformation[];
@@ -423,8 +440,8 @@ export interface TableRow {
 export type ProcessedData =
     | { type: 'loading', message?: string }
     | { type: 'nodata', message: string }
-    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, secondaryValue?: { value: number | null, label: string, formatted: string } }
-    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType }
+    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend }
+    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string }
     | { type: 'sankey', nodes: { name: string }[], links: { source: string, target: string, value: number }[] }
     | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[] }
     | { type: 'heatmap', rowLabels: string[], colLabels: string[], data: (number | null)[][], valuePill: Pill };
@@ -464,6 +481,8 @@ export interface AIConfig {
     providers: {
         [key in AIProviderType]: AIProviderConfig;
     };
+    /** Providers the site has a key for. The server computes it. */
+    sharedProviders?: string[];
 }
 
 export type ChatContext = {
@@ -491,18 +510,6 @@ export interface AiDataSuggestion {
     payload: any;
 }
 
-export interface AiInsightNextStep {
-    description: string;
-}
-
-export interface AiInsight {
-    id: string;
-    timestamp: string;
-    summary: string;
-    keyTakeaways: string[];
-    nextSteps: AiInsightNextStep[];
-}
-
 export enum InsightType {
     ANOMALY = 'Anomaly',
     TREND = 'Trend',
@@ -522,18 +529,19 @@ export interface Insight {
     title: string;
     description: string;
     type: InsightType;
-    confidence: number;
     status: InsightStatus;
     dataSource: string;
     timestamp: string; // ISO string
-    suggestedChartPrompt: string;
+    /** Set on findings from AI. The chart is made from this text. */
+    suggestedChartPrompt?: string;
+    /** Set on findings calculated in the browser. The chart is ready. */
+    widget?: WidgetState;
 }
 
 export interface ProactiveInsight {
     title: string;
     summary: string;
     type: InsightType;
-    confidence: number;
     involvedFields: string[];
     suggestedChartPrompt: string;
 }
@@ -614,11 +622,6 @@ export type CrossFilterState = {
 
 export type ControlFilterState = Record<string, Pill>;
 
-export interface ExplorerState {
-    initialFilters: Pill[];
-    initialSearchTerm: string;
-}
-
 export interface ToastNotification {
     id: string;
     message: string;
@@ -688,23 +691,19 @@ export interface Template {
     id: string;
     name: string;
     description: string;
-    category: string;
     page: Partial<DashboardPage>;
     requiredFields: TemplateField[];
-    difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
-    rating: number; // from 1 to 5
-    downloads: number;
-    tags: string[];
-    includedWidgets: string[];
-    setupTime: string;
 }
 
 export interface WhatIfResult {
+    baseline: number;
+    rSquared: number;
     predictedValue: number;
     confidenceInterval: [number, number];
     sensitivityAnalysis: {
         variable: string;
-        impact: number; // e.g., a percentage
+        /** In the unit of the target. */
+        impact: number;
     }[];
 }
 
@@ -715,16 +714,13 @@ export interface AdvancedAnalysisResult {
         heading: string;
         content: string;
     }[];
-    // FIX: Added 'whatIfResult' property to the interface to allow for what-if analysis results.
-    whatIfResult?: WhatIfResult;
 }
 
-export type AdvancedAnalysisType = 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CLUSTERING' | 'WHAT_IF';
 
 export interface SearchableItem {
     id: string;
     /** The category for grouping items in the command palette. */
-    category: 'Actions' | 'Navigation' | 'Dashboards' | 'Widgets' | 'Quick Settings';
+    category: 'Actions' | 'Navigation' | 'Pages' | 'Widgets' | 'Quick Settings';
     title: string;
     description?: string;
     context?: string;
@@ -735,24 +731,21 @@ export interface SearchableItem {
 
 export interface AuthContextProps {
     user: User | null;
-    token: string | null;
     isAuthenticated: boolean;
     isLoading: boolean;
     login: (email: string, password: string) => Promise<void>;
     signup: (name: string, email: string, password: string) => Promise<void>;
-    logout: () => void;
+    logout: () => Promise<void>;
+    deleteAccount: () => Promise<void>;
     revalidate: () => Promise<void>;
 }
 
 
-// --- Predictive Studio Types ---
+// --- Predict Types ---
 export enum PredictiveModelType {
     LINEAR_REGRESSION = 'Linear Regression',
     LOGISTIC_REGRESSION = 'Logistic Regression (Binary)',
-    CLASSIFICATION = 'Classification (Multiclass)',
     TIME_SERIES_FORECASTING = 'Time Series Forecasting',
-    RANDOM_FOREST_CLASSIFIER = 'Random Forest Classifier',
-    K_MEANS_CLUSTERING = 'K-Means Clustering',
 }
 
 export interface PerformanceMetric {
@@ -790,90 +783,96 @@ export interface PredictiveModelResult {
     coefficients: ModelCoefficient[];
     predictionVsActuals: { actual: number; predicted: number; }[];
     residuals: { predicted: number; residual: number; }[];
+    /** Past values followed by the predicted ones. Only for forecasts. */
+    forecast?: { label: string; actual: number | null; predicted: number | null }[];
 }
 
-export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub' | 'onboarding';
+export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub' | 'summary';
+
+export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
 
 export type DashboardMode = 'view' | 'comment' | 'edit';
 
-export type TourName = 'dashboard' | 'widgetEditor' | 'dataStudio' | 'dataModeler' | 'stories' | 'predictive';
-
-export interface OnboardingStep {
-    elementId: string;
-    title: string;
-    content: string;
-    placement: 'top' | 'bottom' | 'left' | 'right';
-    preAction?: (actions: { startOnboardingTour: (tour: TourName, step?: number) => void }) => void;
-}
-
-export interface OnboardingState {
-    isTourActive: boolean;
-    currentTour: TourName | null;
-    currentStep: number;
-    completedTours: TourName[];
-}
-
-export interface GettingStartedGuideItem {
-    id: TourName;
-    title: string;
-    description: string;
-    icon: ReactNode;
-    view: CurrentView;
-}
-
-
-// FIX: Added the missing `DataContextProps` interface and updated `DashboardContextProps` to extend it, which resolves a circular dependency and type export error between the data and dashboard providers.
 export interface UploadProgress {
     fileName: string;
     progress: number; // 0-100
-    stage: 'uploading' | 'parsing' | 'processing' | 'complete' | 'error';
+    stage: 'uploading' | 'parsing' | 'error';
     message: string;
     fileSize?: number;
-    uploadedSize?: number;
 }
 
 export interface DataContextProps {
+    /** As imported. Steps from Clean are applied in `transformedSources`. */
     dataSources: Map<string, DataSource>;
+    transformedSources: Map<string, DataSource>;
+    /** Linked sources form one dataset, every other source is its own. */
+    datasets: Dataset[];
+    activeDataset: Dataset | undefined;
+    /** The source chosen last. In a joined dataset it need not be the first one. */
+    activeSourceId: string | null;
+    setActiveDataset: (sourceId: string) => void;
     relationships: Relationship[];
     dataModelerLayout: DataModelerLayout;
     dataStudioCanvasLayout: DataStudioCanvasLayout;
     parameters: Parameter[];
+    /** Rows and fields of the active dataset. */
     blendedData: any[];
     blendedFields: { dimensions: Field[]; measures: Field[] };
-    addDataSourceFromFile: (file: File) => Promise<void>;
-    loadSampleData: (sampleKey: 'sales' | 'iris' | 'both') => void;
-    runHealthCheck: () => void;
-    removeDataSource: (id: string) => void;
+    /** The rows to calculate this field from, without repeats from a join. */
+    getRowsFor: (fieldName: string) => any[];
+    /** The short name, with its source while another joined source uses the same name. */
+    getFieldLabel: (field: Pick<Pill, 'name' | 'simpleName'>) => string;
+    /** A few rows of the active dataset with short field names, for AI prompts. */
+    getSampleRows: (count: number) => Record<string, any>[];
+    getWidgetDataset: (widget: WidgetState) => { dataset: Dataset | undefined; missing: string[]; rows: any[] };
+    openWorkspace: (workspace: Workspace) => Promise<void>;
+    /** These three give the id of the new source, or null when it could not be added. */
+    addDataSourceFromFile: (file: File) => Promise<string | null>;
+    loadSampleData: (sampleKey: 'sales' | 'iris' | 'both') => Promise<string | null>;
+    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<string | null>;
+    /** Asks once more for rows that could not be loaded. */
+    reloadRows: (source: DataSource) => Promise<void>;
+    refreshApiDataSource: (source: DataSource) => Promise<void>;
+    removeDataSource: (id: string) => Promise<void>;
     setRelationships: Dispatch<SetStateAction<Relationship[]>>;
     setDataModelerLayout: Dispatch<SetStateAction<DataModelerLayout>>;
     setDataStudioCanvasLayout: Dispatch<SetStateAction<DataStudioCanvasLayout>>;
     getTransformationsForSource: (sourceId: string) => Transformation[];
-    applyTransformations: (sourceId: string, newTransforms: Transformation[]) => void;
-    addTransformation: (sourceId: string, type: TransformationType, payload: any) => void;
-    removeTransformation: (sourceId: string, transformId: string) => void;
-    resetAllTransformations: (sourceId: string) => void;
-    addCalculatedField: (sourceId: string, fieldName: string, formula: string) => void;
+    /** Only saves, and says whether that worked. Screens change steps through `useFieldChanges`, so that widgets follow. */
+    applyTransformations: (sourceId: string, newTransforms: Transformation[]) => Promise<boolean>;
     addParameter: (p: Omit<Parameter, 'id'>) => void;
     updateParameter: (id: string, updates: Partial<Parameter>) => void;
     removeParameter: (id: string) => void;
-    refreshApiDataSource: (source: DataSource) => Promise<void>;
-    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<void>;
-    loadDataSources: (workspaceId: string) => Promise<void>;
     isDataSourcesLoading: boolean;
     uploadProgress: UploadProgress | null;
     setUploadProgress: Dispatch<SetStateAction<UploadProgress | null>>;
+}
+
+export interface DashboardContextProps extends DataContextProps {
+    addTransformation: (sourceId: string, type: TransformationType, payload: any) => Promise<void>;
+    removeTransformation: (sourceId: string, transformId: string) => Promise<void>;
+    reorderTransformations: (sourceId: string, steps: Transformation[]) => Promise<void>;
+    addCalculatedField: (sourceId: string, fieldName: string, formula: string, fieldType: FieldType) => Promise<void>;
+    /** Which widgets a source or a join takes with it, as a sentence. Empty when there are none. */
+    describeLossWithout: (gone: { sourceId?: string; joinIds?: string[] }) => string;
+    isWorkspacesLoading: boolean;
+    loadError: string | null;
+    reload: () => Promise<void>;
     performanceTimings: Map<string, number>;
     aiConfig: AIConfig | null;
+    /** Why the AI settings did not load. Empty while loading and once loaded. */
+    aiConfigError: string;
+    reloadAiConfig: () => void;
+    isAiReady: boolean;
     aiChatHistory: AiChatMessage[];
     insights: Insight[];
-    isGeneratingInsights: boolean;
     themeConfig: ThemeConfig;
     chartLibrary: ChartLibrary;
     dashboardDefaults: DashboardDefaults;
     contextMenu: { x: number; y: number; items: ContextMenuItem[] } | null;
     currentView: CurrentView;
-    explorerState: ExplorerState | null;
     studioSourceId: string | null;
+    settingsTab: SettingsTab;
     toastNotifications: ToastNotification[];
     allNotifications: ToastNotification[];
     unreadNotificationCount: number;
@@ -882,8 +881,6 @@ export interface DataContextProps {
     scrollToWidgetId: string | null;
     dashboardMode: DashboardMode;
     isHelpModeActive: boolean;
-    activeDatasetId: string | 'blended';
-    isGettingStartedModalOpen: boolean;
     workspaces: Workspace[];
     activePageId: string | null;
     activePage: DashboardPage | undefined;
@@ -897,21 +894,14 @@ export interface DataContextProps {
     controlFilters: ControlFilterState;
     canUndo: boolean;
     canRedo: boolean;
-    refetchCounter: number;
+    pages: DashboardPage[];
     predictiveModels: PredictiveModelResult[];
     newlyAddedPillId: string | null;
     selectedWidgetIds: string[];
-    onboardingState: OnboardingState;
 
     // Callbacks & Setters
-    openGettingStartedModal: () => void;
-    closeGettingStartedModal: () => void;
-    startOnboardingTour: (tour: TourName, step?: number) => void;
-    advanceOnboardingStep: (direction: 'next' | 'back') => void;
-    exitOnboarding: () => void;
     setWidgetPerformance: (widgetId: string, duration: number) => void;
-    triggerWidgetRefetch: () => void;
-    saveAiConfig: Dispatch<SetStateAction<AIConfig | null>>;
+    saveAiConfig: (config: AIConfig) => Promise<void>;
     sendAiChatMessage: (message: string, context?: ChatContext) => Promise<void>;
     clearAiChatHistory: () => void;
     // FIX: Changed suggestion type to AiWidgetSuggestion.
@@ -920,8 +910,7 @@ export interface DataContextProps {
     setChatContext: Dispatch<SetStateAction<ChatContext>>;
     setInsights: Dispatch<SetStateAction<Insight[]>>;
     generateNewInsights: () => Promise<void>;
-    updateInsightStatus: (id: string, status: InsightStatus) => void;
-    exploreInsight: (prompt: string) => void;
+    updateInsightStatus: (insight: Insight, status: InsightStatus) => void;
     inspectInsight: (insight: Insight) => Promise<void>;
     setThemeConfig: Dispatch<SetStateAction<ThemeConfig>>;
     toggleThemeMode: () => void;
@@ -939,11 +928,12 @@ export interface DataContextProps {
     setScrollToWidgetId: Dispatch<SetStateAction<string | null>>;
     setDashboardMode: Dispatch<SetStateAction<DashboardMode>>;
     toggleHelpMode: () => void;
-    setActiveDataset: (datasetId: string | 'blended') => void;
     setWorkspaces: (updater: SetStateAction<Workspace[]>) => void;
     setActivePageId: Dispatch<SetStateAction<string | null>>;
     addPage: () => void;
-    addNewPage: (page: DashboardPage) => void;
+    addNewPage: (template?: Partial<DashboardPage>) => string | null;
+    /** Puts copies of these widgets on a page that has none. */
+    fillPage: (id: string, contents: Pick<DashboardPage, 'widgets' | 'layouts'>) => void;
     removePage: (id: string) => void;
     updatePage: (pageId: string, updates: Partial<DashboardPage> | ((page: DashboardPage) => DashboardPage)) => void;
     duplicatePage: (pageId: string) => void;
@@ -960,32 +950,29 @@ export interface DataContextProps {
     handleWidgetAddToStory: (widgetId: string) => void;
     createStoryFromWidget: (widgetId: string) => void;
     addWidgetToStory: (storyId: string, widgetId: string) => void;
-    saveStory: (story: Story) => void;
+    saveStory: (story: Story) => Promise<void>;
     removeStory: (id: string) => void;
     handleExportDashboard: () => void;
-    saveStateToLocalStorage: () => void;
+    exportWidget: (widget: WidgetState, format: 'CSV' | 'XLSX') => Promise<void>;
     clearApplicationState: () => void;
     addComment: (widgetId: string, position: { x: number; y: number }) => void;
     updateComment: (commentId: string, messages: DashboardCommentMessage[]) => void;
     deleteComment: (commentId: string) => void;
     runAdvancedAnalysis: (widgetId: string, analysisType: 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CLUSTERING') => Promise<void>;
-    // FIX: Added 'runWhatIfAnalysis' to the interface.
-    runWhatIfAnalysis: (widgetId: string, scenarioConfig: { targetMetric: string, modifiedVariables: { [key: string]: number } }) => Promise<void>;
     getWidgetAnalysisText: (widget: WidgetState, tone?: StoryTone) => Promise<string | null>;
     // FIX: Added 'runWidgetAnalysis' to the interface.
     runWidgetAnalysis: (widget: WidgetState, tone?: StoryTone) => Promise<void>;
     generateStoryFromPage: (pageId: string, title: string, tone: StoryTone) => Promise<void>;
-    generateStoryFromInsights: (insights: Insight[]) => Promise<void>;
     createPageFromTemplate: (template: Template, mappings: Map<string, string>) => void;
     createTemplateFromPage: (page: DashboardPage, templateDetails: Omit<Template, 'id' | 'page' | 'requiredFields'>) => void;
     handleGenerateAiDashboard: () => Promise<void>;
     addPredictiveModel: (model: PredictiveModelResult) => void;
     openWidgetEditorModal: (widgetId?: string | null) => void;
+    openEditorWith: (widget: WidgetState) => void;
     openWidgetEditorForNewWidget: (chartType?: ChartType) => void;
     saveEditingWidget: () => void;
     // FIX: Changed suggestion type to AiWidgetSuggestion.
     populateEditorFromAI: (suggestion: AiWidgetSuggestion) => void;
-    openEditorWithAIPrompt: (prompt: string) => void;
     resolveNlpAmbiguity: (term: string, fieldSimpleName: string) => void;
     handleNlpFilterQuery: (query: string) => Promise<void>;
     setNewlyAddedPillId: Dispatch<SetStateAction<string | null>>;
@@ -995,32 +982,33 @@ export interface DataContextProps {
     deselectAllWidgets: () => void;
     exportSelectedWidgets: (format: 'PDF' | 'CSV' | 'XLSX') => Promise<void>;
     discussSelectedWithAI: () => Promise<void>;
-    addSelectedToStory: () => void;
+    addSelectedToStory: () => Promise<void>;
+    transferWidgetToPage: (pageId: string, suggestion: AiWidgetSuggestion) => void;
 
     // Modal Manager props
     isWidgetEditorModalOpen: boolean;
     editingWidgetState: WidgetState | null;
-    widgetEditorAIPrompt: string | null;
     filterConfigModalState: { isOpen: boolean; pill: Pill | null; onSave: ((p: Pill) => void) | null; onBack?: () => void };
     isPageFiltersModalOpen: boolean;
     selectFieldModalState: { isOpen: boolean, onSave?: (pill: Pill) => void };
     isChatModalOpen: boolean;
     addFieldModalState: { isOpen: boolean; sourceId: string | null; initialStep?: 'formula' | 'grouping' };
     valueFormatModalState: { isOpen: boolean; pill: Pill | null; onSave: ((f: ValueFormat) => void) | null };
-    confirmationModalState: { isOpen: boolean; title: string; message: string; onConfirm: () => void } | null;
+    confirmationModalState: { isOpen: boolean } & Confirmation | null;
     inputModalState: { isOpen: boolean; title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string } | null;
     isParameterModalOpen: boolean;
     isAddControlModalOpen: boolean;
-    isTemplateModalOpen: boolean;
     templatePreviewModalState: { isOpen: boolean; template: Template | null };
     fieldMappingModalState: { isOpen: boolean; template: Template | null; onBack?: () => void };
     createTemplateModalState: { isOpen: boolean; page: DashboardPage | null };
     isCommandPaletteOpen: boolean;
     addToStoryModalState: { isOpen: boolean; widgetId: string | null };
     splitColumnModalState: { isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void };
-    mergeColumnsModalState: { isOpen: boolean; onConfirm: (payload: any) => void; availableFields: Field[] };
+    mergeColumnsModalState: MergeColumnsRequest | null;
     advancedAnalysisModalState: { isOpen: boolean; result: AdvancedAnalysisResult | null; title: string };
-    activeCommentThread: DashboardComment | null;
+    /** The comment in the open window. Only comments of the page on screen. */
+    activeComment: DashboardComment | undefined;
+    commentDraft: RefObject<string>;
     whatIfConfigModalState: { isOpen: boolean; widgetId: string | null };
     isGenerateStoryModalOpen: boolean;
     focusedWidgetId: string | null;
@@ -1031,7 +1019,6 @@ export interface DataContextProps {
     dataSourceConnectionModalState: { isOpen: boolean; connector: Connector | null };
     nlpDisambiguationModalState: { isOpen: boolean; term: string; fields: string[] };
     setEditingWidgetState: Dispatch<SetStateAction<WidgetState | null>>;
-    setWidgetEditorAIPrompt: Dispatch<SetStateAction<string | null>>;
     closeWidgetEditorModal: () => void;
     updateEditingWidget: (update: Partial<WidgetState> | ((prevState: WidgetState) => WidgetState)) => void;
     openFilterConfigModal: (pill: Pill, onSave: (p: Pill) => void, onBack?: () => void) => void;
@@ -1046,7 +1033,8 @@ export interface DataContextProps {
     closeAddFieldModal: () => void;
     openValueFormatModal: (pill: Pill, onSave: (f: ValueFormat) => void) => void;
     closeValueFormatModal: () => void;
-    openConfirmationModal: (config: { title: string; message: string; onConfirm: () => void; }) => void;
+    openConfirmationModal: (config: Confirmation) => void;
+    signOut: () => Promise<void>;
     closeConfirmationModal: () => void;
     openInputModal: (config: { title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string; }) => void;
     closeInputModal: () => void;
@@ -1054,8 +1042,6 @@ export interface DataContextProps {
     closeParameterModal: () => void;
     openAddControlModal: () => void;
     closeAddControlModal: () => void;
-    openTemplateModal: () => void;
-    closeTemplateModal: () => void;
     openTemplatePreviewModal: (template: Template) => void;
     closeTemplatePreviewModal: () => void;
     openFieldMappingModal: (template: Template, onBack?: () => void) => void;
@@ -1068,11 +1054,12 @@ export interface DataContextProps {
     setAddToStoryModalState: Dispatch<SetStateAction<{ isOpen: boolean; widgetId: string | null }>>;
     openSplitColumnModal: (field: Field, onConfirm: (payload: any) => void) => void;
     closeSplitColumnModal: () => void;
-    openMergeColumnsModal: (onConfirm: (payload: any) => void, availableFields: Field[]) => void;
+    openMergeColumnsModal: (request: MergeColumnsRequest) => void;
     closeMergeColumnsModal: () => void;
     openAdvancedAnalysisModal: (result: AdvancedAnalysisResult, title: string) => void;
     closeAdvancedAnalysisModal: () => void;
-    setActiveCommentThread: Dispatch<SetStateAction<DashboardComment | null>>;
+    openComment: (commentId: string) => void;
+    closeComment: () => void;
     openWhatIfConfigModal: (widgetId: string) => void;
     closeWhatIfConfigModal: () => void;
     openGenerateStoryModal: () => void;
@@ -1080,7 +1067,7 @@ export interface DataContextProps {
     setFocusedWidgetId: Dispatch<SetStateAction<string | null>>;
     openDataLineageModal: (widgetId: string) => void;
     closeDataLineageModal: () => void;
-    saveWidget: (widget: WidgetState, layoutOverride?: Partial<Omit<WidgetLayout, 'i'>>) => Promise<void>;
+    saveWidget: (widget: WidgetState, placement?: Partial<Omit<WidgetLayout, 'i'>>, pageId?: string | null) => string | null;
     openPerformanceAnalyzer: () => void;
     closePerformanceAnalyzer: () => void;
     openAiInsightStarterModal: () => void;
@@ -1106,6 +1093,5 @@ export interface DataContextProps {
     handleImportDashboard: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-export type DashboardContextProps = DataContextProps;
 
 

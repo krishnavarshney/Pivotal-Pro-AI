@@ -1,9 +1,10 @@
 import * as React from "react"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
-import { Check, ChevronRight, Circle } from "lucide-react"
-import { motion, AnimatePresence } from "framer-motion"
+import { Check, Circle } from "lucide-react"
+import { motion } from "framer-motion"
 
 import { cn } from "./utils"
+import { useEscape } from "../../hooks/useLayer"
 
 const DropdownMenu = DropdownMenuPrimitive.Root
 
@@ -17,10 +18,17 @@ const DropdownMenuSub = DropdownMenuPrimitive.Sub
 
 const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup
 
+// Counts an open menu as a layer, so page shortcuts stay quiet. Radix closes it on Escape itself and
+// marks the key as handled, which is why there is nothing to do here and no second layer closes.
+const MenuLayer = () => {
+  useEscape(true, () => {})
+  return null
+}
+
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, sideOffset = 4, ...props }) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       asChild
@@ -34,6 +42,7 @@ const DropdownMenuContent = React.forwardRef<
         exit={{ opacity: 0, scale: 0.95 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
       >
+        <MenuLayer />
         <div className={cn("relative flex flex-col gap-1")}>
             {props.children}
         </div>

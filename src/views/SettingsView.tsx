@@ -1,7 +1,9 @@
-import React, { useState, FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import { Palette, Bot, BarChart, Settings, AlertTriangle, User } from 'lucide-react';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { cn } from '../components/ui/utils';
+import { useDashboard } from '../contexts/DashboardProvider';
+import { SettingsTab } from '../utils/types';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { AppearanceSettings } from './settings/AppearanceSettings';
@@ -14,19 +16,17 @@ import { ProfileSettings } from './settings/ProfileSettings';
 // FIX: Add aliasing for motion component to fix TypeScript errors.
 const MotionDiv = motion.div;
 
-type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
-
 const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
     { id: 'profile', label: 'Profile', icon: <User size={20} /> },
     { id: 'appearance', label: 'Appearance', icon: <Palette size={20} /> },
-    { id: 'ai', label: 'AI Provider', icon: <Bot size={20} /> },
+    { id: 'ai', label: 'AI provider', icon: <Bot size={20} /> },
     { id: 'defaults', label: 'Defaults', icon: <BarChart size={20} /> },
-    { id: 'engine', label: 'Chart Engine', icon: <Settings size={20} /> },
-    { id: 'danger', label: 'Danger Zone', icon: <AlertTriangle size={20} /> },
+    { id: 'engine', label: 'Chart engine', icon: <Settings size={20} /> },
+    { id: 'danger', label: 'Danger zone', icon: <AlertTriangle size={20} /> },
 ];
 
 export const SettingsView: FC = () => {
-    const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+    const { settingsTab: activeTab, setView } = useDashboard();
 
     const renderContent = () => {
         switch (activeTab) {
@@ -49,7 +49,7 @@ export const SettingsView: FC = () => {
                         {TABS.map(tab => (
                             <button
                                 key={tab.id}
-                                onClick={() => setActiveTab(tab.id)}
+                                onClick={() => setView('settings', { tab: tab.id })}
                                 className={cn(
                                     'w-full flex items-center justify-center md:justify-start gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors',
                                     activeTab === tab.id
@@ -57,13 +57,13 @@ export const SettingsView: FC = () => {
                                         : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                                 )}
                             >
-                                <span className="icon-hover-anim">{tab.icon}</span>
+                                {tab.icon}
                                 <span className="hidden md:inline">{tab.label}</span>
                             </button>
                         ))}
                     </nav>
                 </aside>
-                <main className="flex-grow p-4 md:p-8 overflow-y-auto">
+                <div className="flex-grow p-4 md:p-8 overflow-y-auto">
                     <AnimatePresence mode="wait">
                         <MotionDiv
                             key={activeTab}
@@ -76,7 +76,7 @@ export const SettingsView: FC = () => {
                             {renderContent()}
                         </MotionDiv>
                     </AnimatePresence>
-                </main>
+                </div>
             </div>
         </div>
     );

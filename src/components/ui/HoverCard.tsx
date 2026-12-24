@@ -1,12 +1,12 @@
-import React, { createContext, useContext, useState, useRef, useCallback, useEffect, FC, ReactNode, RefObject, CSSProperties } from 'react';
+import { createContext, useContext, useState, useRef, useCallback, useEffect, FC, ReactNode, RefObject, CSSProperties } from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from './utils';
 
 interface HoverCardContextProps {
     isOpen: boolean;
-    triggerRef: RefObject<HTMLDivElement>;
-    contentRef: RefObject<HTMLDivElement>;
+    triggerRef: RefObject<HTMLDivElement | null>;
+    contentRef: RefObject<HTMLDivElement | null>;
     handleOpen: () => void;
     handleClose: () => void;
 }

@@ -1,0 +1,15 @@
+# Free hosting: this service on Render, the database on Neon.
+# Render's own free Postgres is deleted after 30 days, so it is not used here.
+services:
+  - type: web
+    name: pivotal-pro-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true

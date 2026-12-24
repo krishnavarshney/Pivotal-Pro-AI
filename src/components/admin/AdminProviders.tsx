@@ -1,226 +1,95 @@
-import React, { useEffect, useState } from 'react';
-import { Button } from '../ui/Button';
-import { ToggleSwitch } from '../ui/ToggleSwitch';
-import { Badge } from '../ui/Badge';
+import { FC, FormEvent, useState } from 'react';
+import { useDashboard } from '../../contexts/DashboardProvider';
+import { useLoad } from '../../hooks/useLoad';
 import * as adminService from '../../services/adminService';
+import { listModels } from '../../services/aiProvider';
 import { notificationService } from '../../services/notificationService';
-import { RefreshCw, Plus, Trash2, AlertCircle, CheckCircle2, Wifi } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { cn } from '../ui/utils';
-import { AddProviderSheet } from './AddProviderSheet';
+import { AIProviderType } from '../../utils/types';
+import { Section } from '../common/Section';
+import { Button } from '../ui/Button';
+import { Label } from '../ui/Label';
+import { ToggleSwitch } from '../ui/ToggleSwitch';
+import { cn, inputClasses } from '../ui/utils';
 
-import AnthropicIcon from '../icons/anthropic.svg';
-import GeminiIcon from '../icons/gemini-color.svg';
-import MetaIcon from '../icons/meta-color.svg';
-import OllamaIcon from '../icons/ollama.svg';
-import OpenAiIcon from '../icons/openai.svg';
-import GenericIcon from '../icons/mistral-color.svg';
+const EMPTY = { name: '', type: 'gemini' as AIProviderType, apiKey: '', models: '' };
 
-export const AdminProviders: React.FC = () => {
-    const [providers, setProviders] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [showAddModal, setShowAddModal] = useState(false);
+export const AdminProviders: FC = () => {
+    const { openConfirmationModal } = useDashboard();
+    const { data: providers, error, reload } = useLoad(adminService.getProviders);
+    const [form, setForm] = useState(EMPTY);
+    const [available, setAvailable] = useState<string[]>([]);
+    const [isBusy, setIsBusy] = useState(false);
 
-    const fetchProviders = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const data = await adminService.getProviders();
-            setProviders(data);
-        } catch (err) {
-            notificationService.error("Failed to load providers");
-            setError('Failed to load providers');
-        } finally {
-            setLoading(false);
-        }
+    const run = async (action: () => Promise<unknown>) => {
+        setIsBusy(true);
+        await action().then(reload, (e: Error) => notificationService.error(e.message));
+        setIsBusy(false);
     };
-
-    useEffect(() => {
-        fetchProviders();
-    }, []);
-
-    const handleToggle = async (id: number, enabled: boolean) => {
-        try {
-            // Optimistic update
-            setProviders(current =>
-                current.map(p => p.id === id ? { ...p, enabled } : p)
-            );
-            await adminService.toggleProvider(id, enabled);
-            notificationService.success(`Provider ${enabled ? 'enabled' : 'disabled'}`);
-        } catch (err) {
-            notificationService.error("Failed to update provider");
-            fetchProviders(); // Revert
-        }
+    const add = (e: FormEvent) => {
+        e.preventDefault();
+        void run(async () => {
+            await adminService.createProvider({ ...form, name: form.name.trim(), models: form.models.split(',').map(m => m.trim()).filter(Boolean) });
+            setForm(EMPTY);
+            setAvailable([]);
+        });
     };
-
-    const handleDelete = async (id: number) => {
-        if (!confirm('Are you sure you want to delete this provider?')) return;
-        try {
-            await adminService.deleteProvider(id);
-            notificationService.success("Provider deleted");
-            fetchProviders();
-        } catch (err) {
-            notificationService.error("Failed to delete provider");
-        }
-    };
-
-    // Helper function for icons based on provider type
-    const getProviderIcon = (type: string) => {
-        const t = type?.toLowerCase() || '';
-        let src = GenericIcon;
-        if (t.includes('gemini') || t.includes('google')) src = GeminiIcon;
-        else if (t.includes('openai')) src = OpenAiIcon;
-        else if (t.includes('anthropic')) src = AnthropicIcon;
-        else if (t.includes('ollama')) src = OllamaIcon;
-        else if (t.includes('meta') || t.includes('llama')) src = MetaIcon;
-        
-        return <img src={src} alt={type} className="w-8 h-8 object-contain" />;
-    };
-
-    // Helper function for connection status
-    const getConnectionStatus = (provider: any) => {
-        const check = provider.checks?.[0];
-        const isHealthy = check?.status === 'OK';
-
-        if (isHealthy) {
-            return (
-                <span className="flex items-center gap-1 text-green-500">
-                    <CheckCircle2 size={14} /> Connected
-                </span>
-            );
-        } else if (check) {
-            return (
-                <span className="flex items-center gap-1 text-red-500">
-                    <AlertCircle size={14} /> {check.status}
-                </span>
-            );
-        } else {
-            return (
-                <span className="flex items-center gap-1 text-yellow-500">
-                    <Wifi size={14} /> No check data
-                </span>
-            );
-        }
-    };
-
-    if (loading && providers.length === 0) return (
-         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1,2,3].map(i => (
-                <div key={i} className="h-48 rounded-xl bg-muted/20 animate-pulse" />
-            ))}
-         </div>
-    );
-
-    if (error && providers.length === 0) return (
-        <div className="text-center text-red-500 p-4">
-            <p>{error}</p>
-            <Button onClick={fetchProviders} className="mt-4">Retry</Button>
-        </div>
-    );
-
-    const container = {
-        hidden: { opacity: 0 },
-        show: {
-          opacity: 1,
-          transition: { staggerChildren: 0.1 }
-        }
-    };
+    const field = cn(inputClasses, 'mt-1');
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Model Providers</h2>
-                    <p className="text-muted-foreground mt-2">Manage AI model connections and priorities.</p>
-                </div>
-                <div className="flex gap-2">
-                    <Button onClick={() => setShowAddModal(true)} className="gap-2 shadow-lg shadow-primary/20">
-                        <Plus className="h-4 w-4" /> Add Provider
-                    </Button>
-                    <Button onClick={fetchProviders} variant="outline" size="sm" className="gap-2">
-                        <RefreshCw size={14} /> Refresh
-                    </Button>
-                </div>
-            </div>
-
-            <motion.div
-                variants={container}
-                initial="hidden"
-                animate="show"
-                className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
-            >
-                {providers.map((provider) => (
-                    <motion.div
-                        key={provider.id}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.3 }}
-                    >
-                         <div className={cn(
-                            "group relative overflow-hidden rounded-xl border p-6 transition-all hover:shadow-lg",
-                            "bg-card text-card-foreground glass-panel", // Using glass-panel from index.css
-                             provider.enabled ? "border-primary/20 shadow-md shadow-primary/5" : "border-border/50 opacity-80 grayscale-[0.5]"
-                        )}>
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className={cn("p-2 rounded-lg", provider.enabled ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
-                                        {getProviderIcon(provider.type)}
-                                    </div>
-                                    <div>
-                                        <h3 className="font-semibold leading-none tracking-tight">{provider.name}</h3>
-                                        <div className="flex items-center gap-2 mt-1">
-                                            <Badge variant="outline" className="text-[10px] h-5 px-1.5 capitalize">{provider.type}</Badge>
-                                        </div>
-                                    </div>
-                                </div>
-                                <ToggleSwitch
-                                    enabled={provider.enabled}
-                                    onChange={(val) => handleToggle(provider.id, val)}
-                                    label={`Toggle ${provider.name}`}
-                                />
+            <Section title="Shared AI keys" description="Everyone without a key of their own uses these. You pay for what they use, up to the daily limit per person.">
+                {error && <p className="text-sm text-destructive">{error}</p>}
+                {providers?.length === 0 && <p className="text-sm text-muted-foreground">No shared keys. People have to add their own to use AI.</p>}
+                <ul className="divide-y divide-border">
+                    {providers?.map(provider => (
+                        <li key={provider.id} className="py-3 flex items-center gap-4">
+                            <div className="min-w-0 flex-1">
+                                <p className="font-medium">{provider.name}</p>
+                                <p className="text-sm text-muted-foreground truncate">{provider.type}, key {provider.keyUnreadable ? 'unreadable (delete and add it again)' : provider.apiKeyMasked}, {provider.config?.models?.join(', ') || 'no models'}</p>
                             </div>
-
-                            <div className="mt-6 flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2 text-xs">
-                                     {getConnectionStatus(provider)}
-                                </div>
-                                 <div className="flex items-center gap-2">
-                                     <span className={cn(
-                                         "px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider border",
-                                         provider.priority > 5 ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/10" : "border-yellow-500/30 text-yellow-500 bg-yellow-500/10"
-                                     )}>
-                                         Priority {provider.priority}
-                                     </span>
-                                     <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-6 w-6 text-destructive hover:bg-destructive/10 hover:text-destructive transition-colors"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleDelete(provider.id);
-                                        }}
-                                     >
-                                         <Trash2 size={14} />
-                                     </Button>
-                                 </div>
-                            </div>
-                            
-                            {/* Decorative background glow */}
-                            <div className={cn(
-                                "absolute -right-12 -top-12 h-32 w-32 rounded-full blur-3xl transition-opacity duration-500 group-hover:opacity-70 pointer-events-none",
-                                provider.enabled ? "bg-primary/10 opacity-30" : "opacity-0"
-                            )} />
-                        </div>
-                    </motion.div>
-                ))}
-            </motion.div>
-            
-            <AddProviderSheet 
-                isOpen={showAddModal} 
-                onClose={() => setShowAddModal(false)} 
-                onSuccess={fetchProviders} 
-            />
+                            <ToggleSwitch label="On" enabled={provider.enabled} disabled={isBusy} onChange={enabled => run(() => adminService.toggleProvider(provider.id, enabled))} />
+                            <Button
+                                variant="outline" size="sm" disabled={isBusy}
+                                onClick={() => openConfirmationModal({ title: `Delete ${provider.name}?`, message: 'People who rely on this key lose AI until there is another one.', onConfirm: () => run(() => adminService.deleteProvider(provider.id)) })}
+                            >
+                                Delete
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+            </Section>
+            <Section title="Add a shared key">
+                <form onSubmit={add} className="space-y-4 max-w-md">
+                    <div>
+                        <Label htmlFor="provider-type">Provider</Label>
+                        <select id="provider-type" value={form.type} onChange={e => { setForm({ ...form, type: e.target.value as AIProviderType, models: '' }); setAvailable([]); }} className={field}>
+                            <option value="gemini">Google Gemini</option>
+                            <option value="openai">OpenAI</option>
+                            <option value="anthropic">Anthropic</option>
+                        </select>
+                    </div>
+                    <div>
+                        <Label htmlFor="provider-name">Name</Label>
+                        <input id="provider-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required maxLength={100} className={field} />
+                    </div>
+                    <div>
+                        <Label htmlFor="provider-key">API key</Label>
+                        <input id="provider-key" type="password" value={form.apiKey} onChange={e => setForm({ ...form, apiKey: e.target.value })} required autoComplete="off" className={field} />
+                    </div>
+                    <div>
+                        <Label htmlFor="provider-models">Models people may use, separated by commas</Label>
+                        <input id="provider-models" list="provider-model-list" value={form.models} onChange={e => setForm({ ...form, models: e.target.value })} required className={field} />
+                        <datalist id="provider-model-list">{available.map(id => <option key={id} value={id} />)}</datalist>
+                        <Button
+                            type="button" variant="link" size="sm" className="px-0" disabled={!form.apiKey}
+                            onClick={() => listModels(form.type, { apiKey: form.apiKey }).then(models => { setAvailable(models.map(m => m.id)); notificationService.success(`${models.length} models found. Type to pick one.`); }, (e: Error) => notificationService.error(e.message))}
+                        >
+                            Check the key and list its models
+                        </Button>
+                    </div>
+                    <Button type="submit" disabled={isBusy}>Add key</Button>
+                </form>
+            </Section>
         </div>
     );
 };

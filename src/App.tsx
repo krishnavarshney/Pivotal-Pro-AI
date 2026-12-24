@@ -1,4 +1,4 @@
-import React, { useEffect, FC } from 'react';
+import { useEffect, FC } from 'react';
 import { useDashboard } from './contexts/DashboardProvider';
 import { ModalsContainer } from './components/ModalsContainer';
 import { MainView } from './views/MainView';
@@ -8,10 +8,10 @@ import { LoadingOverlay } from './components/ui/LoadingOverlay';
 import { ContextMenu } from './components/ui/ContextMenu';
 import { useAuth } from './contexts/AuthProvider';
 import { AuthView } from './views/auth/AuthView';
-import { AdminView } from './views/AdminView';
-import { OnboardingManager } from './components/common/OnboardingManager';
 import { UploadProgressModal } from './components/ui/UploadProgressModal';
 import { useData } from './contexts/DataContext';
+import { chartSurface, customThemeVars } from './utils/theme';
+import { hasOpenLayer } from './hooks/useLayer';
 
 const UIManagers: FC = () => {
     const { loadingState, contextMenu, closeContextMenu } = useDashboard();
@@ -21,7 +21,6 @@ const UIManagers: FC = () => {
         <>
             <CustomDragLayer />
             <ToastContainer />
-            <OnboardingManager />
             {loadingState.isLoading && <LoadingOverlay message={loadingState.message} />}
             {contextMenu && <ContextMenu {...contextMenu} onClose={closeContextMenu} />}
             <UploadProgressModal 
@@ -35,32 +34,21 @@ const UIManagers: FC = () => {
 const App: FC = () => {
     const { 
         openCommandPalette, 
-        currentView, 
         dashboardMode, 
         themeConfig, 
-        dataSources, 
-        onboardingState, 
-        startOnboardingTour, 
-        openGettingStartedModal,
         openWidgetEditorForNewWidget,
         setView
     } = useDashboard();
-    const { isAuthenticated, user, isLoading } = useAuth();
-    const prevDataSourceCount = React.useRef(dataSources.size);
+    const { isAuthenticated, isLoading } = useAuth();
 
     useEffect(() => {
-        const hasSeen = localStorage.getItem('hasSeenGettingStartedModal');
-        if (!hasSeen) {
-            openGettingStartedModal();
-        }
-    }, [openGettingStartedModal]);
-
-    useEffect(() => {
+        if (!isAuthenticated) return;
         const handler = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement;
             const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
 
-            if (isInput) return;
+            // A shortcut under an open dialog would act behind it, and Shift+N would replace unsaved work
+            if (isInput || hasOpenLayer()) return;
 
             // Command Palette: / or Ctrl+K
             if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key === 'k')) {
@@ -85,12 +73,17 @@ const App: FC = () => {
         return () => {
             window.removeEventListener('keydown', handler);
         };
-    }, [openCommandPalette, openWidgetEditorForNewWidget, setView]);
+    }, [isAuthenticated, openCommandPalette, openWidgetEditorForNewWidget, setView]);
 
     useEffect(() => {
         const body = document.body;
-        body.classList.toggle('dark', themeConfig.mode === 'dark');
-        body.dataset.theme = themeConfig.name;
+        // A custom theme can have dark cards in light mode, and the red and green on them must stay readable
+        body.classList.toggle('dark', chartSurface(themeConfig).mode === 'dark');
+        const isCustom = themeConfig.name === 'custom';
+        body.dataset.theme = isCustom ? 'pivotal-pro' : themeConfig.name;
+        const vars = isCustom ? customThemeVars(themeConfig.custom) : {};
+        Object.entries(vars).forEach(([name, value]) => body.style.setProperty(name, value));
+        return () => Object.keys(vars).forEach(name => body.style.removeProperty(name));
     }, [themeConfig]);
     
     useEffect(() => {
@@ -98,34 +91,13 @@ const App: FC = () => {
         document.body.classList.toggle('edit-mode', dashboardMode === 'edit');
     }, [dashboardMode]);
     
-     useEffect(() => {
-        // Trigger initial tour when the first data source is added
-        if (dataSources.size > 0 && prevDataSourceCount.current === 0) {
-            if (!onboardingState.completedTours.includes('dashboard')) {
-                // startOnboardingTour('dashboard'); // Disabled in favor of the new welcome modal
-            }
-        }
-        prevDataSourceCount.current = dataSources.size;
-    }, [dataSources.size, onboardingState.completedTours, startOnboardingTour]);
-
-
     if (isLoading) {
-        return <LoadingOverlay message="Authenticating..." />;
+        return <LoadingOverlay message="Loading..." />;
     }
-
-    const renderContent = () => {
-        if (!isAuthenticated) {
-            return <AuthView />;
-        }
-        if (currentView === 'admin' && user?.role === 'ADMIN') {
-            return <AdminView />;
-        }
-        return <MainView />;
-    };
 
     return (
         <>
-            {renderContent()}
+            {isAuthenticated ? <MainView /> : <AuthView />}
             {isAuthenticated && <ModalsContainer />}
             <UIManagers />
         </>

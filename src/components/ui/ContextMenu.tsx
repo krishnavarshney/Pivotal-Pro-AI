@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useRef, useLayoutEffect, CSSProperties, FC } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect, CSSProperties, FC } from 'react';
 import ReactDOM from 'react-dom';
 import { motion } from 'framer-motion';
 import { ContextMenuItem } from '../../utils/types';
+import { useEscape } from '../../hooks/useLayer';
 
 export const ContextMenu: FC<{ x: number, y: number, items: ContextMenuItem[], onClose: () => void }> = ({ x, y, items, onClose }) => {
     const menuRef = useRef<HTMLDivElement>(null);
     const [style, setStyle] = useState<CSSProperties>({});
     const MotionDiv = motion.div as any;
+    useEscape(true, onClose);
     
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

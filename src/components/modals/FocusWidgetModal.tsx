@@ -1,19 +1,15 @@
-import React, { useState, useEffect, useMemo, FC } from 'react';
+import React, { useState, useMemo, useRef, FC } from 'react';
+import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DataProcessor } from '../common/DataProcessor';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkle, Table, Settings, Download, RefreshCw, FileText, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Pill, ProcessedData, WidgetState, Field } from '../../utils/types';
+import { Pill, WidgetState } from '../../utils/types';
 import { cn } from '../ui/utils';
 import { FormattedInsight } from '../ui/FormattedInsight';
 import { applyFilters } from '../../utils/dataProcessing/filtering';
-import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
-import html2canvas from 'html2canvas';
-import Papa from 'papaparse';
 import _ from 'lodash';
-import { WidgetSkeleton } from '../ui/WidgetSkeleton';
-import { notificationService } from '../../services/notificationService';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 
 const InspectorTabButton: FC<{ icon: React.ReactNode; label: string; isActive: boolean; onClick: () => void; }> = ({ icon, label, isActive, onClick }) => (
@@ -42,8 +38,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             const result = await getWidgetAnalysisText(widget);
             setSummary(result);
         } catch (e) {
-            setError('Failed to generate summary.');
-            console.error(e);
+            setError((e as Error).message);
         } finally {
             setIsLoading(false);
         }
@@ -63,7 +58,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             <div className="space-y-4 text-center">
                 <p className="text-destructive text-sm p-4 bg-destructive/10 rounded-lg">{error}</p>
                 <Button variant="outline" size="sm" onClick={generateSummary} disabled={isLoading} className="w-full">
-                    <RefreshCw size={14} /> Try Again
+                    <RefreshCw size={14} /> Try again
                 </Button>
             </div>
         );
@@ -84,27 +79,27 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4">
             <Sparkle size={32} className="mb-4 text-primary opacity-50"/>
-            <h4 className="font-semibold text-foreground">Unlock AI Insights</h4>
+            <h4 className="font-semibold text-foreground">Unlock AI insights</h4>
             <p className="text-sm mt-1 mb-6 text-muted-foreground">Generate a summary and find key observations about this widget's data.</p>
             <Button 
                 size="lg" 
                 onClick={generateSummary} 
                 disabled={isLoading} 
-                className="w-full animate-border-glow"
-                style={{'--glow-color': 'hsl(var(--primary-values))'} as React.CSSProperties}
+                className="w-full"
             >
-                <Sparkle size={16} /> Generate AI Insights
+                <Sparkle size={16} /> Generate AI insights
             </Button>
         </div>
     );
 };
 
 const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
-    const { blendedData, globalFilters, crossFilter, controlFilters, blendedFields } = useDashboard();
+    const { getWidgetDataset, globalFilters, crossFilter, controlFilters } = useDashboard();
+    const { rows, dataset } = getWidgetDataset(widget);
 
     const { data, headers } = useMemo(() => {
-        const allFilters = [...globalFilters, ...(widget.shelves.filters || []), ...(crossFilter ? [crossFilter.filter] : []), ...Object.values(controlFilters)];
-        const filteredData = applyFilters(blendedData, allFilters);
+        const allFilters = [...globalFilters, ...(widget.shelves.filters || []), ...(crossFilter && crossFilter.sourceWidgetId !== widget.id ? [crossFilter.filter] : []), ...Object.values(controlFilters)];
+        const filteredData = applyFilters(rows, allFilters.filter(f => dataset?.fieldNames.has(f.name)));
         
         // FIX: Explicitly filter out undefined shelves and ensure type safety to resolve 'unknown' type errors.
         const allPillNames = new Set(
@@ -112,7 +107,7 @@ const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
                 .filter((shelf): shelf is Pill[] => Array.isArray(shelf))
                 .flatMap(shelf => shelf.map(pill => pill.name))
         );
-        const allFields = [...blendedFields.dimensions, ...blendedFields.measures];
+        const allFields = dataset ? [...dataset.fields.dimensions, ...dataset.fields.measures] : [];
 
         const displayHeaders = Array.from(allPillNames).map(name => {
             const field = allFields.find(f => f.name === name);
@@ -122,7 +117,7 @@ const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
         const displayData = filteredData.slice(0, 200).map(row => _.pick(row, Array.from(allPillNames)));
 
         return { data: displayData, headers: displayHeaders };
-    }, [widget, blendedData, globalFilters, crossFilter, controlFilters, blendedFields]);
+    }, [widget, rows, dataset, globalFilters, crossFilter, controlFilters]);
 
     if (data.length === 0) {
         return <p className="text-muted-foreground text-sm text-center p-4">No underlying data to display for this configuration.</p>;
@@ -174,59 +169,17 @@ const PropertiesTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 };
 
 const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
-     const { blendedData, globalFilters, crossFilter, parameters, controlFilters } = useDashboard();
-     
-     const handleExportPNG = () => {
-        const element = document.getElementById(`focus-widget-panel-${widget.id}`);
-        if(element) {
-            html2canvas(element, { scale: 2, useCORS: true, backgroundColor: 'transparent' }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = `${widget.title.replace(/ /g, '_')}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            });
-        }
-    };
-    
-    const handleExportCSV = () => {
-        const processed = processWidgetData(blendedData, widget, globalFilters, crossFilter, parameters, controlFilters);
-        let dataToExport: any[] = [];
-        let headers: string[] = [];
-        
-        if (processed.type === 'table') {
-            headers = processed.columnOrder.map(key => {
-                const header = processed.headerRows[processed.headerRows.length - 1].find(h => h.key === key);
-                return header?.label || key;
-            });
-            dataToExport = processed.rows.map(row => {
-                const rowData: Record<string, any> = {};
-                processed.columnOrder.forEach((key, i) => {
-                    rowData[headers[i]] = row.values[key];
-                });
-                return rowData;
-            });
-        } else if (processed.type === 'chart') {
-            headers = ['Category', ...processed.datasets.map(ds => ds.label)];
-            dataToExport = processed.labels.map((label, index) => {
-                const row: Record<string, any> = { 'Category': label };
-                processed.datasets.forEach(ds => {
-                    row[ds.label] = ds.data[index];
-                });
-                return row;
-            });
-        } else {
-            notificationService.error("Export not available for this widget type.");
-            return;
-        }
+    const { exportWidget } = useDashboard();
 
-        const csv = Papa.unparse(dataToExport, { header: true });
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const handleExportPNG = async () => {
+        const element = document.getElementById(`focus-widget-panel-${widget.id}`);
+        if (!element) return;
+        const { default: html2canvas } = await import('html2canvas-pro');
+        const canvas = await html2canvas(element, { scale: 2, backgroundColor: null });
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.setAttribute('download', `${widget.title.replace(/ /g, '_')}.csv`);
-        document.body.appendChild(link);
+        link.download = `${widget.title.replace(/ /g, '_')}.png`;
+        link.href = canvas.toDataURL('image/png');
         link.click();
-        document.body.removeChild(link);
     };
 
     return (
@@ -234,7 +187,7 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             <Button variant="outline" className="w-full justify-start" onClick={handleExportPNG}>
                 <ImageIcon size={16}/> Export as PNG
             </Button>
-            <Button variant="outline" className="w-full justify-start" onClick={handleExportCSV}>
+            <Button variant="outline" className="w-full justify-start" onClick={() => exportWidget(widget, 'CSV')}>
                 <FileText size={16}/> Export data as CSV
             </Button>
         </div>
@@ -242,12 +195,13 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 };
 
 const FocusInspectorPanel: React.FC<{ widget: WidgetState }> = ({ widget }) => {
-    const [activeTab, setActiveTab] = useState<'ai' | 'data' | 'properties' | 'export'>('ai');
+    const { isAiReady } = useDashboard();
+    const [activeTab, setActiveTab] = useState<'ai' | 'data' | 'properties' | 'export'>(isAiReady ? 'ai' : 'data');
     
     return (
         <div className="flex flex-col h-full">
             <header className="flex-shrink-0 border-b border-border/50 flex items-center">
-                <InspectorTabButton label="AI Summary" icon={<Sparkle size={18}/>} isActive={activeTab === 'ai'} onClick={() => setActiveTab('ai')} />
+                {isAiReady && <InspectorTabButton label="Summary" icon={<Sparkle size={18}/>} isActive={activeTab === 'ai'} onClick={() => setActiveTab('ai')} />}
                 <InspectorTabButton label="Data" icon={<Table size={18}/>} isActive={activeTab === 'data'} onClick={() => setActiveTab('data')} />
                 <InspectorTabButton label="Properties" icon={<Settings size={18}/>} isActive={activeTab === 'properties'} onClick={() => setActiveTab('properties')} />
                 <InspectorTabButton label="Export" icon={<Download size={18}/>} isActive={activeTab === 'export'} onClick={() => setActiveTab('export')} />
@@ -273,35 +227,43 @@ const FocusInspectorPanel: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     );
 };
 
+/** Its own component, so that focus moves in when the window opens and goes back when it closes. */
+const FocusOverlay: React.FC<{ label: string; onClose: () => void; children: React.ReactNode }> = ({ label, onClose, children }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    useFocusTrap(ref);
+    return (
+        <motion.div
+            ref={ref}
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            tabIndex={-1}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 md:p-8 focus:outline-none"
+            onClick={onClose}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
 export const FocusWidgetModal: React.FC = () => {
     const { focusedWidgetId, setFocusedWidgetId, activePage } = useDashboard();
     const widget = activePage?.widgets.find(w => w.id === focusedWidgetId);
 
-    useEffect(() => {
-        const handleEsc = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setFocusedWidgetId(null);
-            }
-        };
-        window.addEventListener('keydown', handleEsc);
-        return () => window.removeEventListener('keydown', handleEsc);
-    }, [setFocusedWidgetId]);
+    useEscape(Boolean(widget), () => setFocusedWidgetId(null));
 
     return (
          <AnimatePresence>
             {widget && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 md:p-8"
-                    onClick={() => setFocusedWidgetId(null)}
-                >
+                <FocusOverlay key="focus" label={widget.title} onClose={() => setFocusedWidgetId(null)}>
                     <div className="w-full h-full flex flex-col md:flex-row gap-6" onClick={e => e.stopPropagation()}>
                         <motion.div
                             layoutId={`widget-container-${widget.id}`}
-                            className="flex-[3] min-w-0 glass-panel rounded-xl flex flex-col h-full overflow-hidden"
+                            className="flex-[3] min-w-0 bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden"
                             transition={{ type: 'spring', stiffness: 200, damping: 25 }}
                         >
                             <div id={`focus-widget-panel-${widget.id}`} className="flex flex-col h-full">
@@ -318,7 +280,7 @@ export const FocusWidgetModal: React.FC = () => {
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0, transition: { delay: 0.2 } }}
                             exit={{ opacity: 0, x: 20 }}
-                            className="flex-1 max-w-sm w-full md:w-auto glass-panel rounded-xl flex flex-col h-full overflow-hidden"
+                            className="flex-1 max-w-sm w-full md:w-auto bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden"
                         >
                             <FocusInspectorPanel widget={widget} />
                         </motion.div>
@@ -330,11 +292,12 @@ export const FocusWidgetModal: React.FC = () => {
                             size="icon"
                             className="absolute top-4 right-4 h-10 w-10 rounded-full bg-card/50 hover:bg-card"
                             onClick={() => setFocusedWidgetId(null)}
+                            aria-label="Close"
                         >
                             <X size={20} />
                         </Button>
                     </motion.div>
-                </motion.div>
+                </FocusOverlay>
             )}
         </AnimatePresence>
     );

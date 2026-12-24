@@ -1,12 +1,12 @@
 
-import React, { useState, FC } from 'react';
+import { useState, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Parameter } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { inputClasses } from '../ui/utils';
 import { SlidersHorizontal, Plus, Trash2, Pencil } from 'lucide-react';
-import _ from 'lodash';
+import { notificationService } from '../../services/notificationService';
 
 export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { parameters, addParameter, removeParameter, updateParameter, openInputModal } = useDashboard();
@@ -16,6 +16,10 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
 
     const handleAdd = () => {
         if (!newName.trim()) return;
+        if (parameters.some(p => p.name === newName.trim())) {
+            notificationService.error('There is already a parameter with this name.');
+            return;
+        }
         addParameter({
             name: newName.trim(),
             type: newType,
@@ -27,8 +31,8 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
 
     const handleEditName = (param: Parameter) => {
         openInputModal({
-            title: 'Edit Parameter Name',
-            inputLabel: 'New Name',
+            title: 'Edit parameter name',
+            inputLabel: 'New name',
             initialValue: param.name,
             onConfirm: (value) => {
                 updateParameter(param.id, { name: value });
@@ -42,7 +46,7 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <span className="icon-hover-anim inline-block"><SlidersHorizontal size={20} /></span> Parameters
+                        <SlidersHorizontal size={20} /> Parameters
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto space-y-4">
@@ -51,26 +55,31 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                             <div key={p.id} className="flex items-center justify-between p-2 bg-secondary rounded-lg">
                                 <div className="flex flex-col">
                                     <span className="font-semibold text-sm">{p.name}</span>
-                                    <span className="text-xs text-muted-foreground">Type: {p.type}, Current: {String(p.currentValue)}</span>
                                 </div>
-                                <div className="flex items-center">
-                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditName(p)}><span className="icon-hover-anim inline-block"><Pencil size={16} /></span></Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => removeParameter(p.id)}><span className="icon-hover-anim inline-block"><Trash2 size={16} /></span></Button>
+                                <div className="flex items-center gap-1">
+                                    <input
+                                        key={String(p.currentValue)} type={p.type === 'number' ? 'number' : 'text'} aria-label={`Value of ${p.name}`} defaultValue={String(p.currentValue)}
+                                        onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+                                        onBlur={e => updateParameter(p.id, { currentValue: p.type === 'number' ? Number(e.target.value) : e.target.value })}
+                                        className={`${inputClasses} h-8 w-32`}
+                                    />
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Rename ${p.name}`} onClick={() => handleEditName(p)}><Pencil size={16} /></Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={`Delete ${p.name}`} onClick={() => removeParameter(p.id)}><Trash2 size={16} /></Button>
                                 </div>
                             </div>
                         ))}
                     </div>
                      <div className="pt-4 border-t border-border space-y-2">
-                        <h4 className="font-semibold text-sm">Add New Parameter</h4>
-                        <input type="text" placeholder="Parameter Name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
+                        <h4 className="font-semibold text-sm">Add new parameter</h4>
+                        <input type="text" placeholder="Parameter name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
                         <div className="flex gap-2">
                             <select value={newType} onChange={e => setNewType(e.target.value as any)} className={inputClasses}>
-                                <option value="string">String</option>
+                                <option value="string">Text</option>
                                 <option value="number">Number</option>
                             </select>
-                             <input type={newType} placeholder="Default Value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>
+                             <input type={newType} placeholder="Default value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>
                         </div>
-                        <Button onClick={handleAdd} className="w-full"><Plus size={16} /> Add Parameter</Button>
+                        <Button onClick={handleAdd} className="w-full"><Plus size={16} /> Add parameter</Button>
                     </div>
                 </div>
             </DialogContent>

@@ -1,4 +1,4 @@
-import React, { useMemo, FC } from 'react';
+import { useMemo, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { WidgetState } from '../../utils/types';
@@ -19,7 +19,7 @@ export const SelectWidgetForStoryModal: FC<{ isOpen: boolean; onClose: () => voi
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Select a Widget to Add</DialogTitle>
+                    <DialogTitle>Select a widget to add</DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto">
                     {allWidgets.map((widget: WidgetState) => (

@@ -6,7 +6,6 @@ import { useDashboard } from '../contexts/DashboardProvider';
 import { WidgetLayout } from '../utils/types';
 import { cn } from '../components/ui/utils';
 import { GettingStartedView } from './GettingStartedView';
-import { dashboardApiService } from '../services/dashboardApiService';
 import { DashboardHeader } from '../components/dashboard/DashboardHeader';
 import { GlobalFilterShelf } from '../components/dashboard/GlobalFilterShelf';
 import { Widget } from '../components/dashboard/Widget';
@@ -17,6 +16,18 @@ import { HelpOverlay } from '../components/help/HelpOverlay';
 import { CommentOverlay } from '../components/comments/CommentOverlay';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
+
+/** The suggested page is drawn on the same grid. */
+export const GRID = {
+    breakpoints: { lg: 800, sm: 600, xs: 400, xxs: 0 },
+    cols: { lg: 24, sm: 12, xs: 8, xxs: 4 },
+    rowHeight: 30,
+    className: 'layout',
+    useCSSTransforms: true,
+};
+
+const positionsOf = (layouts: { [key: string]: WidgetLayout[] }) =>
+    _.mapValues(layouts, items => _.sortBy(items.map(item => _.pick(item, 'i', 'x', 'y', 'w', 'h')), 'i'));
 
 export const DashboardView: React.FC = () => {
     const {
@@ -36,9 +47,9 @@ export const DashboardView: React.FC = () => {
             const element = document.getElementById(`widget-wrapper-${scrollToWidgetId}`);
             if (element) {
                 element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                element.classList.add('highlight-widget');
+                element.classList.add('animate-highlight-pulse');
                 setTimeout(() => {
-                    element.classList.remove('highlight-widget');
+                    element.classList.remove('animate-highlight-pulse');
                     setScrollToWidgetId(null);
                 }, 2000);
             } else {
@@ -47,21 +58,10 @@ export const DashboardView: React.FC = () => {
         }
     }, [scrollToWidgetId, setScrollToWidgetId]);
     
-    useEffect(() => {
-        const handleResize = _.debounce(() => {
-            window.dispatchEvent(new Event('resize'));
-        }, 150);
-        
-        handleResize();
-
-        return () => handleResize.cancel();
-    }, [layouts]);
-
-    const onLayoutChange = useCallback((layout: WidgetLayout[], newLayouts: { [key: string]: WidgetLayout[] }) => {
-        if (Object.keys(newLayouts).length > 0 && !_.isEqual(layouts, newLayouts) && activePage) {
-            setLayouts(newLayouts);
-        }
-    }, [layouts, setLayouts, activePage]);
+    // The grid also reports layouts it worked out itself, for instance on load. Only an edit is worth saving.
+    const onLayoutChange = useCallback((_layout: WidgetLayout[], next: { [key: string]: WidgetLayout[] }) => {
+        if (dashboardMode === 'edit' && !_.isEqual(positionsOf(layouts), positionsOf(next))) setLayouts(next);
+    }, [layouts, setLayouts, dashboardMode]);
 
     if (!activePage) {
         return <div className="h-full w-full flex items-center justify-center text-muted-foreground">No active page found. Please add a page.</div>
@@ -72,42 +72,38 @@ export const DashboardView: React.FC = () => {
     }
 
     return (
-        <div className="h-full w-full flex flex-col bg-transparent p-4 gap-4 relative">
-            
-            {/* New Overlays */}
+        <div className="h-full w-full flex flex-col relative">
             <HelpOverlay />
             <CommentOverlay />
 
-            <div className="flex-grow flex flex-col gap-4 min-w-0 min-h-0">
-                <DashboardHeader />
-                <GlobalFilterShelf />
+            <div className="flex-grow flex flex-col min-w-0 min-h-0">
+                <div id="dashboard-header" className="flex-shrink-0">
+                    <DashboardHeader />
+                    <GlobalFilterShelf />
+                </div>
                 <div id="dashboard-grid" className={cn(
-                    "flex-grow overflow-auto rounded-xl relative", // Added relative for overlay positioning
+                    "flex-grow overflow-auto relative px-1.5 sm:px-3.5 pb-4", // The grid adds 10px of its own, so widgets line up with the header
                     dashboardMode === 'comment' && 'cursor-crosshair',
-                    dashboardMode === 'edit' && "bg-grid border-2 border-dashed border-border/50 p-2"
+                    dashboardMode === 'edit' && "bg-grid"
                 )}>
                     <ResponsiveGridLayout
                         layouts={layouts}
                         onLayoutChange={onLayoutChange}
-                        breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
-                        cols={{ lg: 24, md: 20, sm: 12, xs: 8, xxs: 4 }}
-                        rowHeight={30}
+                        {...GRID}
                         draggableHandle=".drag-handle"
                         draggableCancel=".nodrag"
                         isBounded={true}
                         resizeHandles={['sw', 'nw', 'se', 'ne']}
                         isDraggable={dashboardMode === 'edit'}
                         isResizable={dashboardMode === 'edit'}
-                        className="layout"
-                        useCSSTransforms={true}
                     >
                         {widgets.map(widget => {
                              const isSelected = selectedWidgetIds.includes(widget.id);
                              return (
                                  <div key={widget.id} id={`widget-wrapper-${widget.id}`} className={cn(
-                                     "flex flex-col h-full relative group/widgetwrapper",
+                                     "flex flex-col h-full relative rounded-xl group/widgetwrapper",
                                      dashboardMode === 'edit' && 'transition-all duration-200',
-                                     dashboardMode === 'edit' && isSelected && "ring-2 ring-primary ring-offset-2 ring-offset-background rounded-xl z-10",
+                                     dashboardMode === 'edit' && isSelected && "ring-2 ring-primary ring-offset-2 ring-offset-background z-10",
                                      dashboardMode === 'edit' && selectedWidgetIds.length > 0 && !isSelected && "opacity-70 hover:opacity-100"
                                  )}>
                                      {dashboardMode === 'edit' && (

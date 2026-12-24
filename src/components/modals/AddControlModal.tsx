@@ -1,11 +1,11 @@
-import React, { useState, useMemo, FC, ReactNode } from 'react';
+import { useState, FC, ReactNode } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType, FieldType, WidgetState, Field, SectionSettings } from '../../utils/types';
-import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../ui/Dialog';
+import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { inputClasses } from '../ui/utils';
-import { SlidersHorizontal, List, CaretDown, Calendar, Hash, TextT, Tabs, ArrowLeft, MagnifyingGlass, Layout as LayoutIcon } from 'phosphor-react';
+import { SlidersHorizontal, List, ChevronDown as CaretDown, Hash, Type as TextT, PanelTop as Tabs, ArrowLeft, Layout as LayoutIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const ControlCard: FC<{ icon: ReactNode; title: string; description: string; onClick: () => void; disabled?: boolean; }> = ({ icon, title, description, onClick, disabled = false }) => (
@@ -20,7 +20,7 @@ const ControlCard: FC<{ icon: ReactNode; title: string; description: string; onC
 
 
 export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
-    const { blendedFields, parameters, saveWidget, blendedData, dashboardDefaults } = useDashboard();
+    const { blendedFields, parameters, saveWidget, dashboardDefaults } = useDashboard();
     const [step, setStep] = useState<'type' | 'field' | 'display'>('type');
     const [controlType, setControlType] = useState<'dimension' | 'measure' | 'parameter' | null>(null);
     const [selectedField, setSelectedField] = useState<Field | null>(null);
@@ -37,7 +37,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
         }, 200);
     }
     
-    const handleCreateControl = (type: 'parameter' | 'field', id: string, display: WidgetState['controlSettings']['display']) => {
+    const handleCreateControl = (type: 'parameter' | 'field', id: string, display: NonNullable<WidgetState['controlSettings']>['display']) => {
         const field = [...blendedFields.dimensions, ...blendedFields.measures].find(f => f.name === id);
         const parameter = parameters.find(p => p.id === id);
 
@@ -50,7 +50,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             colorPalette: dashboardDefaults.colorPalette,
             targetType: type,
             targetId: id,
-            title: field ? `Filter by ${field.simpleName}` : (parameter ? `Control: ${parameter.name}` : 'New Control'),
+            title: field ? `Filter by ${field.simpleName}` : (parameter ? `Control: ${parameter.name}` : 'New control'),
             controlSettings: { display },
         };
         saveWidget(newWidget);
@@ -64,7 +64,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             displayMode: 'section',
             shelves: { columns: [], rows: [], values: [], filters: [] },
             subtotalSettings: { rows: false, columns: false, grandTotal: false },
-            title: 'New Section',
+            title: 'New section',
             sectionSettings: {
                 fontSize: 18,
                 fontWeight: 'bold',
@@ -85,22 +85,22 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
         <div className="space-y-4">
             <ControlCard 
                 icon={<TextT size={24} />} 
-                title="Filter by Dimension" 
+                title="Filter by category or date" 
                 description="Create a filter from a text, category, or date field."
                 onClick={() => { setControlType('dimension'); setStep('field'); }}
                 disabled={!hasDimensions && !hasDatetimes}
             />
             <ControlCard 
                 icon={<Hash size={24} />} 
-                title="Filter by Measure" 
+                title="Filter by number" 
                 description="Create a range slider for a numeric field."
                 onClick={() => { setControlType('measure'); setStep('field'); }}
                 disabled={!hasMeasures}
             />
             <ControlCard
                 icon={<LayoutIcon size={24} />}
-                title="Section Header"
-                description="Add a title bar to organize your dashboard layout."
+                title="Section header"
+                description="Add a title bar to group the widgets on your page."
                 onClick={handleCreateSectionHeader}
             />
         </div>
@@ -157,7 +157,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
     const getTitle = () => {
         if (step === 'field') return `Select a ${controlType}`;
         if (step === 'display') return `Choose display for "${selectedField?.simpleName}"`;
-        return 'Add a Control';
+        return 'Add a control';
     }
 
     if (!isOpen) return null;

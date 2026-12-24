@@ -1,4 +1,4 @@
-import React, { FC, ReactNode, MouseEvent } from 'react';
+import { FC, ReactNode, MouseEvent } from 'react';
 import { useDrop } from 'react-dnd';
 import { Pill, WidgetState, FieldDragItem, DND_ITEM_TYPE, ShelfPillDragItem } from '../../utils/types';
 import { ShelfPill } from './Pill';
@@ -57,7 +57,13 @@ export const Shelf: FC<{
                     }
                 )}
             >
-                {pills.length === 0 && <span className="text-xs text-muted-foreground p-2 text-center w-full">Drop fields here</span>}
+                {pills.length === 0 && (
+                    <span className="text-xs text-muted-foreground p-2 text-center w-full">
+                        <span className="max-lg:hidden">Drop fields here</span>
+                        {/* Below this width nothing can be dragged here; the checkboxes fill only these three */}
+                        <span className="lg:hidden">{['rows', 'columns', 'values'].includes(shelfId) ? 'Pick fields in the Fields step' : 'Nothing here'}</span>
+                    </span>
+                )}
                 {pills.map((pill, index) => (
                     <ShelfPill
                         key={pill.id}
@@ -65,7 +71,7 @@ export const Shelf: FC<{
                         index={index}
                         shelfId={shelfId}
                         onRemove={() => onRemovePill(index)}
-                        onMovePill={onMovePill}
+                        onMovePill={onMovePill as any}
                         onClick={() => onPillClick(pill, index)}
                         onContextMenu={(e) => onPillContextMenu(e, pill, index)}
                     />

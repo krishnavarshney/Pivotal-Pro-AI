@@ -1,14 +1,14 @@
 
 
-import React, { useRef, useEffect, FC, MouseEvent } from 'react';
+import { useRef, useEffect, FC, MouseEvent, ReactNode } from 'react';
 import { useDrag, useDrop, DragSourceMonitor } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 import { Hash, Type, Clock, X, Link } from 'lucide-react';
-import { Field, FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
-import { Badge } from './Badge';
-import { FieldInfoPopover } from './FieldInfoPopover';
-import { cn } from './utils';
+import { FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
+import { describeFilter } from '../../utils/describeFilter';
 import { useDashboard } from '../../contexts/DashboardProvider';
+import { Badge } from './Badge';
+import { cn } from './utils';
 
 export const FieldPillPreview: FC<{ item: FieldDragItem }> = ({ item }) => {
     return (
@@ -44,48 +44,6 @@ export const RelationshipFieldPreview: FC<{ item: RelationshipFieldDragItem }> =
 };
 
 
-export const FieldPill: FC<{ field: Field }> = ({ field }) => {
-    const { blendedData } = useDashboard();
-    const [{ isDragging }, drag, dragPreview] = useDrag(() => ({
-        type: DND_ITEM_TYPE.FIELD,
-        item: { name: field.name, simpleName: field.simpleName, type: field.type, isCalculated: field.isCalculated, formula: field.formula } as FieldDragItem,
-        collect: (monitor: DragSourceMonitor) => ({ isDragging: !!monitor.isDragging() }),
-    }));
-    
-    useEffect(() => {
-        dragPreview(getEmptyImage(), { captureDraggingState: true });
-    }, [dragPreview]);
-
-    const getBadgeVariant = () => {
-        switch(field.type) {
-            case FieldType.MEASURE: return 'measure';
-            case FieldType.DATETIME: return 'datetime';
-            default: return 'dimension';
-        }
-    }
-    
-    const getIcon = () => {
-        switch(field.type) {
-            case FieldType.MEASURE: return <Hash size={14} className="mr-1.5" />;
-            case FieldType.DATETIME: return <Clock size={14} className="mr-1.5" />;
-            default: return <Type size={14} className="mr-1.5" />;
-        }
-    }
-
-    return (
-        <div ref={drag as any} className={cn("w-full", isDragging ? 'opacity-0' : '')}>
-            <Badge variant={getBadgeVariant()} className="w-full justify-start cursor-grab text-sm px-3 py-1.5 rounded-lg">
-                 <FieldInfoPopover field={field} isDragging={isDragging} blendedData={blendedData}>
-                    <span className="flex items-center cursor-help">
-                        {getIcon()}
-                        {field.simpleName}
-                    </span>
-                </FieldInfoPopover>
-            </Badge>
-        </div>
-    );
-};
-
 export const ShelfPill: FC<{ 
     pill: Pill;
     index: number;
@@ -95,11 +53,14 @@ export const ShelfPill: FC<{
     onClick: () => void;
     onContextMenu: (e: MouseEvent) => void;
     isNew?: boolean;
-}> = ({ pill, index, shelfId, onRemove, onMovePill, onClick, onContextMenu, isNew = false }) => {
+    icon?: ReactNode;
+}> = ({ pill: savedPill, index, shelfId, onRemove, onMovePill, onClick, onContextMenu, isNew = false, icon }) => {
+    const { getFieldLabel } = useDashboard();
+    const pill = { ...savedPill, simpleName: getFieldLabel(savedPill) };
     const dragRef = useRef<HTMLDivElement>(null);
     const [{ isDragging }, drag, dragPreview] = useDrag({
         type: DND_ITEM_TYPE.SHELF_PILL,
-        item: { pill, index, shelfId } as ShelfPillDragItem,
+        item: { pill: savedPill, index, shelfId } as ShelfPillDragItem,
         collect: (monitor: DragSourceMonitor) => ({ isDragging: monitor.isDragging() }),
     });
     
@@ -130,10 +91,7 @@ export const ShelfPill: FC<{
             return `${pill.aggregation}(${pill.simpleName})`;
         }
         if (shelfId === 'filters' || shelfId === 'globalFilters') {
-            if (pill.filter) {
-                const valueText = pill.filter.values.length > 1 ? `${pill.filter.values.length} values` : pill.filter.values[0];
-                return `${pill.simpleName} ${pill.filter.condition} ${valueText}`;
-            }
+            return `${pill.simpleName} ${describeFilter(pill)}`.trim();
         }
         return pill.simpleName;
     };
@@ -141,8 +99,9 @@ export const ShelfPill: FC<{
     return (
         <div ref={dragRef} onClick={onClick} onContextMenu={onContextMenu} className={cn(isNew && 'animate-highlight-pulse rounded-lg')}>
             <Badge variant={pill.type === 'dimension' ? 'dimension' : pill.type === 'measure' ? 'measure' : 'datetime'} className={cn("cursor-grab rounded-lg", isDragging ? 'opacity-30' : '')}>
+                {icon}
                 <span className="truncate">{getPillDisplay()}</span>
-                <button onClick={(e) => { e.stopPropagation(); onRemove(); }} className="ml-1.5 rounded-full hover:bg-black/20 p-0.5">
+                <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove ${pill.simpleName}`} className="ml-1.5 rounded-full hover:bg-black/20 p-1">
                     <X size={12} />
                 </button>
             </Badge>

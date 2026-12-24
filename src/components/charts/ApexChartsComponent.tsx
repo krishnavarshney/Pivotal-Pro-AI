@@ -1,21 +1,24 @@
-import React, { useRef, useEffect, FC, MouseEvent } from 'react';
+import { useRef, useEffect, FC } from 'react';
 import ApexChart from 'react-apexcharts';
 import { ApexOptions } from 'apexcharts';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
-import { COLOR_PALETTES } from '../../utils/constants';
+import { getPalette } from '../../utils/chartColors';
+import { chartSurface } from '../../utils/theme';
 import _ from 'lodash';
 
 interface ChartProps {
     widget: WidgetState;
     data: Extract<ProcessedData, { type: 'chart' }>;
+    /** The clicked item, which filters the page. -1 when there is none. */
+    selected?: number;
     onElementClick: (index: number | null) => void;
     onElementContextMenu: (event: globalThis.MouseEvent, index?: number) => void;
 }
 
-export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementClick, onElementContextMenu }) => {
-    const { crossFilter, themeConfig } = useDashboard();
+export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, selected = -1, onElementClick, onElementContextMenu }) => {
+    const { themeConfig } = useDashboard();
     const chartWrapperRef = useRef<HTMLDivElement>(null);
     
     useEffect(() => {
@@ -38,40 +41,39 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const { chartType, colorPalette, isStacked, chartSettings } = widget;
     const { labels, datasets } = data;
 
-    const paletteName = colorPalette as keyof typeof COLOR_PALETTES || 'Pivotal Pro';
-    const { colors: chartColors } = COLOR_PALETTES[paletteName];
+    const { mode, colors } = chartSurface(themeConfig);
+    const chartColors = getPalette(colorPalette, themeConfig);
 
-    const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
-    const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;
 
     // --- Intelligent Configuration ---
     const isHorizontal = chartType === ChartType.BAR && (widget.shelves.rows || []).length > 0 && (widget.shelves.columns || []).length === 0;
     const shouldStack = isStacked && [ChartType.BAR, ChartType.AREA].includes(chartType);
     const isHorizontalLegend = !chartSettings?.legendPosition || ['top', 'bottom'].includes(chartSettings.legendPosition);
 
+    const clickItem = ({ seriesIndex, dataPointIndex }: { seriesIndex: number; dataPointIndex: number }) => {
+        // Points have one series per category. A corner of a radar shape is a category like any bar
+        const index = chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE ? seriesIndex : dataPointIndex;
+        onElementClick(index < 0 ? null : index);
+    };
+
     // --- Base Options ---
+    // Names come from uploaded files. The library writes them as HTML in the legend and the tooltip, and as text everywhere else
     const options: ApexOptions = {
         chart: {
             background: 'transparent',
-            foreColor: themeConfig.mode === 'dark' ? '#e2e8f0' : '#334155',
+            foreColor: colors?.text ?? (mode === 'dark' ? '#e2e8f0' : '#334155'),
             stacked: shouldStack,
             events: {
-                click: (event, chartContext, config) => {
-                    onElementClick(config.dataPointIndex < 0 ? null : config.dataPointIndex);
-                },
-                dataPointSelection: (event, chartContext, config) => {
-                    onElementClick(config.dataPointIndex < 0 ? null : config.dataPointIndex);
-                },
-                markerClick: (event, chartContext, { dataPointIndex }) => {
-                    onElementClick(dataPointIndex < 0 ? null : dataPointIndex);
-                },
+                // 'click' comes on top of these for the same click, which would undo it
+                dataPointSelection: (_event, _chart, config) => clickItem(config),
+                markerClick: (_event, _chart, config) => clickItem(config),
             },
             toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
             zoom: { enabled: false },
         },
         colors: chartColors,
         grid: {
-            borderColor: themeConfig.mode === 'dark' ? 'rgba(113, 113, 122, 0.3)' : '#e5e7eb',
+            borderColor: colors?.line ?? (mode === 'dark' ? 'rgba(113, 113, 122, 0.3)' : '#e5e7eb'),
             strokeDashArray: 4
         },
         legend: {
@@ -79,9 +81,10 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             position: chartSettings?.legendPosition || 'bottom',
             horizontalAlign: isHorizontalLegend ? 'center' : 'left',
             offsetY: 5,
+            formatter: _.escape,
         },
         xaxis: {
-            categories: labels,
+            ...([ChartType.SCATTER, ChartType.BUBBLE].includes(chartType) ? { type: 'numeric' } : { categories: labels }),
             labels: {
                 formatter: (val: any) => isHorizontal ? formatValue(val, widget.shelves.values[0]?.formatting) : formatValue(val),
                 trim: true,
@@ -93,26 +96,27 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             },
         },
         tooltip: {
-            theme: themeConfig.mode,
+            theme: mode,
+            // What the axis shows for this point
+            x: { formatter: (val, { w }) => _.escape((w.globals.isBarHorizontal ? w.globals.yLabelFormatters[0] : w.globals.xLabelFormatter)(val)) },
             y: {
-                formatter: (val, { seriesIndex, dataPointIndex, w }) => {
+                title: { formatter: name => (name ? `${_.escape(name)}: ` : '') },
+                formatter: (val, { seriesIndex }) => {
                     const pill = widget.shelves.values[seriesIndex];
-                    if (chartType === ChartType.BOXPLOT && w.config.series[seriesIndex]?.data[dataPointIndex]?.y) {
-                         const seriesData = w.config.series[seriesIndex].data[dataPointIndex].y;
-                         return `Max: ${formatValue(seriesData[4])}<br>Q3: ${formatValue(seriesData[3])}<br>Median: ${formatValue(seriesData[2])}<br>Q1: ${formatValue(seriesData[1])}<br>Min: ${formatValue(seriesData[0])}`;
-                    }
-                    return pill ? formatValue(val, pill.formatting, pill.aggregation) : formatValue(val);
+                    return _.escape(pill ? formatValue(val, pill.formatting, pill.aggregation) : formatValue(val));
                 }
             }
         },
         dataLabels: {
             enabled: false
         },
+        // The library darkens what was clicked, also after the filter is gone
+        states: { active: { filter: { type: 'none' } } },
     };
     
     // --- Chart-Specific Options ---
     if (chartType === ChartType.LINE || chartType === ChartType.AREA) {
-        options.stroke = { curve: 'smooth', width: chartType === ChartType.LINE ? 3 : 2 };
+        options.stroke = { curve: 'straight', width: chartType === ChartType.LINE ? 3 : 2 };
         if (chartType === ChartType.LINE) {
             options.chart!.dropShadow = { enabled: true, color: '#000', top: 10, left: 3, blur: 6, opacity: 0.1 };
         }
@@ -140,6 +144,15 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
         };
     }
     
+    if (selected >= 0) {
+        // '4d' is 30% opacity
+        const faded = (index: number, color: string) => (index === selected ? color : `${color}4d`);
+        const colorAt = (index: number) => chartColors[index % chartColors.length];
+        if (chartType === ChartType.BAR) options.colors = datasets.map((_ds, i) => ({ dataPointIndex }: any) => faded(dataPointIndex, colorAt(i)));
+        if (chartType === ChartType.PIE) options.colors = labels.map((_label, i) => faded(i, colorAt(i)));
+        if (chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE) options.colors = datasets.map((_ds, i) => faded(i, colorAt(i)));
+    }
+
     // --- Prepare Series and Type ---
     let series: any[] = [];
     let apexChartType: any = 'bar';
@@ -170,78 +183,9 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             apexChartType = 'bubble';
             series = datasets.map(ds => ({ name: ds.label, data: (ds.data || []).map(d => d ? [d.x, d.y, d.r] : null).filter(Boolean) }));
             break;
-        case ChartType.TREEMAP:
-            apexChartType = 'treemap';
-            options.legend!.show = false;
-            options.plotOptions = { treemap: { distributed: true, enableShades: false }};
-            series = [{ data: datasets[0]?.data.map((d: any) => ({ x: d.name, y: d.value })) || [] }];
-            break;
-        case ChartType.BOXPLOT:
-            apexChartType = 'boxPlot';
-            series = [{ name: datasets[0]?.label || 'BoxPlot', data: labels.map((label, i) => {
-                const dataPoint = datasets[0]?.data[i];
-                if (!dataPoint) return null;
-                return { x: label, y: [dataPoint.min, dataPoint.q1, dataPoint.median, dataPoint.q3, dataPoint.max]};
-            }).filter(Boolean) }];
-            break;
-        case ChartType.FUNNEL:
-            apexChartType = 'bar';
-            options.plotOptions = { bar: { borderRadius: 0, horizontal: true, barHeight: '80%', isFunnel: true } };
-            options.xaxis = { categories: labels };
-            options.yaxis = { labels: { show: false } };
-            series = [{ name: datasets[0]?.label || 'Funnel', data: datasets[0]?.data || [] }];
-            break;
-        case ChartType.DUAL_AXIS:
-            apexChartType = 'line'; // Mixed chart type base
-            const valuesCount = widget.shelves.values.length;
-            series = datasets.map((ds, i) => {
-                const type = i < valuesCount ? 'bar' : 'line';
-                return { name: ds.label, type, data: ds.data };
-            });
-            options.stroke = { width: datasets.map((_, i) => (i < valuesCount ? 0 : 3)), curve: 'smooth' };
-            options.yaxis = [
-                {
-                    seriesName: datasets[0]?.label,
-                    title: { text: widget.shelves.values[0]?.simpleName },
-                    labels: { formatter: (val) => formatValue(val, widget.shelves.values[0]?.formatting) }
-                },
-                {
-                    seriesName: datasets[valuesCount]?.label,
-                    opposite: true,
-                    title: { text: widget.shelves.values2?.[0]?.simpleName },
-                    labels: { formatter: (val) => formatValue(val, widget.shelves.values2?.[0]?.formatting) }
-                }
-            ];
-            break;
         case ChartType.RADAR:
             apexChartType = 'radar';
             series = datasets.map(ds => ({ name: ds.label, data: ds.data }));
-            break;
-        case ChartType.GAUGE:
-            apexChartType = 'radialBar';
-            series = datasets[0]?.data || [];
-            options.plotOptions = {
-                radialBar: {
-                    hollow: {
-                        size: '70%',
-                    },
-                    dataLabels: {
-                        name: {
-                            show: false,
-                        },
-                        value: {
-                            formatter: (val: number) => {
-                                const pill = widget.shelves.values[0];
-                                return pill ? formatValue(val, pill.formatting, pill.aggregation) : formatValue(val);
-                            },
-                            fontSize: '2rem',
-                            fontWeight: 'bold',
-                            color: themeConfig.mode === 'dark' ? '#e2e8f0' : '#334155',
-                        }
-                    }
-                }
-            };
-            options.labels = [datasets[0]?.label || ''];
             break;
         default:
             apexChartType = 'bar';
@@ -255,7 +199,8 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     
     return (
         <div ref={chartWrapperRef} className="w-full h-full">
-            <ApexChart options={options} series={series} type={apexChartType} height="100%" width="100%" />
+            {/* Drawn again for a new type: changed in place, the library keeps settings of the old one and loses points and colours */}
+            <ApexChart key={`${apexChartType}-${isHorizontal}`} options={options} series={series} type={apexChartType} height="100%" width="100%" />
         </div>
     );
 };

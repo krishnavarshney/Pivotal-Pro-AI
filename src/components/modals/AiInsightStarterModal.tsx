@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay, DialogFooter } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { Sparkle } from 'phosphor-react';
+import { Sparkles as Sparkle } from 'lucide-react';
 
 export const AiInsightStarterModal: React.FC<{
     isOpen: boolean;
@@ -18,21 +18,21 @@ export const AiInsightStarterModal: React.FC<{
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Sparkle size={20} className="text-primary"/>
-                        AI Insight Starter
+                        Let AI suggest charts
                     </DialogTitle>
                     <DialogDescription>
-                        Let our AI analyze your data to automatically create a dashboard with key metrics and visualizations.
+                        AI looks at your data and makes a page with charts.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="p-6">
                     <p className="text-sm text-muted-foreground">
-                        The AI will profile your dataset, identify important fields, create useful calculated fields if needed, and build a ready-to-use dashboard. This process may take a minute.
+                        It picks the fields that matter and adds calculated fields where they help. This can take a minute.
                     </p>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
-                    <Button onClick={onConfirm} className="ai-feature-style">
-                        <Sparkle size={16} /> Generate Dashboard
+                    <Button onClick={onConfirm}>
+                        <Sparkle size={16} /> Make the page
                     </Button>
                 </DialogFooter>
             </DialogContent>

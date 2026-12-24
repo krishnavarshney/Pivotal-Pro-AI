@@ -2,8 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from './utils';
-import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
-import { Check, ChevronRight } from "lucide-react"
+import { useEscape } from '../../hooks/useLayer';
 
 
 export const Popover: React.FC<{
@@ -21,6 +20,7 @@ export const Popover: React.FC<{
     const popoverContentRef = React.useRef<HTMLDivElement>(null);
     const [style, setStyle] = React.useState<React.CSSProperties>({ visibility: 'hidden', position: 'fixed' });
     const MotionDiv = motion.div;
+    useEscape(isOpen, onClose);
 
     const updatePosition = React.useCallback(() => {
         if (!triggerRef.current || !popoverContentRef.current) return;
@@ -128,7 +128,7 @@ export const Popover: React.FC<{
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
                             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                            style={style}
+                            style={style as any}
                             className={cn("z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none", contentClassName)}
                         >
                             {typeof children === 'function' ? children({ close: onClose }) : children}

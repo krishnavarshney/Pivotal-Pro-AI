@@ -1,0 +1,492 @@
+import { expect, Page, test } from '@playwright/test';
+
+const PASSWORD = 'a long password';
+const csv = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
+const ORDERS = csv('orders.csv', 'Region,Product,Sales\nEast,Lamp,10\nEast,Desk,30\nWest,Lamp,5\nWest,Rug,15\n');
+const MANAGERS = csv('managers.csv', 'Region,Manager\nEast,Li\nWest,Bo\n');
+
+const signUp = async (page: Page) => {
+    const email = `journey-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Create an account' }).click();
+    await page.fill('#name', 'Asha');
+    await page.fill('#email', email);
+    await page.fill('#password', PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByText('Start with some data')).toBeVisible();
+    return email;
+};
+const upload = async (page: Page, file: ReturnType<typeof csv>) => {
+    await page.locator('input[type=file]').setInputFiles(file);
+    await expect(page.getByText(`${file.name} is ready`)).toBeVisible();
+};
+const open = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first().click();
+const addTable = async (page: Page, fields: string[]) => {
+    const editor = page.getByRole('dialog');
+    for (const field of fields) await editor.getByLabel(`Select ${field}`, { exact: true }).click();
+    await editor.getByRole('button', { name: 'Bar', exact: true }).click();
+    await page.getByRole('button', { name: 'Table', exact: true }).last().click();
+    await editor.getByRole('button', { name: 'Save widget' }).click();
+};
+const total = (page: Page, amount: string) => expect(page.locator('table tr').last()).toContainText(amount);
+
+let problems: string[];
+test.beforeEach(({ page }) => {
+    problems = [];
+    page.on('pageerror', error => problems.push(error.message));
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+test('upload two files, join them, filter, and find everything again after a reload', async ({ page }) => {
+    await signUp(page);
+    const tabs = page.getByRole('navigation', { name: 'Data' });
+    await open(page, 'Data');
+    for (const name of ['Clean', 'Join', 'Browse']) await expect(tabs.getByRole('button', { name })).toBeDisabled();
+    await upload(page, ORDERS);
+    await upload(page, MANAGERS);
+
+    // Clean and Browse stay on the source that was picked
+    const picked = page.getByLabel('Source to clean').locator('option:checked');
+    await open(page, 'Data');
+    for (const name of ['managers.csv', 'orders.csv']) {
+        await open(page, 'Sources');
+        await open(page, `Clean ${name}`);
+        await expect(picked).toHaveText(name);
+        await open(page, 'Browse');
+        await expect(page.getByRole('columnheader', { name: name === 'orders.csv' ? 'Sales' : 'Manager' })).toBeVisible();
+        await open(page, 'Clean');
+        await expect(picked).toHaveText(name);
+    }
+
+    await open(page, 'Join');
+    // Not the hidden options of the form beside the canvas
+    const region = page.getByText('Region', { exact: true }).filter({ visible: true });
+    await region.nth(0).dragTo(region.nth(1));
+
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['Manager', 'Sales']);
+    await expect(page.locator('table')).toContainText('Li');
+    await total(page, '60');
+
+    await page.getByRole('button', { name: 'Page filters' }).click();
+    await page.getByRole('dialog').getByText('Product', { exact: true }).click();
+    await page.getByRole('dialog').getByText('Lamp', { exact: true }).click();
+    const saved = page.waitForResponse(r => r.url().includes('/api/pages/') && r.request().method() === 'PATCH' && r.request().postData()!.includes('Lamp'));
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+    await total(page, '15');
+    await saved;
+
+    await page.reload();
+    await open(page, 'New page 1');
+    await total(page, '15');
+});
+
+test('upload a file, read its summary, and create the page it suggests', async ({ page }) => {
+    // A bar that is still growing is not under the pointer yet
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signUp(page);
+    await upload(page, csv('visits.csv', 'Day,Region,Product,Sales\n2024-01-05,East,Lamp,10\n2024-03-05,East,Desk,30\n2024-06-30,West,Lamp,5\n2024-06-30,West,Lamp,5\n'));
+    await expect(page.getByText('4 rows · 4 columns')).toBeVisible();
+    await expect(page.getByText('1 row is an exact copy of an earlier row.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Suggested page' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const grid = page.locator('#dashboard-grid');
+    await expect(grid.getByRole('heading')).toHaveText(['Sales', 'Sales by Day', 'Sales by Product', 'Sales by Region']);
+    await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
+    await expect(grid.getByRole('figure', { name: /Sales by Region/ })).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
+
+    // Click a bar: the page follows, and the clicked chart keeps its other bars, one click away
+    const regions = grid.getByRole('figure', { name: /Sales by Region/ });
+    const bars = await regions.locator('canvas').boundingBox();
+    const clickBar = (y: number) => page.mouse.click(bars!.x + bars!.width * 0.12, bars!.y + bars!.height * y);
+    const [east, west] = [0.27, 0.68];
+    await clickBar(east);
+    await expect(grid.getByTitle('40', { exact: true })).toBeVisible();
+    await expect(regions).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
+    await clickBar(west);
+    await expect(grid.getByTitle('10', { exact: true })).toBeVisible();
+    await clickBar(west);
+    await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
+
+    // An empty page is filled, not left behind
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('Suggest charts from the data').click();
+    await page.getByRole('button', { name: 'Fill the open page' }).click();
+    await expect(grid.getByRole('heading')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'New page 2', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New page 3', exact: true })).toHaveCount(0);
+});
+
+test('one account never sees the data of another', async ({ page }) => {
+    const email = await signUp(page);
+    await upload(page, ORDERS);
+    await page.goto('/');
+    await page.getByText('Asha').first().click();
+    await page.getByText(/log ?out|sign out/i).first().click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+    await signUp(page);
+    expect(await page.evaluate(() => fetch('/api/data-sources').then(r => r.json()))).toEqual([]);
+
+    await page.context().clearCookies();
+    await page.goto('/');
+    await page.fill('#email', email);
+    await page.fill('#password', PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await open(page, 'Data');
+    await expect(page.getByText('orders.csv').first()).toBeVisible();
+});
+
+test('Escape closes one layer at a time and never drops unsaved work', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('days.csv', 'Day,Region,Sales\n2023-01-05,East,1\n2023-04-02,West,4\n2023-12-31,East,8\n'));
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    const editor = page.getByRole('dialog', { name: 'New widget' });
+    const question = page.getByRole('dialog', { name: 'Discard this widget?' });
+    await editor.getByLabel('Select Day', { exact: true }).click();
+    await editor.getByLabel('Select Sales', { exact: true }).click();
+    await expect(editor.getByRole('figure')).toHaveAccessibleName(/12 points/);
+    await editor.getByLabel('Group Day by').selectOption('quarter');
+    await expect(editor.getByRole('figure')).toHaveAccessibleName(/4 points/);
+
+    await editor.getByRole('button', { name: 'Bar', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Line', exact: true })).toHaveCount(0);
+    await expect(question).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(question).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    await expect(editor.getByText('SUM(Sales)')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await question.getByRole('button', { name: 'Discard' }).click();
+    await expect(editor).toHaveCount(0);
+});
+
+test('work is never lost: comments, deleted widgets, bookmarks and stories', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['Region', 'Sales']);
+    await total(page, '60');
+
+    const grid = page.locator('#dashboard-grid');
+    const deleteWidget = async (title: string) => {
+        const widget = grid.locator('.react-grid-item', { has: page.getByRole('heading', { name: title, exact: true }) });
+        await widget.hover();
+        await widget.getByRole('button', { name: 'Open widget menu' }).click();
+        await page.getByRole('menuitem', { name: 'Delete' }).click();
+    };
+
+    await test.step('a comment asks before it is dropped, and leaves no empty pin', async () => {
+        const comment = page.getByRole('dialog', { name: 'Comment' });
+        const question = page.getByRole('dialog', { name: 'Discard your comment?' });
+        const pins = page.getByRole('button', { name: /^Comment by/ });
+        const spot = page.locator('.cursor-crosshair').first();
+        await page.getByRole('button', { name: 'Change page mode' }).click();
+        await page.getByText('Comment mode').click();
+        await spot.click({ position: { x: 300, y: 500 } });
+        await expect(comment).toBeVisible();
+        await spot.click({ position: { x: 200, y: 600 } });
+        await expect(pins).toHaveCount(1);
+        await open(page, 'Data');
+        await expect(comment).toHaveCount(0);
+
+        await open(page, 'New page 1');
+        await expect(pins).toHaveCount(0);
+        await spot.click({ position: { x: 300, y: 500 } });
+        await comment.getByLabel('Your comment').fill('Why so low?');
+        await open(page, 'Data');
+        await question.getByRole('button', { name: 'Keep writing' }).click();
+        await expect(comment.getByLabel('Your comment')).toHaveValue('Why so low?');
+        await comment.getByRole('button', { name: 'Send' }).click();
+        await expect(comment.getByText('Why so low?')).toBeVisible();
+        await comment.getByLabel('Your reply').fill('Ask Li');
+        await open(page, 'Data');
+        await question.getByRole('button', { name: 'Discard' }).click();
+        await expect(comment).toHaveCount(0);
+
+        await open(page, 'New page 1');
+        await pins.click();
+        await expect(comment.getByText('Why so low?')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(comment).toHaveCount(0);
+        await page.getByRole('button', { name: 'Exit comment mode' }).click();
+    });
+
+    await test.step('a bookmark does not bring back the filter of a deleted control', async () => {
+        const dialog = page.getByRole('dialog');
+        await page.keyboard.press('/');
+        await dialog.getByText('Add a control').click();
+        await dialog.getByText('Filter by category or date').click();
+        await dialog.getByText('Region', { exact: true }).click();
+        await dialog.getByText('Dropdown', { exact: true }).click();
+        await page.getByLabel('Region', { exact: true }).selectOption('East');
+        await total(page, '40');
+        await page.getByRole('button', { name: 'Open bookmarks menu' }).click();
+        await page.getByText('Create bookmark from current state').click();
+        await dialog.getByRole('textbox').fill('Only East');
+        await dialog.getByRole('button', { name: 'Confirm' }).click();
+        await expect(page.getByText('Bookmark "Only East" added.')).toBeVisible();
+
+        await deleteWidget('Filter by Region');
+        await total(page, '60');
+        const bookmark = page.getByRole('button', { name: 'Only East', exact: true });
+        if (!(await bookmark.isVisible())) await page.getByRole('button', { name: 'Open bookmarks menu' }).click();
+        await bookmark.click();
+        await expect(page.getByText('Bookmark "Only East" applied.')).toBeVisible();
+        await total(page, '60');
+    });
+
+    await test.step('a story whose save fails keeps its slides', async () => {
+        await open(page, 'Stories');
+        await page.getByRole('button', { name: 'New story' }).click();
+        await page.getByRole('button', { name: 'Add slide' }).click();
+        await page.getByText('Text slide', { exact: true }).click();
+        await page.getByPlaceholder('Annotation or content...').fill('East sells most');
+        await page.route('**/stories', route => route.fulfill({ status: 500, body: '{}' }));
+        await page.getByRole('button', { name: 'Save & close' }).click();
+        await expect(page.getByText('The story is not saved.')).toBeVisible();
+        await expect(page.getByPlaceholder('Annotation or content...')).toHaveValue('East sells most');
+
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Discard your changes?' }).getByRole('button', { name: 'Keep editing' }).click();
+        await page.unroute('**/stories');
+        await page.getByRole('button', { name: 'Save & close' }).click();
+        await expect(page.getByRole('heading', { name: 'Untitled story' })).toBeVisible();
+        await expect(page.getByText('1 slide', { exact: true })).toBeVisible();
+    });
+
+    await test.step('undo brings back a deleted widget on a phone, after another change too', async () => {
+        await open(page, 'New page 1');
+        await page.setViewportSize({ width: 390, height: 844 });
+        const title = 'Sales by Region';
+        await deleteWidget(title);
+        await expect(grid).toHaveCount(0);
+        await page.getByRole('button', { name: 'Open sidebar' }).click();
+        await page.getByRole('button', { name: 'Menu for New page 1' }).click();
+        await page.getByRole('button', { name: 'Rename' }).click();
+        await page.keyboard.type('Renamed');
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('button', { name: 'Renamed', exact: true })).toBeVisible();
+        await page.getByRole('button', { name: 'Undo', exact: true }).click();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('heading', { name: 'Renamed' })).toBeVisible();
+        await expect(grid.getByRole('heading', { name: title, exact: true })).toBeVisible();
+        await total(page, '60');
+    });
+});
+
+test('clean messy columns, scroll through them, and refuse a name that is taken', async ({ page }) => {
+    await signUp(page);
+    const lines = Array.from({ length: 1500 }, (_, i) => `${String((i % 28) + 1).padStart(2, '0')}/02/2023,"$1,${String(i % 1000).padStart(3, '0')}",City ${i}`);
+    await upload(page, csv('messy.csv', `When,Price,City\n01/02/2023,N/A,City x\n${lines.join('\n')}\n`));
+    await open(page, 'Clean');
+    const step = async (field: string, item: string) => {
+        await page.locator('th', { hasText: field }).getByRole('button').last().click();
+        await page.getByText(item, { exact: true }).click();
+    };
+    await step('Price', 'Treat as number');
+    const row = page.locator('tbody tr').filter({ has: page.getByText('City 0', { exact: true }) });
+    await expect(row).toContainText('2023-02-01');
+    await expect(row).toContainText('1000');
+
+    await step('City', 'Rename...');
+    await page.getByLabel('New field name').or(page.getByRole('dialog').locator('input')).first().fill('Price');
+    await page.getByRole('button', { name: 'Rename', exact: true }).click();
+    await expect(page.getByText('There is already a field called "Price"')).toBeVisible();
+
+    await page.locator('table').locator('..').evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(page.getByText('City 1499', { exact: true })).toBeInViewport();
+    await expect(page.locator('th', { hasText: 'City' })).toBeInViewport();
+});
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('the screen still answers after the cleaning panel closes', async ({ page }) => {
+        await signUp(page);
+        await upload(page, ORDERS);
+        await open(page, 'Clean');
+        await page.getByRole('button', { name: 'Steps and fields' }).click();
+        await page.getByRole('button', { name: 'Calculated field' }).click();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await page.getByRole('button', { name: 'Close' }).click();
+        await open(page, 'Browse');
+        await expect(page.getByPlaceholder('Search all rows')).toBeVisible();
+    });
+
+    test('make a widget in three steps and see it on the page', async ({ page }) => {
+        await signUp(page);
+        await upload(page, ORDERS);
+        await page.getByRole('button', { name: 'Open sidebar' }).click();
+        await open(page, 'New page');
+        await expect(page.getByRole('button', { name: 'Add data', exact: true })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Use this' }).first().click();
+        await page.getByText('New widget').click();
+
+        const editor = page.getByRole('dialog', { name: 'New widget' });
+        const step = (name: string) => expect(editor.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+        await step('Fields');
+        await editor.getByRole('tab', { name: 'Fields' }).press('ArrowRight');
+        await step('Chart');
+        await page.keyboard.press('ArrowLeft');
+        await step('Fields');
+        await editor.getByLabel('Select Region', { exact: true }).click();
+        await editor.getByLabel('Select Sales', { exact: true }).click();
+        await editor.getByRole('button', { name: 'Next: Chart' }).click();
+        await step('Chart');
+        await editor.getByRole('button', { name: 'Next: Preview' }).click();
+        await step('Preview');
+        await expect(editor.getByRole('figure')).toHaveAccessibleName(/Sales by Region/);
+        await editor.getByRole('button', { name: 'Close', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Discard this widget?' }).getByRole('button', { name: 'Keep editing' }).click();
+        await editor.getByRole('button', { name: 'Save widget' }).click();
+
+        await expect(editor).toHaveCount(0);
+        await expect(page.getByRole('figure', { name: /Sales by Region/ })).toBeVisible();
+    });
+});
+
+test('a renamed field keeps its widgets and its join, and losing a field is asked first', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Data');
+    await upload(page, MANAGERS);
+
+    await open(page, 'Join');
+    const joins = page.getByRole('complementary', { name: 'Joins' });
+    await expect(joins.getByText('Together: 4 rows')).toBeVisible();
+    await joins.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(joins.getByRole('heading', { name: 'Join details' })).toBeVisible();
+
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['Product', 'Manager', 'Sales']);
+    // East 40 under Li, West 20 under Bo, each in its own column
+    await total(page, '2040');
+
+    const openClean = async () => {
+        await open(page, 'Data');
+        await open(page, 'Sources');
+        await open(page, 'Clean orders.csv');
+    };
+    const fieldMenu = async (field: string, item: string) => {
+        await page.getByRole('columnheader', { name: field }).getByRole('button').last().click();
+        await page.getByText(item, { exact: true }).click();
+    };
+    const rename = async (from: string, to: string) => {
+        await fieldMenu(from, 'Rename...');
+        await page.getByRole('dialog').locator('input').fill(to);
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('columnheader', { name: to })).toBeVisible();
+    };
+    await openClean();
+    await rename('Region', 'Area');
+    await rename('Product', 'Item');
+    await rename('Sales', 'Revenue');
+    await open(page, 'New page 1');
+    await expect(page.locator('table')).toContainText('Item');
+    await expect(page.locator('table')).toContainText('Li');
+    await total(page, '2040');
+
+    await openClean();
+    const question = page.getByRole('dialog', { name: 'Change your data?' });
+    await fieldMenu('Revenue', 'Delete');
+    await expect(question).toContainText('1 widget will stop working');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+
+    await page.getByRole('button', { name: 'Merge columns' }).click();
+    const merge = page.getByRole('dialog', { name: 'Merge columns' });
+    await merge.getByText('Area', { exact: true }).click();
+    await merge.getByText('Item', { exact: true }).click();
+    await expect(merge.getByRole('list', { name: 'Preview' })).toContainText('East Lamp');
+    await merge.getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(page.getByRole('columnheader', { name: 'Area Item' })).toBeVisible();
+});
+
+test('a story that was not saved is still there after a reload, and gone once discarded', async ({ page }) => {
+    const draftSaved = (draft: RegExp) => page.waitForResponse(r => r.request().method() === 'PATCH' && draft.test(r.request().postData() ?? ''));
+    const title = page.locator('input').first();
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Stories');
+    await open(page, 'New story');
+    const kept = draftSaved(/"storyDraft":\{.*Quarter draft/);
+    await title.fill('Quarter draft');
+    await kept;
+    await page.reload();
+    await open(page, 'Stories');
+    await expect(title).toHaveValue('Quarter draft');
+
+    const dropped = draftSaved(/"storyDraft":null/);
+    await page.getByRole('button', { name: /^(Cancel|Close|Back)/ }).first().click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await dropped;
+    await page.reload();
+    await open(page, 'Stories');
+    await expect(page.getByRole('button', { name: 'New story' }).first()).toBeVisible();
+});
+
+test('a join shows which source a name is from, and does not inflate its totals', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Data');
+    await upload(page, csv('targets.csv', 'Region,Target\nEast,100\nWest,200\n'));
+    await open(page, 'Join');
+    const joins = page.getByRole('complementary', { name: 'Joins' });
+    await expect(joins.getByText('It counts once in a total')).toBeVisible();
+    await joins.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(joins.getByRole('heading', { name: 'Join details' })).toBeVisible();
+
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await expect(page.getByLabel('Select Region (orders)', { exact: true })).toBeVisible();
+    await addTable(page, ['Region (targets)', 'Target']);
+    await expect(page.locator('table')).toContainText('Region (targets)');
+    // Each region has two orders
+    await expect(page.locator('table tr').last()).toHaveText(/Grand total\s*300$/);
+});
+
+test('an older Excel CSV keeps its letters, and says how they were read', async ({ page }) => {
+    await signUp(page);
+    const cafes = { name: 'cafes.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Sales\nCaf\xe9 M\xfcller,\x805\nBar,\x807\n', 'latin1') };
+    await upload(page, cafes);
+    await expect(page.getByText('read as Western European')).toBeVisible();
+    await expect(page.getByText('12', { exact: true }).first()).toBeVisible(); // €5 and €7 are numbers
+    await open(page, 'Browse');
+    await expect(page.getByText('Café Müller').first()).toBeVisible();
+    await expect(page.getByText('\ufffd')).toHaveCount(0);
+});
+
+test('signing out asks first when the last changes cannot be saved', async ({ page }) => {
+    const signOut = async () => {
+        await page.getByRole('button', { name: /My workspace Asha/ }).click();
+        await open(page, 'Sign out');
+    };
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Stories');
+    await open(page, 'New story');
+    await page.route('**/api/workspaces/**', route => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 413, json: { message: 'Your storage is full.' } })));
+    await page.locator('input').first().fill('Quarter draft');
+    await signOut();
+    await open(page, 'Stay');
+    await expect(page.locator('input').first()).toHaveValue('Quarter draft');
+
+    await page.unroute('**/api/workspaces/**');
+    await signOut();
+    await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
+});

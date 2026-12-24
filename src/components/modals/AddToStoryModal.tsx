@@ -1,6 +1,6 @@
 
 
-import React, { FC } from 'react';
+import { FC } from 'react';
 import { Plus } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
@@ -20,14 +20,14 @@ export const AddToStoryModal: FC<{
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Add Widget to Story</DialogTitle>
+                    <DialogTitle>Add to story</DialogTitle>
                     <DialogDescription>
                         Add this widget as a new slide to an existing story or create a new one.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto space-y-4">
                     <Button onClick={() => createStoryFromWidget(widgetId)} className="w-full">
-                        <Plus size={16} /> Create a New Story
+                        <Plus size={16} /> Create a new story
                     </Button>
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center">
@@ -47,7 +47,7 @@ export const AddToStoryModal: FC<{
                                 className="w-full text-left p-3 rounded-lg hover:bg-accent border"
                             >
                                 <p className="font-semibold">{story.title}</p>
-                                <p className="text-sm text-muted-foreground">{story.pages.length} page(s)</p>
+                                <p className="text-sm text-muted-foreground">{story.pages.length} {story.pages.length === 1 ? 'slide' : 'slides'}</p>
                             </button>
                         ))}
                          {stories.length === 0 && <p className="text-muted-foreground text-center text-sm p-4">No existing stories. Create a new one to begin.</p>}

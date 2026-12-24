@@ -1,295 +1,31 @@
-import { Type } from "@google/genai";
-import { Field, ChartType, AggregationType, Transformation, TransformationType, AiDataSuggestion, AIConfig, AiChatMessage, ProcessedData, AdvancedAnalysisResult, WidgetState, WhatIfResult, AiDashboardSuggestion, ProactiveInsight, FilterCondition, NlpFilterResult, InsightType, AiWidgetSuggestion } from '../utils/types';
-import { formatValue } from "../utils/dataProcessing/formatting";
-import { FORMULA_FUNCTION_DEFINITIONS } from "../utils/dataProcessing/formulaEngine";
-import _ from 'lodash';
+import { Field, ChartType, AggregationType, Transformation, TransformationType, AiDataSuggestion, AIConfig, AiChatMessage, ProcessedData, AdvancedAnalysisResult, WidgetState, AiDashboardSuggestion, ProactiveInsight, FilterCondition, NlpFilterResult, InsightType, AiWidgetSuggestion } from '../utils/types';
+import { CHART_CHOICES } from '../utils/chartShelves';
+import { formatValue } from '../utils/dataProcessing/formatting';
+import { FORMULA_FUNCTION_DEFINITIONS } from '../utils/dataProcessing/formulaEngine';
+import { generate, generateJson, generateList, generateStream, Type } from './aiProvider';
 
-// --- Client-side Proxy Functions ---
+export { getAiConfig, saveAiConfig, listModels } from './aiProvider';
 
+type ReadableData = Extract<ProcessedData, { type: 'chart' } | { type: 'kpi' } | { type: 'table' }>;
 
-// --- Client-side Proxy Functions ---
-
-// --- Client-side Proxy Functions ---
-
-async function proxyGenerateContent(body: any): Promise<{ text: string }> {
-    const response = await fetch('/api/ai/gemini/generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || `API request failed with status ${response.status}`);
+/** The widget's numbers as text for a prompt. */
+const describeData = (data: ReadableData, limit: number): string => {
+    if (data.type === 'kpi') {
+        return `- ${data.primaryValue.label}: ${data.primaryValue.formatted}`;
     }
-    return response.json();
-}
-
-async function* proxyGenerateContentStream(body: any): AsyncGenerator<{ text: string }> {
-    const response = await fetch('/api/ai/gemini/generateContentStream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-
-    if (!response.ok || !response.body) {
-        const error = await response.json().catch(() => ({ error: `API request failed with status ${response.status}` }));
-        throw new Error(error.error);
+    if (data.type === 'chart') {
+        return data.labels.slice(0, limit)
+            .map((label, i) => `- ${label}: ${data.datasets.map(ds => `${ds.label}: ${formatValue(ds.data[i])}`).join(', ')}`)
+            .join('\n');
     }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-            if (line.startsWith('data: ')) {
-                const jsonStr = line.substring(6);
-                if (jsonStr === '[DONE]') {
-                    return;
-                }
-                yield JSON.parse(jsonStr);
-            }
-        }
-    }
-}
-
-async function* streamOllama(_endpoint: string, body: any): AsyncGenerator<string> {
-    // We ignore the endpoint passed (legacy) and use the backend route which resolves URL from DB
-    const response = await fetch(`/api/ai/ollama/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body, stream: true })
-    });
-
-    if (!response.ok || !response.body) {
-        throw new Error(`Ollama API failed: ${response.statusText}`);
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-
-    while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n').filter(line => line.trim() !== '');
-        for (const line of lines) {
-            try {
-                const json = JSON.parse(line);
-                if (json.message && json.message.content) {
-                    yield json.message.content;
-                }
-                if (json.done) return;
-            } catch (e) {
-                // partial
-            }
-        }
-    }
-}
-
-// --- Generic Proxy for OpenAI/Anthropic ---
-async function callExternalApi(url: string, method: string, headers: any, body: any): Promise<any> {
-    const response = await fetch('/api/proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            url,
-            method,
-            headers,
-            body
-        })
-    });
-
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: `API request failed with status ${response.status}` }));
-        throw new Error(error.error?.message || error.error || `API request failed: ${response.statusText}`);
-    }
-
-    return response.json();
-}
-
-// --- Provider Implementations ---
-
-interface AIRequestOptions {
-    systemInstruction?: string;
-    responseSchema?: any;
-    temperature?: number;
-    jsonMode?: boolean;
-}
-
-async function generateWithProvider(config: AIConfig, prompt: string | AiChatMessage[], options: AIRequestOptions = {}): Promise<string> {
-    const provider = config.activeProvider;
-    const providerConfig = config.providers[provider];
-    const model = config.activeModelId;
-
-    if (!providerConfig.enabled) {
-        throw new Error(`Provider ${provider} is not enabled.`);
-    }
-
-    // --- Google Gemini ---
-    if (provider === 'gemini') {
-        const contents = Array.isArray(prompt)
-            ? prompt.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] }))
-            : [{ role: 'user', parts: [{ text: prompt }] }];
-
-        const result = await proxyGenerateContent({
-            model: model,
-            contents: contents,
-            config: {
-                systemInstruction: options.systemInstruction,
-                responseMimeType: options.responseSchema ? "application/json" : "text/plain",
-                responseSchema: options.responseSchema,
-                temperature: options.temperature ?? 0.5
-            }
-        });
-        return result.text;
-    }
-
-    // --- OpenAI ---
-    if (provider === 'openai') {
-        if (!providerConfig.apiKey) throw new Error("OpenAI API Key is missing.");
-
-        const messages = [];
-        if (options.systemInstruction) {
-            messages.push({ role: 'system', content: options.systemInstruction });
-        }
-        if (Array.isArray(prompt)) {
-            messages.push(...prompt.map(m => ({ role: m.role, content: m.content })));
-        } else {
-            messages.push({ role: 'user', content: prompt });
-        }
-
-        const body: any = {
-            model: model,
-            messages: messages,
-            temperature: options.temperature ?? 0.5,
-        };
-
-        if (options.responseSchema || options.jsonMode) {
-            body.response_format = { type: "json_object" };
-        }
-
-        const result = await callExternalApi(
-            'https://api.openai.com/v1/chat/completions',
-            'POST',
-            { 'Authorization': `Bearer ${providerConfig.apiKey}` },
-            body
-        );
-
-        return result.choices[0].message.content;
-    }
-
-    // --- Anthropic ---
-    if (provider === 'anthropic') {
-        if (!providerConfig.apiKey) throw new Error("Anthropic API Key is missing.");
-
-        const messages = [];
-        if (Array.isArray(prompt)) {
-            messages.push(...prompt.map(m => ({ role: m.role, content: m.content })));
-        } else {
-            messages.push({ role: 'user', content: prompt });
-        }
-
-        const body: any = {
-            model: model,
-            messages: messages,
-            max_tokens: 4096,
-            temperature: options.temperature ?? 0.5,
-        };
-
-        if (options.systemInstruction) {
-            body.system = options.systemInstruction;
-        }
-
-        const result = await callExternalApi(
-            'https://api.anthropic.com/v1/messages',
-            'POST',
-            {
-                'x-api-key': providerConfig.apiKey,
-                'anthropic-version': '2023-06-01'
-            },
-            body
-        );
-
-        return result.content[0].text;
-    }
-
-    // --- Ollama ---
-    if (provider === 'ollama') {
-        const endpoint = providerConfig.baseUrl || 'http://localhost:11434';
-        const isLocalhost = endpoint.includes('//localhost:') || endpoint.includes('//127.0.0.1:');
-        const fetchEndpoint = isLocalhost ? '/ollama-api' : endpoint;
-
-        const messages = [];
-        if (options.systemInstruction) {
-            messages.push({ role: 'system', content: options.systemInstruction });
-        }
-        if (Array.isArray(prompt)) {
-            messages.push(...prompt.map(m => ({ role: m.role, content: m.content })));
-        } else {
-            messages.push({ role: 'user', content: prompt });
-        }
-
-        const body: any = {
-            model: model,
-            messages: messages,
-            stream: false,
-            options: {
-                temperature: options.temperature ?? 0.5
-            }
-        };
-
-        if (options.responseSchema || options.jsonMode) {
-            body.format = "json";
-        }
-
-        const response = await fetch(`${fetchEndpoint}/api/chat`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
-
-        if (!response.ok) {
-            throw new Error(`Ollama API failed: ${response.statusText}`);
-        }
-
-        const result = await response.json();
-        return result.message.content;
-    }
-
-    throw new Error(`Provider ${provider} not implemented.`);
-}
-
-
-// --- API Endpoint Functions ---
-
-export async function fetchOllamaModels(endpoint: string): Promise<string[]> {
-    const isLocalhost = endpoint.includes('//localhost:') || endpoint.includes('//127.0.0.1:');
-    const fetchEndpoint = isLocalhost ? '/ollama-api' : endpoint;
-    try {
-        const response = await fetch(`${fetchEndpoint}/api/tags`);
-        if (!response.ok) {
-            throw new Error(`Ollama API responded with status ${response.status}`);
-        }
-        const data = await response.json();
-        return data.models.map((m: any) => m.name);
-    } catch (error) {
-        console.error("Failed to fetch Ollama models:", error);
-        return [];
-    }
-}
+    const labels = new Map(data.headerRows.flat().map(header => [header.key, header.label]));
+    const rows = data.rows.slice(0, limit).map(row => data.columnOrder.map(key => formatValue(row.values[key])).join(', '));
+    return `Headers: ${data.columnOrder.map(key => labels.get(key) || key).join(', ')}\nRows:\n${rows.join('\n')}`;
+};
 
 // --- Unified AI Chat Response ---
 
-const valueShelfSchemaForChat = {
+const valueShelfSchema = {
     type: Type.ARRAY,
     items: {
         type: Type.OBJECT,
@@ -305,15 +41,15 @@ const chartSuggestionSchema = {
     type: Type.OBJECT,
     properties: {
         title: { type: Type.STRING, description: "A concise, descriptive title for the chart." },
-        chartType: { type: Type.STRING, enum: Object.values(ChartType), description: "The best chart type for the user's request." },
+        chartType: { type: Type.STRING, enum: CHART_CHOICES, description: "The best chart type for the user's request." },
         shelves: {
             type: Type.OBJECT,
             properties: {
                 columns: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Dimension fields for the column shelf (e.g., X-axis, table columns)." },
                 rows: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Dimension fields for the row shelf (e.g., grouping, color legend, table rows)." },
                 category: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Dimension field for color encoding in charts like scatter plots." },
-                values: { ...valueShelfSchemaForChat, description: "The measure fields to be visualized (e.g., bar height, line value)." },
-                values2: { ...valueShelfSchemaForChat, description: "Measure fields for a secondary Y-axis in Dual Axis charts." },
+                values: { ...valueShelfSchema, description: "The measure fields to be visualized (e.g., bar height, line value)." },
+                values2: { ...valueShelfSchema, description: "Measure fields for a secondary Y-axis in Dual Axis charts." },
             }
         }
     },
@@ -363,25 +99,16 @@ export const getChatResponse = async (
 ): Promise<Partial<AiChatMessage>> => {
     const systemInstruction = getSystemInstruction(fields, dataSample);
 
-    try {
-        const responseText = await generateWithProvider(config, chatHistory, {
-            systemInstruction,
-            responseSchema: aiChatResponseSchema,
-            temperature: 0.3,
-            jsonMode: true
-        });
-
-        const parsedResponse = JSON.parse(responseText);
-        return {
-            content: parsedResponse.responseText,
-            chartSuggestion: parsedResponse.chartSuggestion,
-            followUpSuggestions: parsedResponse.followUpSuggestions,
-        };
-
-    } catch (error) {
-        console.error("Error communicating with AI:", error);
-        return { content: `An error occurred while communicating with the AI: ${(error as Error).message}` };
-    }
+    const answer = await generateJson<{ responseText: string } & Partial<AiChatMessage>>(config, chatHistory, {
+        systemInstruction,
+        responseSchema: aiChatResponseSchema,
+        temperature: 0.3,
+    });
+    return {
+        content: answer.responseText,
+        chartSuggestion: answer.chartSuggestion || undefined,
+        followUpSuggestions: answer.followUpSuggestions,
+    };
 };
 
 
@@ -403,56 +130,7 @@ export async function* getChatResponseStream(
     ${fields.map(f => `- "${f.simpleName}" (${f.type})`).join('\n')}${sampleString}
     `;
 
-    if (config.activeProvider === 'gemini') {
-        const stream = proxyGenerateContentStream({
-            model: config.activeModelId,
-            contents: chatHistory.map(m => ({
-                role: m.role === 'user' ? 'user' : 'model',
-                parts: [{ text: m.content }]
-            })),
-            config: {
-                systemInstruction,
-                responseMimeType: "text/plain",
-                temperature: 0.3
-            }
-        });
-
-        for await (const chunk of stream) {
-            yield chunk.text;
-        }
-    } else if (config.activeProvider === 'ollama') {
-        const providerConfig = config.providers.ollama;
-        const endpoint = providerConfig.baseUrl || 'http://localhost:11434';
-
-        const messages = [];
-        if (config.activeProvider === 'ollama') { // Re-check to satisfy TS if needed, but logic flow ensures it
-            const systemInstruction = `You are 'Pivotal Pro', an AI assistant. Provide a concise, helpful answer to the user's last question based on the chat history and available data fields. Respond in Markdown format.
-            Available Fields:
-            ${fields.map(f => `- "${f.simpleName}" (${f.type})`).join('\n')}${sampleString}
-            `;
-            messages.push({ role: 'system', content: systemInstruction });
-        }
-
-        messages.push(...chatHistory.map(m => ({ role: m.role, content: m.content })));
-
-        const stream = streamOllama(endpoint, {
-            model: config.activeModelId,
-            messages: messages,
-            options: { temperature: 0.3 }
-        });
-
-        for await (const chunk of stream) {
-            yield chunk;
-        }
-
-    } else {
-        // Fallback to non-streaming for other providers for now
-        const response = await generateWithProvider(config, chatHistory, {
-            systemInstruction,
-            temperature: 0.3
-        });
-        yield response;
-    }
+    yield* generateStream(config, chatHistory, { systemInstruction, temperature: 0.3 });
 }
 
 // --- AI NLP Filter Parsing ---
@@ -497,23 +175,7 @@ ${JSON.stringify(nlpFilterSchema, null, 2)}
 Available Fields:
 ${fieldsString}`;
 
-    try {
-        const responseText = await generateWithProvider(config, query, {
-            systemInstruction,
-            responseSchema: nlpFilterSchema,
-            temperature: 0.1,
-            jsonMode: true
-        });
-
-        const parsedResult = JSON.parse(responseText);
-        if (parsedResult.type) {
-            return parsedResult as NlpFilterResult;
-        }
-        throw new Error("AI response did not match the expected filter schema.");
-    } catch (e) {
-        console.error("Error parsing NLP filter response:", e);
-        throw new Error("Failed to get a valid filter from the AI.");
-    }
+    return generateJson<NlpFilterResult>(config, query, { systemInstruction, responseSchema: nlpFilterSchema, temperature: 0.1 });
 };
 
 
@@ -539,23 +201,7 @@ export const getAiChartSuggestion = async (
     ${selectedFields.map(f => `- "${f.simpleName}" (${f.type})`).join('\n')}
     `;
 
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            responseSchema: chartSuggestionSchema,
-            temperature: 0.2,
-            jsonMode: true
-        });
-
-        const suggestion = JSON.parse(responseText);
-        if (suggestion.chartType && suggestion.shelves) {
-            return suggestion as Partial<WidgetState>;
-        }
-        throw new Error("AI response did not match the expected chart configuration schema.");
-    } catch (e) {
-        console.error("Error parsing AI chart suggestion:", e);
-        throw new Error("Failed to get a valid chart configuration from the AI.");
-    }
+    return generateJson<Partial<WidgetState>>(config, prompt, { systemInstruction, responseSchema: chartSuggestionSchema, temperature: 0.2 });
 }
 
 // --- AI Formula Generation ---
@@ -579,16 +225,7 @@ Available Functions:
 ${functionsString}
 `;
 
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            temperature: 0,
-        });
-        return responseText.trim();
-    } catch (error) {
-        console.error("Error getting AI formula suggestion:", error);
-        throw new Error("Failed to generate formula. Please check your AI configuration or prompt.");
-    }
+    return (await generate(config, prompt, { systemInstruction, temperature: 0 })).replace(/^\s*```\w*|```\s*$/g, '').trim();
 };
 
 
@@ -606,23 +243,8 @@ export const getAiForecast = async (
 
     const prompt = `Based on this data, predict the next ${periodsToForecast} values: ${JSON.stringify(cleanHistoricalData)}`;
 
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            temperature: 0.5,
-            jsonMode: true
-        });
-
-        const forecast = JSON.parse(responseText);
-        if (Array.isArray(forecast) && forecast.every(v => typeof v === 'number')) {
-            return forecast;
-        }
-        console.error("AI forecast returned an unexpected format:", forecast);
-        return [];
-    } catch (error) {
-        console.error("Error calling AI for forecasting:", error);
-        return [];
-    }
+    const forecast = await generateList<unknown>(config, prompt, { systemInstruction, temperature: 0.5, jsonMode: true });
+    return forecast.filter((value): value is number => typeof value === 'number');
 };
 
 // --- AI Widget Analysis for Stories ---
@@ -631,7 +253,7 @@ export const getAiWidgetAnalysis = async (
     config: AIConfig,
     widgetTitle: string,
     chartType: ChartType,
-    processedData: Extract<ProcessedData, { type: 'chart' } | { type: 'kpi' } | { type: 'table' }>,
+    processedData: ReadableData,
     tone: string = 'Executive'
 ): Promise<string> => {
     const systemInstruction = `You are an expert data analyst. Your task is to provide a concise, insightful, and easy-to-understand summary for a chart from a business intelligence dashboard. The user will provide the chart's title, type, and the data it represents.
@@ -642,40 +264,9 @@ export const getAiWidgetAnalysis = async (
 - Be direct and focus on what the data reveals. Do not use conversational filler.
 - Your response must be in Markdown format.`;
 
-    let dataSummary = `Chart Title: "${widgetTitle}"\nChart Type: ${chartType}\n\nData:\n`;
+    const prompt = `Please provide an analysis for the following chart:\nChart Title: "${widgetTitle}"\nChart Type: ${chartType}\n\nData:\n${describeData(processedData, 20)}`;
 
-    if (processedData.type === 'chart') {
-        const summary = processedData.labels.map((label, index) => {
-            const dataPoints = processedData.datasets.map(ds => `${ds.label}: ${formatValue(ds.data[index])}`).join(', ');
-            return `- ${label}: ${dataPoints}`;
-        }).slice(0, 20); // Limit to 20 data points for brevity
-        dataSummary += summary.join('\n');
-    } else if (processedData.type === 'kpi') {
-        dataSummary += `- ${processedData.primaryValue.label}: ${processedData.primaryValue.formatted}`;
-        if (processedData.secondaryValue) {
-            dataSummary += `\n- ${processedData.secondaryValue.label}: ${processedData.secondaryValue.formatted}`;
-        }
-    } else if (processedData.type === 'table') {
-        const headers = processedData.columnOrder.map(key => {
-            const header = processedData.headerRows[processedData.headerRows.length - 1].find(h => h.key === key);
-            return header?.label || key;
-        }).join(', ');
-        const rows = processedData.rows.slice(0, 10).map(row => processedData.columnOrder.map(key => row.values[key]).join(', ')).join('\n');
-        dataSummary += `Headers: ${headers}\nRows:\n${rows}`;
-    }
-
-    const prompt = `Please provide an analysis for the following chart:\n${dataSummary}`;
-
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            temperature: 0.4
-        });
-        return responseText.trim();
-    } catch (error) {
-        console.error("Error getting AI widget analysis:", error);
-        throw new Error("Failed to generate widget analysis.");
-    }
+    return (await generate(config, prompt, { systemInstruction, temperature: 0.4 })).trim();
 }
 
 // --- AI Dashboard Analysis ---
@@ -707,10 +298,16 @@ const dashboardAnalysisSchema = {
     required: ["summary", "keyTakeaways", "nextSteps"]
 };
 
+export interface DashboardAnalysis {
+    summary: string;
+    keyTakeaways: string[];
+    nextSteps: { description: string }[];
+}
+
 export const getAiDashboardAnalysis = async (
     config: AIConfig,
     dashboardWidgetsSummary: string
-): Promise<string> => { // Returns raw string, parsing will be done in the provider
+): Promise<DashboardAnalysis> => {
     const systemInstruction = `You are a senior business analyst. Your task is to synthesize insights from a collection of charts on a dashboard. The user will provide a summary of all visible widgets.
 - Analyze the data across all charts to find connections, trends, and anomalies.
 - Do not just describe each chart individually. Create a cohesive narrative about what the data means as a whole.
@@ -720,33 +317,10 @@ ${JSON.stringify(dashboardAnalysisSchema, null, 2)}`;
 
     const prompt = `Here is the data for the widgets currently on the dashboard. Please provide a holistic analysis.\n\n${dashboardWidgetsSummary}`;
 
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            responseSchema: dashboardAnalysisSchema,
-            temperature: 0.5,
-            jsonMode: true
-        });
-        return responseText.trim();
-    } catch (error) {
-        console.error("Error getting AI dashboard analysis:", error);
-        throw new Error("Failed to generate dashboard analysis.");
-    }
+    return generateJson<DashboardAnalysis>(config, prompt, { systemInstruction, responseSchema: dashboardAnalysisSchema, temperature: 0.5 });
 }
 
 // --- AI Insight Starter Dashboard Generation ---
-const valueShelfSchema = {
-    type: Type.ARRAY,
-    items: {
-        type: Type.OBJECT,
-        properties: {
-            name: { type: Type.STRING, description: "The simple name of the measure field." },
-            aggregation: { type: Type.STRING, enum: Object.values(AggregationType) }
-        },
-        required: ["name", "aggregation"]
-    },
-};
-
 const dashboardSuggestionSchema = {
     type: Type.OBJECT,
     properties: {
@@ -761,7 +335,7 @@ const dashboardSuggestionSchema = {
                         type: Type.OBJECT,
                         properties: {
                             title: { type: Type.STRING, description: "A concise, descriptive title for the chart." },
-                            chartType: { type: Type.STRING, enum: Object.values(ChartType).filter(t => t !== ChartType.CONTROL), description: "The best chart type for this visualization." },
+                            chartType: { type: Type.STRING, enum: CHART_CHOICES, description: "The best chart type for this visualization." },
                             shelves: {
                                 type: Type.OBJECT,
                                 properties: {
@@ -838,23 +412,9 @@ ${JSON.stringify(dashboardSuggestionSchema, null, 2)}
 
     const prompt = `Here is the data schema and a sample. Please generate a dashboard configuration.\n\nSchema:\n${fieldsString}\n\nData Sample:\n${sampleString}`;
 
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            responseSchema: dashboardSuggestionSchema,
-            temperature: 0.4,
-            jsonMode: true
-        });
-
-        const suggestion = JSON.parse(responseText);
-        if (suggestion.page && suggestion.calculatedFields) {
-            return suggestion as AiDashboardSuggestion;
-        }
-        throw new Error("AI response did not match the expected dashboard configuration schema.");
-    } catch (e) {
-        console.error("Error parsing AI dashboard suggestion:", e);
-        throw new Error(`Failed to get a valid dashboard configuration from the AI.`);
-    }
+    const suggestion = await generateJson<AiDashboardSuggestion>(config, prompt, { systemInstruction, responseSchema: dashboardSuggestionSchema, temperature: 0.4 });
+    if (!suggestion.page?.widgets?.length) throw new Error('The AI did not suggest any charts. Try again.');
+    return { ...suggestion, calculatedFields: suggestion.calculatedFields || [] };
 };
 
 
@@ -885,10 +445,10 @@ export const getAiAdvancedAnalysis = async (
     config: AIConfig,
     analysisType: 'ANOMALY_DETECTION' | 'KEY_INFLUENCERS' | 'CLUSTERING',
     widget: WidgetState,
-    processedData: Extract<ProcessedData, { type: 'chart' } | { type: 'kpi' } | { type: 'table' }>
+    processedData: ReadableData
 ): Promise<AdvancedAnalysisResult> => {
 
-    let systemInstruction = `You are an expert data analyst. Your task is to perform an advanced analysis on a dataset from a business intelligence dashboard.
+    const systemInstruction = `You are an expert data analyst. Your task is to perform an advanced analysis on a dataset from a business intelligence dashboard.
     Your entire response MUST be a valid JSON object conforming to the following schema:
     ${JSON.stringify(advancedAnalysisSchema, null, 2)}`;
 
@@ -906,134 +466,10 @@ export const getAiAdvancedAnalysis = async (
             break;
     }
 
-    let dataSummary = `Analysis Task: ${analysisType}\nWidget Title: "${widget.title}"\nChart Type: ${widget.chartType}\n\nData:\n`;
+    userPrompt += `\n\nDataset:\nWidget Title: "${widget.title}"\nChart Type: ${widget.chartType}\n\nData:\n${describeData(processedData, 50)}`;
 
-    if (processedData.type === 'chart') {
-        const summary = processedData.labels.map((label, index) => {
-            const dataPoints = processedData.datasets.map(ds => `${ds.label}: ${formatValue(ds.data[index])}`).join(', ');
-            return `- ${label}: ${dataPoints}`;
-        }).slice(0, 50);
-        dataSummary += summary.join('\n');
-    } else if (processedData.type === 'kpi') {
-        dataSummary += `- ${processedData.primaryValue.label}: ${processedData.primaryValue.formatted}`;
-        if (processedData.secondaryValue) {
-            dataSummary += `\n- ${processedData.secondaryValue.label}: ${processedData.secondaryValue.formatted}`;
-        }
-    } else if (processedData.type === 'table') {
-        const headers = processedData.columnOrder.map(key => {
-            const header = processedData.headerRows[processedData.headerRows.length - 1].find(h => h.key === key);
-            return header?.label || key;
-        }).join(', ');
-        const rows = processedData.rows.slice(0, 20).map(row => processedData.columnOrder.map(key => formatValue(row.values[key])).join(', ')).join('\n');
-        dataSummary += `Headers: ${headers}\nRows:\n${rows}`;
-    }
-
-    userPrompt += `\n\nDataset:\n${dataSummary}`;
-
-    try {
-        const responseText = await generateWithProvider(config, userPrompt, {
-            systemInstruction,
-            responseSchema: advancedAnalysisSchema,
-            temperature: 0.5,
-            jsonMode: true
-        });
-
-        const parsedResult = JSON.parse(responseText);
-        if (parsedResult.title && parsedResult.summary && Array.isArray(parsedResult.details)) {
-            return parsedResult as AdvancedAnalysisResult;
-        } else {
-            throw new Error("Parsed JSON does not match the expected schema.");
-        }
-    } catch (error) {
-        console.error("Error parsing advanced analysis response:", error);
-        return {
-            title: `AI Analysis: ${analysisType.replace('_', ' ')}`,
-            summary: "The AI returned a text-based analysis instead of a structured one.",
-            details: [{ heading: "Error", content: "Failed to parse AI response." }]
-        };
-    }
+    return generateJson<AdvancedAnalysisResult>(config, userPrompt, { systemInstruction, responseSchema: advancedAnalysisSchema, temperature: 0.5 });
 }
-
-// --- AI What-If Analysis ---
-
-const whatIfAnalysisSchema = {
-    type: Type.OBJECT,
-    properties: {
-        predictedValue: { type: Type.NUMBER, description: "The single predicted value for the target metric under the new scenario." },
-        confidenceInterval: {
-            type: Type.ARRAY,
-            description: "An array of two numbers representing the lower and upper bounds of the 95% confidence interval for the prediction.",
-            items: { type: Type.NUMBER }
-        },
-        sensitivityAnalysis: {
-            type: Type.ARRAY,
-            description: "An analysis of which input variables had the most impact on the outcome. Express impact as a percentage.",
-            items: {
-                type: Type.OBJECT,
-                properties: {
-                    variable: { type: Type.STRING, description: "The simple name of the input variable that was changed." },
-                    impact: { type: Type.NUMBER, description: "The percentage impact this variable's change had on the target metric's change." }
-                },
-                required: ["variable", "impact"]
-            }
-        }
-    },
-    required: ["predictedValue", "confidenceInterval", "sensitivityAnalysis"]
-};
-
-
-export const getAiWhatIfAnalysis = async (
-    config: AIConfig,
-    widget: WidgetState,
-    processedData: Extract<ProcessedData, { type: 'chart' } | { type: 'table' }>,
-    scenarioConfig: { targetMetric: string, modifiedVariables: { [key: string]: number } }
-): Promise<WhatIfResult> => {
-    const systemInstruction = `You are an expert in predictive analytics and what-if analysis. Your task is to simulate the impact of changing certain variables on a target metric based on the provided dataset.
-    - Use the provided data to infer relationships between variables.
-    - Estimate the new value of the target metric given the modifications.
-    - Provide a confidence interval and a sensitivity analysis.
-    - Your entire response MUST be a valid JSON object conforming to the following schema:
-    ${JSON.stringify(whatIfAnalysisSchema, null, 2)}`;
-
-    let dataSummary = `Widget Title: "${widget.title}"\nData:\n`;
-
-    if (processedData.type === 'chart') {
-        const summary = processedData.labels.map((label, index) => {
-            const dataPoints = processedData.datasets.map(ds => `${ds.label}: ${formatValue(ds.data[index])}`).join(', ');
-            return `- ${label}: ${dataPoints}`;
-        }).slice(0, 50);
-        dataSummary += summary.join('\n');
-    } else if (processedData.type === 'table') {
-        const headers = processedData.columnOrder.map(key => {
-            const header = processedData.headerRows[processedData.headerRows.length - 1].find(h => h.key === key);
-            return header?.label || key;
-        }).join(', ');
-        const rows = processedData.rows.slice(0, 20).map(row => processedData.columnOrder.map(key => formatValue(row.values[key])).join(', ')).join('\n');
-        dataSummary += `Headers: ${headers}\nRows:\n${rows}`;
-    }
-
-    const prompt = `Perform a What-If analysis.
-    Target Metric: "${scenarioConfig.targetMetric}"
-    Scenario: Modify the following variables: ${JSON.stringify(scenarioConfig.modifiedVariables)}
-    
-    Dataset:
-    ${dataSummary}`;
-
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            responseSchema: whatIfAnalysisSchema,
-            temperature: 0.5,
-            jsonMode: true
-        });
-
-        const result = JSON.parse(responseText);
-        return result as WhatIfResult;
-    } catch (error) {
-        console.error("Error performing What-If analysis:", error);
-        throw new Error("Failed to perform What-If analysis.");
-    }
-};
 
 export const getProactiveInsights = async (
     config: AIConfig,
@@ -1047,9 +483,8 @@ export const getProactiveInsights = async (
     1. **Title**: A short, catchy, human-readable headline (do not use file names or technical jargon).
     2. **Summary**: A clear explanation of the finding.
     3. **Type**: Classify as 'Anomaly', 'Trend', 'Correlation', 'Outlier', or 'Distribution'.
-    4. **Confidence**: A score between 0 and 100.
-    5. **Involved Fields**: List the field names used.
-    6. **Suggested Chart Prompt**: A natural language command to visualize this insight (e.g., "Show Sales by Region as a Bar Chart", "Plot Revenue over Time"). This prompt MUST be understandable by a chart generation AI.
+    4. **Involved Fields**: List the field names used.
+    5. **Suggested Chart Prompt**: A natural language command to visualize this insight (e.g., "Show Sales by Region as a Bar Chart", "Plot Revenue over Time"). This prompt MUST be understandable by a chart generation AI.
     
     Return a JSON array of these insights.`;
 
@@ -1070,36 +505,14 @@ export const getProactiveInsights = async (
                 title: { type: Type.STRING },
                 summary: { type: Type.STRING },
                 type: { type: Type.STRING, enum: Object.values(InsightType) },
-                confidence: { type: Type.NUMBER },
                 involvedFields: { type: Type.ARRAY, items: { type: Type.STRING } },
                 suggestedChartPrompt: { type: Type.STRING, description: "A natural language command to generate a chart for this insight." }
             },
-            required: ["title", "summary", "type", "confidence", "involvedFields", "suggestedChartPrompt"]
+            required: ["title", "summary", "type", "involvedFields", "suggestedChartPrompt"]
         }
     };
 
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            responseSchema: insightSchema,
-            temperature: 0.7,
-            jsonMode: true
-        });
-
-        const cleanedResponse = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
-        const parsed = JSON.parse(cleanedResponse);
-
-        // Handle case where AI wraps array in an object key like "insights"
-        if (!Array.isArray(parsed) && typeof parsed === 'object' && parsed !== null) {
-            const possibleArray = Object.values(parsed).find(val => Array.isArray(val));
-            if (possibleArray) return possibleArray as ProactiveInsight[];
-        }
-
-        return Array.isArray(parsed) ? parsed as ProactiveInsight[] : [];
-    } catch (e) {
-        console.error("Error generating proactive insights", e);
-        return [];
-    }
+    return generateList<ProactiveInsight>(config, prompt, { systemInstruction, responseSchema: insightSchema, temperature: 0.7 });
 };
 
 const dataStudioSuggestionSchema = {
@@ -1144,84 +557,14 @@ export const getAiDataStudioSuggestions = async (
     Current Transformations: ${JSON.stringify(currentTransformations)}
     `;
 
-    try {
-        const responseText = await generateWithProvider(config, prompt, {
-            systemInstruction,
-            responseSchema: dataStudioSuggestionSchema,
-            temperature: 0.4,
-            jsonMode: true
-        });
-
-        // Clean markdown code blocks from response
-        const cleanedResponse = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
-        return JSON.parse(cleanedResponse) as AiDataSuggestion[];
-    } catch (e) {
-        console.error("Error getting Data Studio suggestions:", e);
-        throw new Error("Failed to get suggestions.");
-    }
-};
-
-export const getAiConfig = async (): Promise<AIConfig> => {
-    try {
-        const response = await fetch('/api/ai/config', {
-            headers: {
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
-            }
-        });
-        if (!response.ok) throw new Error('Failed to fetch AI config');
-        const data = await response.json();
-        // Ensure default structure if empty
-        if (!data || Object.keys(data).length === 0) {
-            return {
-                activeProvider: 'gemini',
-                activeModelId: 'gemini-2.5-flash',
-                providers: {
-                    gemini: { enabled: true, models: [{ id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', providerId: 'gemini' }] },
-                    openai: { enabled: false, models: [] },
-                    anthropic: { enabled: false, models: [] },
-                    ollama: { enabled: false, models: [] }
-                }
-            };
-        }
-        return data;
-    } catch (error) {
-        console.error('Error fetching AI config:', error);
-        // Fallback to default
-        return {
-            activeProvider: 'gemini',
-            activeModelId: 'gemini-2.5-flash',
-            providers: {
-                gemini: { enabled: true, models: [{ id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', providerId: 'gemini' }] },
-                openai: { enabled: false, models: [] },
-                anthropic: { enabled: false, models: [] },
-                ollama: { enabled: false, models: [] }
-            }
-        };
-    }
-};
-
-export const saveAiConfig = async (config: AIConfig): Promise<void> => {
-    try {
-        const response = await fetch('/api/ai/config', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
-            },
-            body: JSON.stringify(config)
-        });
-        if (!response.ok) throw new Error('Failed to save AI config');
-    } catch (error) {
-        console.error('Error saving AI config:', error);
-        throw error;
-    }
+    return generateList<AiDataSuggestion>(config, prompt, { systemInstruction, responseSchema: dataStudioSuggestionSchema, temperature: 0.4 });
 };
 
 const widgetSuggestionSchema = {
     type: Type.OBJECT,
     properties: {
         title: { type: Type.STRING, description: "A concise, descriptive title for the chart." },
-        chartType: { type: Type.STRING, enum: Object.values(ChartType).filter(t => t !== ChartType.CONTROL), description: "The best chart type for this visualization." },
+        chartType: { type: Type.STRING, enum: CHART_CHOICES, description: "The best chart type for this visualization." },
         shelves: {
             type: Type.OBJECT,
             properties: {
@@ -1241,7 +584,7 @@ export const getWidgetFromPrompt = async (
     config: AIConfig,
     prompt: string,
     fields: { name: string, type: string }[]
-): Promise<AiWidgetSuggestion | null> => {
+): Promise<AiWidgetSuggestion> => {
     const systemInstruction = `You are an expert data visualization assistant. Your task is to generate a single chart configuration based on a user's natural language request.
     - Select the most appropriate chart type.
     - Map the user's intent to the available data fields.
@@ -1251,19 +594,5 @@ export const getWidgetFromPrompt = async (
     const fieldsString = fields.map(f => `- "${f.name}" (${f.type})`).join('\n');
     const userPrompt = `Available Fields:\n${fieldsString}\n\nUser Request: "${prompt}"\n\nGenerate a chart configuration.`;
 
-    try {
-        const responseText = await generateWithProvider(config, userPrompt, {
-            systemInstruction,
-            responseSchema: widgetSuggestionSchema,
-            temperature: 0.3,
-            jsonMode: true
-        });
-
-        // Clean markdown code blocks from response
-        const cleanedResponse = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
-        return JSON.parse(cleanedResponse) as AiWidgetSuggestion;
-    } catch (e) {
-        console.error("Error generating widget from prompt:", e);
-        return null;
-    }
+    return generateJson<AiWidgetSuggestion>(config, userPrompt, { systemInstruction, responseSchema: widgetSuggestionSchema, temperature: 0.3 });
 };

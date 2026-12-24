@@ -1,4 +1,4 @@
-import React, { FC, ReactNode } from 'react';
+import { FC, ReactNode } from 'react';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from './HoverCard';
 
 export const Tooltip: FC<{

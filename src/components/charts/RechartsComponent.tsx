@@ -3,12 +3,16 @@ import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Are
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
-import { COLOR_PALETTES } from '../../utils/constants';
+import { getPalette } from '../../utils/chartColors';
+import { chartSurface } from '../../utils/theme';
+import { FADED } from '../../utils/chartSelection';
 import _ from 'lodash';
 
 interface ChartProps {
     widget: WidgetState;
     data: Extract<ProcessedData, { type: 'chart' }>;
+    /** The clicked item, which filters the page. -1 when there is none. */
+    selected?: number;
     onElementClick: (index: number | null) => void;
     onElementContextMenu: (event: MouseEvent, index?: number) => void;
 }
@@ -50,18 +54,17 @@ const ScatterTooltip: React.FC<any> = ({ active, payload, widget }) => {
     return null;
 };
 
-export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElementClick, onElementContextMenu }) => {
-    const { crossFilter, themeConfig } = useDashboard();
+export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, selected = -1, onElementClick, onElementContextMenu }) => {
+    const { themeConfig } = useDashboard();
     const nativeEventRef = useRef<MouseEvent | null>(null);
     const { chartType, colorPalette, chartSettings } = widget;
     const { labels, datasets } = data;
     const [hiddenSeries, setHiddenSeries] = useState<string[]>([]);
 
-    const paletteName = colorPalette as keyof typeof COLOR_PALETTES || 'Pivotal Pro';
-    const { colors: chartColors } = COLOR_PALETTES[paletteName];
+    const { mode, colors } = chartSurface(themeConfig);
+    const chartColors = getPalette(colorPalette, themeConfig);
 
-    const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
-    const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;
+    const opacityOf = (name: unknown) => (selected < 0 || name === labels[selected] ? 1 : FADED);
 
     const chartData = useMemo(() => {
         return labels.map((label, index) => {
@@ -82,7 +85,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
         );
     };
 
-    const getLegendProps = () => {
+    const getLegendProps = (): any => {
         if (chartSettings?.showLegend === false) return { content: () => null };
 
         const position = chartSettings?.legendPosition || 'bottom';
@@ -114,24 +117,23 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
             onContextMenu: handleChartContextMenu,
         };
         
-        const isDark = themeConfig.mode === 'dark';
-        const tickColor = isDark ? '#94a3b8' : '#6b7280'; // Muted Foreground
-        const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
-        const legendColor = isDark ? '#e2e8f0' : '#334155'; // Foreground
+        const isDark = mode === 'dark';
+        const tickColor = colors?.muted ?? (isDark ? '#94a3b8' : '#6b7280'); // Muted Foreground
+        const gridColor = colors?.line ?? (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)');
         const tooltipCursorFill = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.03)';
 
         const customizedLegendPayload = datasets.map((ds, i) => ({
             value: ds.label,
-            type: 'square',
+            type: 'square' as const,
             id: ds.label,
             color: chartColors[i % chartColors.length],
             inactive: hiddenSeries.includes(ds.label)
         }));
     
         const pieLegendPayload = chartData.map((entry, index) => ({
-            value: entry.name,
-            type: 'square',
-            id: entry.name,
+            value: String(entry.name),
+            type: 'square' as const,
+            id: String(entry.name),
             color: chartColors[index % chartColors.length],
             inactive: hiddenSeries.includes(entry.name as string)
         }));
@@ -148,7 +150,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         {datasets.map((ds, i) => (
                             <Bar key={ds.label} dataKey={ds.label} fill={chartColors[i % chartColors.length]} name={ds.label} hide={hiddenSeries.includes(ds.label)}>
                                 {chartData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fillOpacity={isSourceOfFilter ? (_.isEqual(entry.name, selectedValue) ? 1 : 0.3) : 1} />
+                                    <Cell key={`cell-${index}`} fillOpacity={opacityOf(entry.name)} />
                                 ))}
                             </Bar>
                         ))}
@@ -163,7 +165,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         <Tooltip content={<CustomTooltip widget={widget} />} cursor={{ stroke: tooltipCursorFill, strokeWidth: 2 }}/>
                         <Legend payload={customizedLegendPayload} onClick={handleLegendClick} {...getLegendProps()} />
                         {datasets.map((ds, i) => (
-                            <Line key={ds.label} type="monotone" dataKey={ds.label} stroke={chartColors[i % chartColors.length]} strokeWidth={2} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
+                            <Line key={ds.label} type="linear" dataKey={ds.label} stroke={chartColors[i % chartColors.length]} strokeWidth={2} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
                         ))}
                     </LineChart>
                 );
@@ -178,7 +180,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         {datasets.map((ds, i) => {
                             const color = chartColors[i % chartColors.length];
                             return (
-                                <Area key={ds.label} type="monotone" dataKey={ds.label} stroke={color} fill={color} fillOpacity={0.3} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
+                                <Area key={ds.label} type="linear" dataKey={ds.label} stroke={color} fill={color} fillOpacity={0.3} name={ds.label} hide={hiddenSeries.includes(ds.label)} />
                             )
                         })}
                     </AreaChart>
@@ -189,9 +191,9 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                     <PieChart {...commonProps}>
                         <Tooltip content={<CustomTooltip widget={widget} />} />
                         <Legend payload={pieLegendPayload} onClick={handleLegendClick} {...getLegendProps()} />
-                        <Pie data={pieData} dataKey={datasets[0].label} nameKey="name" cx="50%" cy="50%" outerRadius={80} label={{fill: legendColor}}>
+                        <Pie data={pieData} dataKey={datasets[0].label} nameKey="name" cx="50%" cy="50%" outerRadius="70%" label={({ value }: any) => formatValue(value, widget.shelves?.values?.[0]?.formatting, widget.shelves?.values?.[0]?.aggregation)}>
                             {pieData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={chartColors[labels.indexOf(entry.name as string) % chartColors.length]} fillOpacity={isSourceOfFilter ? (_.isEqual(entry.name, selectedValue) ? 1 : 0.3) : 1} />
+                                <Cell key={`cell-${index}`} fill={chartColors[labels.indexOf(entry.name as string) % chartColors.length]} fillOpacity={opacityOf(entry.name)} />
                             ))}
                         </Pie>
                     </PieChart>
@@ -243,7 +245,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                 );
             case ChartType.RADAR:
                 return (
-                    <RadarChart cx="50%" cy="50%" outerRadius="80%" data={chartData} {...commonProps}>
+                    <RadarChart cx="50%" cy="50%" outerRadius="80%" {...commonProps}>
                         <PolarGrid stroke={gridColor} />
                         <PolarAngleAxis dataKey="name" tick={{ fill: tickColor, fontSize: 12 }} />
                         <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={{ fill: tickColor, fontSize: 12 }}/>
@@ -254,10 +256,8 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         ))}
                     </RadarChart>
                 );
-            case ChartType.GAUGE:
-                return <div className="text-center text-muted-foreground p-4">Gauge charts are not yet supported by Recharts.</div>;
             default:
-                return <div className="text-center text-muted-foreground p-4">This chart type is not yet supported by Recharts.</div>;
+                return <></>;
         }
     };
 
