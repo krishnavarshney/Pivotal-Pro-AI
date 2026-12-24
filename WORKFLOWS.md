@@ -14,4 +14,6 @@
 
 **A release:** push to `main`. CI checks it and Render deploys it.
 
+**The website** is in `site/`: plain HTML, CSS and JavaScript, no build. To see it, run `cp brag-output/brag.mp4 site/film.mp4` once and then `npx serve site`. A push to `main` publishes it to GitHub Pages.
+
 **Agent skills** are listed in `skills-lock.json`. Install them with `npx skills install`. Useful here: `ponytail` for small changes, `systematic-debugging` for bugs, `verification-before-completion` before calling it done, `better-ui` and `design-taste-frontend` for screens.
