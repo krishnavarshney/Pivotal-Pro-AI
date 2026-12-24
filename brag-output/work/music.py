@@ -1,5 +1,5 @@
 import numpy as np,wave
-SR=48000;DUR=41.0;N=int(SR*DUR);B=.5;rng=np.random.default_rng(3)
+SR=48000;DUR=46.0;N=int(SR*DUR);B=.5;rng=np.random.default_rng(3)
 f=lambda m:440*2**((m-69)/12)
 bus={k:np.zeros((N,2)) for k in('pad','plk','bas','drm','fx')}
 def add(k,t,x,g=1,pan=0):
@@ -13,74 +13,71 @@ def tone(m,d,harm,dec,att=.004):
 def noise(d,lo,hi):
     n=int(d*SR);X=np.fft.rfft(rng.standard_normal(n));q=np.fft.rfftfreq(n,1/SR);X*=np.exp(-(np.maximum(0,lo-q)/(lo*.3+1))**2)*np.exp(-(np.maximum(0,q-hi)/(hi*.3))**2);x=np.fft.irfft(X,n);return x/np.abs(x).max()
 CH=[(45,[57,60,64,67,71]),(41,[57,60,64,65,69]),(48,[55,60,64,67,74]),(43,[55,59,62,67,69])]
-bars=21
-for b in range(bars):
+S=lambda t:'warm' if t<4 else 'dread' if t<7 else 'void' if t<10.5 else 'light' if t<16 else 'full' if t<21.5 else 'void' if t<23.5 else 'full' if t<33.5 else 'air' if t<36.5 else 'full' if t<38 else 'warm' if t<41 else 'full' if t<44 else 'end'
+def kick(t0,g=.42):
+    t=T(.32);k=np.sin(2*np.pi*(47*t+(105/28)*(1-np.exp(-28*t))))*np.exp(-t*11)*np.minimum(1,t/.001);k*=np.minimum(1,(.32-t)/.02);add('drm',t0,k,g)
+def hat(t0,g):
+    t=T(.05);add('drm',t0,noise(.05,7500,15000)*np.exp(-t*80),g,.25)
+def clap(t0,g=.13):
+    t=T(.22);add('drm',t0,noise(.22,1100,5200)*np.exp(-t*22),g)
+def boom(t0,g=.7,d=2.6):
+    t=T(d);add('drm',t0,np.sin(2*np.pi*(31*t+6*(1-np.exp(-14*t))))*np.exp(-t*1.9)*np.minimum(1,(d-t)/.1),g);add('fx',t0,noise(.9,120,2400)*np.exp(-T(.9)*6),g*.42)
+def braam(t0,root,g=.11,d=1.9):
+    t=T(d);x=0
+    for det in(-.12,0,.11,12.05,7.02):
+        for n in range(1,12):x=x+np.sin(2*np.pi*f(root+det)*n*t+n*det*9)/n**1.05*np.minimum(1,np.exp(-(n-1)*t*1.3)*1.6)*(.5 if det>1 else 1)
+    add('fx',t0,np.tanh(x*.7)*np.minimum(1,t/.012)*np.exp(-t*1.7)*np.minimum(1,(d-t)/.2),g)
+def riser(a,b,g):
+    d=b-a;t=T(d);add('fx',a,noise(d,500,6500)*(t/d)**2.4,g);add('fx',a,np.sin(2*np.pi*np.cumsum(110*2**(2*(t/d)**1.6))/SR)*(t/d)**2,g*.35)
+def whoosh(c,g=.1):
+    d=.7;t=T(d);x=noise(d,350,3400)*np.exp(-((t-.32)/.12)**2);a=(1-2*t/d+1)*np.pi/4;s=int((c-.27)*SR);bus['fx'][s:s+len(x)]+=np.stack([x*np.cos(a),x*np.sin(a)],1)*g*1.41
+def click(t0):
+    t=T(.03);add('fx',t0,noise(.03,1800,7000)*np.exp(-t*220),.24)
+def run(t0,st,ns,g=.06,dc=10):
+    for i,n in enumerate(ns):add('fx',t0+i*st,tone(n,.45,[(1,1),(2,.25)],dc),g,(-1)**i*.45)
+for b in range(23):
     t0=b*2.;r,c=CH[b%4]
-    if b>=19:r,c=48,[55,60,64,67,74]
-    if b==18:r,c=48,[55,60,64,67,74]
-    d=2.5;t=T(d)
-    lvl=.6 if b<3 else .85 if b in(7,8,9) else 1
-    for i,m in enumerate(c):
+    if b>=21:r,c=CH[2]
+    s=S(t0+.01);d=2.5;t=T(d)
+    lv={'warm':.9,'dread':.5,'void':0,'light':.8,'full':1,'air':1.1,'end':1}[s]
+    if t0 in(6,8):lv=0
+    for i,mm in enumerate(c):
         x=0
         for det in(-.06,.06):
-            ph=rng.random()*6.28;x=x+sum(np.sin(2*np.pi*f(m+det)*n*t+ph*n)/n**1.9 for n in range(1,7))
-        env=np.minimum(1,t/.35)*np.minimum(1,(d-t)/.5);add('pad',t0,x*env,.032*lvl,(i-2)*.35)
-    # bass
-    if 3<=b<18:
-        pat=[(0,.7),(1.5,.4),(2.5,.4),(3,.6)] if b not in(7,8,9) else [(0,1.7)]
-        for p,l in pat:add('bas',t0+p*B,tone(r-12+(12 if p==2.5 else 0),l+.1,[(1,1),(2,.45),(3,.18)],2.2,.006),.26)
-    elif b>=18 and b==18:add('bas',t0,tone(36,2.5,[(1,1),(2,.4),(3,.15)],1,.006),.3)
-    # pluck arpeggio, the melody motif
-    if b>=1 and b<18:
-        seq=[0,2,4,3,1,4,2,3]
-        for s in range(8):
-            if b<3 and s%2:continue
-            if b in(7,8,9) and s%2:continue
-            m=c[seq[s]]+12;x=tone(m,.7,[(1,1),(2,.35),(3,.12),(4,.05)],7)
-            g=.075*(1.15 if s%4==0 else .85);add('plk',t0+s*.25,x,g,.45*(-1)**s);add('plk',t0+s*.25+.375,x,g*.33,-.6*(-1)**s)
-    # drums
-    if 3<=b<18 and b not in(7,8,9):
-        for q in range(4):
-            t=T(.32);k=np.sin(2*np.pi*(47*t+ (105/28)*(1-np.exp(-28*t))))*np.exp(-t*11)*np.minimum(1,t/.001);k*=np.minimum(1,(.32-t)/.02);add('drm',t0+q*B,k,.42)
-            t=T(.05);h=noise(.05,7500,15000)*np.exp(-t*80);add('drm',t0+q*B+.25,h,.075,.25)
-            for z in(.125,.375):add('drm',t0+q*B+z,h,.03,-.3)
-            if q%2:
-                t=T(.22);cl=noise(.22,1100,5200)*np.exp(-t*22);add('drm',t0+q*B,cl,.13)
-    elif b in(7,8,9):
-        for q in range(4):
-            t=T(.05);add('drm',t0+q*B+.25,noise(.05,7500,15000)*np.exp(-t*80),.05,.25)
-# final hit and short tag melody on the chord
-t=T(3);add('drm',36,np.sin(2*np.pi*(45*t+3*(1-np.exp(-20*t))))*np.exp(-t*4),.5)
-for i,m in enumerate([72,76,79,84]):add('plk',36+i*.25,tone(m,2.4,[(1,1),(2,.3),(3,.1)],1.9),.12,(i-1.5)*.3)
-# effects, on the grid, in key
-def riser(a,b,g):
-    d=b-a;t=T(d);x=noise(d,500,6000)*(t/d)**2.2;add('fx',a,x,g)
-def whoosh(c,g=.1):
-    d=.7;t=T(d);x=noise(d,350,3200)*np.exp(-((t-.32)/.13)**2)
-    i=np.linspace(-.9,.9,len(x))*-1;a=(i+1)*np.pi/4;s=int((c-.27)*SR);bus['fx'][s:s+len(x)]+=np.stack([x*np.cos(a),x*np.sin(a)],1)*g*1.41
-def click(t0):
-    t=T(.03);add('fx',t0,noise(.03,1800,7000)*np.exp(-t*220),.22);add('fx',t0,tone(76,.12,[(1,1)],30),.08)
-seqn=lambda t0,st,ns,g=.06,dc=10:[add('fx',t0+i*st,tone(n,.45,[(1,1),(2,.25)],dc),g,(-1)**i*.45) for i,n in enumerate(ns)]
-def thump(t0,g=.3):
-    t=T(.5);add('drm',t0,np.sin(2*np.pi*(44*t+3.2*(1-np.exp(-26*t))))*np.exp(-t*7),g)
-def tick(t0,g=.1):
-    t=T(.025);add('fx',t0,noise(.025,1500,6500)*np.exp(-t*240),g,rng.random()*.4-.2)
-for i in range(25):tick(.35+i*1.35/25,.07+.05*rng.random())
-riser(1.2,2.5,.06);thump(2.5,.45);click(2.5)
-seqn(2.75,.125,[60,64,67,69,72,74,76,79,81,84,86,88],.05,13)
-whoosh(5.6,.08);thump(6.0,.2);seqn(6.0,.125,[72,76,79,84,88],.05)
-for t0,ns in((9,[69,76,81]),(10,[72,76,84]),(11,[74,79,86]),(12,[76,81,88])):whoosh(t0+.05,.07);seqn(t0+.4,.05,ns,.06,8)
-whoosh(13.1,.07);thump(14,.4);seqn(14.25,.0833,[81,79,76,72,69,64],.07,9)
-thump(16,.2);seqn(17,.0833,[76,74,72,69,67,64,60,57],.08,8);thump(17.7,.45)
-riser(18.4,20,.08);whoosh(19.3,.07);click(20);thump(20,.3)
-seqn(20.05,.0833,[76,79,84],.07);whoosh(21.2,.09);seqn(21.5,.25,[72,76,79,84],.06)
-whoosh(23.7,.08);click(24.5);seqn(24.6,.0625,[72,74,76,79,81],.055)
-whoosh(26.2,.07);seqn(26.5,.0625,[79,76,74,72],.06);thump(26.5,.2)
-whoosh(28.1,.07);seqn(29,.0833,[72,74,76,79,81,84,86,88],.04,12);seqn(29.6,.25,[69,76,81],.06,7)
-whoosh(31.2,.07);seqn(32,.25,[72,76,79,84,88],.07,6)
-whoosh(33.7,.09);whoosh(34.7,.06);riser(34.6,36,.08)
+            ph=rng.random()*6.28;x=x+sum(np.sin(2*np.pi*f(mm+det)*n*t+ph*n)/n**(1.75 if s=='full' else 2.1) for n in range(1,8))
+        add('pad',t0,x*np.minimum(1,t/.3)*np.minimum(1,(d-t)/.5),.032*lv,(i-2)*.35)
+    for q in range(16):
+        u=t0+q*.125;s=S(u+.001);beat=q%4==0
+        if s in('light','full') :
+            if beat:kick(u,.44 if s=='full' else .3)
+            if q%4==2:hat(u,.08)
+            elif s=='full' and q%2:hat(u,.035)
+            if s=='full' and q%8==4:clap(u,.15)
+            if s=='full' and q in(0,3,6,10,12,14):add('bas',u,tone(r-12+(12 if q in(6,14) else 0),.3,[(1,1),(2,.5),(3,.25),(4,.1)],4,.005),.27)
+            elif s=='light' and q in(0,6,10):add('bas',u,tone(r-12,.5,[(1,1),(2,.4)],2.5,.006),.22)
+        if s in('light','full','air') and q%2==0:
+            mm=c[[0,2,4,3,1,4,2,3][q//2]]+12;x=tone(mm,.7,[(1,1),(2,.35),(3,.12)],7);add('plk',u,x,.075,.45*(-1)**(q//2));add('plk',u+.375,x,.025,-.6*(-1)**(q//2))
+        if s=='warm' and q in(0,3,6,10):add('plk',u,tone(c[[2,4,3,1][(0,3,6,10).index(q)]]+12,1.8,[(1,1),(2,.3),(3,.08)],2.3),.12,(-1)**q*.25)
+# dread: a heartbeat that speeds up
+for u in(4,4.25,5,5.25,5.75,6,6.25,6.5):
+    t=T(.35);add('drm',u,np.sin(2*np.pi*(41*t+1.6*(1-np.exp(-24*t))))*np.exp(-t*9),.5)
+t=T(3);add('pad',4,sum(np.sin(2*np.pi*f(33+k)*t) for k in(0,.09,7.04))*np.minimum(1,t/1.5),.07)
+riser(4.6,6.95,.13);boom(7,.95,1.6);braam(7,33,.13,1.45)
+for i,u in enumerate((8.5,8.75,9,9.25)):boom(u,.42,.5);braam(u,[33,36,33,40][i],.07,.24)
+boom(9.5,.6,1);braam(9.5,33,.1,1);riser(9.7,10.5,.1);whoosh(10.5,.1)
+click(11.65);run(11.7,.0625,[72,76,79,84],.05);click(12.35);whoosh(12.5,.09);run(13,.125,[72,74,76,79,81,84,88,91],.045)
+whoosh(15.2,.08);riser(15,16,.09);click(16);boom(16,.5,1.2);whoosh(17,.09);click(18);run(18.03,.0833,[76,79,84],.07)
+whoosh(19.05,.1);run(19.6,.125,[72,76,79,84,88],.06)
+boom(21.5,.85,1.6);braam(21.5,33,.13,1.0);run(22.4,.05,[79,76,74,72,69,67,64,62,60,57,55],.05,14);boom(23,.5,.5);riser(22.6,23.5,.09)
+for u in(23.5,25.5,27.5,29.5,31.5,33.5):whoosh(u+.05,.11);boom(u,.3,.8)
+boom(26,.5,.8);click(26)
+for i in range(13):add('fx',27.6+i*.045,tone(60+[0,3,5,7,10][i%5]+12*(i//5),.2,[(1,1)],18),.05,(-1)**i*.5)
+run(30.2,.125,[69,72,76,79,81,84,88],.055,7)
+riser(35,36.5,.12);boom(36.5,.8,1.8);braam(36.5,36,.1,1.4);run(36.5,.04,[60,64,67,72,76,79,84,88],.05,8)
+riser(39.8,41,.08);boom(41,.85,2.6);braam(41,36,.08,1.8);boom(44,.5,1.9)
+for i,mm in enumerate([72,76,79,84]):add('plk',44+i*.125,tone(mm,1.8,[(1,1),(2,.3),(3,.1)],1.9),.12,(i-1.5)*.3)
 # sidechain
-t=np.arange(N)/SR;duck=np.ones(N);on=((t>=6)&(t<14))|((t>=20)&(t<36));duck[on]=1-.42*np.exp(-((t[on]%B))*9)
+t=np.arange(N)/SR;duck=np.ones(N);on=((t>=16)&(t<21.5))|((t>=23.5)&(t<33.5))|((t>=41)&(t<44));duck[on]=1-.42*np.exp(-((t[on]%B))*9)
 bus['pad']*=duck[:,None];bus['bas']*=(.35+.65*duck)[:,None]
 dry=sum(bus.values());send=bus['pad']*.45+bus['plk']*.6+bus['fx']*.45+bus['drm']*.05
 L=int(2.2*SR);ti=np.arange(L)/SR;M=1<<int(np.ceil(np.log2(N+L)));wet=np.zeros((N,2))
@@ -91,4 +88,4 @@ x=dry+wet*.42;x-=x.mean(0);x=np.tanh(x*1.5/np.percentile(np.abs(x),99.9)*.62)
 x*=np.minimum(1,t/.02)[:,None]*np.clip((DUR-t)/1.3,0,1)[:,None]**1.3;x*=.84/np.abs(x).max()
 w=wave.open('music.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((x*32767).astype('<i2').tobytes())
 r=lambda a,b:20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean()))
-print([(a,round(r(a,a+2),1)) for a in range(0,41,2)])
+print([(a,float(round(r(a,a+2),1))) for a in range(0,46,2)])
