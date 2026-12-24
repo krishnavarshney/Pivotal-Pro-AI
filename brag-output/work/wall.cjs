@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1680,height:1500},deviceScaleFactor:1.5});const p=await c.newPage();
+await p.goto('http://localhost:3300');await p.fill('#email',fs.readFileSync('email.txt','utf8').trim());await p.fill('#password','correct horse battery');await p.getByRole('button',{name:/^(Sign in|Log in)/}).click();
+await p.getByRole('button',{name:'Every chart'}).first().click();await p.mouse.move(4,900);await p.waitForTimeout(2500);await p.screenshot({path:'wall.png'});await c.storageState({path:'state.json'});await b.close()})().catch(e=>{console.error(e);process.exit(1)})
