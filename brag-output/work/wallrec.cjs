@@ -1,8 +1,0 @@
-const {chromium}=require('playwright');const fs=require('fs');(async()=>{fs.mkdirSync('wl',{recursive:true});const b=await chromium.launch();const c=await b.newContext({viewport:{width:1680,height:1500},deviceScaleFactor:1.7});const p=await c.newPage();
-await p.clock.install();await p.goto('http://localhost:3300');await p.fill('#email',fs.readFileSync('email.txt','utf8').trim());await p.fill('#password','correct horse battery');await p.getByRole('button',{name:/^(Sign in|Log in)/}).click();
-await p.getByRole('button',{name:'Every chart'}).first().click();await p.mouse.move(4,900);await p.waitForTimeout(3000);
-const rects=await p.evaluate(()=>[...document.querySelectorAll('.react-grid-item')].map(e=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map(v=>+v.toFixed(1))}));console.log(JSON.stringify(rects));
-const clip={x:300,y:108,width:1370,height:1292};await p.screenshot({path:'wl/end.jpg',type:'jpeg',quality:95,clip});
-await p.clock.pauseAt(Date.now()+60000);
-const n=await p.evaluate(()=>{let n=0;for(const h of document.querySelectorAll('[_echarts_instance_]')){let f=h[Object.keys(h).find(k=>k.startsWith('__reactFiber'))];while(f&&!(f.stateNode&&f.stateNode.getEchartsInstance))f=f.return;if(!f)continue;const i=f.stateNode.getEchartsInstance(),o=f.stateNode.props.option;i.clear();i.setOption({...o,animation:true,animationDuration:1100,animationEasing:'cubicOut'});n++}return n});console.log('charts',n);
-for(let i=0;i<40;i++){await p.clock.runFor(i%3?33:34);await p.screenshot({path:`wl/${String(i).padStart(2,'0')}.jpg`,type:'jpeg',quality:93,clip})}await b.close()})().catch(e=>{console.error(e);process.exit(1)})

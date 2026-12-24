@@ -1,0 +1,168 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-wght-normal.woff2);font-weight:200 800}
+@font-face{font-family:Mono;src:url(fonts/roboto-mono-latin-wght-normal.woff2);font-weight:100 700}
+*{margin:0}canvas{display:block}</style><canvas id=c width=1920 height=1080></canvas><script src=data.js></script><script>
+// ---- Event table. 120 BPM: a beat is 0.5 s, a bar is 2 s ----
+const T={type:.35,enter:2.5,land:5,app:5.5,lift:9,pie:9,tree:10,scat:11,heat:12,back:13,dip:14,south:16,fall:17,push:19,click:20,found:21,mark:21.5,pivot:23.5,open:24.5,join:26,map:28,flow:29,line:31,fore:32,story:33.5,slide:34.5,name:36,tag:37.5,end:41};
+const DUR=T.end;
+const cv=document.getElementById('c'),g=cv.getContext('2d');const W=1920,H=1080;
+const PAPER='#f3efe4',INK='#14261f',GREEN='#0f6b4f',TEAL=[0,144,138],RED=[214,64,40],AMBER='#c76115',PALE=[176,205,196];
+const REG=['South','North','East','West'],RC=[[0,144,138],[199,97,21],[41,113,198],[151,55,35]];
+const PRO=['Espresso Blend','Filter Roast','Cold Brew','Decaf','Gift Box'],PC=[[0,144,138],[199,97,21],[41,113,198],[151,55,35],[112,158,88]];
+const CH=['Cafe','Online','Wholesale'],MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,b)=>cl((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k;
+const io=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2,out=k=>1-(1-k)**4,inn=k=>k*k*k;
+const hash=i=>{let x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const css=c=>typeof c==='string'?c:`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`,fmt=n=>Math.round(n).toLocaleString('en-US');
+const N=ROWS.length,rev=i=>ROWS[i][6];const sum=f=>ROWS.reduce((a,r)=>a+(f(r)?r[6]:0),0);
+const REVM=MON.map((_,m)=>sum(r=>r[0]===m));
+// ---- Every state gives each of the 2,528 rows a place: x,y (centre), w,h, turn, colour, alpha ----
+const S={};const state=(name,f)=>{const a=new Float32Array(N*9);for(let i=0;i<N;i++){const v=f(ROWS[i],i);const c=v[5];a.set([v[0],v[1],v[2],v[3],v[4]||0,c[0],c[1],c[2],v[6]??1],i*9)}S[name]=a};
+const stacker=()=>{const top={};return(key,h)=>{const y=top[key]||0;top[key]=y+h;return y+h/2}};
+const shade=(c,i,s=14)=>{const d=(hash(i)-.5)*2*s;return c.map(v=>cl(v+d,0,255))};
+const ROWH=60,SCROLL1=ROWS.findIndex(r=>r[0]===11)*ROWH-200;
+const scrollAt=t=>mix(0,SCROLL1,io(P(t,0,2.1)))+P(t,1.6,2.6)*30;
+state('sheet',(r,i)=>{const y=56+i*ROWH-scrollAt(T.enter)+ROWH/2;const on=y>-40&&y<1120;return on?[960,y,1920,ROWH-2,0,[255,255,255]]:[960+(hash(i)-.5)*1500,y<0?-60-hash(i+9)*300:1140+hash(i+9)*300,700,10,0,[255,255,255]]});
+const BX=m=>150+m*138+54,BW=108,BASE=905,BS=.0150;
+const bars=(name,col)=>{const st=stacker();const order=[...ROWS.keys()].sort((a,b)=>ROWS[b][2]-ROWS[a][2]);const y={};for(const i of order)y[i]=st(ROWS[i][0],rev(i)*BS);state(name,(r,i)=>[BX(r[0]),BASE-y[i],BW,rev(i)*BS,0,col(r,i)])};
+bars('bars',(r,i)=>shade(TEAL,i));bars('dip',(r,i)=>r[0]===11?shade(RED,i):shade(r[0]===10?TEAL:PALE,i,6));
+const camApp=t=>{const k=io(P(t,T.app+.9,T.lift));const s=mix(1.3334,1.44,k);return{s,x:960-s*mix(720,790,k),y:540-s*mix(405,350,k)}};
+const appState=(name,t)=>{const c=camApp(t),b=POS.charts[0].bars,st=stacker();state(name,(r,i)=>{const q=b[r[0]],sc=-q[3]/REVM[r[0]],h=rev(i)*sc;const y=q[1]-st(r[0],h);return[c.x+c.s*(q[0]+q[2]/2),c.y+c.s*y,c.s*q[2],c.s*h+.25,0,TEAL]})};
+appState('app',T.app+1);appState('app2',T.lift);
+const TOTAL=sum(()=>1);
+{ // pie
+ const order=[...ROWS.keys()].sort((a,b)=>ROWS[a][2]-ROWS[b][2]);let a=-Math.PI/2;const ang={};for(const i of order){const d=rev(i)/TOTAL*Math.PI*2;ang[i]=[a+d/2,d];a+=d}
+ state('pie',(r,i)=>{const[t,d]=ang[i],R=318;return[1310+Math.cos(t)*R,540+Math.sin(t)*R,210,Math.max(1.6,d*423),t,shade(RC[r[2]],i,8)]});
+}
+{ // treemap: regions side by side, products inside
+ const bx={},X0=690,Y0=80,WW=1150,HH=920;let x=X0;const st=stacker();
+ for(let R=0;R<4;R++){const w=WW*sum(r=>r[2]===R)/TOTAL;let y=Y0;for(let p=0;p<5;p++){const h=HH*sum(r=>r[2]===R&&r[3]===p)/sum(r=>r[2]===R);bx[R+'-'+p]=[x,y,w,h];y+=h}x+=w}
+ S.box=bx;state('tree',(r,i)=>{const k=r[2]+'-'+r[3],b=bx[k],h=rev(i)/sumK(k)*(b[3]-5);return[b[0]+b[2]/2,b[1]+st(k,h),b[2]-5,h+.3,0,shade(RC[r[2]].map(v=>mix(v,255,r[3]*.09)),i,5)]});
+}
+function sumK(k){sumK.c??={};return sumK.c[k]??=sum(r=>r[2]+'-'+r[3]===k)}
+{const mu=Math.max(...ROWS.map(r=>r[5])),mr=Math.max(...ROWS.map(rev0=>rev0[6]));
+ state('scat',(r,i)=>[760+1060*Math.sqrt(r[5]/mu)+(hash(i)-.5)*10,980-860*Math.sqrt(r[6]/mr)+(hash(i+5)-.5)*10,13,13,Math.PI/4*hash(i+3),PC[r[3]],.8]);S.mu=mu;S.mr=mr}
+{const v={};let mx=0;ROWS.forEach(r=>{const k=r[0]+'-'+r[2];v[k]=(v[k]||0)+r[6];mx=Math.max(mx,v[k])});const st=stacker();const w=1020/12,h=190;
+ state('heat',(r,i)=>{const k=r[0]+'-'+r[2],f=v[k]/mx,hh=rev(i)/v[k]*(h-8);return[820+r[0]*w+w/2,150+r[2]*h+4+st(k,hh),w-8,hh+.4,0,[mix(222,0,f),mix(233,110,f),mix(224,95,f)]]});}
+// November and December, region by region
+const PX=[1420,1010,600,190],PW=150,PS=.0325,PB=905; // South is last on the right
+const NOV=REG.map((_,R)=>sum(r=>r[0]===10&&r[2]===R)),DEC=REG.map((_,R)=>sum(r=>r[0]===11&&r[2]===R));
+{const st=stacker();state('pairs',(r,i)=>{if(r[0]<10)return[BX(r[0]),1300+hash(i)*500,BW,4,(hash(i)-.5)*2,PALE,1];const h=rev(i)*PS;return[PX[r[2]]+(r[0]===11?PW+14:0)+PW/2,PB-st(r[0]+'-'+r[2],h),PW,h+.2,0,r[0]===10?shade(PALE,i,5):r[2]===0?shade(RED,i):shade(TEAL,i)]});}
+state('below',(r,i)=>[hash(i)*1920,1150+hash(i+2)*200,140,5,0,TEAL,1]);
+// Products on the left, groups on the right
+const GRP=['Hot','Iced','Gift'],GOF=[0,0,1,0,2],GC=[[199,97,21],[41,113,198],[112,158,88]],MS=640/TOTAL;
+const MA=[],MB=[];{let y=250;PRO.forEach((_,p)=>{const h=sum(r=>r[3]===p)*MS;MA[p]=[y,h];y+=h+22});y=272;GRP.forEach((_,q)=>{const h=sum(r=>GOF[r[3]]===q)*MS;MB[q]=[y,h];y+=h+44})}
+{const a=stacker(),b=stacker();state('mapA',(r,i)=>{const h=rev(i)*MS;return[640,MA[r[3]][0]+a(r[3],h),260,h+.25,0,shade(TEAL,i)]});state('mapB',(r,i)=>{const q=GOF[r[3]],h=rev(i)*MS;return[1290,MB[q][0]+b(q,h),260,h+.25,0,shade(GC[q],i)]})}
+// A line made of the rows of each month
+const LX=m=>170+m*105,LY=v=>930-v*.0143;
+{const cnt={},seen={};ROWS.forEach(r=>cnt[r[0]]=(cnt[r[0]]||0)+1);state('line',(r,i)=>{const m=r[0],n=seen[m]=(seen[m]||0)+1,f=n/cnt[m];const a=Math.max(0,m-1);const x0=LX(a),y0=LY(REVM[a]),x1=LX(m),y1=LY(REVM[m]);return[mix(x0,x1,f),mix(y0,y1,f),7,11,Math.atan2(y1-y0,x1-x0||1),TEAL]})}
+// The name, cut into 2,528 strips
+function buildName(){const o=document.createElement('canvas');o.width=W;o.height=H;const q=o.getContext('2d',{willReadFrequently:true});q.font='800 236px Manrope';q.letterSpacing='-9px';q.textAlign='center';q.fillText('Pivotal Pro AI',955,560);const d=q.getImageData(0,0,W,H).data;let runs=[];const st=4;for(let y=300;y<680;y+=st){let s=-1;for(let x=0;x<=W;x++){const on=x<W&&d[((y+2)*W+x)*4+3]>120;if(on&&s<0)s=x;if(!on&&s>=0){runs.push([s,y,x-s]);s=-1}}}
+ while(runs.length<N){runs.sort((a,b)=>b[2]-a[2]);const n=Math.min(N-runs.length,Math.ceil(runs.length/3));const cut=runs.splice(0,n);for(const[x,y,w]of cut)runs.push([x,y,w/2],[x+w/2,y,w/2])}
+ runs=runs.slice(0,N).map((r,i)=>[r,hash(i)]).sort((a,b)=>a[0][0]-b[0][0]).map(a=>a[0]);state('name',(r,i)=>{const[x,y,w]=runs[i];return[x+w/2,y+2,w+.6,st+.5,0,[243,239,228]]});state('from',(r,i)=>{const a=i/N*Math.PI*2*7,R=1150+hash(i)*300;return[960+Math.cos(a)*R,540+Math.sin(a)*R*.7,120,5,a,[243,239,228]]})}
+// ---- Moves between states ----
+const byMonth=(r,i)=>r[0]/12*.75+hash(i)*.25,byRand=(r,i)=>hash(i),bySheet=(r,i)=>{const y=S.sheet[i*9+1];return y>-40&&y<1120?y/1120*.3:r[0]/12*.62+hash(i)*.3},byX=(r,i)=>i/N,byReg=(r,i)=>r[2]/4*.6+hash(i)*.4,byPro=(r,i)=>r[3]/5*.6+hash(i)*.4;
+const MOVES=[[T.enter+.15,.8,1.2,'sheet','bars',bySheet,120],[T.app,.75,.25,'bars','app',byMonth,0],[T.lift-.05,.6,.25,'app2','pie',byMonth,90],[T.tree-.05,.6,.22,'pie','tree',byReg,60],[T.scat-.05,.6,.25,'tree','scat',byRand,80],[T.heat-.05,.6,.22,'scat','heat',byRand,50],[T.back-.05,.65,.25,'heat','bars',byMonth,40],[T.dip-.3,.3,.1,'bars','dip',byRand,0],[T.south,.7,.35,'dip','pairs',byRand,0],[T.push+.6,.01,0,'pairs','below',byRand,0],[T.map-.1,.6,.4,'below','mapA',byPro,60],[T.flow,.8,.75,'mapA','mapB',byPro,0],[T.line,.7,.3,'mapB','line',byMonth,-80],[T.name-.2,.01,0,'line','from',byRand,0],[T.name+.05,1,.6,'from','name',byX,0]];
+function strips(t){let mv=null;for(const m of MOVES)if(t>=m[0])mv=m;if(!mv)return;const[t0,d,sg,A,B,del,arc]=mv,a=S[A],b=S[B];const flow=A==='mapA';
+ for(let i=0;i<N;i++){const r=ROWS[i],k0=cl((t-t0-del(r,i)*sg)/d),k=io(k0),j=i*9;if(A==='sheet'&&k0<=0)continue;
+  let x=mix(a[j],b[j],k),y=mix(a[j+1],b[j+1],k);const kw=A==='sheet'?out(k0):k;let w=mix(a[j+2],b[j+2],kw),h=mix(a[j+3],b[j+3],kw),rot=mix(a[j+4],b[j+4],k);
+  if(arc)y-=Math.sin(k*Math.PI)*arc*(.4+hash(i+1));if(flow){const m=Math.sin(k*Math.PI);w=mix(w,70,m*.8);h=mix(h,Math.max(h,2.4),m)}
+  if(y<-20||y>1100||x<-900||x>2800)continue;const al=mix(a[j+8],b[j+8],k);if(al<1)g.globalAlpha=al;
+  g.fillStyle=`rgb(${mix(a[j+5],b[j+5],k)|0},${mix(a[j+6],b[j+6],k)|0},${mix(a[j+7],b[j+7],k)|0})`;
+  if(Math.abs(rot)<.001)g.fillRect(x-w/2,y-h/2,w,h);else{const c=Math.cos(rot),s=Math.sin(rot);g.setTransform(c,s,-s,c,x,y);g.fillRect(-w/2,-h/2,w,h);g.setTransform(1,0,0,1,0,0)}
+  if(al<1)g.globalAlpha=1}}
+// ---- Type ----
+const font=(px,w=800,f='Manrope')=>{g.font=`${w} ${px}px ${f}`;g.letterSpacing=f==='Mono'?'0px':`${-px*.035}px`};
+// Words rise from behind an edge, and leave the same way
+function say(parts,x,y,px,a,b,t){if(t<a||t>b+.4)return;font(px);g.textAlign='left';let n=0,cx=x;const sp=g.measureText(' ').width;for(const[txt,col]of parts)for(const w of txt.split(' ')){if(w==='\n'){cx=x;y+=px*1.08;continue}const ww=g.measureText(w).width;const i=out(P(t,a+n*.06,a+n*.06+.5)),o=inn(P(t,b+n*.03,b+n*.03+.28));if(i>0&&o<1){g.save();g.beginPath();g.rect(cx-10,y-px*.95,ww+30,px*1.24);g.clip();g.fillStyle=css(col||INK);g.fillText(w,cx,y+(1-i)*px*1.25-o*px*1.25);g.restore()}cx+=ww+sp;n++}}
+const txt=(s,x,y,px,col=INK,al='left',w=700,a=1)=>{if(a<=0)return;g.globalAlpha=a;font(px,w);g.fillStyle=css(col);g.textAlign=al;g.fillText(s,x,y);g.globalAlpha=1};
+const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+const IM={};const app=(n,c,rect,dx=0,dy=0,a=1)=>{const[x,y,w,h]=rect||[0,0,1440,810],q=IM[n].width/1440;g.globalAlpha=a;g.drawImage(IM[n],x*q,y*q,w*q,h*q,c.x+c.s*x+dx,c.y+c.s*y+dy,c.s*w,c.s*h);g.globalAlpha=1};
+function cursor(x,y,press){g.save();g.translate(x,y);g.scale(1.9*(1-.16*press),1.9*(1-.16*press));g.beginPath();for(const[i,p]of[[0,0],[0,17],[4,13.4],[6.8,19.6],[9.6,18.4],[6.9,12.4],[12.2,12]].entries())g[i?'lineTo':'moveTo'](...p);g.closePath();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=8;g.shadowOffsetY=3;g.fillStyle='#111';g.fill();g.shadowColor='transparent';g.strokeStyle='#fff';g.lineWidth=1.4;g.stroke();g.restore()}
+function slab(s,x,y,px,a,b,t){if(t<a||t>b+.3)return;font(px);const w=g.measureText(s).width+px*.9,h=px*1.7,i=out(P(t,a,a+.45)),o=inn(P(t,b,b+.25));g.save();g.beginPath();g.rect(x+w*o,y,w*(i-o>0?i-o:0),h);g.clip();g.fillStyle=GREEN;g.fillRect(x,y,w,h);g.fillStyle='#fff';g.textAlign='left';g.fillText(s,x+px*.42,y+px*1.17+(1-out(P(t,a+.12,a+.6)))*px);g.restore()}
+let GRAIN;function grain(){GRAIN=document.createElement('canvas');GRAIN.width=W;GRAIN.height=H;const q=GRAIN.getContext('2d'),d=q.createImageData(W,H);for(let i=0;i<W*H;i++){const v=hash(i*.731)>.5?0:255;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=hash(i*1.37)*9}q.putImageData(d,0,0)}
+// ---- Scenes ----
+const rowK=(i,t)=>cl((t-MOVES[0][0]-bySheet(ROWS[i],i)*MOVES[0][2])/MOVES[0][1]);
+function sheet(t){const sc=scrollAt(Math.min(t,T.enter)),cols=[[90,300],[390,240],[630,420],[1050,300],[1350,230],[1580,340]],head=['Date','Region','Product','Channel','Units','Revenue'];const f=1-P(t,T.enter+.15,T.enter+.4);
+ const i0=Math.max(0,Math.floor((sc-60)/ROWH));g.textBaseline='alphabetic';for(let i=i0;i<i0+20&&i<N;i++){const y=56+i*ROWH-sc,r=ROWS[i],k0=t<T.enter?0:rowK(i,t),ta=1-P(k0,.05,.3);if(ta<=0)continue;if(k0<=0){g.fillStyle='#fff';g.fillRect(0,y,W,ROWH)}g.globalAlpha=ta;g.fillStyle='#e3e6e2';g.fillRect(0,y+ROWH-2,W,2);g.font='500 27px Mono';g.letterSpacing='0px';g.fillStyle='#9aa5a0';g.textAlign='right';g.fillText(i+2,72,y+40);g.fillStyle='#33443d';const v=[`2025-${String(r[0]+1).padStart(2,'0')}-${String(r[1]).padStart(2,'0')}`,REG[r[2]],PRO[r[3]],CH[r[4]],r[5],r[6]];v.forEach((s,c)=>{const num=c>3;g.textAlign=num?'right':'left';g.fillText(s,num?cols[c][0]+cols[c][1]-24:cols[c][0]+20,y+40)});g.globalAlpha=1}
+ g.globalAlpha=f;
+ g.fillStyle='#e3e6e2';for(const c of cols)g.fillRect(c[0],0,2,H);g.fillStyle='#eef1ed';g.fillRect(0,0,W,56);g.font='600 25px Mono';g.fillStyle='#5b6b64';head.forEach((s,c)=>{g.textAlign='left';g.fillText(s,cols[c][0]+20,37)});g.globalAlpha=1}
+function ask(t){
+ // The question is typed into a cell
+ const q="What happened in December?",o=out(P(t,-.3,.12)),e=P(t,T.enter,T.enter+.3);if(o>0&&e<1){const press=Math.sin(P(t,T.enter-.12,T.enter+.06)*Math.PI)*.025,wq=1640,hq=250*(1-inn(e));g.save();g.translate(960,540);g.scale((.9+.1*o)*(1-press),(.9+.1*o)*(1-press));g.globalAlpha=o;g.shadowColor='rgba(20,38,31,.28)';g.shadowBlur=60;g.shadowOffsetY=18;g.fillStyle='#fff';g.fillRect(-wq/2,-hq/2,wq,hq);g.shadowColor='transparent';g.strokeStyle=GREEN;g.lineWidth=9;g.strokeRect(-wq/2,-hq/2,wq,hq);g.fillStyle='#fff';g.fillRect(wq/2-17,hq/2-17,34,34);g.fillStyle=GREEN;g.fillRect(wq/2-12,hq/2-12,24,24);
+  if(hq>120){font(112);g.textAlign='left';const n=Math.floor(P(t,T.type,1.7)*q.length+.001),full=g.measureText(q).width,s=q.slice(0,n);g.fillStyle=INK;g.fillText(s,-full/2,40);const cw=g.measureText(s).width;if(n<q.length||Math.floor(t*2.4)%2===0){g.fillStyle=GREEN;g.fillRect(-full/2+cw+6,-62,7,124)}}g.restore();g.globalAlpha=1}}
+function axis(t,a,b,hot){const k=out(P(t,a,a+.6))*(1-P(t,b,b+.25));if(k<=0)return;g.globalAlpha=k;g.fillStyle='#c9c6b8';g.fillRect(130,BASE+1,1680*k,3);MON.forEach((m,i)=>{const q=out(P(t,a+i*.06,a+i*.06+.4))*(1-P(t,b,b+.25));txt(m,BX(i),BASE+52+(1-q)*16,30,hot&&i===11?RED:'#6d766f','center',700,q)});g.globalAlpha=1}
+function appPage(t){if(t<T.app+.35||t>T.lift+.5)return;const c=camApp(Math.min(t,T.lift)),o=inn(P(t,T.lift,T.lift+.45)),dy=o*1150;g.globalAlpha=P(t,T.app+.35,T.app+.75);g.fillStyle='#fcfcfd';g.fillRect(0,dy,W,H);g.globalAlpha=1;
+ const lift=()=>{if(t<T.lift-.05)return;g.fillStyle='#fff';const b=POS.charts[0].bars;for(const q of b)g.fillRect(c.x+c.s*q[0]-1,c.y+c.s*(q[1]+q[3])-1+dy,c.s*q[2]+2,-c.s*q[3])};
+ const lay=(rect,d,fx,fy)=>{const k=out(P(t,T.app+.45+d,T.app+1.1+d));if(k>0)app('page',c,rect,fx*(1-k),fy*(1-k)+dy,cl(k*1.6))};
+ lay([0,0,288,810],0,-420,0);lay([288,0,1152,112],.1,0,-160);POS.cards.forEach((r,i)=>{const d=[.35,.42,0,.5,.58][i];if(i===2){const k=P(t,T.app+.75,T.app+1.05);app('page',c,r,0,dy,k)}else lay([r[0]-3,r[1]-3,r[2]+6,r[3]+6],d,0,300)});lift()}
+const fig=(a,b,t)=>out(P(t,a,a+.35))*(1-P(t,b-.12,b+.05));
+function labels(t){ // small names on the charts
+ let k=fig(T.pie+.55,T.tree,t);if(k>0){let a=-Math.PI/2;REG.forEach((s,R)=>{const d=sum(r=>r[2]===R)/TOTAL*Math.PI*2,m=a+d/2;a+=d;txt(s,1310+Math.cos(m)*480,550+Math.sin(m)*468,34,RC[R],Math.cos(m)>.2?'left':Math.cos(m)<-.2?'right':'center',800,k)});txt(fmt(TOTAL),1310,552,62,INK,'center',800,k);txt('revenue',1310,596,30,'#6d766f','center',600,k)}
+ k=fig(T.tree+.55,T.scat,t);if(k>0)for(let R=0;R<4;R++)for(let p=0;p<5;p++){const b=S.box[R+'-'+p];if(b[3]>54&&b[2]>150){if(p===0)txt(REG[R],b[0]+18,b[1]+48,38,'#fff','left',800,k);txt(PRO[p],b[0]+18,b[1]+(p===0?84:40),b[2]>220?25:20,'#fff','left',600,k*.92)}}
+ k=fig(T.scat+.5,T.heat,t);if(k>0){PRO.forEach((s,p)=>{const y=150+p*46;g.globalAlpha=k;g.fillStyle=css(PC[p]);g.fillRect(790,y-22,24,24);g.globalAlpha=1;txt(s,828,y,30,INK,'left',700,k)});txt('Units',1820,1035,28,'#6d766f','right',600,k);txt('Revenue',790,90,28,'#6d766f','left',600,k);g.globalAlpha=k;g.fillStyle='#c9c6b8';g.fillRect(744,60,3,940);g.fillRect(744,997,1090,3);g.globalAlpha=1}
+ k=fig(T.heat+.5,T.back,t);if(k>0){REG.forEach((s,R)=>txt(s,796,150+R*190+104,32,INK,'right',700,k));MON.forEach((s,m)=>txt(s,820+m*85+42,955,26,'#6d766f','center',600,k))}}
+function dip(t){const k=out(P(t,T.dip,T.dip+.5))*(1-P(t,T.south-.05,T.south+.2));if(k<=0)return;const yN=BASE-REVM[10]*BS,yD=BASE-REVM[11]*BS;g.globalAlpha=k;g.strokeStyle=css(RED);g.lineWidth=5;g.setLineDash([16,12]);g.beginPath();g.moveTo(BX(10)-54,yN);g.lineTo(BX(10)-54+(BX(11)-BX(10)+108)*k,yN);g.stroke();g.setLineDash([]);const e=io(P(t,T.dip+.25,T.dip+.7)),ye=mix(yN,yD-16,e);g.fillStyle=css(RED);if(e>0){g.fillRect(BX(11)-6,yN,12,Math.max(0,ye-yN-20));g.beginPath();g.moveTo(BX(11)-28,ye-30);g.lineTo(BX(11)+28,ye-30);g.lineTo(BX(11),ye);g.fill()}g.globalAlpha=1;txt(fmt(REVM[10]),BX(10),yN-22,34,INK,'center',800,k);txt(fmt(mix(REVM[10],REVM[11],e)),BX(11)+4,yD+46,29,'#fff','center',800,k*e)}
+function pairs(t){const k=out(P(t,T.south+.45,T.south+.9));if(k<=0||t>T.push+.6)return;g.fillStyle='#c9c6b8';g.globalAlpha=k;g.fillRect(150,PB+1,1640,3);g.globalAlpha=1;REG.forEach((s,R)=>{const x=PX[R]+PW+7,hot=R===0;txt(s,x,PB+62,46,hot?RED:INK,'center',800,k);const f=hot?io(P(t,T.fall,T.fall+.7)):1;txt(fmt(NOV[R]),PX[R]+PW/2,PB-NOV[R]*PS-20,32,'#6d766f','center',700,k);const a=hot?P(t,T.fall,T.fall+.1):k;txt(fmt(mix(NOV[R],DEC[R],f)),PX[R]+PW*1.5+14,PB-mix(NOV[R],DEC[R],f)*PS-20,hot?44:32,hot?RED:INK,'center',800,a)});
+ // South's December starts as high as November, then falls to what it was
+ const f=io(P(t,T.fall,T.fall+.7)),h0=NOV[0]*PS,h1=DEC[0]*PS;if(f<1){const h=mix(h0,h1,f);g.globalAlpha=k*(t<T.fall?.35:1);g.fillStyle=css(RED);g.fillRect(PX[0]+PW+14,PB-h,PW,h);g.globalAlpha=1}}
+const camB=t=>{const z=io(P(t,T.push+.4,T.found));const s=mix(1.3334,1.42,z);return{s,x:960-s*mix(720,820,z),y:540-s*mix(405,452,z)}};
+function realApp(t){if(t<T.push||t>=T.found+.4)return;const dy=(1-io(P(t,T.push,T.push+.55)))*1080,c=camB(t);g.fillStyle='#fcfcfd';g.fillRect(0,dy,W,H);app('page',c,null,0,dy);const h=T.click;
+ if(t>h){[[288,0,1152,112],...POS.cards].forEach((r,i)=>{const k=out(P(t,h+.04+[0,.05,.1,.12,.2,0][i],h+.45+[0,.05,.1,.12,.2,0][i]));app('filtered',c,r,0,dy,k)})}
+ const m=out(P(t,T.push+.35,h-.1)),x=c.x+c.s*POS.click[0],y=c.y+c.s*POS.click[1];if(t>T.push+.35){const rp=P(t,h,h+.5);if(rp>0&&rp<1){g.strokeStyle=GREEN;g.globalAlpha=1-rp;g.lineWidth=6;g.beginPath();g.arc(x,y,12+rp*60,0,7);g.stroke();g.globalAlpha=1}cursor(mix(1700,x,m),mix(1130,y,m)-Math.sin(m*Math.PI)*60,Math.sin(P(t,h-.1,h+.12)*Math.PI))}}
+function found(t){if(t<T.found||t>T.pivot+.5)return;const dx=(1-io(P(t,T.found,T.found+.4)))*1920,z=P(t,T.found,T.pivot);const s=mix(2.18,2.3,z),c={s,x:960-s*860,y:470-s*322};const dyO=-io(P(t,T.pivot,T.pivot+.5))*1080;g.fillStyle='#fcfcfd';g.fillRect(dx,dyO,W,H);app('found',c,null,dx,dyO);
+ g.globalCompositeOperation='multiply';g.fillStyle='#ffd65a';POS.found[0].forEach((r,i)=>{const k=io(P(t,T.mark+i*.45,T.mark+.45+i*.2+(i?.35:0)));g.fillRect(c.x+c.s*r[0]-4+dx,c.y+c.s*r[1]-3+dyO,(c.s*r[2]+8)*k,c.s*r[3]+6)});g.globalCompositeOperation='source-over'}
+// Pivot table with the numbers of the app
+const CELL=(R,p,c)=>ROWS.reduce((a,r)=>a+((R<0||r[2]===R)&&(p<0||r[3]===p)&&(c<0||r[4]===c)?r[6]:0),0);const PV={};[-1,0,1,2,3].forEach(R=>[-1,0,1,2,3,4].forEach(p=>[-1,0,1,2].forEach(c=>PV[[R,p,c]]=CELL(R,p,c))));
+const TARGET=[190000,110000,60000,45000];
+function pivot(t){if(t<T.pivot||t>T.map+.3)return;const inY=(1-io(P(t,T.pivot,T.pivot+.5)))*1080,ex=inn(P(t,T.map-.3,T.map));const op=io(P(t,T.open,T.open+.5)),jn=io(P(t,T.join,T.join+.55));const RHt=70,X=mix(210,110,jn),cw=[330,330,250,250,280],top=236;let y=top+inY;g.globalAlpha=1-ex;const wT=1440;
+ const cols=c=>X+cw[0]+cw[1]+cw.slice(2,2+c).reduce((a,b)=>a+b,0)+cw[2+c]-30;const TX=X+wT+24;
+ const tgt=(1-jn)*620;
+ g.fillStyle='#fff';const hAll=RHt*(1+4+1+5*op);g.shadowColor='rgba(20,38,31,.14)';g.shadowBlur=40;g.shadowOffsetY=14;g.fillRect(X,y,wT,hAll);if(t>T.join){g.fillRect(TX+tgt,y,300,hAll)}g.shadowColor='transparent';
+ const line=(yy)=>{g.fillStyle='#e6e4da';g.fillRect(X,yy-1,wT,2);if(t>T.join)g.fillRect(TX+tgt,yy-1,300,2)};
+ const num=(v,c,yy,w,col,a=1)=>txt(v===undefined?'':fmt(v),cols(c),yy,36,col,'right',w,a*(1-ex));
+ g.fillStyle=GREEN;g.fillRect(X,y,wT,RHt);if(t>T.join){g.fillStyle=AMBER;g.fillRect(TX+tgt,y,300,RHt);txt('Target',TX+tgt+270,y+RHt/2+12,32,'#fff','right',800,1-ex)}
+ txt('Region',X+30,y+RHt/2+12,32,'#fff','left',800,1-ex);txt('Product',X+cw[0]+20,y+RHt/2+12,32,'#fff','left',800,1-ex);[...CH,'Total'].forEach((s,c)=>{const x=c<3?cols(c)-(0):X+wT-30;txt(s,c<3?X+660+[195,390,600][c]-20:x,y+RHt/2+12,32,'#fff','right',800,1-ex)});
+ const cx=c=>c<3?X+660+[195,390,600][c]-20:X+wT-30;y+=RHt;
+ REG.forEach((s,R)=>{const k=out(P(t,T.pivot+.35+R*.07,T.pivot+.8+R*.07))*(1-ex);g.globalAlpha=k;g.fillStyle='#e7efe9';g.fillRect(X,y,wT,RHt);if(t>T.join){g.fillStyle='#fbf1e6';g.fillRect(TX+tgt,y,300,RHt)}g.globalAlpha=1;
+  g.save();g.translate(X+32,y+RHt/2);g.rotate(R===0?op*Math.PI/2:0);g.globalAlpha=k;g.fillStyle=INK;g.beginPath();g.moveTo(-7,-11);g.lineTo(9,0);g.lineTo(-7,11);g.fill();g.restore();g.globalAlpha=1;
+  txt(s,X+58,y+RHt/2+12,38,INK,'left',800,k);[0,1,2,-1].forEach((c,n)=>{const ro=out(P(t,T.pivot+.4+R*.07,T.pivot+1.1+R*.07));txt(fmt(PV[[R,-1,c]]*ro),cx(n),y+RHt/2+12,36,INK,'right',800,k)});
+  if(t>T.join){const a=P(t,T.join+.4+R*.08,T.join+.7+R*.08)*(1-ex),ok=PV[[R,-1,-1]]>=TARGET[R];txt(fmt(TARGET[R]),TX+tgt+270,y+RHt/2+12,36,ok?INK:RED,'right',800,1-ex);if(!ok&&a>0){g.globalAlpha=a;g.strokeStyle=css(RED);g.lineWidth=6;g.strokeRect(TX+tgt+3,y+3,294,RHt-6);g.globalAlpha=1}
+   // the shared column joins the two files
+   const l=io(P(t,T.join+.3+R*.06,T.join+.7+R*.06))*(1-ex);if(l>0){g.fillStyle=AMBER;g.fillRect(X+wT,y+RHt/2-3,(TX-X-wT)*l,6)}}
+  y+=RHt;line(y);
+  if(R===0&&op>0){g.save();g.beginPath();g.rect(0,y,W,RHt*5*op);g.clip();PRO.forEach((p,n)=>{const yy=y+n*RHt-(1-op)*RHt*2,a=out(P(t,T.open+.1+n*.05,T.open+.5+n*.05))*(1-ex);txt(p,X+cw[0]+20,yy+RHt/2+12,34,'#4a5a53','left',600,a);[0,1,2,-1].forEach((c,q)=>txt(fmt(PV[[0,n,c]]),cx(q),yy+RHt/2+12,34,'#4a5a53','right',500,a));line(yy+RHt)});g.restore();y+=RHt*5*op}});
+ const k=out(P(t,T.pivot+.7,T.pivot+1.1))*(1-ex);g.globalAlpha=k;g.fillStyle='#ffd65a';g.fillRect(X,y,wT,RHt);if(t>T.join){g.fillStyle='#ffd65a';g.fillRect(TX+tgt,y,300,RHt);}g.globalAlpha=1;txt('Grand total',X+30,y+RHt/2+12,38,INK,'left',800,k);[0,1,2,-1].forEach((c,n)=>txt(fmt(PV[[-1,-1,c]]),cx(n),y+RHt/2+12,36,INK,'right',800,k));if(t>T.join)txt(fmt(405000),TX+tgt+270,y+RHt/2+12,36,INK,'right',800,1-ex);g.globalAlpha=1}
+function mapping(t){const o=1-P(t,T.line-.1,T.line+.15);let k=out(P(t,T.map+.35,T.map+.8))*o;if(k>0&&t<T.line+.2){PRO.forEach((s,p)=>txt(s,480,MA[p][0]+MA[p][1]/2+13,38,INK,'right',700,k*(1-.55*P(t,T.flow+.3+p*.1,T.flow+.7+p*.1))));GRP.forEach((s,q)=>{const a=out(P(t,T.flow+.45+q*.2,T.flow+.9+q*.2))*o;const cy=MB[q][0]+MB[q][1]/2;txt(s,1460,cy+(q?22:26),q?64:84,GC[q],'left',800,a)});}}
+function forecast(t){const o=1-inn(P(t,T.story,T.story+.4));if(t<T.line+.3||o<=0)return;const k=out(P(t,T.line+.5,T.line+.9));g.globalAlpha=k*o;g.fillStyle='#c9c6b8';g.fillRect(150,932,1660,3);MON.forEach((s,m)=>txt(s,LX(m),980,28,'#6d766f','center',600,k));const f=POS.forecast.s[1].slice(11),fx=n=>LX(11)+n*112,pts=f.map((v,n)=>[fx(n),LY(v)]),q=io(P(t,T.fore,T.fore+1))*4;
+ if(q>0){g.fillStyle='#f8e6d2';g.globalAlpha=o*P(t,T.fore,T.fore+.4);g.fillRect(LX(11)+8,300,fx(4)-LX(11)+110,630);g.globalAlpha=o;['Jan','Feb','Mar','Apr'].forEach((s,n)=>txt(s,fx(n+1),980,28,AMBER,'center',800,P(q,n+.6,n+1)));g.strokeStyle=AMBER;g.lineWidth=11;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(...pts[0]);for(let n=0;n<4;n++){const kk=cl(q-n);if(kk<=0)break;g.lineTo(mix(pts[n][0],pts[n+1][0],kk),mix(pts[n][1],pts[n+1][1],kk))}g.stroke();const j=Math.min(3,Math.floor(q)),kk=cl(q-j),hx=mix(pts[j][0],pts[j+1][0],kk),hy=mix(pts[j][1],pts[j+1][1],kk);g.fillStyle=AMBER;g.beginPath();g.arc(hx,hy,17,0,7);g.fill();txt(fmt(mix(f[j],f[j+1],kk)),hx+10,hy-40,50,AMBER,'center',800,1)}
+ txt(fmt(REVM[11]),LX(11),LY(REVM[11])+62,32,INK,'center',800,k*o);g.globalAlpha=1}
+function story(t){if(t<T.story||t>T.name+.7)return;const z=P(t,T.story,T.name+.5),zs=1.3334*(1+.05*z),c={s:zs,x:-1920*.025*z,y:-1080*.02*z},dx=(1-io(P(t,T.story,T.story+.5)))*1920,q=io(P(t,T.slide,T.slide+.5));if(q<1)app('story0',c,null,dx-q*1920);if(q>0)app('story1',c,null,dx+(1-q)*1920)}
+function ending(t){if(t<T.name-.3)return;const k=io(P(t,T.name-.3,T.name+.45));g.fillStyle=GREEN;g.beginPath();g.arc(960,540,k*1120,0,7);g.fill()}
+function endText(t){if(t<T.name+1.5)return;const k=P(t,T.name+1.55,T.name+1.85);if(k>0){g.globalAlpha=k;g.font='800 236px Manrope';g.letterSpacing='-9px';g.textAlign='center';g.fillStyle=PAPER;g.fillText('Pivotal Pro AI',955,560);g.globalAlpha=1}
+ font(60);const a='Upload a spreadsheet. ',b='See what changed.',w=g.measureText(a+b).width;say([['Upload a spreadsheet.',PAPER],['See what changed.','#ffd65a']],960-w/2,716,60,T.tag,99,t);txt('Free for personal use',960,800,36,'#bcd9cc','center',600,out(P(t,T.tag+.7,T.tag+1.1)))}
+function render(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=PAPER;g.fillRect(0,0,W,H);
+ const early=t<T.enter+.8;if(early){strips(t);sheet(t);ask(t)}
+ axis(t,T.enter+.5,T.app);axis(t,T.back+.3,T.south,true);
+ say([['Drop in',INK],['\n'],['a spreadsheet.',GREEN]],150,190,96,T.enter+.7,T.land-.15,t);say([['Get a page',INK],['\n'],['of charts.',GREEN]],150,190,96,T.land,T.app+.45,t);
+ if(t<T.app+1.05)appPage(t);
+ const hide=(t>T.app+1.12&&t<T.lift-.05)||(t>T.push+.55&&t<T.map-.1)||(t>T.story+.5&&t<T.name-.2);
+ if(t>=T.app+1.05)appPage(t);
+ if(t<T.name-.2&&!hide&&!early)strips(t);
+ labels(t);
+ [['Pie.',T.pie],['Treemap.',T.tree],['Scatter.',T.scat],['Heatmap.',T.heat]].forEach(([s,a],i)=>say([[s,INK]],110,580,s.length>7?122:150,a+(i?.12:.36),a+.86,t));
+ say([['15 chart types',GREEN]],114,660,58,T.pie+.6,T.back-.14,t);
+ say([['December',INK],['\n'],['fell 36%.',RED]],150,200,124,T.dip-.2,T.south-.1,t);dip(t);
+ say([['It was',INK],['South.',RED]],150,200,150,T.fall-.1,T.push+.2,t);pairs(t);
+ realApp(t);found(t);
+ slab('Click a bar. The page follows.',110,962,62,T.click+.15,T.found-.05,t);slab('It finds the reason. No AI key.',110,900,62,T.mark+.4,T.pivot-.1,t);
+ pivot(t);say([['Pivot tables',INK],['with subtotals.',GREEN]],210,166,88,T.pivot+.35,T.join-.25,t);say([['Join another file',INK],['on Region.',AMBER]],110,166,88,T.join+.1,T.map-.3,t);
+ say([['Map values',INK],['into your own groups.',GREEN]],210,166,88,T.map+.1,T.line-.2,t);mapping(t);
+ forecast(t);say([['Forecast',INK],['what comes next.',AMBER]],150,166,88,T.line+.1,T.story-.05,t);
+ if(t>T.line+.3&&t<T.story+.5)strips(t);
+ story(t);slab('Then present it.',110,900,62,T.story+.4,T.name-.35,t);
+ ending(t);if(t>=T.name-.2){if(t<T.name+1.9)strips(t);endText(t)}
+ for(const[a,b,c,d,x,y,z]of[[14.1,16,16,16.6,1750,760,.06],[17.1,19,19,19.5,1650,800,.06],[24.6,26.1,26.1,26.7,700,500,.03],[26.7,27.9,27.9,28.3,1500,300,.03]]){const k=P(t,a,b),s=1+z*(k*k*(3-2*k))*(1-io(P(t,c,d)));if(t>a&&t<d&&s>1.0001)g.drawImage(cv,x-x*s,y-y*s,W*s,H*s)}
+ g.drawImage(GRAIN,0,0)}
+async function init(){await Promise.all(['800 90px Manrope','600 30px Manrope','500 27px Mono'].map(f=>document.fonts.load(f)));for(const n of['page','filtered','found','story0','story1']){const i=new Image();i.src='app/'+n+'.jpg';await i.decode();IM[n]=await createImageBitmap(i)}buildName();grain();render(0)}
+</script>
