@@ -6,6 +6,8 @@ type Row = Record<string, any>;
 export interface ImportedTable {
     rows: Row[];
     fields: DataSource['fields'];
+    /** Something the person should check, because the file does not say how to read it. */
+    warning?: string;
 }
 
 const NUMBER = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?(e[-+]?\d+)?$/i;
@@ -181,12 +183,42 @@ export const toTable = (source: Row[]): ImportedTable => {
     return { rows, fields };
 };
 
-const readCsv = (input: File | string): Promise<Row[]> =>
+/**
+ * Excel's plain "CSV" is not UTF-8 but the old encoding of the computer, where é and € would turn into "�".
+ * The file does not name its encoding, so this reads it as the Western European one and says so.
+ */
+export const detectEncoding = async (file: Blob): Promise<{ encoding?: string; warning?: string }> => {
+    const [first, second] = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff)) return {}; // UTF-16, the browser sees it
+
+    const decoder = new TextDecoder();
+    let broken = 0;
+    let readable = 0;
+    const count = (text: string) => {
+        for (const [letters] of text.matchAll(/[^\x00-\x7f]+/g)) {
+            for (const letter of letters) letter === '\ufffd' ? broken++ : readable++;
+        }
+    };
+    const PIECE = 4 * 1024 * 1024;
+    for (let at = 0; at < file.size; at += PIECE) count(decoder.decode(await file.slice(at, at + PIECE).arrayBuffer(), { stream: true }));
+    count(decoder.decode());
+
+    if (broken === 0) return {};
+    // A UTF-8 file with a few damaged letters stays UTF-8, or all its other letters would break
+    if (readable >= broken) return { warning: 'Some letters in this file are damaged and show as "�".' };
+    return {
+        encoding: 'windows-1252',
+        warning: 'This file does not use UTF-8, so its letters were read as Western European. If names look wrong, save it as "CSV UTF-8" and upload it again.',
+    };
+};
+
+const readCsv = (input: File | string, encoding?: string): Promise<Row[]> =>
     new Promise((resolve, reject) => {
         Papa.parse<Row>(input as any, {
             header: true,
             skipEmptyLines: 'greedy',
-            // No encoding: the browser follows a UTF-16 byte order mark. Reading in chunks (step, chunk) would lose it after the first.
+            encoding,
+            // Without an encoding the browser follows a UTF-16 byte order mark. Reading in chunks (step, chunk) would lose it after the first.
             // Keeps the page responsive while a large file is read
             worker: typeof input !== 'string',
             complete: ({ data }) => {
@@ -213,7 +245,12 @@ export const readCsvText = async (text: string): Promise<ImportedTable> => toTab
 export const readFile = async (file: File): Promise<ImportedTable> => {
     const extension = file.name.split('.').pop()?.toLowerCase();
     let rows: Row[];
-    if (extension === 'csv' || extension === 'tsv' || extension === 'txt') rows = await readCsv(file);
+    let warning: string | undefined;
+    if (extension === 'csv' || extension === 'tsv' || extension === 'txt') {
+        const detected = await detectEncoding(file);
+        warning = detected.warning;
+        rows = await readCsv(file, detected.encoding);
+    }
     else if (extension === 'xlsx' || extension === 'xls') rows = await readExcel(file);
     else if (extension === 'json') {
         const parsed = JSON.parse(await file.text());
@@ -225,5 +262,5 @@ export const readFile = async (file: File): Promise<ImportedTable> => {
     if (table.rows.length === 0 || table.fields.dimensions.length + table.fields.measures.length === 0) {
         throw new Error('There are no rows in this file.');
     }
-    return table;
+    return { ...table, warning };
 };

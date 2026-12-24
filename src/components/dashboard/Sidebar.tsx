@@ -18,8 +18,8 @@ const MotionDiv = motion.div;
 const MotionSpan = motion.span;
 
 const WorkspaceSwitcher: FC = () => {
-    const { user, logout } = useAuth();
-    const { workspaces, activePage, setView } = useDashboard();
+    const { user } = useAuth();
+    const { workspaces, activePage, setView, signOut } = useDashboard();
     const { isCollapsed, setMobileOpen } = useSidebar();
     const [isOpen, setIsOpen] = useState(false);
 
@@ -66,7 +66,7 @@ const WorkspaceSwitcher: FC = () => {
                         <ThemeSwitcher />
                     </div>
                     <div className="h-px bg-border my-1" />
-                    <button onClick={() => { logout(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign out</button>
+                    <button onClick={() => { void signOut(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign out</button>
                 </div>
             )}
         </Popover>

@@ -131,7 +131,9 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
             report(70, 'uploading', `Saving ${table.rows.length.toLocaleString()} rows...`);
             const { id } = await addSource({ name: file.name, type: 'file' }, table);
             setUploadProgress(null);
-            notificationService.success(`${file.name} is ready (${table.rows.length.toLocaleString()} rows).`);
+            const message = `${file.name} is ready (${table.rows.length.toLocaleString()} rows).`;
+            if (table.warning) notificationService.show({ message, description: table.warning, type: 'warning' });
+            else notificationService.success(message);
             return id;
         } catch (error) {
             report(100, 'error', errorText(error));

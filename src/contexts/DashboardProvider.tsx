@@ -27,6 +27,7 @@ import { isAiReady } from '../services/aiProvider';
 import { storyService } from '../services/storyService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
 import { useAutosave } from '../hooks/useAutosave';
+import { flushPendingSaves } from '../services/pendingSaves';
 import { usePreference } from '../hooks/usePreference';
 import { extractTemplate, fillTemplate } from '../utils/templates';
 import { resolveTheme } from '../utils/theme';
@@ -54,7 +55,7 @@ export const useDashboard = (): DashboardContextProps => {
 };
 
 export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => {
-    const { user: currentUser } = useAuth();
+    const { user: currentUser, logout } = useAuth();
     const dataContext = useData();
     const { blendedFields, getWidgetDataset, setActiveDataset } = dataContext;
     const modalManager = useModalManager();
@@ -272,6 +273,17 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     // --- Other Methods ---
+    const signOut = async () => {
+        const leave = () => logout().catch(error => notificationService.error('You are still signed in.', { description: (error as Error).message }));
+        if (await flushPendingSaves()) return leave();
+        modalManager.openConfirmationModal({
+            title: 'Sign out and lose your last changes?',
+            message: 'Your last changes could not be saved, for example because your storage is full or you are offline. If you sign out now, they are gone.',
+            confirmLabel: 'Sign out anyway',
+            cancelLabel: 'Stay',
+            onConfirm: leave,
+        });
+    };
     const removeToast = (id: string) => setToastNotifications(prev => prev.filter(t => t.id !== id));
     const openNotificationPanel = () => setIsNotificationPanelOpen(true);
     const closeNotificationPanel = () => setIsNotificationPanelOpen(false);
@@ -614,6 +626,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         addSelectedToStory,
         inspectInsight,
         transferWidgetToPage,
+        signOut,
     };
 
     return <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>;

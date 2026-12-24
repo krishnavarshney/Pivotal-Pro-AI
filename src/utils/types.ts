@@ -1034,6 +1034,7 @@ export interface DashboardContextProps extends DataContextProps {
     openValueFormatModal: (pill: Pill, onSave: (f: ValueFormat) => void) => void;
     closeValueFormatModal: () => void;
     openConfirmationModal: (config: Confirmation) => void;
+    signOut: () => Promise<void>;
     closeConfirmationModal: () => void;
     openInputModal: (config: { title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string; }) => void;
     closeInputModal: () => void;

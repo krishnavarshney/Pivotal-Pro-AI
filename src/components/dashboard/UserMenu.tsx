@@ -5,8 +5,8 @@ import { useAuth } from '../../contexts/AuthProvider';
 import { Popover } from '../ui/Popover';
 
 export const UserMenu: FC = () => {
-    const { setView } = useDashboard();
-    const { user, logout } = useAuth();
+    const { setView, signOut } = useDashboard();
+    const { user } = useAuth();
     const [isUserMenuOpen, setUserMenuOpen] = useState(false);
 
     if (!user) return null;
@@ -26,7 +26,7 @@ export const UserMenu: FC = () => {
                         <button onClick={() => { setView('admin'); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><ShieldCheck size={16} /> Admin</button>
                     )}
                     <div className="h-px bg-border my-1" />
-                    <button onClick={() => { logout(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign out</button>
+                    <button onClick={() => { void signOut(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign out</button>
                 </div>
             )}
         </Popover>

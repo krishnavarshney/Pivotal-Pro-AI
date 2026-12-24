@@ -2,7 +2,6 @@ import { createContext, useState, useContext, useEffect, useCallback, FC, ReactN
 import { User, AuthContextProps } from '../utils/types';
 import * as authService from '../services/authService';
 import { SESSION_EXPIRED } from '../services/http';
-import { flushPendingSaves } from '../services/pendingSaves';
 
 const AuthContext = createContext<AuthContextProps | null>(null);
 
@@ -33,7 +32,6 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const login = async (email: string, password: string) => setUser(await authService.login(email, password));
     const signup = async (name: string, email: string, password: string) => setUser(await authService.signup(name, email, password));
     const logout = async () => {
-        await flushPendingSaves();
         await authService.logout();
         setUser(null);
     };

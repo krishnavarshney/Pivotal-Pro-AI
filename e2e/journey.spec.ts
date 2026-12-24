@@ -444,3 +444,34 @@ test('a join shows which source a name is from, and does not inflate its totals'
     // Each region has two orders
     await expect(page.locator('table tr').last()).toHaveText(/Grand total\s*300$/);
 });
+
+test('an older Excel CSV keeps its letters, and says how they were read', async ({ page }) => {
+    await signUp(page);
+    const cafes = { name: 'cafes.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Sales\nCaf\xe9 M\xfcller,\x805\nBar,\x807\n', 'latin1') };
+    await upload(page, cafes);
+    await expect(page.getByText('read as Western European')).toBeVisible();
+    await expect(page.getByText('12', { exact: true }).first()).toBeVisible(); // €5 and €7 are numbers
+    await open(page, 'Browse');
+    await expect(page.getByText('Café Müller').first()).toBeVisible();
+    await expect(page.getByText('\ufffd')).toHaveCount(0);
+});
+
+test('signing out asks first when the last changes cannot be saved', async ({ page }) => {
+    const signOut = async () => {
+        await page.getByRole('button', { name: /My workspace Asha/ }).click();
+        await open(page, 'Sign out');
+    };
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'Stories');
+    await open(page, 'New story');
+    await page.route('**/api/workspaces/**', route => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 413, json: { message: 'Your storage is full.' } })));
+    await page.locator('input').first().fill('Quarter draft');
+    await signOut();
+    await open(page, 'Stay');
+    await expect(page.locator('input').first()).toHaveValue('Quarter draft');
+
+    await page.unroute('**/api/workspaces/**');
+    await signOut();
+    await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
+});

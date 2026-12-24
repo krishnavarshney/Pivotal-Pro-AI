@@ -13,11 +13,11 @@ export const useAutosave = <T>(value: T, key: string | null, save: (value: T) =>
     const state = useRef({ key: null as string | null, latest: value, saved: value, running: null as Promise<void> | null, timer: 0, failed: false, save });
     state.current.save = save;
 
-    const flush = useCallback(async (): Promise<void> => {
+    const flush = useCallback(async (): Promise<boolean> => {
         const s = state.current;
         window.clearTimeout(s.timer);
         if (s.running) await s.running;
-        if (s.key === null || s.saved === s.latest) return;
+        if (s.key === null || s.saved === s.latest) return true;
 
         const target = s.latest;
         s.running = s.save(target).then(
@@ -34,6 +34,7 @@ export const useAutosave = <T>(value: T, key: string | null, save: (value: T) =>
         await s.running;
         s.running = null;
         if (s.saved !== s.latest) s.timer = window.setTimeout(flush, s.failed ? RETRY_DELAY : SAVE_DELAY);
+        return s.saved === s.latest;
     }, []);
 
     useEffect(() => {
