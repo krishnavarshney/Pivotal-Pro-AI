@@ -1,4 +1,4 @@
-import { FC, memo, useMemo } from 'react';
+import { FC, memo, useEffect, useMemo, useRef } from 'react';
 import _ from 'lodash';
 import ReactECharts from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
@@ -9,6 +9,8 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { getPalette } from '../../utils/chartColors';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { fadeOthers } from '../../utils/chartSelection';
+import { useStableCallback } from '../../hooks/useStableCallback';
 import { chartSurface } from '../../utils/theme';
 import { ChartType, ProcessedData, ThemeConfig, WidgetState } from '../../utils/types';
 
@@ -20,6 +22,8 @@ echarts.use([
 interface ChartProps {
     widget: WidgetState;
     data: Extract<ProcessedData, { type: 'chart' | 'sankey' }>;
+    /** The clicked item, which filters the page. -1 when there is none. */
+    selected?: number;
     onElementClick: (index: number | null) => void;
     onElementContextMenu: (event: globalThis.MouseEvent, index?: number) => void;
 }
@@ -184,24 +188,35 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
     };
 };
 
-export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, onElementClick, onElementContextMenu }) => {
+export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, selected = -1, onElementClick, onElementContextMenu }) => {
     const { themeConfig } = useDashboard();
 
     const option = useMemo(() => buildOption(widget, data, themeConfig), [widget, data, themeConfig]);
 
     const onEvents = useMemo(() => {
-        // Scatter plots have one series per category, every other chart has one item per category
-        const indexOf = (params: any) => (widget.chartType === ChartType.SCATTER || widget.chartType === ChartType.BUBBLE ? params.seriesIndex : params.dataIndex);
+        const indexOf = (params: any): number | null => {
+            // One shape per measure, so a click does not say which category
+            if (widget.chartType === ChartType.RADAR) return null;
+            // Points have one series per category, every other chart has one item per category
+            return widget.chartType === ChartType.SCATTER || widget.chartType === ChartType.BUBBLE ? params.seriesIndex : params.dataIndex;
+        };
         return {
             click: (params: any) => onElementClick(indexOf(params)),
             contextmenu: (params: any) => {
                 params.event.event.preventDefault();
-                onElementContextMenu(params.event.event, indexOf(params));
+                onElementContextMenu(params.event.event, indexOf(params) ?? undefined);
             },
         };
     }, [widget.chartType, onElementClick, onElementContextMenu]);
 
+    // Changes only the series, so the chart stays where it was scrolled to
+    const chart = useRef<echarts.ECharts | null>(null);
+    const showSelection = useStableCallback(() => {
+        chart.current?.setOption({ series: fadeOthers(option.series, selected) } as any);
+    });
+    useEffect(showSelection, [option, selected, showSelection]);
+
     return (
-        <ReactECharts echarts={echarts} option={option as any} style={{ height: '100%', width: '100%' }} notMerge lazyUpdate onEvents={onEvents} />
+        <ReactECharts onChartReady={(instance: echarts.ECharts) => { chart.current = instance; showSelection(); }} echarts={echarts} option={option as any} style={{ height: '100%', width: '100%' }} notMerge lazyUpdate onEvents={onEvents} />
     );
 });

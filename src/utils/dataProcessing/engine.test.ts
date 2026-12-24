@@ -443,3 +443,11 @@ describe('charts with two category fields', () => {
         expect(run(widget(ChartType.BOXPLOT, { values: [pill('sales')] })).datasets[0].data[0]).toEqual({ min: 5, q1: 8.75, median: 12.5, q3: 18.75, max: 30 });
     });
 });
+
+it('a chart that filters the page keeps all of its own groups', () => {
+    const bars = { ...widget(ChartType.BAR, { rows: [pill('region')], values: [pill('sales')] }), id: 'bars' };
+    const filter = { ...pill('region'), filter: { condition: FilterCondition.IS_ONE_OF, values: ['East'] } } as Pill;
+    const labels = (sourceWidgetId: string) => (processWidgetData(rows, bars, [], { sourceWidgetId, filter }, []) as any).labels;
+    expect(labels('another')).toEqual(['East']);
+    expect(labels('bars').length).toBeGreaterThan(1);
+});

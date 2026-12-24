@@ -113,6 +113,10 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage,
     } = useDashboard();
 
+    // The page filter that a click on this widget set. It marks the clicked part here, and filters every other widget
+    const ownFilter = crossFilter?.sourceWidgetId === widget.id ? crossFilter.filter : null;
+    const pageFilter = ownFilter ? null : crossFilter;
+
     const { dataset, rows, missing } = getWidgetDataset(widget);
     const missingFields = missing.join('|');
     const resultHash = JSON.stringify(_.pick(widget, RESULT_KEYS));
@@ -132,7 +136,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
             }
             try {
                 const dateFields = dataset?.fields.dimensions.filter(f => f.type === FieldType.DATETIME).map(f => f.name);
-                return processWidgetData(rows, widget, globalFilters, crossFilter, parameters, controlFilters, dateFields);
+                return processWidgetData(rows, widget, globalFilters, pageFilter, parameters, controlFilters, dateFields);
             } catch (error) {
                 console.error(`Widget "${widget.title}" failed:`, error);
                 return { type: 'nodata', message: 'This widget could not be calculated. Check its fields and filters.' };
@@ -141,7 +145,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         return { data: run(), duration: performance.now() - start };
         // resultHash stands for the widget
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [resultHash, rows, missingFields, datasets, globalFilters, crossFilter, parameters, controlFilters]);
+    }, [resultHash, rows, missingFields, datasets, globalFilters, pageFilter, parameters, controlFilters]);
 
     useEffect(() => setWidgetPerformance(widget.id, duration), [widget.id, duration, setWidgetPerformance]);
 
@@ -158,14 +162,17 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         return pill && value !== undefined ? { pill, value } : null;
     };
 
+    const isSelected = (point: { pill: Pill; value: any } | null) =>
+        Boolean(ownFilter && point && point.pill.name === ownFilter.name && _.isEqual(ownFilter.filter!.values[0], point.value));
+    const selected = ownFilter && data.type === 'chart' ? data.labels.findIndex((_label, index) => isSelected(readPoint(index))) : -1;
+
     const filterOn = ({ name, simpleName, type }: Pill, condition: FilterCondition, value: any): Pill =>
         ({ id: newId(), name, simpleName, type, aggregation: AggregationType.COUNT, filter: { condition, values: [value] } });
 
     const toggleCrossFilter = (point: { pill: Pill; value: any } | null) => {
         if (!widget.isCrossFilterSource) return;
-        const isOwn = crossFilter?.sourceWidgetId === widget.id;
-        if (!point || (isOwn && _.isEqual(crossFilter.filter.filter!.values[0], point.value))) {
-            if (isOwn) setCrossFilter(null);
+        if (!point || isSelected(point)) {
+            if (ownFilter) setCrossFilter(null);
             return;
         }
         setCrossFilter({ sourceWidgetId: widget.id, filter: filterOn(point.pill, FilterCondition.IS_ONE_OF, point.value) });
@@ -233,7 +240,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
             }
             case 'table': return (
                 <WidgetTable
-                    widget={widget} data={data} collapsedRows={activePage?.collapsedRows || NO_ROWS}
+                    widget={widget} data={data} selected={ownFilter} collapsedRows={activePage?.collapsedRows || NO_ROWS}
                     onSort={handleSort} onColumnOrder={handleColumnOrder} onToggleRow={handleToggleRow}
                     onRowClick={handleRowClick} onHeaderContextMenu={handleHeaderContextMenu}
                 />
@@ -244,7 +251,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 return (
                     <Suspense fallback={<WidgetSkeleton />}>
                         <div role="figure" aria-label={describeChart(widget, data)} className="h-full w-full">
-                            <Chart widget={widget} data={data as any} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
+                            <Chart widget={widget} data={data as any} selected={selected} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
                         </div>
                     </Suspense>
                 );

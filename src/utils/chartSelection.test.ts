@@ -1,0 +1,25 @@
+import { expect, it } from 'vitest';
+import { fadeOthers } from './chartSelection';
+
+const opacities = (data: any[]) => data.map(item => item.itemStyle.opacity);
+
+it('fades every item but the selected one, and keeps their values', () => {
+    const [bars] = fadeOthers([{ type: 'bar', data: [5, null, 7] }], 2);
+    expect(bars.data.map((item: any) => item.value)).toEqual([5, null, 7]);
+    expect(opacities(bars.data)).toEqual([0.3, 0.3, 1]);
+});
+
+it('keeps names and colours, and treats a list as one value', () => {
+    const [pie, box] = fadeOthers([{ type: 'pie', data: [{ name: 'East', value: 5, itemStyle: { color: 'red' } }] }, { type: 'boxplot', data: [[1, 2, 3, 4, 5]] }], 0);
+    expect(pie.data).toEqual([{ name: 'East', value: 5, itemStyle: { color: 'red', opacity: 1 } }]);
+    expect(box.data[0].value).toEqual([1, 2, 3, 4, 5]);
+});
+
+it('fades whole series of points, which have one series per category', () => {
+    expect(fadeOthers([{ type: 'scatter', data: [[1, 2]] }, { type: 'scatter', data: [[3, 4]] }], 1).map(s => s.itemStyle.opacity)).toEqual([0.15, 0.7]);
+});
+
+it('changes nothing without a selection', () => {
+    const series = [{ type: 'bar', data: [1] }];
+    expect(fadeOthers(series, -1)).toBe(series);
+});

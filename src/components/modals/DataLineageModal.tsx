@@ -49,7 +49,9 @@ export const DataLineageModal: FC = () => {
 
     const relevantTransforms = widgetSourceIds.flatMap(id => getTransformationsForSource(id));
     const relevantRelationships = relationships.filter(rel => widgetSourceIds.includes(rel.sourceAId) || widgetSourceIds.includes(rel.sourceBId));
-    const allFilters = [...globalFilters, ...(crossFilter ? [crossFilter.filter] : []), ...(widget.shelves.filters || [])];
+    // The chart that was clicked is not filtered by the click
+    const applied = crossFilter?.sourceWidgetId === widget.id ? null : crossFilter;
+    const allFilters = [...globalFilters, ...(applied ? [applied.filter] : []), ...(widget.shelves.filters || [])];
 
     return (
         <Dialog open={isOpen} onOpenChange={closeDataLineageModal}>
@@ -89,7 +91,7 @@ export const DataLineageModal: FC = () => {
 
                     <LineageNode icon={<Funnel size={20} />} title="Filters applied">
                         {globalFilters.map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Global:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
-                        {crossFilter && <div className="flex items-center gap-2"><Badge>Cross-filter:</Badge> <span>{crossFilter.filter.simpleName} {describeFilter(crossFilter.filter)}</span></div>}
+                        {applied && <div className="flex items-center gap-2"><Badge>Cross-filter:</Badge> <span>{applied.filter.simpleName} {describeFilter(applied.filter)}</span></div>}
                         {(widget.shelves.filters || []).map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Local:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
                         {allFilters.length === 0 && <p className="text-muted-foreground">No filters applied.</p>}
                     </LineageNode>

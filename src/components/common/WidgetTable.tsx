@@ -125,6 +125,8 @@ const matches = (value: number, condition: string, limit: number) => {
 interface WidgetTableProps {
     widget: WidgetState;
     data: Extract<ProcessedData, { type: 'table' }>;
+    /** The filter set by a click on a row of this table. */
+    selected: Pill | null;
     collapsedRows: string[];
     onSort: (sort: SortConfig) => void;
     onColumnOrder: (order: string[]) => void;
@@ -133,7 +135,7 @@ interface WidgetTableProps {
     onHeaderContextMenu: (e: MouseEvent) => void;
 }
 
-export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, collapsedRows, onSort, onColumnOrder, onToggleRow, onRowClick, onHeaderContextMenu }) => {
+export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, selected, collapsedRows, onSort, onColumnOrder, onToggleRow, onRowClick, onHeaderContextMenu }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [stickyLefts, setStickyLefts] = useState<number[]>([]);
     const [visibleRows, setVisibleRows] = useState(ROWS_PER_STEP);
@@ -279,11 +281,13 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, collapsed
         const isSubtotal = row.type === 'subtotal';
         const ownPill = rowPills[row.level || 0]?.name;
         const isClickable = row.isExpandable || (widget.isCrossFilterSource && row.type === 'data');
+        const isSelected = selected && row.type === 'data' ? _.isEqual(row.values[selected.name], selected.filter!.values[0]) : undefined;
         const isStriped = settings.striped && !isSubtotal && rowIndex % 2 === 1;
         return (
             <UITableRow
                 key={`${row.type}${row.path ?? rowIndex}`}
-                className={cn('transition-colors', isSubtotal && 'bg-secondary font-bold', isClickable && 'cursor-pointer hover:bg-accent')}
+                className={cn('transition-colors', isSubtotal && 'bg-secondary font-bold', isClickable && 'cursor-pointer hover:bg-accent', isSelected === false && 'opacity-40')}
+                aria-current={isSelected || undefined}
                 onClick={() => (row.isExpandable && row.path ? onToggleRow(row.path) : isClickable && onRowClick(row))}
             >
                 {shownColumns.map((key, column) => {

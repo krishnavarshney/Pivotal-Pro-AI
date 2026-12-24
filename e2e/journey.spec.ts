@@ -98,13 +98,17 @@ test('upload a file, read its summary, and create the page it suggests', async (
     await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
     await expect(grid.getByRole('figure', { name: /Sales by Region/ })).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
 
-    // Click the top bar: the whole page shows East. Click it again: everything is back
-    const chart = grid.getByRole('figure', { name: /Sales by Region/ }).locator('canvas');
-    const bars = await chart.boundingBox();
-    const clickBar = (y: number) => page.mouse.click(bars!.x + bars!.width * 0.3, bars!.y + bars!.height * y);
-    await clickBar(0.25);
+    // Click a bar: the page follows, and the clicked chart keeps its other bars, one click away
+    const regions = grid.getByRole('figure', { name: /Sales by Region/ });
+    const bars = await regions.locator('canvas').boundingBox();
+    const clickBar = (y: number) => page.mouse.click(bars!.x + bars!.width * 0.12, bars!.y + bars!.height * y);
+    const [east, west] = [0.27, 0.68];
+    await clickBar(east);
     await expect(grid.getByTitle('40', { exact: true })).toBeVisible();
-    await clickBar(0.45);
+    await expect(regions).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
+    await clickBar(west);
+    await expect(grid.getByTitle('10', { exact: true })).toBeVisible();
+    await clickBar(west);
     await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
 
     // An empty page is filled, not left behind

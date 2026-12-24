@@ -98,7 +98,7 @@ const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     const { rows, dataset } = getWidgetDataset(widget);
 
     const { data, headers } = useMemo(() => {
-        const allFilters = [...globalFilters, ...(widget.shelves.filters || []), ...(crossFilter ? [crossFilter.filter] : []), ...Object.values(controlFilters)];
+        const allFilters = [...globalFilters, ...(widget.shelves.filters || []), ...(crossFilter && crossFilter.sourceWidgetId !== widget.id ? [crossFilter.filter] : []), ...Object.values(controlFilters)];
         const filteredData = applyFilters(rows, allFilters.filter(f => dataset?.fieldNames.has(f.name)));
         
         // FIX: Explicitly filter out undefined shelves and ensure type safety to resolve 'unknown' type errors.

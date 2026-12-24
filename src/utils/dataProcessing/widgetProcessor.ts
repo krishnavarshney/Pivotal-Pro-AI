@@ -450,7 +450,8 @@ export const processWidgetData = (
     // Page-wide filters may come from another dataset. Those do not apply here.
     const pageFilters = [
         ...globalFilters,
-        ...(crossFilter ? [crossFilter.filter] : []),
+        // A chart that filters the page keeps all of its own groups, so the next one is a click away
+        ...(crossFilter && crossFilter.sourceWidgetId !== widget.id ? [crossFilter.filter] : []),
         ...(controlFilters ? Object.entries(controlFilters).filter(([id]) => id !== widget.id).map(([, pill]) => pill) : []),
     ].filter(pill => pill.name in data[0]);
     let rows: Row[] = applyFilters(data, [...pageFilters, ...(widget.shelves.filters || [])]);

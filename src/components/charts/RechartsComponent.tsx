@@ -5,11 +5,14 @@ import { WidgetState, ProcessedData, ChartType } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { getPalette } from '../../utils/chartColors';
 import { chartSurface } from '../../utils/theme';
+import { FADED } from '../../utils/chartSelection';
 import _ from 'lodash';
 
 interface ChartProps {
     widget: WidgetState;
     data: Extract<ProcessedData, { type: 'chart' }>;
+    /** The clicked item, which filters the page. -1 when there is none. */
+    selected?: number;
     onElementClick: (index: number | null) => void;
     onElementContextMenu: (event: MouseEvent, index?: number) => void;
 }
@@ -51,8 +54,8 @@ const ScatterTooltip: React.FC<any> = ({ active, payload, widget }) => {
     return null;
 };
 
-export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElementClick, onElementContextMenu }) => {
-    const { crossFilter, themeConfig } = useDashboard();
+export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, selected = -1, onElementClick, onElementContextMenu }) => {
+    const { themeConfig } = useDashboard();
     const nativeEventRef = useRef<MouseEvent | null>(null);
     const { chartType, colorPalette, chartSettings } = widget;
     const { labels, datasets } = data;
@@ -61,8 +64,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
     const { mode, colors } = chartSurface(themeConfig);
     const chartColors = getPalette(colorPalette, themeConfig);
 
-    const isSourceOfFilter = crossFilter?.sourceWidgetId === widget.id;
-    const selectedValue = isSourceOfFilter ? crossFilter.filter.filter!.values[0] : null;
+    const opacityOf = (name: unknown) => (selected < 0 || name === labels[selected] ? 1 : FADED);
 
     const chartData = useMemo(() => {
         return labels.map((label, index) => {
@@ -148,7 +150,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         {datasets.map((ds, i) => (
                             <Bar key={ds.label} dataKey={ds.label} fill={chartColors[i % chartColors.length]} name={ds.label} hide={hiddenSeries.includes(ds.label)}>
                                 {chartData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fillOpacity={isSourceOfFilter ? (_.isEqual(entry.name, selectedValue) ? 1 : 0.3) : 1} />
+                                    <Cell key={`cell-${index}`} fillOpacity={opacityOf(entry.name)} />
                                 ))}
                             </Bar>
                         ))}
@@ -191,7 +193,7 @@ export const RechartsComponent: React.FC<ChartProps> = ({ widget, data, onElemen
                         <Legend payload={pieLegendPayload} onClick={handleLegendClick} {...getLegendProps()} />
                         <Pie data={pieData} dataKey={datasets[0].label} nameKey="name" cx="50%" cy="50%" outerRadius="70%" label={({ value }: any) => formatValue(value, widget.shelves?.values?.[0]?.formatting, widget.shelves?.values?.[0]?.aggregation)}>
                             {pieData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={chartColors[labels.indexOf(entry.name as string) % chartColors.length]} fillOpacity={isSourceOfFilter ? (_.isEqual(entry.name, selectedValue) ? 1 : 0.3) : 1} />
+                                <Cell key={`cell-${index}`} fill={chartColors[labels.indexOf(entry.name as string) % chartColors.length]} fillOpacity={opacityOf(entry.name)} />
                             ))}
                         </Pie>
                     </PieChart>

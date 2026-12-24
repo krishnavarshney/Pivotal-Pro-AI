@@ -11,11 +11,13 @@ import _ from 'lodash';
 interface ChartProps {
     widget: WidgetState;
     data: Extract<ProcessedData, { type: 'chart' }>;
+    /** The clicked item, which filters the page. -1 when there is none. */
+    selected?: number;
     onElementClick: (index: number | null) => void;
     onElementContextMenu: (event: globalThis.MouseEvent, index?: number) => void;
 }
 
-export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementClick, onElementContextMenu }) => {
+export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, selected = -1, onElementClick, onElementContextMenu }) => {
     const { themeConfig } = useDashboard();
     const chartWrapperRef = useRef<HTMLDivElement>(null);
     
@@ -48,6 +50,12 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
     const shouldStack = isStacked && [ChartType.BAR, ChartType.AREA].includes(chartType);
     const isHorizontalLegend = !chartSettings?.legendPosition || ['top', 'bottom'].includes(chartSettings.legendPosition);
 
+    const clickItem = ({ seriesIndex, dataPointIndex }: { seriesIndex: number; dataPointIndex: number }) => {
+        // Points have one series per category. A corner of a radar shape is a category like any bar
+        const index = chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE ? seriesIndex : dataPointIndex;
+        onElementClick(index < 0 ? null : index);
+    };
+
     // --- Base Options ---
     // Names come from uploaded files. The library writes them as HTML in the legend and the tooltip, and as text everywhere else
     const options: ApexOptions = {
@@ -56,15 +64,9 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
             foreColor: colors?.text ?? (mode === 'dark' ? '#e2e8f0' : '#334155'),
             stacked: shouldStack,
             events: {
-                click: (_event, _chart, config) => {
-                    onElementClick(config.dataPointIndex < 0 ? null : config.dataPointIndex);
-                },
-                dataPointSelection: (_event, _chart, config) => {
-                    onElementClick(config.dataPointIndex < 0 ? null : config.dataPointIndex);
-                },
-                markerClick: (_event, _chart, { dataPointIndex }) => {
-                    onElementClick(dataPointIndex < 0 ? null : dataPointIndex);
-                },
+                // 'click' comes on top of these for the same click, which would undo it
+                dataPointSelection: (_event, _chart, config) => clickItem(config),
+                markerClick: (_event, _chart, config) => clickItem(config),
             },
             toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
             zoom: { enabled: false },
@@ -108,6 +110,8 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
         dataLabels: {
             enabled: false
         },
+        // The library darkens what was clicked, also after the filter is gone
+        states: { active: { filter: { type: 'none' } } },
     };
     
     // --- Chart-Specific Options ---
@@ -140,6 +144,15 @@ export const ApexChartsComponent: FC<ChartProps> = ({ widget, data, onElementCli
         };
     }
     
+    if (selected >= 0) {
+        // '4d' is 30% opacity
+        const faded = (index: number, color: string) => (index === selected ? color : `${color}4d`);
+        const colorAt = (index: number) => chartColors[index % chartColors.length];
+        if (chartType === ChartType.BAR) options.colors = datasets.map((_ds, i) => ({ dataPointIndex }: any) => faded(dataPointIndex, colorAt(i)));
+        if (chartType === ChartType.PIE) options.colors = labels.map((_label, i) => faded(i, colorAt(i)));
+        if (chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE) options.colors = datasets.map((_ds, i) => faded(i, colorAt(i)));
+    }
+
     // --- Prepare Series and Type ---
     let series: any[] = [];
     let apexChartType: any = 'bar';
