@@ -1,0 +1,2529 @@
+Date,Region,Product,Channel,Units,Revenue
+2025-01-01,South,Espresso Blend,Cafe,5,90
+2025-01-01,West,Espresso Blend,Cafe,3,54
+2025-01-01,North,Cold Brew,Online,2,28
+2025-01-01,South,Espresso Blend,Cafe,9,162
+2025-01-01,East,Filter Roast,Online,6,96
+2025-01-01,North,Espresso Blend,Cafe,5,90
+2025-01-01,South,Espresso Blend,Online,10,180
+2025-01-02,East,Filter Roast,Online,4,64
+2025-01-02,South,Cold Brew,Online,2,28
+2025-01-02,East,Cold Brew,Cafe,4,56
+2025-01-02,South,Gift Box,Online,6,144
+2025-01-02,West,Filter Roast,Online,4,64
+2025-01-02,South,Decaf,Cafe,10,150
+2025-01-02,East,Espresso Blend,Cafe,3,54
+2025-01-03,East,Espresso Blend,Online,2,36
+2025-01-03,West,Espresso Blend,Cafe,4,72
+2025-01-03,South,Cold Brew,Online,11,154
+2025-01-03,North,Espresso Blend,Online,3,54
+2025-01-03,North,Filter Roast,Cafe,10,160
+2025-01-03,South,Cold Brew,Cafe,2,28
+2025-01-03,West,Cold Brew,Cafe,4,56
+2025-01-04,North,Filter Roast,Online,6,96
+2025-01-04,South,Decaf,Online,7,105
+2025-01-04,South,Cold Brew,Wholesale,29,406
+2025-01-04,West,Espresso Blend,Online,4,72
+2025-01-04,East,Cold Brew,Online,2,28
+2025-01-04,North,Espresso Blend,Online,10,180
+2025-01-04,West,Espresso Blend,Online,2,36
+2025-01-05,South,Cold Brew,Cafe,5,70
+2025-01-05,East,Cold Brew,Cafe,1,14
+2025-01-05,South,Decaf,Wholesale,41,615
+2025-01-05,South,Cold Brew,Online,10,140
+2025-01-05,North,Espresso Blend,Online,5,90
+2025-01-05,North,Filter Roast,Online,5,80
+2025-01-05,South,Gift Box,Cafe,4,96
+2025-01-06,West,Filter Roast,Online,4,64
+2025-01-06,West,Filter Roast,Online,2,32
+2025-01-06,West,Gift Box,Online,4,96
+2025-01-06,South,Espresso Blend,Cafe,10,180
+2025-01-06,South,Filter Roast,Cafe,9,144
+2025-01-06,West,Cold Brew,Online,1,14
+2025-01-06,East,Espresso Blend,Cafe,2,36
+2025-01-07,East,Espresso Blend,Online,3,54
+2025-01-07,South,Espresso Blend,Cafe,12,216
+2025-01-07,East,Filter Roast,Cafe,4,64
+2025-01-07,West,Decaf,Cafe,3,45
+2025-01-07,North,Cold Brew,Cafe,2,28
+2025-01-07,West,Cold Brew,Online,3,42
+2025-01-07,South,Gift Box,Wholesale,25,600
+2025-01-08,North,Espresso Blend,Online,8,144
+2025-01-08,North,Filter Roast,Wholesale,7,112
+2025-01-08,South,Filter Roast,Cafe,5,80
+2025-01-08,West,Espresso Blend,Online,3,54
+2025-01-08,South,Espresso Blend,Cafe,12,216
+2025-01-08,North,Gift Box,Cafe,7,168
+2025-01-08,South,Gift Box,Cafe,5,120
+2025-01-09,West,Espresso Blend,Cafe,5,90
+2025-01-09,West,Espresso Blend,Wholesale,16,288
+2025-01-09,East,Cold Brew,Cafe,2,28
+2025-01-09,North,Filter Roast,Cafe,3,48
+2025-01-09,South,Gift Box,Online,6,144
+2025-01-09,West,Espresso Blend,Online,4,72
+2025-01-09,South,Filter Roast,Online,14,224
+2025-01-10,West,Espresso Blend,Cafe,5,90
+2025-01-10,East,Decaf,Cafe,3,45
+2025-01-10,South,Cold Brew,Online,11,154
+2025-01-10,West,Filter Roast,Cafe,2,32
+2025-01-10,North,Cold Brew,Cafe,2,28
+2025-01-10,South,Cold Brew,Cafe,4,56
+2025-01-10,West,Espresso Blend,Online,1,18
+2025-01-11,West,Cold Brew,Cafe,1,14
+2025-01-11,South,Filter Roast,Cafe,9,144
+2025-01-11,East,Cold Brew,Cafe,5,70
+2025-01-11,South,Espresso Blend,Cafe,10,180
+2025-01-11,West,Decaf,Online,5,75
+2025-01-11,North,Espresso Blend,Online,4,72
+2025-01-11,East,Cold Brew,Online,3,42
+2025-01-12,West,Decaf,Online,4,60
+2025-01-12,North,Decaf,Wholesale,18,270
+2025-01-12,East,Espresso Blend,Wholesale,10,180
+2025-01-12,West,Decaf,Online,5,75
+2025-01-12,West,Cold Brew,Online,3,42
+2025-01-12,South,Filter Roast,Online,16,256
+2025-01-12,South,Espresso Blend,Online,10,180
+2025-01-13,South,Espresso Blend,Wholesale,26,468
+2025-01-13,West,Espresso Blend,Online,1,18
+2025-01-13,West,Espresso Blend,Cafe,5,90
+2025-01-13,West,Filter Roast,Wholesale,15,240
+2025-01-13,North,Gift Box,Cafe,6,144
+2025-01-13,North,Espresso Blend,Cafe,9,162
+2025-01-13,West,Espresso Blend,Online,2,36
+2025-01-14,West,Espresso Blend,Wholesale,6,108
+2025-01-14,North,Espresso Blend,Online,9,162
+2025-01-14,West,Espresso Blend,Online,3,54
+2025-01-14,West,Gift Box,Online,2,48
+2025-01-14,North,Espresso Blend,Online,6,108
+2025-01-14,South,Cold Brew,Online,9,126
+2025-01-14,West,Gift Box,Online,1,24
+2025-01-15,East,Cold Brew,Online,5,70
+2025-01-15,North,Cold Brew,Cafe,7,98
+2025-01-15,East,Cold Brew,Wholesale,10,140
+2025-01-15,East,Gift Box,Online,2,48
+2025-01-15,South,Espresso Blend,Online,7,126
+2025-01-15,North,Filter Roast,Wholesale,28,448
+2025-01-15,North,Espresso Blend,Wholesale,21,378
+2025-01-16,East,Filter Roast,Online,3,48
+2025-01-16,North,Cold Brew,Online,6,84
+2025-01-16,West,Cold Brew,Online,3,42
+2025-01-16,North,Espresso Blend,Online,4,72
+2025-01-16,South,Cold Brew,Online,2,28
+2025-01-16,North,Decaf,Online,2,30
+2025-01-16,South,Espresso Blend,Cafe,5,90
+2025-01-17,East,Cold Brew,Cafe,5,70
+2025-01-17,East,Filter Roast,Online,5,80
+2025-01-17,East,Filter Roast,Online,7,112
+2025-01-17,East,Filter Roast,Online,2,32
+2025-01-17,West,Filter Roast,Wholesale,9,144
+2025-01-17,North,Espresso Blend,Cafe,4,72
+2025-01-17,South,Cold Brew,Online,2,28
+2025-01-18,East,Filter Roast,Online,2,32
+2025-01-18,South,Espresso Blend,Wholesale,16,288
+2025-01-18,East,Espresso Blend,Cafe,5,90
+2025-01-18,West,Decaf,Online,3,45
+2025-01-18,North,Filter Roast,Online,9,144
+2025-01-18,North,Decaf,Online,2,30
+2025-01-18,East,Filter Roast,Online,3,48
+2025-01-19,South,Filter Roast,Cafe,7,112
+2025-01-19,North,Espresso Blend,Online,4,72
+2025-01-19,East,Filter Roast,Online,5,80
+2025-01-19,South,Cold Brew,Online,6,84
+2025-01-19,South,Espresso Blend,Online,10,180
+2025-01-19,South,Decaf,Wholesale,47,705
+2025-01-19,West,Cold Brew,Wholesale,6,84
+2025-01-20,North,Espresso Blend,Cafe,7,126
+2025-01-20,West,Espresso Blend,Wholesale,11,198
+2025-01-20,West,Filter Roast,Online,6,96
+2025-01-20,South,Espresso Blend,Wholesale,47,846
+2025-01-20,South,Filter Roast,Online,14,224
+2025-01-20,South,Decaf,Online,12,180
+2025-01-20,West,Espresso Blend,Wholesale,4,72
+2025-01-21,West,Espresso Blend,Online,5,90
+2025-01-21,South,Decaf,Online,14,210
+2025-01-21,East,Decaf,Online,2,30
+2025-01-21,West,Espresso Blend,Wholesale,9,162
+2025-01-21,West,Cold Brew,Online,3,42
+2025-01-21,West,Gift Box,Cafe,1,24
+2025-01-22,North,Filter Roast,Online,5,80
+2025-01-22,East,Espresso Blend,Online,3,54
+2025-01-22,North,Cold Brew,Online,5,70
+2025-01-22,East,Gift Box,Online,3,72
+2025-01-22,South,Cold Brew,Online,5,70
+2025-01-22,East,Espresso Blend,Cafe,7,126
+2025-01-22,South,Cold Brew,Online,11,154
+2025-01-23,South,Cold Brew,Online,5,70
+2025-01-23,South,Espresso Blend,Online,11,198
+2025-01-23,West,Espresso Blend,Online,5,90
+2025-01-23,South,Filter Roast,Online,11,176
+2025-01-23,South,Espresso Blend,Online,12,216
+2025-01-23,North,Cold Brew,Cafe,4,56
+2025-01-23,North,Decaf,Online,11,165
+2025-01-24,South,Espresso Blend,Wholesale,11,198
+2025-01-24,North,Cold Brew,Cafe,8,112
+2025-01-24,West,Cold Brew,Online,4,56
+2025-01-24,West,Espresso Blend,Online,2,36
+2025-01-24,North,Gift Box,Online,8,192
+2025-01-24,North,Filter Roast,Online,5,80
+2025-01-24,North,Gift Box,Cafe,5,120
+2025-01-25,West,Filter Roast,Cafe,5,80
+2025-01-25,East,Espresso Blend,Online,4,72
+2025-01-25,South,Espresso Blend,Cafe,4,72
+2025-01-25,South,Gift Box,Online,9,216
+2025-01-25,East,Decaf,Online,4,60
+2025-01-25,South,Espresso Blend,Online,11,198
+2025-01-25,North,Espresso Blend,Wholesale,29,522
+2025-01-26,North,Espresso Blend,Online,8,144
+2025-01-26,North,Espresso Blend,Online,10,180
+2025-01-26,South,Cold Brew,Online,7,98
+2025-01-26,East,Cold Brew,Online,3,42
+2025-01-26,South,Decaf,Online,9,135
+2025-01-26,North,Decaf,Online,11,165
+2025-01-26,East,Decaf,Online,2,30
+2025-01-27,West,Espresso Blend,Online,3,54
+2025-01-27,North,Filter Roast,Online,2,32
+2025-01-27,North,Cold Brew,Cafe,6,84
+2025-01-27,East,Gift Box,Wholesale,12,288
+2025-01-27,North,Filter Roast,Cafe,11,176
+2025-01-27,North,Filter Roast,Online,8,128
+2025-01-27,West,Cold Brew,Online,1,14
+2025-01-28,South,Cold Brew,Wholesale,11,154
+2025-01-28,East,Filter Roast,Online,5,80
+2025-01-28,West,Cold Brew,Online,4,56
+2025-01-28,North,Cold Brew,Online,6,84
+2025-01-28,South,Decaf,Online,14,210
+2025-01-28,North,Filter Roast,Online,10,160
+2025-01-28,North,Espresso Blend,Wholesale,22,396
+2025-01-29,North,Espresso Blend,Cafe,8,144
+2025-01-29,South,Gift Box,Cafe,7,168
+2025-01-29,East,Filter Roast,Wholesale,15,240
+2025-01-29,North,Filter Roast,Wholesale,11,176
+2025-01-29,North,Espresso Blend,Online,11,198
+2025-01-29,West,Cold Brew,Online,4,56
+2025-01-29,West,Espresso Blend,Online,1,18
+2025-01-30,West,Filter Roast,Wholesale,8,128
+2025-01-30,East,Espresso Blend,Online,6,108
+2025-01-30,West,Filter Roast,Cafe,5,80
+2025-01-30,East,Espresso Blend,Online,2,36
+2025-01-30,South,Cold Brew,Online,10,140
+2025-01-30,West,Gift Box,Online,1,24
+2025-01-30,North,Cold Brew,Wholesale,23,322
+2025-01-31,North,Espresso Blend,Online,6,108
+2025-01-31,East,Decaf,Cafe,3,45
+2025-01-31,West,Espresso Blend,Online,4,72
+2025-01-31,South,Filter Roast,Online,9,144
+2025-01-31,South,Cold Brew,Wholesale,19,266
+2025-01-31,East,Espresso Blend,Online,2,36
+2025-02-01,North,Cold Brew,Wholesale,23,322
+2025-02-01,West,Espresso Blend,Online,2,36
+2025-02-01,North,Filter Roast,Wholesale,18,288
+2025-02-01,West,Cold Brew,Wholesale,12,168
+2025-02-01,East,Filter Roast,Cafe,2,32
+2025-02-01,North,Filter Roast,Cafe,6,96
+2025-02-01,North,Espresso Blend,Online,7,126
+2025-02-02,North,Filter Roast,Wholesale,7,112
+2025-02-02,West,Cold Brew,Online,3,42
+2025-02-02,North,Espresso Blend,Online,11,198
+2025-02-02,North,Espresso Blend,Online,5,90
+2025-02-02,East,Espresso Blend,Online,5,90
+2025-02-02,South,Espresso Blend,Online,4,72
+2025-02-02,South,Filter Roast,Online,14,224
+2025-02-03,North,Filter Roast,Wholesale,18,288
+2025-02-03,South,Cold Brew,Wholesale,30,420
+2025-02-03,West,Cold Brew,Wholesale,11,154
+2025-02-03,East,Cold Brew,Cafe,2,28
+2025-02-03,North,Cold Brew,Cafe,7,98
+2025-02-03,North,Filter Roast,Online,5,80
+2025-02-03,North,Espresso Blend,Cafe,4,72
+2025-02-04,North,Cold Brew,Wholesale,13,182
+2025-02-04,South,Decaf,Online,16,240
+2025-02-04,South,Filter Roast,Cafe,5,80
+2025-02-04,West,Filter Roast,Wholesale,8,128
+2025-02-04,East,Decaf,Cafe,4,60
+2025-02-04,West,Espresso Blend,Online,5,90
+2025-02-04,West,Espresso Blend,Online,3,54
+2025-02-05,North,Filter Roast,Wholesale,7,112
+2025-02-05,West,Decaf,Cafe,4,60
+2025-02-05,North,Filter Roast,Cafe,7,112
+2025-02-05,East,Espresso Blend,Online,7,126
+2025-02-05,East,Cold Brew,Online,1,14
+2025-02-05,North,Gift Box,Online,8,192
+2025-02-05,East,Filter Roast,Online,3,48
+2025-02-06,West,Cold Brew,Online,3,42
+2025-02-06,South,Espresso Blend,Online,4,72
+2025-02-06,North,Espresso Blend,Wholesale,25,450
+2025-02-06,West,Cold Brew,Online,4,56
+2025-02-06,East,Filter Roast,Online,3,48
+2025-02-06,West,Filter Roast,Wholesale,10,160
+2025-02-06,North,Decaf,Online,5,75
+2025-02-07,East,Filter Roast,Online,6,96
+2025-02-07,East,Espresso Blend,Online,5,90
+2025-02-07,West,Cold Brew,Online,4,56
+2025-02-07,North,Espresso Blend,Cafe,9,162
+2025-02-07,South,Espresso Blend,Online,11,198
+2025-02-07,East,Decaf,Online,5,75
+2025-02-07,North,Cold Brew,Cafe,6,84
+2025-02-08,West,Cold Brew,Cafe,1,14
+2025-02-08,North,Cold Brew,Wholesale,18,252
+2025-02-08,North,Gift Box,Cafe,6,144
+2025-02-08,South,Espresso Blend,Online,4,72
+2025-02-08,South,Cold Brew,Online,9,126
+2025-02-08,East,Filter Roast,Online,5,80
+2025-02-08,East,Cold Brew,Cafe,1,14
+2025-02-09,North,Espresso Blend,Cafe,2,36
+2025-02-09,North,Filter Roast,Online,9,144
+2025-02-09,South,Cold Brew,Online,5,70
+2025-02-09,North,Filter Roast,Online,5,80
+2025-02-09,North,Filter Roast,Cafe,11,176
+2025-02-09,North,Filter Roast,Wholesale,22,352
+2025-02-09,South,Espresso Blend,Online,13,234
+2025-02-10,East,Filter Roast,Cafe,8,128
+2025-02-10,North,Decaf,Online,2,30
+2025-02-10,South,Espresso Blend,Online,5,90
+2025-02-10,North,Cold Brew,Wholesale,10,140
+2025-02-10,South,Cold Brew,Cafe,10,140
+2025-02-10,West,Espresso Blend,Online,4,72
+2025-02-10,East,Gift Box,Cafe,5,120
+2025-02-11,East,Espresso Blend,Wholesale,23,414
+2025-02-11,North,Filter Roast,Online,4,64
+2025-02-11,North,Filter Roast,Online,7,112
+2025-02-11,East,Espresso Blend,Cafe,7,126
+2025-02-11,East,Decaf,Wholesale,15,225
+2025-02-11,East,Gift Box,Online,1,24
+2025-02-11,North,Decaf,Wholesale,18,270
+2025-02-12,West,Filter Roast,Online,5,80
+2025-02-12,South,Espresso Blend,Wholesale,49,882
+2025-02-12,South,Cold Brew,Online,3,42
+2025-02-12,South,Filter Roast,Cafe,11,176
+2025-02-12,West,Cold Brew,Cafe,2,28
+2025-02-12,North,Espresso Blend,Online,5,90
+2025-02-12,South,Espresso Blend,Online,4,72
+2025-02-13,North,Filter Roast,Online,4,64
+2025-02-13,East,Espresso Blend,Cafe,6,108
+2025-02-13,North,Gift Box,Cafe,3,72
+2025-02-13,West,Filter Roast,Cafe,5,80
+2025-02-13,North,Espresso Blend,Online,2,36
+2025-02-13,West,Decaf,Cafe,2,30
+2025-02-13,West,Filter Roast,Online,2,32
+2025-02-14,North,Filter Roast,Cafe,7,112
+2025-02-14,South,Cold Brew,Online,8,112
+2025-02-14,West,Espresso Blend,Cafe,4,72
+2025-02-14,West,Filter Roast,Online,4,64
+2025-02-14,East,Espresso Blend,Online,7,126
+2025-02-14,South,Espresso Blend,Online,4,72
+2025-02-14,South,Espresso Blend,Wholesale,16,288
+2025-02-15,East,Espresso Blend,Online,4,72
+2025-02-15,South,Filter Roast,Online,13,208
+2025-02-15,South,Cold Brew,Cafe,5,70
+2025-02-15,West,Filter Roast,Wholesale,12,192
+2025-02-15,East,Espresso Blend,Wholesale,13,234
+2025-02-15,South,Espresso Blend,Cafe,5,90
+2025-02-15,South,Gift Box,Cafe,4,96
+2025-02-16,East,Cold Brew,Online,5,70
+2025-02-16,West,Filter Roast,Online,1,16
+2025-02-16,South,Espresso Blend,Online,7,126
+2025-02-16,South,Decaf,Online,16,240
+2025-02-16,North,Filter Roast,Cafe,2,32
+2025-02-16,South,Espresso Blend,Online,16,288
+2025-02-16,East,Filter Roast,Online,8,128
+2025-02-17,East,Espresso Blend,Online,6,108
+2025-02-17,South,Decaf,Online,9,135
+2025-02-17,South,Filter Roast,Wholesale,22,352
+2025-02-17,East,Gift Box,Cafe,4,96
+2025-02-17,North,Espresso Blend,Online,4,72
+2025-02-17,North,Filter Roast,Online,5,80
+2025-02-17,West,Filter Roast,Cafe,5,80
+2025-02-18,South,Espresso Blend,Wholesale,33,594
+2025-02-18,North,Cold Brew,Online,7,98
+2025-02-18,West,Cold Brew,Online,3,42
+2025-02-18,South,Espresso Blend,Cafe,15,270
+2025-02-18,North,Espresso Blend,Wholesale,30,540
+2025-02-18,West,Filter Roast,Cafe,3,48
+2025-02-18,East,Filter Roast,Online,6,96
+2025-02-19,North,Filter Roast,Wholesale,19,304
+2025-02-19,West,Filter Roast,Cafe,4,64
+2025-02-19,West,Cold Brew,Online,4,56
+2025-02-19,South,Filter Roast,Wholesale,38,608
+2025-02-19,West,Cold Brew,Online,1,14
+2025-02-19,North,Cold Brew,Online,4,56
+2025-02-19,South,Espresso Blend,Cafe,9,162
+2025-02-20,East,Cold Brew,Cafe,4,56
+2025-02-20,South,Cold Brew,Wholesale,19,266
+2025-02-20,West,Espresso Blend,Cafe,2,36
+2025-02-20,East,Filter Roast,Cafe,5,80
+2025-02-20,South,Cold Brew,Online,10,140
+2025-02-20,West,Filter Roast,Cafe,4,64
+2025-02-20,North,Espresso Blend,Online,6,108
+2025-02-21,West,Gift Box,Online,2,48
+2025-02-21,North,Filter Roast,Wholesale,19,304
+2025-02-21,South,Filter Roast,Online,7,112
+2025-02-21,South,Filter Roast,Wholesale,44,704
+2025-02-21,South,Espresso Blend,Cafe,7,126
+2025-02-21,West,Cold Brew,Cafe,2,28
+2025-02-21,South,Cold Brew,Online,10,140
+2025-02-22,East,Cold Brew,Wholesale,11,154
+2025-02-22,South,Filter Roast,Online,17,272
+2025-02-22,South,Filter Roast,Cafe,13,208
+2025-02-22,North,Espresso Blend,Online,4,72
+2025-02-22,West,Decaf,Cafe,3,45
+2025-02-22,South,Espresso Blend,Cafe,4,72
+2025-02-23,East,Decaf,Online,8,120
+2025-02-23,South,Espresso Blend,Wholesale,22,396
+2025-02-23,East,Filter Roast,Wholesale,8,128
+2025-02-23,East,Decaf,Cafe,5,75
+2025-02-23,North,Filter Roast,Cafe,11,176
+2025-02-23,East,Espresso Blend,Online,7,126
+2025-02-23,North,Espresso Blend,Online,2,36
+2025-02-24,South,Decaf,Cafe,9,135
+2025-02-24,South,Cold Brew,Wholesale,8,112
+2025-02-24,North,Espresso Blend,Cafe,11,198
+2025-02-24,East,Decaf,Online,7,105
+2025-02-24,West,Filter Roast,Online,5,80
+2025-02-24,East,Espresso Blend,Cafe,6,108
+2025-02-24,West,Espresso Blend,Online,3,54
+2025-02-25,North,Filter Roast,Cafe,9,144
+2025-02-25,North,Filter Roast,Online,6,96
+2025-02-25,South,Espresso Blend,Online,4,72
+2025-02-25,West,Espresso Blend,Wholesale,16,288
+2025-02-25,South,Gift Box,Wholesale,27,648
+2025-02-25,West,Filter Roast,Cafe,5,80
+2025-02-25,North,Filter Roast,Online,4,64
+2025-02-26,West,Espresso Blend,Cafe,5,90
+2025-02-26,South,Espresso Blend,Online,4,72
+2025-02-26,North,Decaf,Online,2,30
+2025-02-26,West,Decaf,Cafe,3,45
+2025-02-26,East,Filter Roast,Cafe,3,48
+2025-02-26,North,Filter Roast,Online,5,80
+2025-02-26,North,Espresso Blend,Online,4,72
+2025-02-27,West,Filter Roast,Online,3,48
+2025-02-27,West,Filter Roast,Online,4,64
+2025-02-27,North,Espresso Blend,Online,3,54
+2025-02-27,South,Cold Brew,Wholesale,31,434
+2025-02-27,East,Gift Box,Online,1,24
+2025-02-27,East,Filter Roast,Wholesale,10,160
+2025-02-27,South,Cold Brew,Online,12,168
+2025-02-28,North,Espresso Blend,Online,3,54
+2025-02-28,North,Filter Roast,Wholesale,11,176
+2025-02-28,North,Espresso Blend,Online,8,144
+2025-02-28,East,Espresso Blend,Cafe,3,54
+2025-02-28,West,Cold Brew,Cafe,2,28
+2025-02-28,East,Espresso Blend,Cafe,8,144
+2025-02-28,South,Gift Box,Online,3,72
+2025-03-01,East,Espresso Blend,Online,3,54
+2025-03-01,South,Espresso Blend,Cafe,17,306
+2025-03-01,East,Espresso Blend,Wholesale,24,432
+2025-03-01,South,Espresso Blend,Wholesale,17,306
+2025-03-01,South,Filter Roast,Cafe,15,240
+2025-03-01,South,Filter Roast,Online,11,176
+2025-03-01,West,Filter Roast,Online,1,16
+2025-03-02,East,Filter Roast,Wholesale,18,288
+2025-03-02,West,Filter Roast,Online,3,48
+2025-03-02,East,Espresso Blend,Online,4,72
+2025-03-02,South,Filter Roast,Cafe,9,144
+2025-03-02,West,Espresso Blend,Online,4,72
+2025-03-02,South,Espresso Blend,Wholesale,11,198
+2025-03-02,South,Espresso Blend,Wholesale,22,396
+2025-03-03,South,Decaf,Wholesale,50,750
+2025-03-03,South,Espresso Blend,Cafe,15,270
+2025-03-03,North,Filter Roast,Wholesale,19,304
+2025-03-03,South,Espresso Blend,Online,9,162
+2025-03-03,West,Filter Roast,Online,5,80
+2025-03-03,South,Espresso Blend,Wholesale,17,306
+2025-03-03,North,Filter Roast,Wholesale,26,416
+2025-03-04,South,Filter Roast,Online,9,144
+2025-03-04,North,Filter Roast,Online,9,144
+2025-03-04,South,Cold Brew,Online,3,42
+2025-03-04,West,Cold Brew,Wholesale,10,140
+2025-03-04,East,Filter Roast,Online,2,32
+2025-03-04,North,Decaf,Cafe,6,90
+2025-03-05,North,Filter Roast,Online,11,176
+2025-03-05,West,Decaf,Wholesale,12,180
+2025-03-05,West,Espresso Blend,Wholesale,16,288
+2025-03-05,North,Espresso Blend,Cafe,11,198
+2025-03-05,South,Decaf,Wholesale,45,675
+2025-03-05,West,Filter Roast,Online,5,80
+2025-03-05,East,Filter Roast,Wholesale,21,336
+2025-03-06,North,Decaf,Online,6,90
+2025-03-06,West,Espresso Blend,Online,4,72
+2025-03-06,West,Espresso Blend,Cafe,1,18
+2025-03-06,West,Espresso Blend,Cafe,6,108
+2025-03-06,North,Espresso Blend,Cafe,6,108
+2025-03-06,East,Espresso Blend,Cafe,3,54
+2025-03-06,South,Cold Brew,Online,9,126
+2025-03-07,South,Espresso Blend,Online,7,126
+2025-03-07,West,Decaf,Online,3,45
+2025-03-07,West,Espresso Blend,Wholesale,6,108
+2025-03-07,West,Decaf,Wholesale,8,120
+2025-03-07,West,Gift Box,Wholesale,11,264
+2025-03-07,West,Filter Roast,Online,5,80
+2025-03-07,South,Espresso Blend,Online,13,234
+2025-03-08,North,Espresso Blend,Online,11,198
+2025-03-08,East,Espresso Blend,Wholesale,16,288
+2025-03-08,South,Espresso Blend,Online,11,198
+2025-03-08,South,Espresso Blend,Online,13,234
+2025-03-08,South,Cold Brew,Online,3,42
+2025-03-08,East,Filter Roast,Wholesale,24,384
+2025-03-08,West,Espresso Blend,Cafe,5,90
+2025-03-09,South,Espresso Blend,Online,9,162
+2025-03-09,North,Espresso Blend,Wholesale,8,144
+2025-03-09,West,Gift Box,Online,1,24
+2025-03-09,South,Cold Brew,Cafe,12,168
+2025-03-09,North,Decaf,Cafe,5,75
+2025-03-09,South,Espresso Blend,Online,11,198
+2025-03-09,East,Espresso Blend,Online,4,72
+2025-03-10,East,Espresso Blend,Online,3,54
+2025-03-10,West,Filter Roast,Cafe,3,48
+2025-03-10,North,Filter Roast,Cafe,6,96
+2025-03-10,East,Espresso Blend,Online,7,126
+2025-03-10,West,Decaf,Cafe,5,75
+2025-03-10,South,Decaf,Wholesale,51,765
+2025-03-10,North,Cold Brew,Cafe,4,56
+2025-03-11,West,Espresso Blend,Online,5,90
+2025-03-11,North,Filter Roast,Cafe,3,48
+2025-03-11,South,Gift Box,Wholesale,12,288
+2025-03-11,North,Filter Roast,Wholesale,27,432
+2025-03-11,West,Decaf,Cafe,1,15
+2025-03-11,South,Espresso Blend,Cafe,17,306
+2025-03-11,South,Cold Brew,Cafe,3,42
+2025-03-12,North,Espresso Blend,Cafe,5,90
+2025-03-12,North,Espresso Blend,Wholesale,8,144
+2025-03-12,North,Gift Box,Cafe,5,120
+2025-03-12,North,Filter Roast,Cafe,6,96
+2025-03-12,East,Espresso Blend,Wholesale,11,198
+2025-03-12,North,Espresso Blend,Online,8,144
+2025-03-12,North,Espresso Blend,Wholesale,19,342
+2025-03-13,West,Espresso Blend,Cafe,5,90
+2025-03-13,North,Decaf,Wholesale,31,465
+2025-03-13,East,Filter Roast,Cafe,2,32
+2025-03-13,South,Gift Box,Cafe,9,216
+2025-03-13,South,Decaf,Cafe,13,195
+2025-03-13,West,Decaf,Online,3,45
+2025-03-13,West,Gift Box,Online,4,96
+2025-03-14,East,Espresso Blend,Online,4,72
+2025-03-14,North,Cold Brew,Cafe,2,28
+2025-03-14,North,Cold Brew,Online,8,112
+2025-03-14,East,Filter Roast,Wholesale,5,80
+2025-03-14,North,Filter Roast,Online,8,128
+2025-03-14,East,Filter Roast,Online,3,48
+2025-03-14,North,Cold Brew,Online,2,28
+2025-03-15,South,Espresso Blend,Cafe,6,108
+2025-03-15,North,Gift Box,Wholesale,16,384
+2025-03-15,North,Filter Roast,Wholesale,35,560
+2025-03-15,North,Espresso Blend,Online,10,180
+2025-03-15,East,Espresso Blend,Cafe,5,90
+2025-03-15,West,Filter Roast,Cafe,5,80
+2025-03-15,North,Filter Roast,Online,8,128
+2025-03-16,East,Cold Brew,Online,3,42
+2025-03-16,South,Espresso Blend,Cafe,15,270
+2025-03-16,North,Cold Brew,Wholesale,13,182
+2025-03-16,South,Espresso Blend,Online,9,162
+2025-03-16,South,Filter Roast,Online,6,96
+2025-03-16,East,Espresso Blend,Cafe,7,126
+2025-03-16,West,Cold Brew,Cafe,2,28
+2025-03-17,West,Filter Roast,Wholesale,16,256
+2025-03-17,South,Cold Brew,Cafe,8,112
+2025-03-17,West,Cold Brew,Cafe,4,56
+2025-03-17,South,Filter Roast,Cafe,8,128
+2025-03-17,South,Espresso Blend,Online,6,108
+2025-03-17,South,Gift Box,Cafe,11,264
+2025-03-17,West,Espresso Blend,Cafe,2,36
+2025-03-18,South,Cold Brew,Online,9,126
+2025-03-18,South,Cold Brew,Cafe,11,154
+2025-03-18,East,Espresso Blend,Cafe,8,144
+2025-03-18,South,Espresso Blend,Cafe,8,144
+2025-03-18,South,Decaf,Wholesale,40,600
+2025-03-18,North,Cold Brew,Wholesale,5,70
+2025-03-19,North,Espresso Blend,Wholesale,23,414
+2025-03-19,West,Filter Roast,Cafe,5,80
+2025-03-19,South,Cold Brew,Cafe,11,154
+2025-03-19,South,Espresso Blend,Cafe,17,306
+2025-03-19,West,Filter Roast,Cafe,2,32
+2025-03-19,South,Cold Brew,Cafe,5,70
+2025-03-19,West,Gift Box,Online,4,96
+2025-03-20,West,Decaf,Cafe,2,30
+2025-03-20,North,Espresso Blend,Wholesale,23,414
+2025-03-20,South,Espresso Blend,Wholesale,40,720
+2025-03-20,West,Gift Box,Wholesale,11,264
+2025-03-20,East,Cold Brew,Wholesale,9,126
+2025-03-20,South,Espresso Blend,Online,6,108
+2025-03-20,South,Gift Box,Cafe,3,72
+2025-03-21,East,Espresso Blend,Online,2,36
+2025-03-21,West,Cold Brew,Online,1,14
+2025-03-21,East,Espresso Blend,Online,5,90
+2025-03-21,West,Decaf,Cafe,3,45
+2025-03-21,East,Cold Brew,Online,3,42
+2025-03-21,South,Cold Brew,Online,4,56
+2025-03-21,North,Cold Brew,Wholesale,22,308
+2025-03-22,West,Espresso Blend,Online,5,90
+2025-03-22,North,Espresso Blend,Online,3,54
+2025-03-22,South,Espresso Blend,Wholesale,17,306
+2025-03-22,South,Cold Brew,Online,3,42
+2025-03-22,North,Cold Brew,Cafe,2,28
+2025-03-22,South,Filter Roast,Online,4,64
+2025-03-22,North,Filter Roast,Online,3,48
+2025-03-23,West,Decaf,Online,4,60
+2025-03-23,West,Cold Brew,Wholesale,7,98
+2025-03-23,East,Filter Roast,Cafe,7,112
+2025-03-23,South,Decaf,Online,10,150
+2025-03-23,North,Espresso Blend,Online,3,54
+2025-03-23,West,Espresso Blend,Cafe,2,36
+2025-03-23,South,Decaf,Online,6,90
+2025-03-24,West,Cold Brew,Wholesale,7,98
+2025-03-24,South,Cold Brew,Online,11,154
+2025-03-24,North,Filter Roast,Online,5,80
+2025-03-24,North,Espresso Blend,Online,5,90
+2025-03-24,East,Cold Brew,Cafe,3,42
+2025-03-24,North,Cold Brew,Cafe,7,98
+2025-03-24,East,Filter Roast,Online,8,128
+2025-03-25,South,Espresso Blend,Online,8,144
+2025-03-25,West,Gift Box,Cafe,4,96
+2025-03-25,East,Cold Brew,Online,3,42
+2025-03-25,North,Filter Roast,Cafe,4,64
+2025-03-25,South,Espresso Blend,Cafe,15,270
+2025-03-25,North,Filter Roast,Online,3,48
+2025-03-25,South,Espresso Blend,Online,10,180
+2025-03-26,South,Filter Roast,Online,13,208
+2025-03-26,West,Filter Roast,Online,4,64
+2025-03-26,North,Espresso Blend,Wholesale,31,558
+2025-03-26,South,Cold Brew,Wholesale,16,224
+2025-03-26,West,Espresso Blend,Online,5,90
+2025-03-26,West,Espresso Blend,Cafe,6,108
+2025-03-26,North,Decaf,Online,4,60
+2025-03-27,North,Espresso Blend,Wholesale,19,342
+2025-03-27,East,Espresso Blend,Online,4,72
+2025-03-27,South,Filter Roast,Online,4,64
+2025-03-27,South,Filter Roast,Wholesale,29,464
+2025-03-27,East,Filter Roast,Online,7,112
+2025-03-27,East,Filter Roast,Wholesale,8,128
+2025-03-27,West,Filter Roast,Online,1,16
+2025-03-28,West,Filter Roast,Cafe,3,48
+2025-03-28,East,Espresso Blend,Online,6,108
+2025-03-28,East,Espresso Blend,Cafe,7,126
+2025-03-28,West,Filter Roast,Online,2,32
+2025-03-28,South,Gift Box,Online,9,216
+2025-03-28,East,Filter Roast,Wholesale,24,384
+2025-03-28,South,Filter Roast,Online,8,128
+2025-03-29,South,Espresso Blend,Wholesale,35,630
+2025-03-29,North,Espresso Blend,Cafe,7,126
+2025-03-29,South,Espresso Blend,Online,13,234
+2025-03-29,South,Espresso Blend,Cafe,8,144
+2025-03-29,North,Filter Roast,Cafe,7,112
+2025-03-29,East,Espresso Blend,Cafe,4,72
+2025-03-29,West,Cold Brew,Online,2,28
+2025-03-30,East,Espresso Blend,Cafe,3,54
+2025-03-30,South,Filter Roast,Online,8,128
+2025-03-30,East,Cold Brew,Cafe,3,42
+2025-03-30,North,Espresso Blend,Online,7,126
+2025-03-30,North,Decaf,Online,4,60
+2025-03-30,East,Cold Brew,Online,4,56
+2025-03-30,South,Filter Roast,Online,6,96
+2025-03-31,North,Cold Brew,Wholesale,25,350
+2025-03-31,North,Filter Roast,Wholesale,24,384
+2025-03-31,North,Cold Brew,Online,5,70
+2025-03-31,West,Espresso Blend,Online,2,36
+2025-03-31,East,Filter Roast,Wholesale,16,256
+2025-03-31,East,Espresso Blend,Cafe,2,36
+2025-03-31,West,Decaf,Online,3,45
+2025-04-01,West,Cold Brew,Wholesale,6,84
+2025-04-01,North,Filter Roast,Online,9,144
+2025-04-01,South,Filter Roast,Online,10,160
+2025-04-01,South,Cold Brew,Online,8,112
+2025-04-01,North,Espresso Blend,Cafe,10,180
+2025-04-01,West,Gift Box,Online,4,96
+2025-04-01,East,Gift Box,Cafe,2,48
+2025-04-02,North,Espresso Blend,Online,10,180
+2025-04-02,North,Espresso Blend,Online,7,126
+2025-04-02,North,Cold Brew,Online,7,98
+2025-04-02,West,Espresso Blend,Online,3,54
+2025-04-02,West,Espresso Blend,Online,6,108
+2025-04-02,West,Filter Roast,Cafe,6,96
+2025-04-03,North,Espresso Blend,Online,5,90
+2025-04-03,West,Gift Box,Cafe,1,24
+2025-04-03,East,Espresso Blend,Cafe,7,126
+2025-04-03,West,Cold Brew,Cafe,3,42
+2025-04-03,West,Cold Brew,Cafe,2,28
+2025-04-03,North,Filter Roast,Cafe,5,80
+2025-04-03,East,Cold Brew,Cafe,5,70
+2025-04-04,South,Espresso Blend,Online,12,216
+2025-04-04,North,Espresso Blend,Wholesale,12,216
+2025-04-04,North,Decaf,Cafe,7,105
+2025-04-04,South,Espresso Blend,Online,17,306
+2025-04-04,North,Filter Roast,Online,4,64
+2025-04-04,West,Filter Roast,Wholesale,8,128
+2025-04-04,West,Cold Brew,Cafe,1,14
+2025-04-05,East,Gift Box,Cafe,6,144
+2025-04-05,West,Cold Brew,Online,2,28
+2025-04-05,East,Filter Roast,Online,2,32
+2025-04-05,South,Espresso Blend,Online,10,180
+2025-04-05,South,Espresso Blend,Online,6,108
+2025-04-05,East,Decaf,Cafe,6,90
+2025-04-05,North,Filter Roast,Online,3,48
+2025-04-06,West,Espresso Blend,Online,5,90
+2025-04-06,East,Espresso Blend,Cafe,3,54
+2025-04-06,South,Espresso Blend,Cafe,4,72
+2025-04-06,West,Filter Roast,Online,3,48
+2025-04-06,East,Espresso Blend,Wholesale,25,450
+2025-04-06,North,Espresso Blend,Online,8,144
+2025-04-06,North,Cold Brew,Online,7,98
+2025-04-07,West,Filter Roast,Online,4,64
+2025-04-07,West,Espresso Blend,Online,3,54
+2025-04-07,South,Cold Brew,Online,3,42
+2025-04-07,North,Filter Roast,Cafe,11,176
+2025-04-07,West,Gift Box,Cafe,4,96
+2025-04-07,South,Decaf,Cafe,6,90
+2025-04-07,South,Cold Brew,Online,5,70
+2025-04-08,East,Espresso Blend,Online,6,108
+2025-04-08,South,Espresso Blend,Online,10,180
+2025-04-08,North,Cold Brew,Wholesale,6,84
+2025-04-08,East,Filter Roast,Online,7,112
+2025-04-08,South,Cold Brew,Online,5,70
+2025-04-08,West,Espresso Blend,Cafe,2,36
+2025-04-09,West,Filter Roast,Cafe,2,32
+2025-04-09,South,Espresso Blend,Cafe,8,144
+2025-04-09,East,Espresso Blend,Cafe,6,108
+2025-04-09,South,Filter Roast,Online,16,256
+2025-04-09,South,Filter Roast,Cafe,18,288
+2025-04-09,South,Decaf,Wholesale,41,615
+2025-04-09,North,Espresso Blend,Wholesale,36,648
+2025-04-10,South,Cold Brew,Cafe,5,70
+2025-04-10,East,Espresso Blend,Cafe,6,108
+2025-04-10,East,Cold Brew,Wholesale,14,196
+2025-04-10,North,Espresso Blend,Wholesale,16,288
+2025-04-10,South,Cold Brew,Online,11,154
+2025-04-10,East,Gift Box,Wholesale,14,336
+2025-04-10,West,Espresso Blend,Online,1,18
+2025-04-11,East,Filter Roast,Online,2,32
+2025-04-11,North,Cold Brew,Online,6,84
+2025-04-11,West,Filter Roast,Online,1,16
+2025-04-11,West,Filter Roast,Online,5,80
+2025-04-11,East,Espresso Blend,Online,2,36
+2025-04-11,East,Gift Box,Online,5,120
+2025-04-11,West,Espresso Blend,Online,5,90
+2025-04-12,North,Decaf,Cafe,4,60
+2025-04-12,East,Espresso Blend,Online,7,126
+2025-04-12,North,Cold Brew,Online,7,98
+2025-04-12,East,Gift Box,Online,5,120
+2025-04-12,North,Espresso Blend,Online,4,72
+2025-04-12,South,Cold Brew,Online,5,70
+2025-04-12,East,Filter Roast,Online,6,96
+2025-04-13,West,Cold Brew,Online,3,42
+2025-04-13,East,Cold Brew,Cafe,4,56
+2025-04-13,South,Cold Brew,Online,8,112
+2025-04-13,North,Cold Brew,Cafe,7,98
+2025-04-13,North,Filter Roast,Online,4,64
+2025-04-13,West,Filter Roast,Online,3,48
+2025-04-13,East,Espresso Blend,Wholesale,19,342
+2025-04-14,East,Decaf,Wholesale,11,165
+2025-04-14,South,Cold Brew,Cafe,12,168
+2025-04-14,West,Cold Brew,Cafe,3,42
+2025-04-14,West,Cold Brew,Online,1,14
+2025-04-14,North,Filter Roast,Online,11,176
+2025-04-14,East,Cold Brew,Online,5,70
+2025-04-14,South,Gift Box,Wholesale,21,504
+2025-04-15,North,Espresso Blend,Cafe,7,126
+2025-04-15,North,Espresso Blend,Cafe,8,144
+2025-04-15,South,Gift Box,Online,6,144
+2025-04-15,South,Gift Box,Cafe,6,144
+2025-04-15,West,Espresso Blend,Online,6,108
+2025-04-15,North,Espresso Blend,Cafe,9,162
+2025-04-16,North,Filter Roast,Online,11,176
+2025-04-16,West,Gift Box,Online,1,24
+2025-04-16,West,Espresso Blend,Wholesale,8,144
+2025-04-16,West,Espresso Blend,Cafe,2,36
+2025-04-16,East,Cold Brew,Online,5,70
+2025-04-16,South,Decaf,Cafe,14,210
+2025-04-16,West,Espresso Blend,Online,1,18
+2025-04-17,North,Cold Brew,Online,7,98
+2025-04-17,East,Filter Roast,Online,7,112
+2025-04-17,North,Espresso Blend,Wholesale,16,288
+2025-04-17,South,Espresso Blend,Online,8,144
+2025-04-17,East,Cold Brew,Wholesale,14,196
+2025-04-17,West,Gift Box,Online,2,48
+2025-04-17,West,Gift Box,Online,1,24
+2025-04-18,South,Espresso Blend,Online,6,108
+2025-04-18,West,Espresso Blend,Online,5,90
+2025-04-18,South,Espresso Blend,Online,18,324
+2025-04-18,South,Cold Brew,Cafe,8,112
+2025-04-18,South,Espresso Blend,Online,8,144
+2025-04-18,South,Cold Brew,Online,6,84
+2025-04-18,West,Filter Roast,Online,4,64
+2025-04-19,East,Filter Roast,Wholesale,14,224
+2025-04-19,East,Espresso Blend,Cafe,2,36
+2025-04-19,West,Espresso Blend,Cafe,5,90
+2025-04-19,East,Cold Brew,Cafe,6,84
+2025-04-19,West,Espresso Blend,Cafe,6,108
+2025-04-19,South,Filter Roast,Wholesale,30,480
+2025-04-19,West,Filter Roast,Wholesale,15,240
+2025-04-20,East,Cold Brew,Cafe,5,70
+2025-04-20,North,Filter Roast,Cafe,8,128
+2025-04-20,North,Decaf,Wholesale,28,420
+2025-04-20,South,Cold Brew,Online,6,84
+2025-04-20,North,Filter Roast,Online,7,112
+2025-04-20,South,Filter Roast,Online,8,128
+2025-04-20,North,Filter Roast,Online,3,48
+2025-04-21,South,Cold Brew,Wholesale,33,462
+2025-04-21,North,Espresso Blend,Online,4,72
+2025-04-21,South,Filter Roast,Cafe,12,192
+2025-04-21,South,Espresso Blend,Online,18,324
+2025-04-21,East,Cold Brew,Online,3,42
+2025-04-21,East,Espresso Blend,Cafe,7,126
+2025-04-21,South,Filter Roast,Cafe,14,224
+2025-04-22,West,Espresso Blend,Cafe,1,18
+2025-04-22,East,Espresso Blend,Online,6,108
+2025-04-22,West,Espresso Blend,Online,6,108
+2025-04-22,North,Filter Roast,Wholesale,20,320
+2025-04-22,North,Gift Box,Online,7,168
+2025-04-22,West,Filter Roast,Online,1,16
+2025-04-23,South,Cold Brew,Cafe,7,98
+2025-04-23,West,Decaf,Cafe,2,30
+2025-04-23,East,Espresso Blend,Online,8,144
+2025-04-23,South,Cold Brew,Online,3,42
+2025-04-23,North,Filter Roast,Wholesale,32,512
+2025-04-23,South,Cold Brew,Wholesale,38,532
+2025-04-23,South,Espresso Blend,Cafe,4,72
+2025-04-24,East,Filter Roast,Online,2,32
+2025-04-24,West,Espresso Blend,Online,6,108
+2025-04-24,West,Espresso Blend,Online,2,36
+2025-04-24,East,Espresso Blend,Online,5,90
+2025-04-24,East,Espresso Blend,Cafe,7,126
+2025-04-24,South,Espresso Blend,Cafe,16,288
+2025-04-24,West,Espresso Blend,Online,1,18
+2025-04-25,West,Espresso Blend,Online,1,18
+2025-04-25,North,Cold Brew,Cafe,3,42
+2025-04-25,South,Espresso Blend,Wholesale,48,864
+2025-04-25,South,Cold Brew,Online,8,112
+2025-04-25,North,Cold Brew,Online,6,84
+2025-04-25,South,Espresso Blend,Online,14,252
+2025-04-25,West,Filter Roast,Cafe,3,48
+2025-04-26,South,Filter Roast,Online,4,64
+2025-04-26,East,Espresso Blend,Online,7,126
+2025-04-26,North,Espresso Blend,Online,7,126
+2025-04-26,East,Filter Roast,Cafe,8,128
+2025-04-26,South,Filter Roast,Online,10,160
+2025-04-26,North,Cold Brew,Cafe,2,28
+2025-04-26,North,Decaf,Wholesale,36,540
+2025-04-27,North,Gift Box,Cafe,4,96
+2025-04-27,South,Filter Roast,Cafe,12,192
+2025-04-27,West,Cold Brew,Online,2,28
+2025-04-27,South,Cold Brew,Online,4,56
+2025-04-27,West,Cold Brew,Cafe,3,42
+2025-04-27,East,Cold Brew,Online,1,14
+2025-04-27,West,Espresso Blend,Online,6,108
+2025-04-28,South,Espresso Blend,Cafe,14,252
+2025-04-28,East,Filter Roast,Online,6,96
+2025-04-28,South,Decaf,Online,10,150
+2025-04-28,South,Espresso Blend,Online,12,216
+2025-04-28,North,Cold Brew,Online,9,126
+2025-04-28,North,Espresso Blend,Online,11,198
+2025-04-28,North,Decaf,Online,7,105
+2025-04-29,West,Gift Box,Cafe,3,72
+2025-04-29,South,Espresso Blend,Cafe,6,108
+2025-04-29,North,Espresso Blend,Online,4,72
+2025-04-29,North,Cold Brew,Cafe,5,70
+2025-04-29,East,Espresso Blend,Cafe,3,54
+2025-04-29,West,Espresso Blend,Wholesale,13,234
+2025-04-29,North,Espresso Blend,Online,7,126
+2025-04-30,South,Cold Brew,Online,8,112
+2025-04-30,West,Filter Roast,Online,2,32
+2025-04-30,West,Filter Roast,Online,1,16
+2025-04-30,North,Filter Roast,Online,5,80
+2025-04-30,South,Decaf,Online,8,120
+2025-04-30,South,Filter Roast,Online,4,64
+2025-04-30,West,Decaf,Online,3,45
+2025-05-01,North,Espresso Blend,Online,5,90
+2025-05-01,South,Cold Brew,Online,13,182
+2025-05-01,North,Filter Roast,Online,8,128
+2025-05-01,South,Espresso Blend,Online,10,180
+2025-05-01,West,Decaf,Cafe,4,60
+2025-05-01,West,Espresso Blend,Wholesale,19,342
+2025-05-01,West,Filter Roast,Online,4,64
+2025-05-02,North,Espresso Blend,Wholesale,8,144
+2025-05-02,South,Filter Roast,Online,6,96
+2025-05-02,North,Filter Roast,Online,3,48
+2025-05-02,West,Espresso Blend,Online,2,36
+2025-05-02,North,Filter Roast,Cafe,8,128
+2025-05-02,South,Filter Roast,Online,8,128
+2025-05-02,North,Gift Box,Online,8,192
+2025-05-03,North,Filter Roast,Online,5,80
+2025-05-03,North,Espresso Blend,Online,7,126
+2025-05-03,West,Filter Roast,Cafe,2,32
+2025-05-03,West,Filter Roast,Online,6,96
+2025-05-03,South,Espresso Blend,Online,6,108
+2025-05-03,North,Filter Roast,Wholesale,33,528
+2025-05-04,West,Cold Brew,Cafe,4,56
+2025-05-04,North,Decaf,Wholesale,8,120
+2025-05-04,East,Decaf,Wholesale,11,165
+2025-05-04,South,Decaf,Cafe,12,180
+2025-05-04,East,Filter Roast,Cafe,3,48
+2025-05-04,North,Filter Roast,Wholesale,20,320
+2025-05-04,North,Filter Roast,Cafe,12,192
+2025-05-05,East,Gift Box,Wholesale,4,96
+2025-05-05,South,Filter Roast,Cafe,14,224
+2025-05-05,West,Cold Brew,Online,3,42
+2025-05-05,East,Decaf,Online,6,90
+2025-05-05,North,Cold Brew,Online,3,42
+2025-05-05,South,Espresso Blend,Online,14,252
+2025-05-06,South,Cold Brew,Online,10,140
+2025-05-06,North,Espresso Blend,Cafe,12,216
+2025-05-06,South,Cold Brew,Online,7,98
+2025-05-06,East,Espresso Blend,Wholesale,11,198
+2025-05-06,South,Espresso Blend,Online,8,144
+2025-05-06,North,Decaf,Cafe,11,165
+2025-05-06,South,Espresso Blend,Wholesale,30,540
+2025-05-07,West,Gift Box,Online,1,24
+2025-05-07,North,Espresso Blend,Wholesale,37,666
+2025-05-07,East,Filter Roast,Cafe,3,48
+2025-05-07,West,Filter Roast,Cafe,6,96
+2025-05-07,North,Filter Roast,Online,11,176
+2025-05-07,North,Filter Roast,Online,8,128
+2025-05-07,South,Filter Roast,Cafe,16,256
+2025-05-08,West,Filter Roast,Online,6,96
+2025-05-08,South,Filter Roast,Online,6,96
+2025-05-08,East,Cold Brew,Cafe,3,42
+2025-05-08,East,Filter Roast,Online,7,112
+2025-05-08,South,Espresso Blend,Wholesale,37,666
+2025-05-08,North,Filter Roast,Cafe,3,48
+2025-05-08,West,Espresso Blend,Cafe,4,72
+2025-05-09,East,Espresso Blend,Cafe,2,36
+2025-05-09,South,Gift Box,Cafe,11,264
+2025-05-09,South,Gift Box,Online,9,216
+2025-05-09,South,Decaf,Online,4,60
+2025-05-09,West,Espresso Blend,Online,1,18
+2025-05-09,North,Filter Roast,Online,8,128
+2025-05-09,West,Filter Roast,Wholesale,15,240
+2025-05-10,West,Espresso Blend,Online,6,108
+2025-05-10,North,Espresso Blend,Online,4,72
+2025-05-10,East,Cold Brew,Online,6,84
+2025-05-10,South,Espresso Blend,Wholesale,55,990
+2025-05-10,South,Cold Brew,Online,10,140
+2025-05-10,North,Espresso Blend,Cafe,11,198
+2025-05-10,East,Espresso Blend,Online,8,144
+2025-05-11,South,Espresso Blend,Cafe,12,216
+2025-05-11,South,Gift Box,Online,7,168
+2025-05-11,West,Decaf,Online,6,90
+2025-05-11,West,Filter Roast,Wholesale,9,144
+2025-05-11,East,Gift Box,Cafe,2,48
+2025-05-11,West,Cold Brew,Wholesale,11,154
+2025-05-12,South,Cold Brew,Online,6,84
+2025-05-12,East,Espresso Blend,Cafe,8,144
+2025-05-12,East,Decaf,Online,7,105
+2025-05-12,East,Gift Box,Online,1,24
+2025-05-12,West,Filter Roast,Cafe,6,96
+2025-05-12,North,Filter Roast,Cafe,6,96
+2025-05-12,North,Filter Roast,Cafe,4,64
+2025-05-13,West,Decaf,Cafe,6,90
+2025-05-13,West,Espresso Blend,Cafe,6,108
+2025-05-13,East,Espresso Blend,Online,6,108
+2025-05-13,East,Decaf,Online,7,105
+2025-05-13,East,Gift Box,Wholesale,14,336
+2025-05-13,North,Cold Brew,Online,7,98
+2025-05-13,North,Cold Brew,Cafe,9,126
+2025-05-14,South,Espresso Blend,Online,4,72
+2025-05-14,North,Decaf,Online,7,105
+2025-05-14,South,Gift Box,Wholesale,21,504
+2025-05-14,North,Filter Roast,Online,3,48
+2025-05-14,North,Espresso Blend,Wholesale,25,450
+2025-05-14,South,Espresso Blend,Cafe,6,108
+2025-05-14,East,Cold Brew,Cafe,5,70
+2025-05-15,North,Decaf,Wholesale,29,435
+2025-05-15,West,Espresso Blend,Wholesale,6,108
+2025-05-15,East,Filter Roast,Online,9,144
+2025-05-15,North,Filter Roast,Online,6,96
+2025-05-15,South,Espresso Blend,Cafe,4,72
+2025-05-15,South,Espresso Blend,Cafe,10,180
+2025-05-15,West,Espresso Blend,Cafe,4,72
+2025-05-16,East,Gift Box,Wholesale,4,96
+2025-05-16,North,Espresso Blend,Online,8,144
+2025-05-16,East,Filter Roast,Cafe,7,112
+2025-05-16,West,Espresso Blend,Online,3,54
+2025-05-16,East,Cold Brew,Online,6,84
+2025-05-16,West,Espresso Blend,Wholesale,15,270
+2025-05-16,West,Cold Brew,Wholesale,11,154
+2025-05-17,West,Cold Brew,Wholesale,6,84
+2025-05-17,West,Cold Brew,Online,4,56
+2025-05-17,North,Espresso Blend,Online,7,126
+2025-05-17,East,Gift Box,Wholesale,16,384
+2025-05-17,West,Filter Roast,Online,6,96
+2025-05-17,North,Espresso Blend,Online,11,198
+2025-05-17,North,Filter Roast,Wholesale,12,192
+2025-05-18,South,Espresso Blend,Wholesale,18,324
+2025-05-18,West,Espresso Blend,Cafe,7,126
+2025-05-18,South,Filter Roast,Online,10,160
+2025-05-18,North,Cold Brew,Wholesale,9,126
+2025-05-18,East,Espresso Blend,Online,9,162
+2025-05-18,East,Gift Box,Cafe,6,144
+2025-05-18,East,Filter Roast,Cafe,9,144
+2025-05-19,North,Filter Roast,Wholesale,21,336
+2025-05-19,East,Cold Brew,Wholesale,8,112
+2025-05-19,North,Cold Brew,Online,5,70
+2025-05-19,West,Decaf,Online,4,60
+2025-05-19,East,Filter Roast,Online,3,48
+2025-05-19,West,Espresso Blend,Online,7,126
+2025-05-19,North,Espresso Blend,Wholesale,21,378
+2025-05-20,West,Espresso Blend,Cafe,6,108
+2025-05-20,North,Espresso Blend,Online,4,72
+2025-05-20,East,Decaf,Online,4,60
+2025-05-20,West,Espresso Blend,Cafe,2,36
+2025-05-20,South,Gift Box,Online,3,72
+2025-05-20,North,Espresso Blend,Cafe,4,72
+2025-05-20,South,Filter Roast,Cafe,6,96
+2025-05-21,East,Filter Roast,Cafe,9,144
+2025-05-21,South,Espresso Blend,Cafe,4,72
+2025-05-21,North,Cold Brew,Wholesale,15,210
+2025-05-21,North,Filter Roast,Online,11,176
+2025-05-21,West,Filter Roast,Online,5,80
+2025-05-21,East,Espresso Blend,Online,3,54
+2025-05-21,North,Espresso Blend,Online,8,144
+2025-05-22,North,Filter Roast,Wholesale,21,336
+2025-05-22,North,Espresso Blend,Online,7,126
+2025-05-22,South,Cold Brew,Online,7,98
+2025-05-22,West,Filter Roast,Cafe,1,16
+2025-05-22,West,Filter Roast,Online,3,48
+2025-05-22,West,Cold Brew,Wholesale,6,84
+2025-05-22,East,Espresso Blend,Online,4,72
+2025-05-23,North,Espresso Blend,Online,10,180
+2025-05-23,South,Espresso Blend,Online,19,342
+2025-05-23,East,Decaf,Wholesale,20,300
+2025-05-23,South,Espresso Blend,Online,4,72
+2025-05-23,South,Cold Brew,Online,10,140
+2025-05-23,North,Filter Roast,Online,10,160
+2025-05-23,West,Cold Brew,Online,4,56
+2025-05-24,South,Espresso Blend,Online,6,108
+2025-05-24,West,Espresso Blend,Cafe,4,72
+2025-05-24,West,Cold Brew,Wholesale,5,70
+2025-05-24,East,Espresso Blend,Cafe,2,36
+2025-05-24,East,Cold Brew,Online,3,42
+2025-05-24,East,Filter Roast,Online,6,96
+2025-05-24,East,Espresso Blend,Online,2,36
+2025-05-25,North,Decaf,Cafe,6,90
+2025-05-25,East,Filter Roast,Cafe,6,96
+2025-05-25,North,Filter Roast,Cafe,4,64
+2025-05-25,South,Espresso Blend,Online,19,342
+2025-05-25,East,Cold Brew,Wholesale,18,252
+2025-05-25,North,Espresso Blend,Online,11,198
+2025-05-25,East,Espresso Blend,Wholesale,9,162
+2025-05-26,West,Cold Brew,Online,3,42
+2025-05-26,North,Decaf,Online,7,105
+2025-05-26,West,Filter Roast,Online,1,16
+2025-05-26,West,Espresso Blend,Online,4,72
+2025-05-26,East,Espresso Blend,Online,3,54
+2025-05-26,West,Espresso Blend,Online,2,36
+2025-05-26,East,Espresso Blend,Online,2,36
+2025-05-27,South,Gift Box,Wholesale,31,744
+2025-05-27,South,Filter Roast,Online,12,192
+2025-05-27,South,Espresso Blend,Cafe,10,180
+2025-05-27,West,Espresso Blend,Cafe,1,18
+2025-05-27,North,Espresso Blend,Online,11,198
+2025-05-27,West,Espresso Blend,Wholesale,13,234
+2025-05-27,West,Espresso Blend,Cafe,5,90
+2025-05-28,North,Espresso Blend,Online,4,72
+2025-05-28,North,Cold Brew,Online,8,112
+2025-05-28,North,Cold Brew,Online,5,70
+2025-05-28,South,Espresso Blend,Online,12,216
+2025-05-28,South,Cold Brew,Wholesale,9,126
+2025-05-28,North,Espresso Blend,Cafe,11,198
+2025-05-28,North,Gift Box,Cafe,5,120
+2025-05-29,South,Cold Brew,Online,4,56
+2025-05-29,North,Espresso Blend,Wholesale,38,684
+2025-05-29,West,Espresso Blend,Wholesale,15,270
+2025-05-29,North,Espresso Blend,Cafe,4,72
+2025-05-29,North,Gift Box,Online,4,96
+2025-05-29,South,Filter Roast,Wholesale,12,192
+2025-05-29,East,Filter Roast,Online,5,80
+2025-05-30,West,Filter Roast,Online,5,80
+2025-05-30,North,Filter Roast,Wholesale,8,128
+2025-05-30,West,Cold Brew,Wholesale,6,84
+2025-05-30,East,Espresso Blend,Online,3,54
+2025-05-30,South,Decaf,Online,8,120
+2025-05-30,West,Espresso Blend,Online,4,72
+2025-05-30,West,Cold Brew,Cafe,1,14
+2025-05-31,South,Cold Brew,Online,10,140
+2025-05-31,South,Gift Box,Online,7,168
+2025-05-31,East,Espresso Blend,Wholesale,15,270
+2025-05-31,South,Filter Roast,Online,15,240
+2025-05-31,North,Espresso Blend,Online,3,54
+2025-05-31,East,Filter Roast,Online,2,32
+2025-05-31,North,Filter Roast,Cafe,13,208
+2025-06-01,East,Filter Roast,Online,5,80
+2025-06-01,East,Espresso Blend,Online,4,72
+2025-06-01,West,Espresso Blend,Online,1,18
+2025-06-01,North,Cold Brew,Online,19,266
+2025-06-01,West,Espresso Blend,Cafe,4,72
+2025-06-01,West,Gift Box,Online,4,96
+2025-06-01,North,Cold Brew,Wholesale,13,182
+2025-06-02,West,Espresso Blend,Cafe,3,54
+2025-06-02,West,Cold Brew,Cafe,7,98
+2025-06-02,West,Filter Roast,Cafe,2,32
+2025-06-02,South,Cold Brew,Cafe,22,308
+2025-06-02,West,Gift Box,Online,2,48
+2025-06-02,East,Espresso Blend,Online,6,108
+2025-06-02,East,Cold Brew,Wholesale,27,378
+2025-06-03,East,Espresso Blend,Cafe,9,162
+2025-06-03,North,Espresso Blend,Wholesale,38,684
+2025-06-03,South,Filter Roast,Cafe,8,128
+2025-06-03,South,Espresso Blend,Wholesale,50,900
+2025-06-03,North,Gift Box,Cafe,8,192
+2025-06-03,West,Decaf,Online,5,75
+2025-06-03,South,Cold Brew,Online,16,224
+2025-06-04,East,Decaf,Online,4,60
+2025-06-04,West,Filter Roast,Cafe,7,112
+2025-06-04,East,Gift Box,Cafe,5,120
+2025-06-04,South,Filter Roast,Online,19,304
+2025-06-04,East,Filter Roast,Cafe,8,128
+2025-06-04,South,Gift Box,Cafe,7,168
+2025-06-04,East,Filter Roast,Wholesale,15,240
+2025-06-05,South,Decaf,Cafe,8,120
+2025-06-05,West,Filter Roast,Wholesale,4,64
+2025-06-05,North,Espresso Blend,Cafe,9,162
+2025-06-05,North,Filter Roast,Wholesale,13,208
+2025-06-05,East,Espresso Blend,Online,6,108
+2025-06-05,West,Filter Roast,Online,1,16
+2025-06-05,North,Gift Box,Wholesale,12,288
+2025-06-06,South,Espresso Blend,Online,13,234
+2025-06-06,South,Cold Brew,Online,6,84
+2025-06-06,West,Espresso Blend,Online,2,36
+2025-06-06,East,Filter Roast,Online,7,112
+2025-06-06,East,Decaf,Online,6,90
+2025-06-06,East,Espresso Blend,Cafe,9,162
+2025-06-07,North,Filter Roast,Online,13,208
+2025-06-07,West,Filter Roast,Online,2,32
+2025-06-07,West,Cold Brew,Online,2,28
+2025-06-07,North,Espresso Blend,Online,10,180
+2025-06-07,East,Espresso Blend,Cafe,5,90
+2025-06-07,South,Espresso Blend,Cafe,19,342
+2025-06-08,East,Decaf,Online,6,90
+2025-06-08,West,Decaf,Online,1,15
+2025-06-08,North,Filter Roast,Wholesale,26,416
+2025-06-08,South,Cold Brew,Online,22,308
+2025-06-08,North,Espresso Blend,Cafe,6,108
+2025-06-08,North,Filter Roast,Online,3,48
+2025-06-08,North,Espresso Blend,Cafe,10,180
+2025-06-09,East,Cold Brew,Online,4,56
+2025-06-09,North,Espresso Blend,Online,13,234
+2025-06-09,North,Filter Roast,Cafe,13,208
+2025-06-09,South,Cold Brew,Cafe,22,308
+2025-06-09,South,Filter Roast,Cafe,15,240
+2025-06-09,East,Espresso Blend,Online,6,108
+2025-06-09,North,Decaf,Wholesale,17,255
+2025-06-10,North,Filter Roast,Online,4,64
+2025-06-10,West,Filter Roast,Online,2,32
+2025-06-10,North,Filter Roast,Cafe,3,48
+2025-06-10,North,Decaf,Cafe,4,60
+2025-06-10,East,Espresso Blend,Wholesale,24,432
+2025-06-10,North,Espresso Blend,Cafe,11,198
+2025-06-10,East,Cold Brew,Wholesale,40,560
+2025-06-11,West,Espresso Blend,Online,6,108
+2025-06-11,South,Gift Box,Cafe,9,216
+2025-06-11,East,Cold Brew,Online,6,84
+2025-06-11,East,Decaf,Online,7,105
+2025-06-11,West,Espresso Blend,Cafe,3,54
+2025-06-11,West,Filter Roast,Online,5,80
+2025-06-11,East,Filter Roast,Online,2,32
+2025-06-12,West,Filter Roast,Online,4,64
+2025-06-12,East,Decaf,Wholesale,21,315
+2025-06-12,North,Espresso Blend,Wholesale,30,540
+2025-06-12,South,Filter Roast,Online,13,208
+2025-06-12,North,Espresso Blend,Wholesale,34,612
+2025-06-12,East,Filter Roast,Cafe,5,80
+2025-06-12,West,Filter Roast,Online,3,48
+2025-06-13,East,Filter Roast,Online,7,112
+2025-06-13,South,Decaf,Online,15,225
+2025-06-13,East,Espresso Blend,Wholesale,12,216
+2025-06-13,West,Decaf,Online,1,15
+2025-06-13,West,Decaf,Wholesale,16,240
+2025-06-13,South,Cold Brew,Cafe,16,224
+2025-06-13,East,Cold Brew,Online,4,56
+2025-06-14,South,Espresso Blend,Cafe,11,198
+2025-06-14,South,Filter Roast,Online,4,64
+2025-06-14,North,Cold Brew,Online,19,266
+2025-06-14,West,Espresso Blend,Cafe,7,126
+2025-06-14,South,Espresso Blend,Wholesale,45,810
+2025-06-14,East,Espresso Blend,Cafe,3,54
+2025-06-14,South,Cold Brew,Wholesale,48,672
+2025-06-15,North,Cold Brew,Online,6,84
+2025-06-15,East,Filter Roast,Online,8,128
+2025-06-15,North,Espresso Blend,Wholesale,17,306
+2025-06-15,South,Decaf,Cafe,15,225
+2025-06-15,North,Filter Roast,Cafe,3,48
+2025-06-15,North,Decaf,Wholesale,35,525
+2025-06-15,North,Filter Roast,Online,12,192
+2025-06-16,North,Espresso Blend,Online,6,108
+2025-06-16,South,Filter Roast,Online,9,144
+2025-06-16,East,Cold Brew,Wholesale,18,252
+2025-06-16,North,Decaf,Cafe,4,60
+2025-06-16,West,Cold Brew,Wholesale,17,238
+2025-06-16,South,Decaf,Wholesale,32,480
+2025-06-16,South,Gift Box,Cafe,6,144
+2025-06-17,North,Cold Brew,Online,9,126
+2025-06-17,East,Espresso Blend,Online,8,144
+2025-06-17,North,Filter Roast,Online,3,48
+2025-06-17,West,Decaf,Online,4,60
+2025-06-17,South,Espresso Blend,Wholesale,32,576
+2025-06-17,East,Decaf,Online,3,45
+2025-06-17,East,Filter Roast,Cafe,6,96
+2025-06-18,West,Cold Brew,Cafe,10,140
+2025-06-18,West,Cold Brew,Online,3,42
+2025-06-18,West,Filter Roast,Online,5,80
+2025-06-18,South,Filter Roast,Wholesale,45,720
+2025-06-18,South,Filter Roast,Wholesale,32,512
+2025-06-18,North,Cold Brew,Cafe,13,182
+2025-06-18,South,Filter Roast,Online,9,144
+2025-06-19,North,Espresso Blend,Cafe,6,108
+2025-06-19,South,Decaf,Cafe,19,285
+2025-06-19,South,Espresso Blend,Cafe,19,342
+2025-06-19,East,Espresso Blend,Online,3,54
+2025-06-19,South,Cold Brew,Online,10,140
+2025-06-19,South,Cold Brew,Online,26,364
+2025-06-19,East,Cold Brew,Wholesale,9,126
+2025-06-20,North,Filter Roast,Online,12,192
+2025-06-20,West,Filter Roast,Online,2,32
+2025-06-20,West,Espresso Blend,Online,6,108
+2025-06-20,West,Filter Roast,Cafe,5,80
+2025-06-20,West,Espresso Blend,Cafe,3,54
+2025-06-20,South,Espresso Blend,Wholesale,13,234
+2025-06-20,East,Filter Roast,Online,6,96
+2025-06-21,South,Decaf,Online,15,225
+2025-06-21,East,Cold Brew,Online,12,168
+2025-06-21,East,Filter Roast,Wholesale,6,96
+2025-06-21,South,Cold Brew,Online,6,84
+2025-06-21,South,Espresso Blend,Wholesale,26,468
+2025-06-21,West,Cold Brew,Online,6,84
+2025-06-21,North,Filter Roast,Online,7,112
+2025-06-22,North,Cold Brew,Online,7,98
+2025-06-22,West,Cold Brew,Wholesale,10,140
+2025-06-22,West,Espresso Blend,Wholesale,5,90
+2025-06-22,East,Decaf,Online,3,45
+2025-06-22,East,Filter Roast,Online,4,64
+2025-06-22,West,Espresso Blend,Online,2,36
+2025-06-22,North,Espresso Blend,Cafe,6,108
+2025-06-23,North,Espresso Blend,Online,10,180
+2025-06-23,East,Gift Box,Online,6,144
+2025-06-23,South,Cold Brew,Online,29,406
+2025-06-23,West,Gift Box,Cafe,2,48
+2025-06-23,North,Decaf,Cafe,3,45
+2025-06-23,South,Filter Roast,Wholesale,58,928
+2025-06-23,South,Decaf,Online,19,285
+2025-06-24,West,Filter Roast,Online,6,96
+2025-06-24,South,Espresso Blend,Online,9,162
+2025-06-24,South,Filter Roast,Online,4,64
+2025-06-24,South,Gift Box,Cafe,3,72
+2025-06-24,West,Cold Brew,Cafe,6,84
+2025-06-24,East,Filter Roast,Online,9,144
+2025-06-24,West,Gift Box,Cafe,4,96
+2025-06-25,West,Espresso Blend,Wholesale,11,198
+2025-06-25,West,Filter Roast,Wholesale,16,256
+2025-06-25,South,Filter Roast,Online,15,240
+2025-06-25,North,Decaf,Online,9,135
+2025-06-25,West,Gift Box,Online,1,24
+2025-06-25,North,Filter Roast,Cafe,9,144
+2025-06-25,East,Cold Brew,Wholesale,14,196
+2025-06-26,East,Espresso Blend,Online,3,54
+2025-06-26,East,Cold Brew,Wholesale,27,378
+2025-06-26,North,Cold Brew,Online,4,56
+2025-06-26,South,Filter Roast,Online,13,208
+2025-06-26,South,Cold Brew,Wholesale,78,1092
+2025-06-26,West,Filter Roast,Cafe,5,80
+2025-06-26,South,Decaf,Online,19,285
+2025-06-27,West,Espresso Blend,Wholesale,14,252
+2025-06-27,North,Gift Box,Cafe,4,96
+2025-06-27,South,Decaf,Wholesale,39,585
+2025-06-27,West,Espresso Blend,Online,2,36
+2025-06-27,North,Filter Roast,Wholesale,22,352
+2025-06-27,South,Cold Brew,Cafe,19,266
+2025-06-27,South,Gift Box,Online,6,144
+2025-06-28,East,Filter Roast,Cafe,6,96
+2025-06-28,South,Espresso Blend,Wholesale,58,1044
+2025-06-28,West,Espresso Blend,Online,2,36
+2025-06-28,North,Decaf,Cafe,4,60
+2025-06-28,East,Cold Brew,Wholesale,41,574
+2025-06-28,North,Cold Brew,Online,15,210
+2025-06-28,East,Filter Roast,Online,9,144
+2025-06-29,South,Cold Brew,Online,19,266
+2025-06-29,North,Filter Roast,Cafe,12,192
+2025-06-29,West,Decaf,Wholesale,21,315
+2025-06-29,South,Espresso Blend,Online,19,342
+2025-06-29,East,Filter Roast,Online,3,48
+2025-06-29,South,Gift Box,Wholesale,18,432
+2025-06-29,South,Espresso Blend,Online,9,162
+2025-06-30,South,Espresso Blend,Online,6,108
+2025-06-30,West,Cold Brew,Online,8,112
+2025-06-30,South,Gift Box,Online,6,144
+2025-06-30,South,Filter Roast,Online,11,176
+2025-06-30,East,Filter Roast,Online,5,80
+2025-06-30,South,Espresso Blend,Cafe,6,108
+2025-06-30,East,Espresso Blend,Online,6,108
+2025-07-01,West,Gift Box,Cafe,1,24
+2025-07-01,South,Gift Box,Online,9,216
+2025-07-01,South,Filter Roast,Online,17,272
+2025-07-01,South,Filter Roast,Cafe,9,144
+2025-07-01,North,Espresso Blend,Online,7,126
+2025-07-01,North,Gift Box,Online,7,168
+2025-07-01,East,Cold Brew,Wholesale,9,126
+2025-07-02,North,Decaf,Wholesale,13,195
+2025-07-02,West,Decaf,Cafe,6,90
+2025-07-02,South,Filter Roast,Wholesale,13,208
+2025-07-02,West,Filter Roast,Cafe,3,48
+2025-07-02,South,Cold Brew,Online,23,322
+2025-07-02,North,Espresso Blend,Online,6,108
+2025-07-02,North,Filter Roast,Online,9,144
+2025-07-03,South,Filter Roast,Cafe,17,272
+2025-07-03,South,Filter Roast,Cafe,11,176
+2025-07-03,South,Espresso Blend,Cafe,11,198
+2025-07-03,West,Cold Brew,Cafe,10,140
+2025-07-03,East,Cold Brew,Online,3,42
+2025-07-03,North,Filter Roast,Wholesale,40,640
+2025-07-03,West,Espresso Blend,Online,3,54
+2025-07-04,North,Espresso Blend,Cafe,4,72
+2025-07-04,South,Espresso Blend,Cafe,7,126
+2025-07-04,South,Gift Box,Online,6,144
+2025-07-04,North,Cold Brew,Wholesale,20,280
+2025-07-04,East,Cold Brew,Online,3,42
+2025-07-04,South,Gift Box,Cafe,6,144
+2025-07-04,West,Filter Roast,Online,2,32
+2025-07-05,South,Espresso Blend,Cafe,11,198
+2025-07-05,South,Espresso Blend,Cafe,17,306
+2025-07-05,North,Cold Brew,Online,20,280
+2025-07-05,North,Espresso Blend,Online,7,126
+2025-07-05,South,Cold Brew,Online,23,322
+2025-07-05,North,Cold Brew,Wholesale,20,280
+2025-07-06,North,Espresso Blend,Cafe,9,162
+2025-07-06,West,Espresso Blend,Cafe,7,126
+2025-07-06,North,Espresso Blend,Wholesale,40,720
+2025-07-06,South,Gift Box,Wholesale,41,984
+2025-07-06,North,Espresso Blend,Online,3,54
+2025-07-06,East,Filter Roast,Wholesale,6,96
+2025-07-06,West,Filter Roast,Online,5,80
+2025-07-07,North,Espresso Blend,Wholesale,27,486
+2025-07-07,South,Filter Roast,Online,13,208
+2025-07-07,North,Cold Brew,Online,9,126
+2025-07-07,North,Filter Roast,Wholesale,18,288
+2025-07-07,East,Espresso Blend,Online,8,144
+2025-07-07,North,Espresso Blend,Online,10,180
+2025-07-07,North,Espresso Blend,Cafe,13,234
+2025-07-08,West,Filter Roast,Wholesale,12,192
+2025-07-08,South,Espresso Blend,Cafe,9,162
+2025-07-08,South,Cold Brew,Cafe,16,224
+2025-07-08,East,Filter Roast,Online,2,32
+2025-07-08,South,Filter Roast,Online,13,208
+2025-07-08,South,Filter Roast,Cafe,15,240
+2025-07-08,South,Espresso Blend,Wholesale,52,936
+2025-07-09,South,Espresso Blend,Wholesale,13,234
+2025-07-09,West,Cold Brew,Cafe,6,84
+2025-07-09,East,Decaf,Cafe,9,135
+2025-07-09,South,Filter Roast,Cafe,11,176
+2025-07-09,West,Gift Box,Online,3,72
+2025-07-09,East,Filter Roast,Online,2,32
+2025-07-09,South,Cold Brew,Online,20,280
+2025-07-10,West,Espresso Blend,Online,2,36
+2025-07-10,East,Filter Roast,Online,3,48
+2025-07-10,South,Espresso Blend,Online,9,162
+2025-07-10,West,Decaf,Wholesale,21,315
+2025-07-10,East,Cold Brew,Online,8,112
+2025-07-10,South,Decaf,Wholesale,53,795
+2025-07-11,South,Espresso Blend,Cafe,7,126
+2025-07-11,North,Espresso Blend,Cafe,9,162
+2025-07-11,West,Cold Brew,Online,2,28
+2025-07-11,East,Espresso Blend,Online,4,72
+2025-07-11,East,Filter Roast,Online,2,32
+2025-07-11,East,Filter Roast,Online,3,48
+2025-07-11,North,Decaf,Wholesale,22,330
+2025-07-12,South,Filter Roast,Wholesale,20,320
+2025-07-12,North,Espresso Blend,Cafe,4,72
+2025-07-12,South,Espresso Blend,Online,13,234
+2025-07-12,West,Decaf,Online,4,60
+2025-07-12,North,Gift Box,Online,8,192
+2025-07-12,North,Filter Roast,Online,3,48
+2025-07-12,South,Cold Brew,Online,30,420
+2025-07-13,West,Cold Brew,Wholesale,7,98
+2025-07-13,East,Cold Brew,Cafe,6,84
+2025-07-13,West,Decaf,Cafe,6,90
+2025-07-13,North,Gift Box,Wholesale,28,672
+2025-07-13,West,Decaf,Online,4,60
+2025-07-13,East,Espresso Blend,Wholesale,12,216
+2025-07-13,South,Cold Brew,Cafe,20,280
+2025-07-14,West,Espresso Blend,Online,3,54
+2025-07-14,North,Cold Brew,Online,13,182
+2025-07-14,West,Espresso Blend,Wholesale,16,288
+2025-07-14,West,Filter Roast,Cafe,5,80
+2025-07-14,South,Espresso Blend,Wholesale,46,828
+2025-07-14,West,Cold Brew,Wholesale,24,336
+2025-07-14,North,Filter Roast,Online,6,96
+2025-07-15,South,Gift Box,Online,12,288
+2025-07-15,North,Gift Box,Online,9,216
+2025-07-15,South,Espresso Blend,Online,20,360
+2025-07-15,North,Decaf,Wholesale,9,135
+2025-07-15,North,Espresso Blend,Wholesale,36,648
+2025-07-15,East,Cold Brew,Online,8,112
+2025-07-15,South,Espresso Blend,Online,9,162
+2025-07-16,North,Filter Roast,Online,6,96
+2025-07-16,East,Decaf,Online,4,60
+2025-07-16,East,Filter Roast,Online,6,96
+2025-07-16,South,Filter Roast,Cafe,11,176
+2025-07-16,East,Filter Roast,Online,4,64
+2025-07-16,East,Cold Brew,Online,6,84
+2025-07-16,West,Filter Roast,Online,2,32
+2025-07-17,East,Filter Roast,Cafe,4,64
+2025-07-17,South,Decaf,Online,4,60
+2025-07-17,North,Decaf,Online,13,195
+2025-07-17,South,Decaf,Online,15,225
+2025-07-17,East,Espresso Blend,Online,3,54
+2025-07-17,North,Filter Roast,Online,9,144
+2025-07-17,East,Espresso Blend,Cafe,3,54
+2025-07-18,West,Gift Box,Online,3,72
+2025-07-18,South,Espresso Blend,Online,13,234
+2025-07-18,North,Espresso Blend,Wholesale,40,720
+2025-07-18,East,Decaf,Online,9,135
+2025-07-18,South,Filter Roast,Wholesale,33,528
+2025-07-18,North,Espresso Blend,Online,4,72
+2025-07-19,North,Gift Box,Online,7,168
+2025-07-19,South,Espresso Blend,Cafe,15,270
+2025-07-19,South,Espresso Blend,Online,18,324
+2025-07-19,North,Filter Roast,Online,6,96
+2025-07-19,South,Cold Brew,Cafe,17,238
+2025-07-19,East,Espresso Blend,Cafe,3,54
+2025-07-19,North,Espresso Blend,Online,9,162
+2025-07-20,South,Filter Roast,Online,18,288
+2025-07-20,West,Decaf,Online,3,45
+2025-07-20,South,Filter Roast,Cafe,9,144
+2025-07-20,East,Espresso Blend,Cafe,3,54
+2025-07-20,West,Filter Roast,Wholesale,19,304
+2025-07-20,West,Filter Roast,Online,2,32
+2025-07-20,North,Espresso Blend,Wholesale,31,558
+2025-07-21,North,Decaf,Online,6,90
+2025-07-21,North,Filter Roast,Wholesale,18,288
+2025-07-21,South,Cold Brew,Online,30,420
+2025-07-21,West,Espresso Blend,Wholesale,12,216
+2025-07-21,South,Decaf,Cafe,7,105
+2025-07-21,South,Espresso Blend,Cafe,13,234
+2025-07-21,East,Filter Roast,Wholesale,13,208
+2025-07-22,East,Cold Brew,Online,5,70
+2025-07-22,West,Espresso Blend,Online,5,90
+2025-07-22,South,Filter Roast,Online,4,64
+2025-07-22,North,Espresso Blend,Online,5,90
+2025-07-22,North,Espresso Blend,Online,14,252
+2025-07-22,North,Espresso Blend,Wholesale,36,648
+2025-07-22,North,Espresso Blend,Online,11,198
+2025-07-23,East,Cold Brew,Online,3,42
+2025-07-23,West,Espresso Blend,Online,6,108
+2025-07-23,South,Gift Box,Online,9,216
+2025-07-23,South,Filter Roast,Wholesale,60,960
+2025-07-23,East,Filter Roast,Cafe,9,144
+2025-07-23,South,Decaf,Wholesale,53,795
+2025-07-23,North,Espresso Blend,Online,8,144
+2025-07-24,West,Cold Brew,Online,8,112
+2025-07-24,West,Cold Brew,Online,7,98
+2025-07-24,East,Filter Roast,Wholesale,28,448
+2025-07-24,West,Decaf,Online,4,60
+2025-07-24,North,Cold Brew,Online,14,196
+2025-07-24,North,Cold Brew,Online,11,154
+2025-07-24,South,Espresso Blend,Cafe,13,234
+2025-07-25,North,Espresso Blend,Cafe,6,108
+2025-07-25,North,Filter Roast,Online,9,144
+2025-07-25,North,Filter Roast,Online,6,96
+2025-07-25,East,Filter Roast,Cafe,3,48
+2025-07-25,North,Cold Brew,Online,20,280
+2025-07-25,South,Cold Brew,Online,17,238
+2025-07-25,South,Filter Roast,Wholesale,53,848
+2025-07-26,South,Cold Brew,Wholesale,20,280
+2025-07-26,East,Espresso Blend,Wholesale,13,234
+2025-07-26,South,Filter Roast,Online,9,144
+2025-07-26,East,Espresso Blend,Online,6,108
+2025-07-26,West,Espresso Blend,Cafe,6,108
+2025-07-26,North,Filter Roast,Cafe,9,144
+2025-07-26,West,Cold Brew,Cafe,4,56
+2025-07-27,West,Espresso Blend,Online,2,36
+2025-07-27,West,Cold Brew,Cafe,4,56
+2025-07-27,North,Espresso Blend,Online,5,90
+2025-07-27,North,Decaf,Online,9,135
+2025-07-27,East,Espresso Blend,Wholesale,9,162
+2025-07-27,South,Filter Roast,Online,4,64
+2025-07-28,West,Espresso Blend,Online,4,72
+2025-07-28,East,Filter Roast,Online,9,144
+2025-07-28,South,Filter Roast,Online,20,320
+2025-07-28,East,Espresso Blend,Online,3,54
+2025-07-28,North,Cold Brew,Online,16,224
+2025-07-28,North,Cold Brew,Cafe,14,196
+2025-07-28,South,Cold Brew,Wholesale,60,840
+2025-07-29,East,Filter Roast,Online,8,128
+2025-07-29,West,Espresso Blend,Wholesale,12,216
+2025-07-29,North,Cold Brew,Online,5,70
+2025-07-29,North,Decaf,Online,9,135
+2025-07-29,East,Gift Box,Online,3,72
+2025-07-29,East,Espresso Blend,Cafe,3,54
+2025-07-29,North,Filter Roast,Cafe,12,192
+2025-07-30,North,Espresso Blend,Wholesale,36,648
+2025-07-30,East,Espresso Blend,Cafe,6,108
+2025-07-30,South,Filter Roast,Cafe,11,176
+2025-07-30,South,Espresso Blend,Cafe,16,288
+2025-07-30,West,Cold Brew,Wholesale,18,252
+2025-07-30,East,Espresso Blend,Cafe,4,72
+2025-07-30,West,Decaf,Online,7,105
+2025-07-31,South,Espresso Blend,Online,9,162
+2025-07-31,West,Filter Roast,Online,3,48
+2025-07-31,West,Cold Brew,Online,4,56
+2025-07-31,South,Espresso Blend,Cafe,16,288
+2025-07-31,West,Espresso Blend,Online,4,72
+2025-07-31,South,Espresso Blend,Online,18,324
+2025-07-31,South,Cold Brew,Cafe,7,98
+2025-08-01,North,Gift Box,Online,5,120
+2025-08-01,North,Espresso Blend,Cafe,5,90
+2025-08-01,North,Espresso Blend,Wholesale,32,576
+2025-08-01,East,Espresso Blend,Wholesale,6,108
+2025-08-01,East,Filter Roast,Wholesale,29,464
+2025-08-01,South,Filter Roast,Online,20,320
+2025-08-01,North,Cold Brew,Online,16,224
+2025-08-02,East,Gift Box,Wholesale,16,384
+2025-08-02,North,Cold Brew,Cafe,5,70
+2025-08-02,South,Filter Roast,Wholesale,40,640
+2025-08-02,East,Gift Box,Cafe,7,168
+2025-08-02,South,Cold Brew,Cafe,10,140
+2025-08-02,East,Espresso Blend,Online,4,72
+2025-08-02,North,Espresso Blend,Cafe,8,144
+2025-08-03,West,Gift Box,Online,1,24
+2025-08-03,East,Espresso Blend,Wholesale,13,234
+2025-08-03,South,Espresso Blend,Online,20,360
+2025-08-03,East,Cold Brew,Online,8,112
+2025-08-03,West,Filter Roast,Cafe,4,64
+2025-08-03,South,Filter Roast,Online,5,80
+2025-08-03,East,Cold Brew,Online,13,182
+2025-08-04,North,Espresso Blend,Online,5,90
+2025-08-04,West,Decaf,Wholesale,21,315
+2025-08-04,East,Gift Box,Wholesale,18,432
+2025-08-04,East,Espresso Blend,Online,6,108
+2025-08-04,South,Gift Box,Online,13,312
+2025-08-04,North,Espresso Blend,Cafe,14,252
+2025-08-04,East,Filter Roast,Cafe,3,48
+2025-08-05,East,Cold Brew,Cafe,10,140
+2025-08-05,North,Decaf,Cafe,9,135
+2025-08-05,East,Espresso Blend,Online,5,90
+2025-08-05,South,Cold Brew,Online,7,98
+2025-08-05,South,Cold Brew,Wholesale,81,1134
+2025-08-05,West,Filter Roast,Wholesale,5,80
+2025-08-05,South,Decaf,Cafe,9,135
+2025-08-06,East,Cold Brew,Cafe,3,42
+2025-08-06,East,Gift Box,Online,5,120
+2025-08-06,East,Filter Roast,Cafe,5,80
+2025-08-06,North,Filter Roast,Wholesale,23,368
+2025-08-06,East,Decaf,Cafe,7,105
+2025-08-06,East,Espresso Blend,Wholesale,10,180
+2025-08-06,North,Cold Brew,Online,16,224
+2025-08-07,North,Cold Brew,Wholesale,41,574
+2025-08-07,West,Espresso Blend,Online,7,126
+2025-08-07,North,Espresso Blend,Wholesale,9,162
+2025-08-07,South,Cold Brew,Wholesale,31,434
+2025-08-07,South,Espresso Blend,Online,14,252
+2025-08-07,South,Espresso Blend,Wholesale,61,1098
+2025-08-07,South,Espresso Blend,Wholesale,20,360
+2025-08-08,North,Gift Box,Wholesale,16,384
+2025-08-08,West,Espresso Blend,Wholesale,14,252
+2025-08-08,North,Filter Roast,Cafe,11,176
+2025-08-08,West,Espresso Blend,Online,6,108
+2025-08-08,East,Decaf,Cafe,6,90
+2025-08-08,West,Filter Roast,Online,6,96
+2025-08-08,West,Espresso Blend,Cafe,2,36
+2025-08-09,North,Espresso Blend,Online,11,198
+2025-08-09,North,Espresso Blend,Cafe,14,252
+2025-08-09,West,Cold Brew,Online,4,56
+2025-08-09,South,Decaf,Online,7,105
+2025-08-09,West,Espresso Blend,Wholesale,19,342
+2025-08-09,North,Espresso Blend,Cafe,12,216
+2025-08-09,East,Espresso Blend,Online,5,90
+2025-08-10,North,Filter Roast,Cafe,14,224
+2025-08-10,South,Filter Roast,Online,18,288
+2025-08-10,North,Cold Brew,Online,7,98
+2025-08-10,North,Espresso Blend,Online,14,252
+2025-08-10,South,Filter Roast,Online,7,112
+2025-08-10,South,Filter Roast,Wholesale,41,656
+2025-08-10,South,Cold Brew,Online,14,196
+2025-08-11,South,Espresso Blend,Online,18,324
+2025-08-11,West,Gift Box,Online,2,48
+2025-08-11,East,Filter Roast,Online,9,144
+2025-08-11,East,Espresso Blend,Cafe,6,108
+2025-08-11,South,Decaf,Online,20,300
+2025-08-11,East,Filter Roast,Online,6,96
+2025-08-11,East,Decaf,Online,2,30
+2025-08-12,South,Cold Brew,Online,17,238
+2025-08-12,South,Espresso Blend,Wholesale,34,612
+2025-08-12,East,Filter Roast,Online,5,80
+2025-08-12,South,Espresso Blend,Online,20,360
+2025-08-12,East,Cold Brew,Online,5,70
+2025-08-12,South,Espresso Blend,Cafe,18,324
+2025-08-12,East,Filter Roast,Cafe,5,80
+2025-08-13,West,Filter Roast,Cafe,6,96
+2025-08-13,South,Cold Brew,Wholesale,92,1288
+2025-08-13,North,Cold Brew,Cafe,5,70
+2025-08-13,West,Espresso Blend,Online,2,36
+2025-08-13,West,Espresso Blend,Cafe,7,126
+2025-08-13,West,Cold Brew,Online,4,56
+2025-08-13,North,Espresso Blend,Online,6,108
+2025-08-14,West,Decaf,Online,2,30
+2025-08-14,North,Espresso Blend,Online,5,90
+2025-08-14,North,Cold Brew,Online,18,252
+2025-08-14,East,Espresso Blend,Online,5,90
+2025-08-14,South,Cold Brew,Online,31,434
+2025-08-14,West,Decaf,Cafe,3,45
+2025-08-14,East,Filter Roast,Online,3,48
+2025-08-15,North,Gift Box,Cafe,5,120
+2025-08-15,East,Espresso Blend,Online,5,90
+2025-08-15,East,Espresso Blend,Online,9,162
+2025-08-15,West,Filter Roast,Online,4,64
+2025-08-15,East,Espresso Blend,Online,8,144
+2025-08-15,East,Cold Brew,Online,13,182
+2025-08-15,North,Decaf,Cafe,3,45
+2025-08-16,East,Filter Roast,Cafe,8,128
+2025-08-16,South,Cold Brew,Cafe,17,238
+2025-08-16,South,Espresso Blend,Cafe,11,198
+2025-08-16,South,Filter Roast,Cafe,14,224
+2025-08-16,East,Filter Roast,Cafe,10,160
+2025-08-16,West,Filter Roast,Wholesale,15,240
+2025-08-16,South,Filter Roast,Cafe,11,176
+2025-08-17,West,Cold Brew,Online,7,98
+2025-08-17,South,Filter Roast,Cafe,9,144
+2025-08-17,South,Espresso Blend,Online,9,162
+2025-08-17,West,Espresso Blend,Cafe,6,108
+2025-08-17,South,Decaf,Wholesale,41,615
+2025-08-17,East,Filter Roast,Wholesale,23,368
+2025-08-17,North,Gift Box,Wholesale,6,144
+2025-08-18,North,Espresso Blend,Cafe,12,216
+2025-08-18,North,Espresso Blend,Cafe,9,162
+2025-08-18,South,Cold Brew,Wholesale,41,574
+2025-08-18,North,Espresso Blend,Online,5,90
+2025-08-18,South,Cold Brew,Online,31,434
+2025-08-18,South,Cold Brew,Cafe,7,98
+2025-08-18,South,Decaf,Cafe,9,135
+2025-08-19,South,Espresso Blend,Online,14,252
+2025-08-19,East,Espresso Blend,Wholesale,16,288
+2025-08-19,North,Filter Roast,Online,14,224
+2025-08-19,South,Cold Brew,Cafe,17,238
+2025-08-19,East,Espresso Blend,Cafe,10,180
+2025-08-19,North,Filter Roast,Online,9,144
+2025-08-19,South,Cold Brew,Cafe,14,196
+2025-08-20,West,Filter Roast,Cafe,3,48
+2025-08-20,West,Espresso Blend,Online,6,108
+2025-08-20,South,Gift Box,Online,13,312
+2025-08-20,North,Filter Roast,Online,14,224
+2025-08-20,West,Espresso Blend,Cafe,2,36
+2025-08-20,East,Cold Brew,Wholesale,24,336
+2025-08-20,East,Espresso Blend,Wholesale,10,180
+2025-08-21,North,Filter Roast,Cafe,11,176
+2025-08-21,East,Cold Brew,Cafe,3,42
+2025-08-21,South,Filter Roast,Wholesale,62,992
+2025-08-21,South,Filter Roast,Online,5,80
+2025-08-21,North,Espresso Blend,Online,11,198
+2025-08-21,East,Cold Brew,Wholesale,15,210
+2025-08-21,West,Espresso Blend,Cafe,2,36
+2025-08-22,East,Espresso Blend,Wholesale,29,522
+2025-08-22,West,Filter Roast,Online,2,32
+2025-08-22,South,Filter Roast,Cafe,14,224
+2025-08-22,North,Gift Box,Cafe,5,120
+2025-08-22,North,Espresso Blend,Cafe,9,162
+2025-08-22,North,Cold Brew,Wholesale,14,196
+2025-08-22,South,Filter Roast,Cafe,7,112
+2025-08-23,South,Filter Roast,Wholesale,14,224
+2025-08-23,South,Espresso Blend,Cafe,9,162
+2025-08-23,North,Cold Brew,Wholesale,28,392
+2025-08-23,South,Gift Box,Online,5,120
+2025-08-23,North,Cold Brew,Cafe,7,98
+2025-08-23,West,Cold Brew,Cafe,6,84
+2025-08-23,North,Espresso Blend,Online,8,144
+2025-08-24,North,Cold Brew,Online,21,294
+2025-08-24,South,Decaf,Cafe,12,180
+2025-08-24,East,Espresso Blend,Cafe,5,90
+2025-08-24,North,Filter Roast,Online,14,224
+2025-08-24,North,Espresso Blend,Wholesale,33,594
+2025-08-24,West,Espresso Blend,Online,2,36
+2025-08-24,North,Filter Roast,Online,6,96
+2025-08-25,West,Filter Roast,Cafe,2,32
+2025-08-25,South,Filter Roast,Cafe,9,144
+2025-08-25,South,Filter Roast,Online,12,192
+2025-08-25,East,Cold Brew,Online,13,182
+2025-08-25,North,Espresso Blend,Cafe,14,252
+2025-08-25,North,Filter Roast,Online,14,224
+2025-08-25,North,Espresso Blend,Online,3,54
+2025-08-26,North,Espresso Blend,Cafe,14,252
+2025-08-26,East,Decaf,Wholesale,16,240
+2025-08-26,West,Espresso Blend,Online,7,126
+2025-08-26,South,Espresso Blend,Online,16,288
+2025-08-26,North,Filter Roast,Wholesale,42,672
+2025-08-26,West,Gift Box,Online,3,72
+2025-08-26,North,Filter Roast,Cafe,14,224
+2025-08-27,West,Gift Box,Cafe,2,48
+2025-08-27,North,Filter Roast,Online,8,128
+2025-08-27,South,Filter Roast,Wholesale,35,560
+2025-08-27,South,Espresso Blend,Wholesale,21,378
+2025-08-27,South,Filter Roast,Online,16,256
+2025-08-27,West,Filter Roast,Online,2,32
+2025-08-27,North,Cold Brew,Cafe,16,224
+2025-08-28,West,Cold Brew,Online,6,84
+2025-08-28,North,Espresso Blend,Cafe,9,162
+2025-08-28,North,Filter Roast,Online,6,96
+2025-08-28,South,Filter Roast,Online,9,144
+2025-08-28,East,Cold Brew,Wholesale,34,476
+2025-08-28,North,Decaf,Online,14,210
+2025-08-28,West,Espresso Blend,Online,2,36
+2025-08-29,South,Gift Box,Online,11,264
+2025-08-29,East,Cold Brew,Online,7,98
+2025-08-29,North,Decaf,Wholesale,42,630
+2025-08-29,South,Filter Roast,Online,16,256
+2025-08-29,West,Filter Roast,Online,7,112
+2025-08-29,North,Gift Box,Online,3,72
+2025-08-29,West,Cold Brew,Online,6,84
+2025-08-30,West,Decaf,Cafe,2,30
+2025-08-30,East,Decaf,Cafe,3,45
+2025-08-30,East,Espresso Blend,Cafe,3,54
+2025-08-30,West,Filter Roast,Online,4,64
+2025-08-30,South,Cold Brew,Wholesale,94,1316
+2025-08-30,North,Gift Box,Online,3,72
+2025-08-30,South,Filter Roast,Cafe,14,224
+2025-08-31,East,Filter Roast,Wholesale,23,368
+2025-08-31,South,Espresso Blend,Online,5,90
+2025-08-31,North,Cold Brew,Cafe,19,266
+2025-08-31,South,Espresso Blend,Cafe,14,252
+2025-08-31,North,Decaf,Online,6,90
+2025-08-31,North,Cold Brew,Cafe,9,126
+2025-08-31,East,Filter Roast,Wholesale,30,480
+2025-09-01,North,Cold Brew,Online,8,112
+2025-09-01,West,Espresso Blend,Online,3,54
+2025-09-01,North,Espresso Blend,Wholesale,14,252
+2025-09-01,South,Espresso Blend,Wholesale,28,504
+2025-09-01,South,Espresso Blend,Online,21,378
+2025-09-01,North,Cold Brew,Online,9,126
+2025-09-01,North,Espresso Blend,Online,11,198
+2025-09-02,West,Espresso Blend,Online,7,126
+2025-09-02,West,Gift Box,Cafe,2,48
+2025-09-02,East,Filter Roast,Online,8,128
+2025-09-02,South,Cold Brew,Cafe,5,70
+2025-09-02,North,Gift Box,Online,7,168
+2025-09-02,South,Espresso Blend,Cafe,7,126
+2025-09-02,South,Espresso Blend,Online,21,378
+2025-09-03,South,Filter Roast,Online,16,256
+2025-09-03,East,Espresso Blend,Online,2,36
+2025-09-03,East,Cold Brew,Online,5,70
+2025-09-03,North,Espresso Blend,Wholesale,14,252
+2025-09-03,East,Filter Roast,Online,2,32
+2025-09-03,West,Cold Brew,Cafe,2,28
+2025-09-04,South,Cold Brew,Online,8,112
+2025-09-04,North,Espresso Blend,Cafe,3,54
+2025-09-04,West,Espresso Blend,Online,4,72
+2025-09-04,East,Gift Box,Online,3,72
+2025-09-04,North,Cold Brew,Wholesale,27,378
+2025-09-04,West,Filter Roast,Online,4,64
+2025-09-04,East,Espresso Blend,Cafe,10,180
+2025-09-05,West,Espresso Blend,Online,3,54
+2025-09-05,East,Cold Brew,Cafe,5,70
+2025-09-05,West,Espresso Blend,Wholesale,22,396
+2025-09-05,South,Cold Brew,Online,15,210
+2025-09-05,East,Decaf,Online,2,30
+2025-09-05,East,Espresso Blend,Online,3,54
+2025-09-05,North,Cold Brew,Online,10,140
+2025-09-06,East,Cold Brew,Cafe,7,98
+2025-09-06,West,Gift Box,Cafe,5,120
+2025-09-06,North,Espresso Blend,Online,6,108
+2025-09-06,South,Gift Box,Cafe,8,192
+2025-09-06,West,Espresso Blend,Online,2,36
+2025-09-06,South,Espresso Blend,Online,19,342
+2025-09-07,South,Filter Roast,Cafe,14,224
+2025-09-07,East,Filter Roast,Cafe,4,64
+2025-09-07,South,Cold Brew,Online,3,42
+2025-09-07,North,Gift Box,Online,2,48
+2025-09-07,West,Decaf,Online,3,45
+2025-09-07,North,Cold Brew,Cafe,3,42
+2025-09-07,South,Filter Roast,Wholesale,56,896
+2025-09-08,East,Espresso Blend,Wholesale,23,414
+2025-09-08,South,Filter Roast,Wholesale,28,448
+2025-09-08,North,Gift Box,Cafe,3,72
+2025-09-08,South,Gift Box,Online,8,192
+2025-09-08,West,Espresso Blend,Online,7,126
+2025-09-08,South,Gift Box,Online,3,72
+2025-09-08,North,Cold Brew,Cafe,8,112
+2025-09-09,North,Cold Brew,Cafe,9,126
+2025-09-09,West,Espresso Blend,Wholesale,5,90
+2025-09-09,South,Espresso Blend,Online,5,90
+2025-09-09,South,Filter Roast,Online,21,336
+2025-09-09,North,Gift Box,Online,7,168
+2025-09-09,South,Espresso Blend,Online,21,378
+2025-09-09,South,Espresso Blend,Online,14,252
+2025-09-10,West,Espresso Blend,Wholesale,22,396
+2025-09-10,East,Decaf,Online,6,90
+2025-09-10,North,Gift Box,Cafe,2,48
+2025-09-10,North,Gift Box,Online,4,96
+2025-09-10,South,Decaf,Online,12,180
+2025-09-10,North,Espresso Blend,Cafe,6,108
+2025-09-10,North,Cold Brew,Cafe,4,56
+2025-09-11,East,Gift Box,Online,5,120
+2025-09-11,South,Espresso Blend,Online,12,216
+2025-09-11,East,Gift Box,Online,2,48
+2025-09-11,East,Espresso Blend,Online,3,54
+2025-09-11,South,Gift Box,Online,12,288
+2025-09-11,West,Gift Box,Cafe,5,120
+2025-09-11,East,Espresso Blend,Cafe,4,72
+2025-09-12,South,Filter Roast,Online,21,336
+2025-09-12,North,Filter Roast,Cafe,11,176
+2025-09-12,West,Espresso Blend,Cafe,7,126
+2025-09-12,South,Cold Brew,Cafe,13,182
+2025-09-12,South,Gift Box,Online,5,120
+2025-09-12,West,Gift Box,Cafe,4,96
+2025-09-12,South,Filter Roast,Wholesale,35,560
+2025-09-13,North,Filter Roast,Wholesale,38,608
+2025-09-13,South,Cold Brew,Cafe,7,98
+2025-09-13,North,Espresso Blend,Wholesale,14,252
+2025-09-13,North,Espresso Blend,Online,14,252
+2025-09-13,East,Gift Box,Cafe,2,48
+2025-09-13,South,Filter Roast,Cafe,12,192
+2025-09-13,North,Cold Brew,Cafe,6,84
+2025-09-14,East,Espresso Blend,Online,6,108
+2025-09-14,South,Filter Roast,Cafe,14,224
+2025-09-14,North,Decaf,Wholesale,34,510
+2025-09-14,East,Decaf,Online,7,105
+2025-09-14,North,Filter Roast,Wholesale,10,160
+2025-09-14,West,Cold Brew,Cafe,5,70
+2025-09-14,East,Cold Brew,Wholesale,5,70
+2025-09-15,West,Filter Roast,Cafe,3,48
+2025-09-15,East,Espresso Blend,Wholesale,30,540
+2025-09-15,South,Espresso Blend,Wholesale,64,1152
+2025-09-15,North,Espresso Blend,Online,5,90
+2025-09-15,West,Espresso Blend,Online,2,36
+2025-09-15,South,Decaf,Cafe,21,315
+2025-09-15,West,Filter Roast,Cafe,2,32
+2025-09-16,South,Cold Brew,Wholesale,25,350
+2025-09-16,South,Espresso Blend,Cafe,5,90
+2025-09-16,East,Cold Brew,Cafe,3,42
+2025-09-16,West,Filter Roast,Wholesale,5,80
+2025-09-16,North,Filter Roast,Online,11,176
+2025-09-16,West,Cold Brew,Wholesale,12,168
+2025-09-16,South,Espresso Blend,Wholesale,64,1152
+2025-09-17,North,Espresso Blend,Online,8,144
+2025-09-17,South,Cold Brew,Cafe,8,112
+2025-09-17,South,Decaf,Cafe,12,180
+2025-09-17,South,Filter Roast,Online,7,112
+2025-09-17,North,Cold Brew,Online,3,42
+2025-09-17,East,Filter Roast,Online,4,64
+2025-09-17,West,Filter Roast,Online,7,112
+2025-09-18,South,Espresso Blend,Online,17,306
+2025-09-18,East,Gift Box,Online,5,120
+2025-09-18,West,Cold Brew,Wholesale,9,126
+2025-09-18,South,Cold Brew,Wholesale,35,490
+2025-09-18,East,Filter Roast,Cafe,4,64
+2025-09-18,North,Gift Box,Cafe,4,96
+2025-09-18,West,Espresso Blend,Online,5,90
+2025-09-19,South,Decaf,Online,14,210
+2025-09-19,East,Decaf,Online,7,105
+2025-09-19,South,Espresso Blend,Online,14,252
+2025-09-19,East,Cold Brew,Online,4,56
+2025-09-19,North,Cold Brew,Cafe,10,140
+2025-09-19,West,Espresso Blend,Cafe,3,54
+2025-09-19,North,Espresso Blend,Cafe,8,144
+2025-09-20,East,Filter Roast,Online,3,48
+2025-09-20,East,Espresso Blend,Cafe,7,126
+2025-09-20,North,Filter Roast,Online,11,176
+2025-09-20,North,Filter Roast,Wholesale,39,624
+2025-09-20,South,Espresso Blend,Online,7,126
+2025-09-20,East,Espresso Blend,Online,3,54
+2025-09-20,South,Cold Brew,Online,10,140
+2025-09-21,North,Filter Roast,Online,8,128
+2025-09-21,South,Gift Box,Online,7,168
+2025-09-21,North,Espresso Blend,Online,11,198
+2025-09-21,East,Espresso Blend,Online,2,36
+2025-09-21,North,Espresso Blend,Cafe,5,90
+2025-09-21,North,Cold Brew,Wholesale,27,378
+2025-09-21,South,Espresso Blend,Wholesale,57,1026
+2025-09-22,East,Filter Roast,Wholesale,13,208
+2025-09-22,West,Cold Brew,Cafe,1,14
+2025-09-22,West,Filter Roast,Online,7,112
+2025-09-22,South,Espresso Blend,Cafe,12,216
+2025-09-22,East,Espresso Blend,Cafe,9,162
+2025-09-22,East,Filter Roast,Wholesale,27,432
+2025-09-22,West,Espresso Blend,Cafe,8,144
+2025-09-23,East,Espresso Blend,Online,2,36
+2025-09-23,East,Espresso Blend,Wholesale,20,360
+2025-09-23,North,Cold Brew,Online,5,70
+2025-09-23,South,Gift Box,Online,10,240
+2025-09-23,South,Cold Brew,Online,3,42
+2025-09-23,East,Espresso Blend,Online,4,72
+2025-09-23,South,Espresso Blend,Cafe,21,378
+2025-09-24,East,Decaf,Online,6,90
+2025-09-24,West,Espresso Blend,Online,3,54
+2025-09-24,West,Cold Brew,Cafe,1,14
+2025-09-24,East,Filter Roast,Wholesale,24,384
+2025-09-24,East,Filter Roast,Online,3,48
+2025-09-24,West,Espresso Blend,Online,8,144
+2025-09-24,South,Decaf,Online,14,210
+2025-09-25,South,Espresso Blend,Online,10,180
+2025-09-25,South,Gift Box,Online,8,192
+2025-09-25,South,Decaf,Wholesale,43,645
+2025-09-25,West,Espresso Blend,Wholesale,18,324
+2025-09-25,South,Espresso Blend,Online,21,378
+2025-09-25,South,Decaf,Wholesale,29,435
+2025-09-25,North,Espresso Blend,Wholesale,44,792
+2025-09-26,West,Espresso Blend,Online,8,144
+2025-09-26,North,Cold Brew,Cafe,6,84
+2025-09-26,South,Filter Roast,Wholesale,43,688
+2025-09-26,East,Espresso Blend,Wholesale,13,234
+2025-09-26,West,Filter Roast,Cafe,8,128
+2025-09-26,North,Espresso Blend,Online,11,198
+2025-09-26,South,Decaf,Wholesale,50,750
+2025-09-27,West,Espresso Blend,Online,8,144
+2025-09-27,North,Filter Roast,Wholesale,15,240
+2025-09-27,North,Cold Brew,Wholesale,31,434
+2025-09-27,North,Espresso Blend,Online,13,234
+2025-09-27,West,Espresso Blend,Online,7,126
+2025-09-27,North,Filter Roast,Online,5,80
+2025-09-27,South,Gift Box,Online,5,120
+2025-09-28,North,Espresso Blend,Online,5,90
+2025-09-28,West,Gift Box,Cafe,2,48
+2025-09-28,East,Espresso Blend,Cafe,3,54
+2025-09-28,South,Filter Roast,Wholesale,22,352
+2025-09-28,West,Filter Roast,Online,3,48
+2025-09-28,South,Espresso Blend,Cafe,5,90
+2025-09-28,West,Decaf,Online,8,120
+2025-09-29,West,Espresso Blend,Online,4,72
+2025-09-29,North,Espresso Blend,Cafe,3,54
+2025-09-29,West,Espresso Blend,Online,5,90
+2025-09-29,North,Decaf,Online,11,165
+2025-09-29,West,Filter Roast,Cafe,2,32
+2025-09-29,North,Espresso Blend,Online,3,54
+2025-09-29,North,Espresso Blend,Cafe,5,90
+2025-09-30,East,Espresso Blend,Cafe,9,162
+2025-09-30,South,Cold Brew,Wholesale,25,350
+2025-09-30,North,Cold Brew,Online,9,126
+2025-09-30,South,Cold Brew,Cafe,13,182
+2025-09-30,North,Filter Roast,Online,15,240
+2025-09-30,North,Espresso Blend,Wholesale,29,522
+2025-09-30,South,Filter Roast,Wholesale,65,1040
+2025-10-01,West,Espresso Blend,Online,3,54
+2025-10-01,South,Cold Brew,Online,15,210
+2025-10-01,North,Espresso Blend,Online,10,180
+2025-10-01,West,Gift Box,Online,2,48
+2025-10-01,East,Filter Roast,Online,7,112
+2025-10-01,South,Cold Brew,Cafe,7,98
+2025-10-01,South,Espresso Blend,Online,22,396
+2025-10-02,East,Espresso Blend,Online,7,126
+2025-10-02,West,Espresso Blend,Cafe,8,144
+2025-10-02,West,Cold Brew,Wholesale,16,224
+2025-10-02,North,Cold Brew,Online,2,28
+2025-10-02,West,Cold Brew,Online,4,56
+2025-10-02,West,Espresso Blend,Online,8,144
+2025-10-02,South,Espresso Blend,Online,19,342
+2025-10-03,North,Filter Roast,Cafe,3,48
+2025-10-03,North,Cold Brew,Wholesale,14,196
+2025-10-03,North,Espresso Blend,Wholesale,20,360
+2025-10-03,North,Decaf,Wholesale,15,225
+2025-10-03,South,Gift Box,Online,7,168
+2025-10-03,North,Filter Roast,Online,5,80
+2025-10-03,North,Cold Brew,Wholesale,31,434
+2025-10-04,West,Espresso Blend,Cafe,3,54
+2025-10-04,East,Decaf,Wholesale,7,105
+2025-10-04,West,Decaf,Online,3,45
+2025-10-04,West,Espresso Blend,Wholesale,20,360
+2025-10-04,West,Cold Brew,Online,2,28
+2025-10-04,West,Decaf,Cafe,3,45
+2025-10-04,South,Espresso Blend,Cafe,12,216
+2025-10-05,South,Espresso Blend,Online,12,216
+2025-10-05,North,Espresso Blend,Online,13,234
+2025-10-05,North,Espresso Blend,Wholesale,29,522
+2025-10-05,West,Filter Roast,Online,3,48
+2025-10-05,South,Decaf,Cafe,5,75
+2025-10-05,West,Gift Box,Online,3,72
+2025-10-05,South,Espresso Blend,Cafe,10,180
+2025-10-06,East,Espresso Blend,Online,10,180
+2025-10-06,South,Cold Brew,Cafe,3,42
+2025-10-06,East,Cold Brew,Online,2,28
+2025-10-06,East,Espresso Blend,Wholesale,20,360
+2025-10-06,South,Espresso Blend,Online,14,252
+2025-10-06,South,Filter Roast,Wholesale,36,576
+2025-10-06,North,Cold Brew,Online,3,42
+2025-10-07,East,Filter Roast,Online,9,144
+2025-10-07,South,Decaf,Online,17,255
+2025-10-07,North,Espresso Blend,Online,10,180
+2025-10-07,West,Filter Roast,Online,2,32
+2025-10-07,West,Decaf,Wholesale,15,225
+2025-10-07,East,Espresso Blend,Online,7,126
+2025-10-07,North,Cold Brew,Wholesale,17,238
+2025-10-08,South,Espresso Blend,Wholesale,15,270
+2025-10-08,East,Filter Roast,Online,6,96
+2025-10-08,South,Cold Brew,Cafe,12,168
+2025-10-08,West,Espresso Blend,Online,3,54
+2025-10-08,South,Espresso Blend,Cafe,22,396
+2025-10-08,West,Espresso Blend,Cafe,4,72
+2025-10-08,North,Filter Roast,Cafe,7,112
+2025-10-09,North,Decaf,Online,7,105
+2025-10-09,West,Filter Roast,Cafe,3,48
+2025-10-09,West,Espresso Blend,Online,4,72
+2025-10-09,South,Gift Box,Online,3,72
+2025-10-09,South,Filter Roast,Cafe,10,160
+2025-10-09,South,Cold Brew,Wholesale,25,350
+2025-10-09,East,Cold Brew,Online,5,70
+2025-10-10,East,Filter Roast,Wholesale,17,272
+2025-10-10,North,Cold Brew,Cafe,9,126
+2025-10-10,North,Cold Brew,Wholesale,7,98
+2025-10-10,West,Cold Brew,Wholesale,14,196
+2025-10-10,North,Cold Brew,Cafe,8,112
+2025-10-10,South,Cold Brew,Online,8,112
+2025-10-11,East,Espresso Blend,Cafe,8,144
+2025-10-11,North,Gift Box,Wholesale,17,408
+2025-10-11,South,Cold Brew,Online,15,210
+2025-10-11,South,Filter Roast,Online,22,352
+2025-10-11,East,Cold Brew,Cafe,6,84
+2025-10-11,South,Espresso Blend,Online,17,306
+2025-10-11,North,Espresso Blend,Cafe,11,198
+2025-10-12,North,Decaf,Cafe,7,105
+2025-10-12,South,Filter Roast,Cafe,15,240
+2025-10-12,North,Espresso Blend,Online,15,270
+2025-10-12,East,Decaf,Online,8,120
+2025-10-12,North,Espresso Blend,Online,5,90
+2025-10-12,West,Cold Brew,Online,4,56
+2025-10-12,North,Decaf,Online,8,120
+2025-10-13,West,Gift Box,Wholesale,7,168
+2025-10-13,West,Espresso Blend,Online,6,108
+2025-10-13,West,Filter Roast,Cafe,7,112
+2025-10-13,North,Filter Roast,Cafe,15,240
+2025-10-13,South,Espresso Blend,Wholesale,44,792
+2025-10-13,West,Filter Roast,Online,3,48
+2025-10-13,North,Filter Roast,Cafe,12,192
+2025-10-14,North,Espresso Blend,Wholesale,25,450
+2025-10-14,South,Cold Brew,Online,3,42
+2025-10-14,North,Filter Roast,Online,5,80
+2025-10-14,West,Cold Brew,Online,5,70
+2025-10-14,South,Gift Box,Cafe,3,72
+2025-10-14,South,Cold Brew,Online,12,168
+2025-10-14,North,Gift Box,Cafe,9,216
+2025-10-15,West,Espresso Blend,Cafe,2,36
+2025-10-15,North,Decaf,Wholesale,10,150
+2025-10-15,South,Decaf,Online,7,105
+2025-10-15,West,Filter Roast,Cafe,2,32
+2025-10-15,South,Filter Roast,Wholesale,15,240
+2025-10-15,North,Gift Box,Online,3,72
+2025-10-15,South,Espresso Blend,Cafe,12,216
+2025-10-16,North,Cold Brew,Online,10,140
+2025-10-16,East,Filter Roast,Wholesale,21,336
+2025-10-16,South,Espresso Blend,Online,12,216
+2025-10-16,North,Decaf,Wholesale,20,300
+2025-10-16,South,Decaf,Cafe,22,330
+2025-10-16,West,Espresso Blend,Online,4,72
+2025-10-16,North,Espresso Blend,Online,5,90
+2025-10-17,South,Espresso Blend,Online,12,216
+2025-10-17,North,Cold Brew,Cafe,9,126
+2025-10-17,West,Espresso Blend,Online,3,54
+2025-10-17,South,Cold Brew,Online,5,70
+2025-10-17,West,Cold Brew,Cafe,2,28
+2025-10-17,South,Filter Roast,Cafe,10,160
+2025-10-18,South,Cold Brew,Online,7,98
+2025-10-18,West,Espresso Blend,Online,4,72
+2025-10-18,South,Espresso Blend,Wholesale,59,1062
+2025-10-18,North,Cold Brew,Wholesale,28,392
+2025-10-18,East,Cold Brew,Cafe,7,98
+2025-10-18,West,Espresso Blend,Online,5,90
+2025-10-19,South,Gift Box,Online,7,168
+2025-10-19,North,Espresso Blend,Cafe,7,126
+2025-10-19,East,Espresso Blend,Wholesale,17,306
+2025-10-19,West,Espresso Blend,Cafe,2,36
+2025-10-19,East,Espresso Blend,Cafe,7,126
+2025-10-19,South,Decaf,Online,10,150
+2025-10-19,South,Espresso Blend,Cafe,10,180
+2025-10-20,North,Cold Brew,Online,10,140
+2025-10-20,East,Cold Brew,Wholesale,5,70
+2025-10-20,East,Espresso Blend,Cafe,9,162
+2025-10-20,North,Espresso Blend,Cafe,7,126
+2025-10-20,North,Decaf,Online,12,180
+2025-10-20,East,Filter Roast,Cafe,2,32
+2025-10-20,West,Espresso Blend,Online,2,36
+2025-10-21,North,Filter Roast,Online,5,80
+2025-10-21,North,Espresso Blend,Cafe,7,126
+2025-10-21,South,Filter Roast,Online,7,112
+2025-10-21,North,Decaf,Wholesale,20,300
+2025-10-21,North,Espresso Blend,Online,8,144
+2025-10-21,South,Espresso Blend,Online,17,306
+2025-10-21,East,Decaf,Online,7,105
+2025-10-22,South,Filter Roast,Online,20,320
+2025-10-22,East,Gift Box,Online,4,96
+2025-10-22,South,Filter Roast,Online,15,240
+2025-10-22,East,Espresso Blend,Online,10,180
+2025-10-22,East,Filter Roast,Wholesale,14,224
+2025-10-22,North,Filter Roast,Online,8,128
+2025-10-22,North,Cold Brew,Cafe,2,28
+2025-10-23,East,Espresso Blend,Cafe,2,36
+2025-10-23,West,Filter Roast,Wholesale,23,368
+2025-10-23,South,Filter Roast,Cafe,22,352
+2025-10-23,North,Decaf,Wholesale,30,450
+2025-10-23,North,Espresso Blend,Online,3,54
+2025-10-23,North,Decaf,Online,8,120
+2025-10-23,South,Decaf,Wholesale,52,780
+2025-10-24,East,Filter Roast,Cafe,9,144
+2025-10-24,East,Cold Brew,Cafe,5,70
+2025-10-24,South,Espresso Blend,Online,15,270
+2025-10-24,East,Cold Brew,Cafe,2,28
+2025-10-24,West,Espresso Blend,Online,6,108
+2025-10-24,South,Espresso Blend,Online,10,180
+2025-10-24,North,Filter Roast,Cafe,7,112
+2025-10-25,North,Gift Box,Online,10,240
+2025-10-25,East,Gift Box,Online,2,48
+2025-10-25,North,Espresso Blend,Online,5,90
+2025-10-25,North,Filter Roast,Cafe,8,128
+2025-10-25,East,Filter Roast,Wholesale,10,160
+2025-10-25,East,Espresso Blend,Online,6,108
+2025-10-25,East,Espresso Blend,Online,8,144
+2025-10-26,West,Cold Brew,Online,2,28
+2025-10-26,North,Cold Brew,Online,2,28
+2025-10-26,North,Filter Roast,Online,7,112
+2025-10-26,South,Filter Roast,Wholesale,15,240
+2025-10-26,East,Cold Brew,Wholesale,15,210
+2025-10-26,South,Gift Box,Cafe,12,288
+2025-10-26,West,Decaf,Cafe,3,45
+2025-10-27,North,Gift Box,Cafe,4,96
+2025-10-27,South,Cold Brew,Cafe,12,168
+2025-10-27,East,Espresso Blend,Online,7,126
+2025-10-27,East,Gift Box,Online,3,72
+2025-10-27,South,Filter Roast,Wholesale,44,704
+2025-10-27,South,Decaf,Cafe,5,75
+2025-10-27,West,Espresso Blend,Online,6,108
+2025-10-28,West,Espresso Blend,Online,4,72
+2025-10-28,North,Gift Box,Cafe,11,264
+2025-10-28,East,Filter Roast,Wholesale,24,384
+2025-10-28,West,Espresso Blend,Cafe,2,36
+2025-10-28,East,Cold Brew,Online,5,70
+2025-10-28,North,Cold Brew,Online,4,56
+2025-10-28,West,Espresso Blend,Wholesale,5,90
+2025-10-29,East,Cold Brew,Cafe,5,70
+2025-10-29,East,Espresso Blend,Online,6,108
+2025-10-29,South,Gift Box,Cafe,7,168
+2025-10-29,North,Decaf,Cafe,8,120
+2025-10-29,South,Cold Brew,Online,3,42
+2025-10-29,South,Filter Roast,Wholesale,30,480
+2025-10-30,North,Cold Brew,Cafe,2,28
+2025-10-30,South,Cold Brew,Cafe,3,42
+2025-10-30,South,Filter Roast,Cafe,7,112
+2025-10-30,East,Cold Brew,Online,4,56
+2025-10-30,South,Espresso Blend,Wholesale,45,810
+2025-10-30,South,Filter Roast,Wholesale,30,480
+2025-10-30,West,Espresso Blend,Wholesale,8,144
+2025-10-31,West,Espresso Blend,Online,7,126
+2025-10-31,South,Cold Brew,Cafe,14,196
+2025-10-31,West,Decaf,Cafe,3,45
+2025-10-31,West,Espresso Blend,Online,6,108
+2025-10-31,South,Espresso Blend,Online,10,180
+2025-10-31,East,Filter Roast,Online,8,128
+2025-10-31,East,Espresso Blend,Online,6,108
+2025-11-01,East,Decaf,Online,7,105
+2025-11-01,North,Cold Brew,Online,2,28
+2025-11-01,South,Espresso Blend,Online,20,360
+2025-11-01,East,Filter Roast,Cafe,4,64
+2025-11-01,West,Espresso Blend,Cafe,4,72
+2025-11-01,North,Espresso Blend,Online,5,90
+2025-11-01,North,Decaf,Online,5,75
+2025-11-02,South,Gift Box,Online,18,432
+2025-11-02,North,Filter Roast,Online,3,48
+2025-11-02,South,Filter Roast,Online,5,80
+2025-11-02,North,Cold Brew,Online,6,84
+2025-11-02,South,Filter Roast,Wholesale,22,352
+2025-11-02,North,Filter Roast,Online,15,240
+2025-11-02,East,Espresso Blend,Cafe,2,36
+2025-11-03,North,Espresso Blend,Cafe,15,270
+2025-11-03,North,Decaf,Wholesale,35,525
+2025-11-03,West,Espresso Blend,Online,8,144
+2025-11-03,West,Cold Brew,Online,6,84
+2025-11-03,South,Espresso Blend,Online,12,216
+2025-11-03,West,Filter Roast,Online,8,128
+2025-11-03,North,Cold Brew,Online,6,84
+2025-11-04,East,Filter Roast,Online,5,80
+2025-11-04,West,Filter Roast,Online,3,48
+2025-11-04,South,Espresso Blend,Cafe,20,360
+2025-11-04,West,Espresso Blend,Online,4,72
+2025-11-04,West,Espresso Blend,Cafe,4,72
+2025-11-04,North,Espresso Blend,Cafe,10,180
+2025-11-04,West,Gift Box,Online,13,312
+2025-11-05,West,Espresso Blend,Cafe,2,36
+2025-11-05,West,Espresso Blend,Wholesale,16,288
+2025-11-05,South,Filter Roast,Wholesale,22,352
+2025-11-05,West,Filter Roast,Wholesale,18,288
+2025-11-05,South,Filter Roast,Online,20,320
+2025-11-05,North,Cold Brew,Wholesale,14,196
+2025-11-05,West,Cold Brew,Cafe,1,14
+2025-11-06,North,Espresso Blend,Online,7,126
+2025-11-06,North,Espresso Blend,Cafe,8,144
+2025-11-06,North,Espresso Blend,Cafe,13,234
+2025-11-06,North,Filter Roast,Cafe,3,48
+2025-11-06,East,Espresso Blend,Cafe,2,36
+2025-11-06,West,Espresso Blend,Cafe,6,108
+2025-11-06,West,Espresso Blend,Online,8,144
+2025-11-07,North,Cold Brew,Cafe,9,126
+2025-11-07,North,Cold Brew,Wholesale,14,196
+2025-11-07,West,Cold Brew,Cafe,4,56
+2025-11-07,West,Filter Roast,Online,4,64
+2025-11-07,North,Espresso Blend,Cafe,7,126
+2025-11-07,South,Gift Box,Online,13,312
+2025-11-07,North,Cold Brew,Wholesale,11,154
+2025-11-08,West,Cold Brew,Wholesale,4,56
+2025-11-08,North,Filter Roast,Online,12,192
+2025-11-08,North,Espresso Blend,Cafe,14,252
+2025-11-08,North,Filter Roast,Wholesale,30,480
+2025-11-08,North,Espresso Blend,Cafe,15,270
+2025-11-08,West,Gift Box,Cafe,8,192
+2025-11-08,North,Espresso Blend,Online,15,270
+2025-11-09,South,Decaf,Cafe,23,345
+2025-11-09,South,Espresso Blend,Wholesale,38,684
+2025-11-09,West,Espresso Blend,Cafe,6,108
+2025-11-09,North,Filter Roast,Online,12,192
+2025-11-09,South,Cold Brew,Online,12,168
+2025-11-09,North,Filter Roast,Online,14,224
+2025-11-09,East,Filter Roast,Cafe,5,80
+2025-11-10,East,Filter Roast,Online,9,144
+2025-11-10,East,Decaf,Online,7,105
+2025-11-10,North,Espresso Blend,Cafe,3,54
+2025-11-10,South,Filter Roast,Online,20,320
+2025-11-10,South,Filter Roast,Online,23,368
+2025-11-10,South,Gift Box,Online,18,432
+2025-11-10,West,Filter Roast,Online,8,128
+2025-11-11,West,Decaf,Online,2,30
+2025-11-11,East,Espresso Blend,Cafe,9,162
+2025-11-11,East,Espresso Blend,Cafe,8,144
+2025-11-11,South,Espresso Blend,Wholesale,15,270
+2025-11-11,South,Espresso Blend,Online,10,180
+2025-11-11,North,Espresso Blend,Cafe,12,216
+2025-11-11,East,Espresso Blend,Wholesale,11,198
+2025-11-12,South,Decaf,Online,13,195
+2025-11-12,West,Espresso Blend,Online,4,72
+2025-11-12,North,Cold Brew,Online,5,70
+2025-11-12,North,Espresso Blend,Cafe,15,270
+2025-11-12,North,Espresso Blend,Online,10,180
+2025-11-12,South,Espresso Blend,Cafe,5,90
+2025-11-13,North,Cold Brew,Online,5,70
+2025-11-13,South,Decaf,Cafe,13,195
+2025-11-13,East,Filter Roast,Wholesale,25,400
+2025-11-13,South,Espresso Blend,Online,5,90
+2025-11-13,East,Gift Box,Cafe,4,96
+2025-11-13,East,Espresso Blend,Online,7,126
+2025-11-13,South,Espresso Blend,Cafe,15,270
+2025-11-14,South,Espresso Blend,Online,20,360
+2025-11-14,North,Filter Roast,Online,12,192
+2025-11-14,West,Decaf,Online,4,60
+2025-11-14,North,Espresso Blend,Online,7,126
+2025-11-14,South,Gift Box,Cafe,32,768
+2025-11-14,East,Filter Roast,Wholesale,32,512
+2025-11-14,West,Cold Brew,Online,5,70
+2025-11-15,East,Espresso Blend,Cafe,4,72
+2025-11-15,North,Filter Roast,Cafe,5,80
+2025-11-15,South,Decaf,Online,10,150
+2025-11-15,West,Espresso Blend,Online,4,72
+2025-11-15,North,Cold Brew,Online,2,28
+2025-11-15,South,Filter Roast,Cafe,20,320
+2025-11-15,East,Cold Brew,Cafe,3,42
+2025-11-16,East,Decaf,Online,4,60
+2025-11-16,South,Gift Box,Cafe,36,864
+2025-11-16,North,Espresso Blend,Cafe,12,216
+2025-11-16,South,Filter Roast,Cafe,18,288
+2025-11-16,East,Filter Roast,Online,7,112
+2025-11-16,East,Decaf,Online,11,165
+2025-11-16,South,Filter Roast,Cafe,20,320
+2025-11-17,South,Filter Roast,Online,13,208
+2025-11-17,South,Filter Roast,Online,5,80
+2025-11-17,South,Filter Roast,Wholesale,45,720
+2025-11-17,West,Filter Roast,Online,2,32
+2025-11-17,North,Filter Roast,Wholesale,20,320
+2025-11-17,North,Cold Brew,Online,8,112
+2025-11-17,East,Cold Brew,Cafe,2,28
+2025-11-18,South,Filter Roast,Cafe,15,240
+2025-11-18,West,Cold Brew,Wholesale,9,126
+2025-11-18,South,Filter Roast,Online,10,160
+2025-11-18,South,Cold Brew,Online,12,168
+2025-11-18,North,Cold Brew,Online,8,112
+2025-11-18,North,Espresso Blend,Wholesale,31,558
+2025-11-18,South,Espresso Blend,Online,10,180
+2025-11-19,West,Espresso Blend,Online,4,72
+2025-11-19,South,Decaf,Cafe,8,120
+2025-11-19,East,Espresso Blend,Online,11,198
+2025-11-19,North,Cold Brew,Online,4,56
+2025-11-19,South,Filter Roast,Online,10,160
+2025-11-19,West,Decaf,Online,4,60
+2025-11-19,North,Gift Box,Online,9,216
+2025-11-20,East,Espresso Blend,Online,7,126
+2025-11-20,West,Espresso Blend,Online,3,54
+2025-11-20,West,Filter Roast,Online,6,96
+2025-11-20,North,Filter Roast,Online,9,144
+2025-11-20,North,Filter Roast,Cafe,15,240
+2025-11-20,South,Filter Roast,Wholesale,68,1088
+2025-11-20,North,Espresso Blend,Online,12,216
+2025-11-21,East,Filter Roast,Wholesale,29,464
+2025-11-21,North,Espresso Blend,Online,3,54
+2025-11-21,North,Espresso Blend,Online,10,180
+2025-11-21,North,Cold Brew,Cafe,8,112
+2025-11-21,South,Espresso Blend,Wholesale,68,1224
+2025-11-21,East,Espresso Blend,Online,8,144
+2025-11-21,South,Cold Brew,Cafe,16,224
+2025-11-22,South,Filter Roast,Online,20,320
+2025-11-22,North,Filter Roast,Cafe,5,80
+2025-11-22,South,Cold Brew,Online,4,56
+2025-11-22,East,Espresso Blend,Cafe,6,108
+2025-11-22,West,Filter Roast,Cafe,8,128
+2025-11-22,South,Espresso Blend,Wholesale,30,540
+2025-11-22,East,Espresso Blend,Online,8,144
+2025-11-23,West,Filter Roast,Online,8,128
+2025-11-23,East,Gift Box,Wholesale,26,624
+2025-11-23,North,Espresso Blend,Cafe,12,216
+2025-11-23,South,Filter Roast,Online,23,368
+2025-11-23,East,Filter Roast,Online,6,96
+2025-11-23,North,Decaf,Cafe,9,135
+2025-11-23,West,Decaf,Online,7,105
+2025-11-24,South,Filter Roast,Wholesale,53,848
+2025-11-24,West,Espresso Blend,Wholesale,11,198
+2025-11-24,South,Decaf,Online,8,120
+2025-11-24,West,Filter Roast,Cafe,5,80
+2025-11-24,West,Espresso Blend,Wholesale,24,432
+2025-11-24,West,Filter Roast,Online,8,128
+2025-11-24,East,Filter Roast,Wholesale,25,400
+2025-11-25,East,Espresso Blend,Online,2,36
+2025-11-25,South,Espresso Blend,Cafe,18,324
+2025-11-25,West,Espresso Blend,Cafe,4,72
+2025-11-25,North,Decaf,Cafe,14,210
+2025-11-25,East,Cold Brew,Wholesale,5,70
+2025-11-25,South,Cold Brew,Cafe,12,168
+2025-11-25,West,Decaf,Cafe,2,30
+2025-11-26,West,Espresso Blend,Wholesale,11,198
+2025-11-26,South,Espresso Blend,Online,8,144
+2025-11-26,North,Espresso Blend,Online,7,126
+2025-11-26,South,Espresso Blend,Online,18,324
+2025-11-26,South,Filter Roast,Online,5,80
+2025-11-26,South,Cold Brew,Online,4,56
+2025-11-26,South,Espresso Blend,Online,10,180
+2025-11-27,East,Espresso Blend,Online,2,36
+2025-11-27,West,Decaf,Wholesale,5,75
+2025-11-27,West,Filter Roast,Cafe,6,96
+2025-11-27,South,Filter Roast,Online,20,320
+2025-11-27,West,Filter Roast,Wholesale,19,304
+2025-11-27,South,Cold Brew,Online,9,126
+2025-11-27,North,Decaf,Cafe,16,240
+2025-11-28,North,Espresso Blend,Cafe,9,162
+2025-11-28,North,Cold Brew,Online,6,84
+2025-11-28,South,Filter Roast,Wholesale,46,736
+2025-11-28,South,Cold Brew,Online,16,224
+2025-11-28,East,Cold Brew,Cafe,4,56
+2025-11-28,East,Filter Roast,Cafe,2,32
+2025-11-28,North,Filter Roast,Online,16,256
+2025-11-29,East,Espresso Blend,Online,2,36
+2025-11-29,West,Gift Box,Online,11,264
+2025-11-29,West,Gift Box,Wholesale,15,360
+2025-11-29,North,Espresso Blend,Cafe,16,288
+2025-11-29,East,Cold Brew,Wholesale,8,112
+2025-11-29,West,Espresso Blend,Cafe,3,54
+2025-11-29,South,Decaf,Cafe,15,225
+2025-11-30,South,Espresso Blend,Cafe,5,90
+2025-11-30,North,Espresso Blend,Wholesale,16,288
+2025-11-30,West,Cold Brew,Cafe,3,42
+2025-11-30,East,Decaf,Online,8,120
+2025-11-30,West,Filter Roast,Online,2,32
+2025-11-30,North,Decaf,Wholesale,36,540
+2025-11-30,South,Cold Brew,Online,11,154
+2025-12-01,South,Decaf,Online,3,45
+2025-12-01,West,Gift Box,Wholesale,15,360
+2025-12-01,East,Decaf,Online,4,60
+2025-12-01,West,Gift Box,Online,15,360
+2025-12-01,West,Gift Box,Cafe,5,120
+2025-12-01,West,Decaf,Online,8,120
+2025-12-01,West,Cold Brew,Online,1,14
+2025-12-02,North,Cold Brew,Wholesale,15,210
+2025-12-02,South,Cold Brew,Wholesale,3,42
+2025-12-02,South,Espresso Blend,Online,2,36
+2025-12-02,East,Espresso Blend,Wholesale,22,396
+2025-12-02,East,Filter Roast,Online,5,80
+2025-12-02,East,Espresso Blend,Wholesale,29,522
+2025-12-02,North,Espresso Blend,Online,5,90
+2025-12-03,West,Cold Brew,Cafe,6,84
+2025-12-03,East,Espresso Blend,Cafe,5,90
+2025-12-03,North,Espresso Blend,Online,5,90
+2025-12-03,South,Cold Brew,Online,2,28
+2025-12-03,North,Decaf,Wholesale,36,540
+2025-12-03,West,Espresso Blend,Online,5,90
+2025-12-03,East,Filter Roast,Wholesale,14,224
+2025-12-04,East,Decaf,Online,4,60
+2025-12-04,South,Decaf,Online,2,30
+2025-12-04,South,Filter Roast,Online,1,16
+2025-12-04,South,Decaf,Cafe,2,30
+2025-12-04,West,Filter Roast,Cafe,2,32
+2025-12-04,West,Espresso Blend,Online,4,72
+2025-12-04,East,Espresso Blend,Online,10,180
+2025-12-05,West,Filter Roast,Online,3,48
+2025-12-05,West,Gift Box,Cafe,5,120
+2025-12-05,East,Filter Roast,Cafe,8,128
+2025-12-05,North,Filter Roast,Cafe,7,112
+2025-12-05,North,Gift Box,Cafe,19,456
+2025-12-05,South,Decaf,Wholesale,4,60
+2025-12-05,South,Cold Brew,Online,1,14
+2025-12-06,North,Cold Brew,Online,11,154
+2025-12-06,South,Espresso Blend,Online,3,54
+2025-12-06,West,Espresso Blend,Cafe,5,90
+2025-12-06,North,Filter Roast,Cafe,7,112
+2025-12-06,East,Cold Brew,Wholesale,13,182
+2025-12-06,West,Cold Brew,Wholesale,17,238
+2025-12-06,South,Decaf,Wholesale,4,60
+2025-12-07,East,Filter Roast,Cafe,10,160
+2025-12-07,South,Espresso Blend,Online,3,54
+2025-12-07,East,Espresso Blend,Online,4,72
+2025-12-07,North,Espresso Blend,Wholesale,26,468
+2025-12-07,West,Gift Box,Cafe,3,72
+2025-12-07,East,Filter Roast,Online,10,160
+2025-12-07,West,Espresso Blend,Online,5,90
+2025-12-08,South,Cold Brew,Cafe,1,14
+2025-12-08,North,Espresso Blend,Online,12,216
+2025-12-08,West,Filter Roast,Online,8,128
+2025-12-08,West,Espresso Blend,Online,2,36
+2025-12-08,South,Filter Roast,Online,1,16
+2025-12-08,West,Cold Brew,Online,6,84
+2025-12-08,South,Espresso Blend,Cafe,2,36
+2025-12-09,East,Gift Box,Online,9,216
+2025-12-09,West,Espresso Blend,Wholesale,19,342
+2025-12-09,East,Decaf,Online,8,120
+2025-12-09,North,Espresso Blend,Online,14,252
+2025-12-09,North,Espresso Blend,Online,7,126
+2025-12-09,West,Espresso Blend,Online,8,144
+2025-12-09,South,Filter Roast,Cafe,1,16
+2025-12-10,South,Gift Box,Cafe,5,120
+2025-12-10,North,Filter Roast,Online,16,256
+2025-12-10,West,Decaf,Wholesale,14,210
+2025-12-10,South,Gift Box,Cafe,4,96
+2025-12-10,West,Gift Box,Cafe,10,240
+2025-12-10,North,Decaf,Cafe,3,45
+2025-12-10,South,Cold Brew,Online,3,42
+2025-12-11,South,Filter Roast,Wholesale,4,64
+2025-12-11,West,Espresso Blend,Online,4,72
+2025-12-11,West,Cold Brew,Online,1,14
+2025-12-11,North,Espresso Blend,Wholesale,21,378
+2025-12-11,North,Espresso Blend,Wholesale,31,558
+2025-12-11,South,Espresso Blend,Cafe,2,36
+2025-12-11,South,Cold Brew,Cafe,1,14
+2025-12-12,East,Espresso Blend,Cafe,5,90
+2025-12-12,North,Cold Brew,Cafe,6,84
+2025-12-12,West,Cold Brew,Online,2,28
+2025-12-12,North,Decaf,Online,9,135
+2025-12-12,North,Cold Brew,Cafe,10,140
+2025-12-12,West,Espresso Blend,Cafe,2,36
+2025-12-12,South,Espresso Blend,Wholesale,9,162
+2025-12-13,South,Espresso Blend,Cafe,2,36
+2025-12-13,West,Espresso Blend,Online,8,144
+2025-12-13,South,Cold Brew,Wholesale,6,84
+2025-12-13,South,Espresso Blend,Online,3,54
+2025-12-13,South,Filter Roast,Cafe,3,48
+2025-12-13,South,Espresso Blend,Wholesale,7,126
+2025-12-13,East,Cold Brew,Online,2,28
+2025-12-14,West,Espresso Blend,Online,5,90
+2025-12-14,West,Filter Roast,Cafe,2,32
+2025-12-14,South,Filter Roast,Online,1,16
+2025-12-14,West,Espresso Blend,Cafe,5,90
+2025-12-14,South,Filter Roast,Wholesale,11,176
+2025-12-14,North,Filter Roast,Cafe,5,80
+2025-12-14,North,Cold Brew,Wholesale,7,98
+2025-12-15,South,Cold Brew,Online,2,28
+2025-12-15,North,Filter Roast,Cafe,11,176
+2025-12-15,South,Espresso Blend,Online,1,18
+2025-12-15,South,Espresso Blend,Online,2,36
+2025-12-15,South,Cold Brew,Cafe,1,14
+2025-12-15,West,Espresso Blend,Cafe,5,90
+2025-12-15,South,Decaf,Online,3,45
+2025-12-16,South,Cold Brew,Online,2,28
+2025-12-16,North,Filter Roast,Wholesale,47,752
+2025-12-16,East,Filter Roast,Online,11,176
+2025-12-16,South,Decaf,Online,2,30
+2025-12-16,East,Espresso Blend,Cafe,6,108
+2025-12-16,West,Filter Roast,Cafe,4,64
+2025-12-17,North,Filter Roast,Cafe,4,64
+2025-12-17,South,Filter Roast,Cafe,3,48
+2025-12-17,South,Cold Brew,Wholesale,3,42
+2025-12-17,West,Filter Roast,Online,2,32
+2025-12-17,West,Filter Roast,Online,6,96
+2025-12-17,North,Decaf,Wholesale,47,705
+2025-12-17,South,Espresso Blend,Online,2,36
+2025-12-18,South,Filter Roast,Online,3,48
+2025-12-18,South,Espresso Blend,Online,4,72
+2025-12-18,South,Cold Brew,Online,1,14
+2025-12-18,East,Cold Brew,Cafe,8,112
+2025-12-18,South,Cold Brew,Cafe,1,14
+2025-12-18,East,Espresso Blend,Online,10,180
+2025-12-18,North,Espresso Blend,Online,11,198
+2025-12-19,North,Decaf,Cafe,11,165
+2025-12-19,South,Filter Roast,Wholesale,3,48
+2025-12-19,East,Espresso Blend,Online,10,180
+2025-12-19,North,Espresso Blend,Online,12,216
+2025-12-19,South,Cold Brew,Online,1,14
+2025-12-19,West,Filter Roast,Online,7,112
+2025-12-19,South,Cold Brew,Wholesale,8,112
+2025-12-20,East,Cold Brew,Online,2,28
+2025-12-20,West,Espresso Blend,Wholesale,6,108
+2025-12-20,South,Filter Roast,Online,1,16
+2025-12-20,East,Decaf,Online,10,150
+2025-12-20,North,Espresso Blend,Online,16,288
+2025-12-20,North,Espresso Blend,Wholesale,37,666
+2025-12-20,South,Decaf,Online,1,15
+2025-12-21,West,Cold Brew,Online,2,28
+2025-12-21,North,Filter Roast,Cafe,5,80
+2025-12-21,North,Espresso Blend,Cafe,5,90
+2025-12-21,North,Espresso Blend,Online,4,72
+2025-12-21,West,Filter Roast,Wholesale,14,224
+2025-12-21,South,Espresso Blend,Cafe,1,18
+2025-12-21,South,Gift Box,Online,3,72
+2025-12-22,West,Gift Box,Cafe,10,240
+2025-12-22,West,Cold Brew,Online,6,84
+2025-12-22,North,Filter Roast,Wholesale,32,512
+2025-12-22,North,Gift Box,Online,19,456
+2025-12-22,South,Filter Roast,Online,3,48
+2025-12-22,South,Cold Brew,Wholesale,6,84
+2025-12-22,West,Gift Box,Wholesale,20,480
+2025-12-23,South,Filter Roast,Cafe,2,32
+2025-12-23,East,Espresso Blend,Online,4,72
+2025-12-23,West,Cold Brew,Online,3,42
+2025-12-23,West,Cold Brew,Wholesale,6,84
+2025-12-23,East,Espresso Blend,Online,10,180
+2025-12-23,South,Filter Roast,Online,4,64
+2025-12-23,West,Espresso Blend,Cafe,2,36
+2025-12-24,East,Espresso Blend,Cafe,10,180
+2025-12-24,South,Filter Roast,Online,3,48
+2025-12-24,North,Espresso Blend,Online,4,72
+2025-12-24,South,Cold Brew,Wholesale,4,56
+2025-12-24,East,Espresso Blend,Online,2,36
+2025-12-24,East,Cold Brew,Online,6,84
+2025-12-24,West,Cold Brew,Online,5,70
+2025-12-25,South,Espresso Blend,Cafe,1,18
+2025-12-25,East,Cold Brew,Cafe,8,112
+2025-12-25,West,Espresso Blend,Online,3,54
+2025-12-25,East,Filter Roast,Wholesale,18,288
+2025-12-25,North,Filter Roast,Online,4,64
+2025-12-25,North,Espresso Blend,Cafe,11,198
+2025-12-25,South,Cold Brew,Cafe,1,14
+2025-12-26,South,Espresso Blend,Wholesale,9,162
+2025-12-26,South,Filter Roast,Cafe,3,48
+2025-12-26,East,Espresso Blend,Online,6,108
+2025-12-26,East,Espresso Blend,Cafe,5,90
+2025-12-26,North,Cold Brew,Online,11,154
+2025-12-26,North,Filter Roast,Cafe,14,224
+2025-12-26,North,Decaf,Cafe,9,135
+2025-12-27,East,Filter Roast,Online,4,64
+2025-12-27,West,Gift Box,Online,8,192
+2025-12-27,South,Espresso Blend,Online,3,54
+2025-12-27,North,Filter Roast,Online,9,144
+2025-12-27,South,Filter Roast,Online,4,64
+2025-12-27,South,Espresso Blend,Wholesale,9,162
+2025-12-28,South,Espresso Blend,Online,3,54
+2025-12-28,West,Decaf,Online,2,30
+2025-12-28,North,Cold Brew,Cafe,9,126
+2025-12-28,North,Espresso Blend,Cafe,16,288
+2025-12-28,South,Espresso Blend,Cafe,2,36
+2025-12-28,East,Espresso Blend,Cafe,11,198
+2025-12-28,North,Filter Roast,Online,16,256
+2025-12-29,South,Filter Roast,Online,3,48
+2025-12-29,South,Espresso Blend,Online,2,36
+2025-12-29,North,Decaf,Online,9,135
+2025-12-29,North,Filter Roast,Cafe,4,64
+2025-12-29,North,Filter Roast,Cafe,14,224
+2025-12-29,South,Cold Brew,Online,2,28
+2025-12-29,East,Espresso Blend,Online,2,36
+2025-12-30,West,Gift Box,Online,13,312
+2025-12-30,North,Filter Roast,Online,4,64
+2025-12-30,South,Filter Roast,Online,3,48
+2025-12-30,North,Filter Roast,Online,16,256
+2025-12-30,West,Cold Brew,Online,4,56
+2025-12-30,East,Espresso Blend,Cafe,10,180
+2025-12-30,South,Espresso Blend,Cafe,1,18
+2025-12-31,South,Filter Roast,Online,4,64
+2025-12-31,West,Espresso Blend,Cafe,3,54
+2025-12-31,South,Espresso Blend,Online,3,54
+2025-12-31,West,Filter Roast,Online,6,96
+2025-12-31,West,Filter Roast,Cafe,3,48
+2025-12-31,North,Filter Roast,Cafe,14,224
+2025-12-31,West,Cold Brew,Online,3,42

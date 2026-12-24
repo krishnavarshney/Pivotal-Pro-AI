@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pivotal Pro AI. Your spreadsheet, explained.</title>
+<meta name="description" content="Upload a spreadsheet, get a page of charts, and see what changed and where. Free for personal use.">
+<meta name="theme-color" content="#0f6b4f">
+<meta property="og:title" content="Pivotal Pro AI. Your spreadsheet, explained.">
+<meta property="og:description" content="Upload a file. Get a page of charts. See what changed, and where.">
+<meta property="og:image" content="https://krishnavarshney.github.io/Pivotal-Pro-AI/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the demo</a>
+<header>
+  <a class="brand" href="#top"><img src="favicon.svg" width="30" height="30" alt="">Pivotal Pro AI</a>
+  <nav aria-label="Main"><a href="#demo">Try it</a><a href="#film">Film</a><a href="#run">Run it</a><a href="https://github.com/krishnavarshney/Pivotal-Pro-AI">GitHub</a></nav>
+</header>
+
+<main id="top">
+<!-- The opening: 2,528 rows of the sample file become the answer while you scroll -->
+<section class="story" id="story">
+  <div class="stick">
+    <canvas id="rows" aria-hidden="true"></canvas>
+    <div class="ch hero" data-from="-1" data-to=".1">
+      <h1><span class="ln"><b>Your</b></span> <span class="ln"><b>spreadsheet,</b></span> <span class="ln y"><b>explained.</b></span></h1>
+      <p>Upload a file. Get a page of charts.<br>See what changed, and where.</p>
+      <div class="act"><a class="btn" href="#run">Run it yourself</a><a class="btn ghost" href="#film">Watch the film</a></div>
+    </div>
+    <div class="ch" data-from=".25" data-to=".42"><h2>2,528 orders.<br>One coffee shop.</h2></div>
+    <div class="ch" data-from=".47" data-to=".63"><h2 class="r">Then December.</h2><p>42,190 in November. 26,905 in December. Down 36%.</p></div>
+    <div class="ch" data-from=".76" data-to="2"><h2 class="y">It was South.</h2><p>19,436 down to 3,633. The other regions held steady.</p></div>
+  </div>
+</section>
+
+<!-- The app says it itself -->
+<section class="say" id="say" data-p>
+  <h2 class="sr">The app finds the reason</h2>
+  <p class="big" id="sentence">Revenue went from 42,190 in Nov 2025 to 26,905 in Dec 2025. <mark>In Region, South fell most, from 19,436 to 3,633.</mark></p>
+  <p class="note rise">That is the app talking, word for word. No AI wrote it. Every number is counted from the rows of the file, so you don't need an AI key.</p>
+</section>
+
+<!-- The real product tilts up out of the page -->
+<section class="tilt" id="tilt" data-p>
+  <h2 class="split">Drop in a file. Get this.</h2>
+  <div class="floor"><img src="img/dashboard.webp" width="1800" height="1013" alt="A page made from the coffee file: revenue and units with their change in December, revenue by month, by channel, and units by region" loading="lazy"></div>
+</section>
+
+<!-- A working piece -->
+<section class="demo" id="demo">
+  <div class="dh"><h2 class="split">Click a bar. The whole page follows.</h2><p class="rise">This works right here, on the same 2,528 made-up orders. The chart you click keeps its bars, so you can still compare. Click again to undo.</p></div>
+  <div class="board" id="board">
+    <div class="kpi"><span>Revenue</span><strong id="total">423,639</strong><em id="chg"></em></div>
+    <div class="kpi"><span>Units</span><strong id="units">25,401</strong><em id="filters">All orders</em><button id="reset" type="button">Clear filters</button></div>
+    <figure><figcaption>By channel</figcaption><div id="d-channel"></div></figure>
+    <figure class="cols"><figcaption>Revenue by month</figcaption><div id="d-month" class="bars"></div></figure>
+    <figure><figcaption>By region</figcaption><div id="d-region"></div></figure>
+    <figure><figcaption>By product</figcaption><div id="d-product"></div></figure>
+  </div>
+  <p class="sr" aria-live="polite" id="live"></p>
+</section>
+
+<!-- Flight through real charts -->
+<section class="fly" id="fly" data-p>
+  <div class="stick">
+    <div class="space" id="space" role="img" aria-label="Twelve charts made by the app from the same file: area, donut, Sankey, treemap, heatmap, radar, bars with a line, gauge, lines, funnel, stacked bars and box plot"></div>
+    <div class="count"><h2 aria-label="15 chart types"><span id="n">15</span> chart types</h2></div>
+  </div>
+</section>
+
+<!-- Full screens that stack on each other -->
+<section class="stack" id="stack">
+  <h2 class="sr">Everything after the first chart</h2>
+  <article style="--bg:#0f6b4f;--fg:#ffd65a;--tx:#f3efe4"><h3>Pivot</h3><img src="img/pivot.webp" width="1800" height="1013" alt="Pivot table by region, product and channel with subtotals" loading="lazy"><p>Rows, columns, subtotals and grand totals. Open the groups you care about.</p></article>
+  <article style="--bg:#d9731c;--fg:#f3efe4;--tx:#0d1a15"><h3>Join</h3><img src="img/join.webp" width="1800" height="1013" alt="Two files connected by the Region column" loading="lazy"><p>Connect a second file by a column. Repeated rows don't inflate your totals.</p></article>
+  <article style="--bg:#ffd65a;--fg:#0d1a15;--tx:#0d1a15"><h3>Map</h3><img src="img/map-values.webp" width="1800" height="1013" alt="Products sorted into the groups Hot and Iced" loading="lazy"><p>Clean columns, add your own formulas, and sort values into your own groups.</p></article>
+  <article style="--bg:#0d1a15;--fg:#ff9a47;--f:21.8vw;--tx:#f3efe4"><h3>Predict</h3><img src="img/forecast.webp" width="1800" height="1013" alt="Monthly revenue with a three month forecast" loading="lazy"><p>Forecasts and what-if sliders, tested on rows the model hasn't seen.</p></article>
+  <article style="--bg:#f3efe4;--fg:#e2452b;--f:20vw;--tx:#0d1a15"><h3>Present</h3><img src="img/story.webp" width="1800" height="1013" alt="A slide called South is the reason, with a chart by region" loading="lazy"><p>Put the answer on slides with live charts, and show it in the browser.</p></article>
+</section>
+
+<section class="film" id="film" data-p>
+  <div class="frame"><video id="video" src="film.mp4" poster="img/film.webp" preload="none" playsinline aria-label="Product film, 46 seconds, with music"></video>
+  <button id="play" type="button"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Play the film, 46 seconds</button></div>
+</section>
+
+<section class="plain" id="plain">
+  <div class="phone" data-drift="-90"><img src="img/phone.webp" width="780" height="1688" alt="The same page on a phone" loading="lazy"></div>
+  <div class="txt">
+    <h2 class="split">Made for you, not for a data team.</h2>
+    <dl>
+      <div class="rise"><dt>Your rows are worked out in your browser.</dt><dd>100,000 rows pivot in about 0.1 seconds. The server only stores them.</dd></div>
+      <div class="rise"><dt>AI is optional.</dt><dd>Add your own Gemini, OpenAI or Anthropic key, or use Ollama on your computer. Without one, the AI buttons stay hidden.</dd></div>
+      <div class="rise"><dt>It has limits.</dt><dd>Files up to 10 MB compressed. No links to company databases. No password reset by email yet. <a href="https://github.com/krishnavarshney/Pivotal-Pro-AI#known-limits">All known limits</a></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="run" id="run">
+  <h2 class="split">Run it in four lines.</h2>
+  <div class="code rise"><pre id="cmd" tabindex="0">git clone https://github.com/krishnavarshney/Pivotal-Pro-AI.git
+cd Pivotal-Pro-AI
+echo "JWT_SECRET=$(openssl rand -hex 32)" &gt; .env
+docker compose up --build</pre><button id="copy" type="button">Copy</button></div>
+  <p class="rise">Open localhost:3000, make an account and drop in a file. You need Docker. To put it online for free with Render and Neon, follow <a href="https://github.com/krishnavarshney/Pivotal-Pro-AI#publish-it-for-free">these four steps</a>.</p>
+</section>
+</main>
+
+<footer id="foot" data-p>
+  <div class="fl"><a href="https://github.com/krishnavarshney/Pivotal-Pro-AI">Code on GitHub</a><span>Free for personal use</span><span>The coffee orders are made-up sample data</span></div>
+  <p class="giant" aria-label="Pivotal Pro AI"><span aria-hidden="true">Pivotal</span><span aria-hidden="true">Pro AI</span></p>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>
