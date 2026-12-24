@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { Filter, Aperture } from 'lucide-react';
+import { Filter, MousePointerClick } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
@@ -59,7 +59,7 @@ export const GlobalFilterShelf: FC = () => {
                     ))}
                      {crossFilter && (
                          <MotionDiv initial={{opacity:0, scale:0.5}} animate={{opacity:1, scale:1}} exit={{opacity:0, scale:0.5}}>
-                            <div className="group relative">
+                            <div title="From your click on a chart">
                                 <ShelfPill
                                     pill={crossFilter.filter}
                                     index={0}
@@ -68,10 +68,8 @@ export const GlobalFilterShelf: FC = () => {
                                     onClick={() => {}}
                                     onMovePill={() => {}}
                                     onContextMenu={() => {}}
+                                    icon={<MousePointerClick size={14} className="mr-1.5 flex-shrink-0 text-primary" aria-hidden />}
                                 />
-                                 <div className="absolute -top-2 -left-2 p-1 bg-primary text-primary-foreground rounded-full">
-                                    <Aperture size={12} strokeWidth={3}/>
-                                </div>
                             </div>
                          </MotionDiv>
                      )}

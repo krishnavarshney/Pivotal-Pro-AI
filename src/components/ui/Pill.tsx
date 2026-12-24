@@ -1,6 +1,6 @@
 
 
-import { useRef, useEffect, FC, MouseEvent } from 'react';
+import { useRef, useEffect, FC, MouseEvent, ReactNode } from 'react';
 import { useDrag, useDrop, DragSourceMonitor } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 import { Hash, Type, Clock, X, Link } from 'lucide-react';
@@ -53,7 +53,8 @@ export const ShelfPill: FC<{
     onClick: () => void;
     onContextMenu: (e: MouseEvent) => void;
     isNew?: boolean;
-}> = ({ pill: savedPill, index, shelfId, onRemove, onMovePill, onClick, onContextMenu, isNew = false }) => {
+    icon?: ReactNode;
+}> = ({ pill: savedPill, index, shelfId, onRemove, onMovePill, onClick, onContextMenu, isNew = false, icon }) => {
     const { getFieldLabel } = useDashboard();
     const pill = { ...savedPill, simpleName: getFieldLabel(savedPill) };
     const dragRef = useRef<HTMLDivElement>(null);
@@ -98,6 +99,7 @@ export const ShelfPill: FC<{
     return (
         <div ref={dragRef} onClick={onClick} onContextMenu={onContextMenu} className={cn(isNew && 'animate-highlight-pulse rounded-lg')}>
             <Badge variant={pill.type === 'dimension' ? 'dimension' : pill.type === 'measure' ? 'measure' : 'datetime'} className={cn("cursor-grab rounded-lg", isDragging ? 'opacity-30' : '')}>
+                {icon}
                 <span className="truncate">{getPillDisplay()}</span>
                 <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove ${pill.simpleName}`} className="ml-1.5 rounded-full hover:bg-black/20 p-1">
                     <X size={12} />
