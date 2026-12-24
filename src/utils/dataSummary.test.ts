@@ -107,6 +107,13 @@ describe('suggestPage', () => {
         expectSound(source);
     });
 
+    it('lets a click on a bar or a table row filter the page', async () => {
+        const filters = (source: DataSource) => suggestPage(source).widgets.filter(w => w.isCrossFilterSource).map(w => w.chartType);
+        expect(filters(await fromCsv(ORDERS, 'orders.csv'))).toEqual([ChartType.BAR, ChartType.BAR]);
+        const names = Array.from({ length: 60 }, (_, i) => `Name ${i % 30},${i}`).join('\n');
+        expect(filters(await fromCsv(`Customer,Sales\n${names}\n`, 'customers.csv'))).toEqual([ChartType.TABLE]);
+    });
+
     it('picks the category that tells the main number apart best', async () => {
         const rows = Array.from({ length: 40 }, (_v, i) => ({ Even: i % 4 < 2 ? 'a' : 'b', Telling: i % 2 ? 'high' : 'low', Sales: i % 2 ? 100.5 : 1 }));
         expect(titles(fromRows(rows))).toEqual(['Sales', 'Sales by Telling', 'Sales by Even']);

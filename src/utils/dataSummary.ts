@@ -200,6 +200,8 @@ export const suggestPage = (source: DataSource): Pick<DashboardPage, 'name' | 'w
             id: `w${kpis.length + charts.length + 1}`, title: '', chartType, displayMode: chartType === ChartType.TABLE ? 'table' : 'chart',
             shelves: { columns: [], rows: [], values: [], filters: [], ...shelves },
             subtotalSettings: { rows: false, columns: false, grandTotal: true },
+            // A click filters the page. A line has no points to click, and a number has no parts
+            ...((chartType === ChartType.BAR || chartType === ChartType.TABLE) && { isCrossFilterSource: true }),
             ...extra,
         };
         list.push({ ...widget, title: generateTitle(widget) });

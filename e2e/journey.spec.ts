@@ -84,6 +84,8 @@ test('upload two files, join them, filter, and find everything again after a rel
 });
 
 test('upload a file, read its summary, and create the page it suggests', async ({ page }) => {
+    // A bar that is still growing is not under the pointer yet
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await signUp(page);
     await upload(page, csv('visits.csv', 'Day,Region,Product,Sales\n2024-01-05,East,Lamp,10\n2024-03-05,East,Desk,30\n2024-06-30,West,Lamp,5\n2024-06-30,West,Lamp,5\n'));
     await expect(page.getByText('4 rows · 4 columns')).toBeVisible();
@@ -95,6 +97,15 @@ test('upload a file, read its summary, and create the page it suggests', async (
     await expect(grid.getByRole('heading')).toHaveText(['Sales', 'Sales by Day', 'Sales by Product', 'Sales by Region']);
     await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
     await expect(grid.getByRole('figure', { name: /Sales by Region/ })).toHaveAccessibleName(/Highest: East, 40. Lowest: West, 10/);
+
+    // Click the top bar: the whole page shows East. Click it again: everything is back
+    const chart = grid.getByRole('figure', { name: /Sales by Region/ }).locator('canvas');
+    const bars = await chart.boundingBox();
+    const clickBar = (y: number) => page.mouse.click(bars!.x + bars!.width * 0.3, bars!.y + bars!.height * y);
+    await clickBar(0.25);
+    await expect(grid.getByTitle('40', { exact: true })).toBeVisible();
+    await clickBar(0.45);
+    await expect(grid.getByTitle('50', { exact: true })).toBeVisible();
 
     // An empty page is filled, not left behind
     await open(page, 'New page');
