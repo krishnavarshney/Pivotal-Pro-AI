@@ -25,6 +25,8 @@
 - The coffee shots are still photos moved by software. The steam is drawn. See `work/photo/CREDITS.md`.
 - The soundtrack is made by `work/music.py`.
 
+The GIFs are made from the finished film: `brag.gif` is all of it, `docs/images/film.gif` is the short cut in the README. `work/shots-readme.cjs` takes the README screenshots.
+
 ## Build again, in `work/`
 
 1. `bash serve.sh` with a spare database, then `setup.cjs`, `feat.py` and `wall.py` fill it and `rec.cjs` records the clips into `rec/`. The clips are not in git (151 MB).

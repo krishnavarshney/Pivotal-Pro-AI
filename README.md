@@ -1,26 +1,97 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="64" alt="">
+
 # Pivotal Pro AI
 
-Upload a spreadsheet, build charts and pivot tables from it, and arrange them into pages and stories. Free to run for yourself or a small group.
+**Your spreadsheet, explained.**
 
-The sidebar has four groups: Pages, Data, Analyze (Find what changed, Predict, Ask AI) and Present (Stories). Data is one screen with four tabs: Sources, Clean, Join and Browse.
+Upload a file. Get a page of charts. See what changed, and where.
 
-- **Data:** CSV, Excel and JSON APIs. Clean columns, add calculated fields, join files. After an upload, a summary shows rows, dates, empty cells and odd columns, and suggests a page of charts.
-- **Pages:** 15 chart types and pivot tables, page filters, cross-filtering, comments, bookmarks and PDF export. KPI cards show the change against the last period. Templates say how many of their charts fit your data.
-- **Find what changed:** big changes, groups that hold much of a total or are below 0, unusual values and numbers that move together. No AI key needed.
-- **Predict:** linear and logistic regression, forecasts and what-if sliders. These run in your browser and need no AI key.
-- **Themes:** Pivotal Pro, Graphite and Executive, each light or dark, or your own colours.
-- **AI (optional):** chat, suggested charts and summaries with your own Gemini, OpenAI or Anthropic key, with a key the site provides, or with Ollama on your own computer. Until one of these is set up, the app shows "Connect AI" instead of its AI buttons.
+![React 19](https://img.shields.io/badge/React-19-0f6b4f?style=flat-square&logo=react&logoColor=white)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-0f6b4f?style=flat-square&logo=typescript&logoColor=white)
+![NestJS 11](https://img.shields.io/badge/NestJS-11-0f6b4f?style=flat-square&logo=nestjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0f6b4f?style=flat-square&logo=postgresql&logoColor=white)
 
-## Run it on your computer
+[Quick start](#quick-start) · [Features](#features) · [Publish it for free](#publish-it-for-free) · [Known limits](#known-limits)
 
-With Docker:
+<a href="brag-output/brag.mp4"><img src="docs/images/film.gif" width="100%" alt="Short film: coffee sales crash in December, the file is uploaded, a click filters the page, and the app names the South region as the reason"></a>
+
+<sub><a href="brag-output/brag.mp4">Watch the full film with sound</a> (46 seconds)</sub>
+
+</div>
+
+## Why
+
+You have a spreadsheet and a question. You do not have a data team, and you do not want to set up a data warehouse to learn why December was bad.
+
+Pivotal Pro AI is for one person or a small group. It goes from file to charts, says what changed and which group moved most, and lets you present the answer. The charts, findings and forecasts are calculated from your rows, in your browser. None of it needs an AI key.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard.png" alt="A page made from a coffee sales file: two number cards with the change in December, revenue by month, revenue by channel and units by region">
+</picture>
+
+## Features
+
+### Click a bar, the whole page follows
+
+Click South and every other chart shows South only. The chart you clicked keeps all its bars, so you still see the comparison. Click again to undo.
+
+![South is selected, and the cards and charts show only South](docs/images/click-to-filter.png)
+
+### Find what changed
+
+Big changes, groups that make up much of a total, unusual values and numbers that move together. Each finding comes with its numbers and can become a chart.
+
+![A list of findings. The second says revenue fell 36% and that South fell most, from 19,436 to 3,633](docs/images/find-what-changed.png)
+
+### 15 chart types
+
+Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, dual axis, box plot, Sankey and map. Plus pivot tables, number cards and filter controls.
+
+![Twelve charts made from the same file](docs/images/charts.png)
+
+### And the rest of the work
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/pivot.png" alt="Pivot table by region, product and channel"><br><b>Pivot tables</b><br>Rows, columns, subtotals and grand totals. Open and close groups.</td>
+<td width="50%" valign="top"><img src="docs/images/join.png" alt="Two files joined on Region"><br><b>Joins</b><br>Connect two files by a column. Repeated rows do not inflate your totals.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean and map</b><br>Clean columns, add calculated fields, sort values into your own groups.</td>
+<td valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/images/story.png" alt="A slide called South is the reason, with a chart"><br><b>Stories</b><br>Slides with your charts on them. Present in the browser.</td>
+<td valign="top" align="center"><img src="docs/images/phone.png" width="200" alt="The same page on a phone"><br><b>On your phone</b><br>Pages work on small screens, in light and dark.</td>
+</tr>
+</table>
+
+**Also included:** CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, bookmarks, PDF export, and three themes or your own colours.
+
+**AI is optional.** Chat, suggested charts and written summaries work with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer. Until one is set up, the app shows "Connect AI" instead of its AI buttons.
+
+<sub>The coffee sales in the pictures are made-up sample data.</sub>
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-docker/).
 
 ```bash
-cp .env.example .env      # then fill in JWT_SECRET
-docker compose up --build # http://localhost:3000
+git clone https://github.com/krishnavarshney/Pivotal-Pro-AI.git
+cd Pivotal-Pro-AI
+cp .env.example .env        # then set JWT_SECRET, see below
+docker compose up --build   # http://localhost:3000
 ```
 
-For development you need Node 22 and Postgres:
+`JWT_SECRET` signs the logins. `openssl rand -hex 32` makes a good one.
+
+Create an account and upload a file. No file at hand? Try [`coffee-orders.csv`](brag-output/work/coffee-orders.csv), the one in the pictures.
+
+<details>
+<summary><b>Run it for development</b> (Node 22 and Postgres)</summary>
 
 ```bash
 npm install
@@ -28,6 +99,16 @@ cp .env.example backend/.env   # then fill in JWT_SECRET
 npm run migrate -w backend
 npm run dev                    # http://localhost:5173
 ```
+
+Check a change:
+
+```bash
+npm run typecheck && npm run lint && npm test
+npm run test:e2e       # API tests. Empties the database in DATABASE_URL, so give it a separate one.
+npm run build && npm run test:journey   # a real browser going through the app
+```
+
+</details>
 
 ## Publish it for free
 
@@ -43,13 +124,21 @@ What free means in practice:
 - Do not use Render's own free Postgres. It is deleted after 30 days.
 - Leave `GEMINI_API_KEY` empty unless you want to pay for everyone's AI use.
 
-## Check a change
+## How it works
 
-```bash
-npm run typecheck && npm run lint && npm test
-npm run test:e2e       # API tests. Empties the database in DATABASE_URL, so give it a separate one.
-npm run build && npm run test:journey   # a real browser going through the app
+```mermaid
+flowchart LR
+  F[CSV, Excel, JSON API] --> B
+  subgraph B[Your browser]
+    E[Filters, pivots, joins, findings, models] --> C[Charts, tables, stories]
+  end
+  B <-->|save and load| S[One Node server: React app and NestJS API]
+  S <--> P[(Postgres)]
 ```
+
+- **The browser does the calculating.** 100,000 rows pivot in about 0.1 seconds, and the free server stays small.
+- **One server, one database.** Nothing else to run.
+- **Each account sees only its own data.** AI keys are stored encrypted and shown masked.
 
 ## Known limits
 
@@ -60,4 +149,15 @@ npm run build && npm run test:journey   # a real browser going through the app
 - Changing a password does not sign out other devices. They stay signed in for up to 7 days.
 - There is no password reset by email. An admin cannot recover a password either.
 
-[AGENTS.md](AGENTS.md) explains the code.
+## Read more
+
+| | |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | How the code is organised and its rules |
+| [DECISIONS.md](DECISIONS.md) | Why it is built this way |
+| [WORKFLOWS.md](WORKFLOWS.md) | How to make a change |
+| [PRODUCT.md](PRODUCT.md) | Who it is for, and what it will not do |
+
+## Licence
+
+Free for personal use. No open-source licence has been chosen yet.

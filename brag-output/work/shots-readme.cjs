@@ -1,0 +1,19 @@
+// README screenshots of the running app (see serve.sh, setup.cjs). STATE=signin.json node shots-readme.cjs
+const {chromium}=require('playwright');const D='../../docs/images/';require('fs').mkdirSync(D,{recursive:true});
+(async()=>{const b=await chromium.launch();
+const open=async(dark,vp={width:1440,height:810})=>{const c=await b.newContext({viewport:vp,deviceScaleFactor:2,storageState:process.env.STATE,colorScheme:dark?'dark':'light'});const p=await c.newPage();p.setDefaultTimeout(9000);await p.goto('http://localhost:3300');await p.waitForTimeout(2500);return p};
+const p=await open();const w=ms=>p.waitForTimeout(ms),B=n=>p.getByRole('button',{name:n,exact:true}).first();const snap=async n=>{await p.screenshot({path:D+n+'.png'});console.log(n)};
+const page=async n=>{await B(n).click();await p.mouse.move(1435,805);await w(2500)};
+const run={
+async dashboard(){await page('coffee-orders');await snap('dashboard')},
+async click(){await page('coffee-orders');await p.mouse.click(1089,534);await w(2000);await snap('click-to-filter')},
+async charts(){await p.setViewportSize({width:1680,height:1500});await page('Every chart');await w(1500);const q=await p.locator('#dashboard-grid').boundingBox();await p.screenshot({path:D+'charts.png',clip:q});console.log('charts');await p.setViewportSize({width:1440,height:810})},
+async pivot(){await page('Sales by region');await snap('pivot')},
+async found(){await page('Find what changed');await snap('find-what-changed')},
+async predict(){await page('Predict');await p.getByText('Time Series Forecasting').click();await p.getByLabel('Field to predict').selectOption({label:'Revenue'});await p.locator('label',{hasText:'Date'}).click();await B('Run model').click();await w(2500);await B('Charts').click();await w(2500);await snap('forecast')},
+async story(){await page('Stories');await p.getByRole('button',{name:'Present',exact:true}).click();await w(1500);await p.getByRole('button',{name:'Next slide'}).click();await w(2500);await snap('story')},
+async map(){await page('Data');await B('Clean').click();await w(1200);await p.getByRole('button',{name:'Categorical field'}).click();const d=p.getByRole('dialog');await d.getByPlaceholder('New field name').fill('Drink');await d.locator('select').first().selectOption({label:'Product'});await w(500);for(const[g,vs]of[['Hot',['Espresso Blend','Filter Roast','Decaf']],['Iced',['Cold Brew']]]){await d.getByPlaceholder('New group name...').fill(g);await d.getByPlaceholder('New group name...').press('Enter');await w(100);await d.getByText(g,{exact:true}).last().click();for(const v of vs)await d.locator('div.rounded-md',{has:p.getByText(v,{exact:true})}).last().getByRole('checkbox').click();await d.getByRole('button',{name:/Assign/}).click();await w(200)}await w(500);await snap('map-values')},
+async join(){await page('Data');if(!(await p.getByText('region-targets.csv').count())){await p.locator('input[type=file]').setInputFiles('region-targets.csv');await w(2000)}await p.getByRole('button',{name:'Dismiss'}).first().click().catch(()=>{});await B('Join').click();await w(1500);await p.getByRole('complementary',{name:'Joins'}).getByRole('button',{name:'Join',exact:true}).click().catch(()=>{});await w(6500);await snap('join')},
+async phone(){const q=await open(false,{width:390,height:844});await q.getByText('coffee-orders',{exact:true}).first().click();await q.waitForTimeout(3500);await q.screenshot({path:D+'phone.png'})},
+async dark(){const mode=async()=>{await p.keyboard.press('Control+k');await p.keyboard.type('Switch between light');await w(400);await p.getByText('Switch between light and dark').first().click();await w(1500)};await page('coffee-orders');await mode();await p.mouse.move(1435,805);await w(1500);await snap('dashboard-dark');await mode()}};
+for(const k of process.argv.slice(2))await run[k]().catch(e=>console.error(k,e.message.slice(0,300)));await b.close()})()
