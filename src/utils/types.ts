@@ -164,6 +164,10 @@ export enum ChartType {
     SANKEY = 'Sankey',
     MAP = 'Map',
     BUBBLE = 'Bubble',
+    SLOPE = 'Slope',
+    CALENDAR = 'Calendar',
+    RIDGELINE = 'Ridgeline',
+    WAFFLE = 'Waffle',
 }
 
 export interface TableSettings {
@@ -465,7 +469,10 @@ export type ProcessedData =
     | { type: 'loading', message?: string }
     | { type: 'nodata', message: string }
     | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend, dateField?: string, goal?: { share?: number, text: string, title?: string } }
-    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string, goal?: number, notes?: string[] }
+    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string, goal?: number, notes?: string[],
+        /** The two periods of a slope chart */ periods?: { field: string, from: string, to: string },
+        /** What the axis of a ridgeline covers */ range?: [number, number],
+        /** The small groups together, which stand for no single value */ restIndex?: number }
     | { type: 'sankey', nodes: { name: string }[], links: { source: string, target: string, value: number }[] }
     | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[], notes?: string[] }
     | { type: 'heatmap', rowLabels: string[], colLabels: string[], data: (number | null)[][], valuePill: Pill };

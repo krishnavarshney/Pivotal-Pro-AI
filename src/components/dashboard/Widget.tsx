@@ -1,6 +1,6 @@
 import React, { FC, useState, useRef, MouseEvent, KeyboardEvent } from 'react';
 import { 
-    Pencil, Share2, GripVertical, BarChart, Table, ChevronDown 
+    Pencil, GripVertical, BarChart, Table, ChevronDown 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -8,6 +8,7 @@ import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cn } from '../ui/utils';
 import { Tooltip } from '../ui/Tooltip';
+import { ChartIcon } from '../ui/chartIcons';
 import { Popover } from '../ui/Popover';
 import { DataProcessor } from '../common/DataProcessor';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -19,29 +20,6 @@ import { FilterControlWidget } from './FilterControlWidget';
 import { WidgetMenu } from './WidgetMenu';
 
 const MotionDiv = motion.div;
-
-import { 
-    LineChart, AreaChart, PieChart, AppWindow, Dot, Grid, 
-    BarChartHorizontal, Construction, Box, Filter, Radar, GaugeCircle 
-} from 'lucide-react';
-
-const localChartIcons: Record<string, React.ReactElement> = {
-    [ChartType.BAR]: <BarChart size={20} />,
-    [ChartType.LINE]: <LineChart size={20} />,
-    [ChartType.AREA]: <AreaChart size={20} />,
-    [ChartType.PIE]: <PieChart size={20} />,
-    [ChartType.SCATTER]: <AppWindow size={20} />,
-    [ChartType.BUBBLE]: <Dot size={20} />,
-    [ChartType.TABLE]: <Table size={20} />,
-    [ChartType.TREEMAP]: <Grid size={20} />,
-    [ChartType.DUAL_AXIS]: <BarChartHorizontal size={20} />,
-    [ChartType.HEATMAP]: <Construction size={20} />,
-    [ChartType.BOXPLOT]: <Box size={20} />,
-    [ChartType.FUNNEL]: <Filter size={20} />,
-    [ChartType.SANKEY]: <Share2 size={20} />,
-    [ChartType.RADAR]: <Radar size={20} />,
-    [ChartType.GAUGE]: <GaugeCircle size={20} />,
-};
 
 export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     const { 
@@ -147,7 +125,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                                     onClose={() => setChartTypePopoverOpen(false)}
                                     trigger={
                                         <button onClick={(e) => { e.stopPropagation(); setChartTypePopoverOpen(true); }} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1" aria-label="Change chart type">
-                                            {localChartIcons[widget.chartType]}
+                                            <ChartIcon type={widget.chartType} />
                                             <ChevronDown size={12} />
                                         </button>
                                     }

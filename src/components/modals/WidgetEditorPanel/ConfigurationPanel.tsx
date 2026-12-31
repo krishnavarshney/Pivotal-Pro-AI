@@ -414,7 +414,7 @@ export const ConfigurationPanel: React.FC = () => {
                                         }}
                                         canDrop={shelf.canDrop}
                                     />
-                                        {(shelf.id === 'rows' || shelf.id === 'columns') && !isBubbleOrScatter && (localWidget.shelves[shelf.id] || []).map((pill, index) => pill.type === FieldType.DATETIME && (
+                                        {(shelf.id === 'rows' || shelf.id === 'columns') && !isBubbleOrScatter && (localWidget.shelves[shelf.id] || []).map((pill, index) => pill.type === FieldType.DATETIME && localWidget.chartType !== ChartType.CALENDAR && (
                                             <label key={pill.id} className="mt-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
                                                 <span className="truncate">Group {pill.simpleName} by</span>
                                                 <select

@@ -2,8 +2,8 @@ import { FC, memo, useEffect, useMemo, useRef } from 'react';
 import _ from 'lodash';
 import ReactECharts from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
-import { BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart } from 'echarts/charts';
-import { DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent } from 'echarts/components';
+import { BarChart, BoxplotChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart } from 'echarts/charts';
+import { CalendarComponent, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent, VisualMapContinuousComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { getPalette } from '../../utils/chartColors';
@@ -14,10 +14,11 @@ import { fadeOthers } from '../../utils/chartSelection';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { chartSurface } from '../../utils/theme';
 import { ChartType, ProcessedData, ThemeConfig, WidgetState } from '../../utils/types';
+import { drawExtra, EXTRA_CHARTS } from './extraCharts';
 
 echarts.use([
-    BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart,
-    DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent, CanvasRenderer,
+    BarChart, BoxplotChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart,
+    CalendarComponent, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent, VisualMapContinuousComponent, CanvasRenderer,
 ]);
 
 interface ChartProps {
@@ -80,12 +81,14 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
         return (value: any) => formatValue(value, pill?.formatting || { decimalPlaces: 0 }, pill?.aggregation);
     };
 
-    const itemsWithLegend = chartType === ChartType.PIE || chartType === ChartType.FUNNEL;
+    const itemsWithLegend = [ChartType.PIE, ChartType.FUNNEL, ChartType.WAFFLE].includes(chartType);
     const hasLegend = chartSettings?.showLegend !== false && chartType !== ChartType.TREEMAP && chartType !== ChartType.GAUGE && (datasets.length > 1 || itemsWithLegend);
     const position = chartSettings?.legendPosition || 'bottom';
     const hasZoom = hasAxes && !isPoints && labels.length > maxVisible;
     // A line stays readable with many points, bars do not
     const isLine = chartType === ChartType.LINE || chartType === ChartType.AREA;
+    // A long line gets a small copy of itself, to pick a part from. Of several lines it would show only one.
+    const stripHeight = isLine && !isHorizontal ? 32 : 16;
     const legend = {
         show: hasLegend,
         type: 'scroll', icon: 'circle', itemWidth: 10, itemHeight: 10,
@@ -95,7 +98,12 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
         ...(position === 'left' && { left: 0, top: 'middle', orient: 'vertical' }),
         ...(position === 'right' && { right: 0, top: 'middle', orient: 'vertical' }),
     };
-    const legendSpace = (side: string) => (hasLegend && position === side ? (side === 'left' || side === 'right' ? 130 : 30) : 0);
+    const legendSpace = (side: string) => (hasLegend && position === side ? (side === 'left' || side === 'right' ? 130 : chartType === ChartType.WAFFLE ? 48 : 30) : 0);
+
+    if (EXTRA_CHARTS.includes(chartType)) {
+        const extra = drawExtra({ data, palette: base.color, theme, format: formatFor(0), hasLegend: chartSettings?.showLegend !== false, legendSpace, safe });
+        return { ...base, ...extra, tooltip: { ...base.tooltip, trigger: 'item', ...extra.tooltip }, legend: { ...legend, ...extra.legend, show: hasLegend && Boolean(extra.legend) } };
+    }
 
     const axisText = { color: theme.muted, hideOverlap: true };
     const splitLine = { show: chartSettings?.showGrid !== false, lineStyle: { color: theme.line } };
@@ -198,12 +206,17 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
     return {
         ...base, tooltip, legend, ...axes, series,
         ...(hasAxes && {
-            grid: { top: 16 + legendSpace('top'), right: 16 + legendSpace('right') + (hasZoom && isHorizontal ? 24 : 0), left: 8 + legendSpace('left') + (isPoints ? 24 : 0), bottom: 8 + legendSpace('bottom') + (hasZoom && !isHorizontal ? 28 : 0) + (isPoints ? 24 : 0), containLabel: true },
+            grid: { top: 16 + legendSpace('top'), right: 16 + legendSpace('right') + (hasZoom && isHorizontal ? 24 : 0), left: 8 + legendSpace('left') + (isPoints ? 24 : 0), bottom: 8 + legendSpace('bottom') + (hasZoom && !isHorizontal ? stripHeight + 14 : 0) + (isPoints ? 24 : 0), containLabel: true },
         }),
         ...(hasZoom && {
             dataZoom: [{
-                type: 'slider', ...(hasDates && !isLine ? { start: 100 - (maxVisible / labels.length) * 100, end: 100 } : { start: 0, end: isLine ? 100 : (maxVisible / labels.length) * 100 }), brushSelect: false, showDetail: false, borderColor: theme.line,
-                ...(isHorizontal ? { yAxisIndex: 0, right: legendSpace('right'), width: 16 } : { xAxisIndex: 0, bottom: 4 + legendSpace('bottom'), height: 16 }),
+                type: 'slider', ...(hasDates && !isLine ? { start: 100 - (maxVisible / labels.length) * 100, end: 100 } : { start: 0, end: isLine ? 100 : (maxVisible / labels.length) * 100 }), brushSelect: isLine, showDetail: false, borderColor: theme.line,
+                ...(isLine && {
+                    showDataShadow: datasets.length === 1, dataBackground: { lineStyle: { color: theme.muted, opacity: 0.6 }, areaStyle: { color: theme.muted, opacity: 0.15 } },
+                    selectedDataBackground: { lineStyle: { color: base.color[0], opacity: 1 }, areaStyle: { color: base.color[0], opacity: 0.25 } }, fillerColor: 'rgba(125, 140, 170, 0.12)',
+                    moveHandleSize: 5, moveHandleStyle: { color: theme.muted, opacity: 0.35 }, emphasis: { moveHandleStyle: { color: theme.muted, opacity: 0.7 } }, handleStyle: { color: theme.panel, borderColor: theme.muted },
+                }),
+                ...(isHorizontal ? { yAxisIndex: 0, right: legendSpace('right'), width: 16 } : { xAxisIndex: 0, bottom: (isLine ? 10 : 4) + legendSpace('bottom'), height: stripHeight }),
             }],
         }),
     };
@@ -229,8 +242,10 @@ export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, selected =
         const indexOf = (params: any): number | null => {
             // One shape per measure, so a click does not say which category
             if (widget.chartType === ChartType.RADAR) return null;
-            // Points have one series per category, every other chart has one item per category
-            return widget.chartType === ChartType.SCATTER || widget.chartType === ChartType.BUBBLE ? params.seriesIndex : params.dataIndex;
+            // Points and squares have one series per category, every other chart has one item per category
+            if ([ChartType.SCATTER, ChartType.BUBBLE, ChartType.WAFFLE].includes(widget.chartType)) return params.seriesIndex;
+            // The days of a calendar are spread over its years
+            return params.data?.index ?? params.dataIndex;
         };
         return {
             click: (params: any) => onElementClick(indexOf(params)),

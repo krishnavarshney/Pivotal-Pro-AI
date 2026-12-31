@@ -1,6 +1,6 @@
 # Arc components: what to use and where
 
-> **Status, 31 December 2026:** steps 1 to 3 are built, step 4 is open. Changes on the way: from the file dropzone only the drawing was used, the password field has no strength meter, the date picker shows one month in our own popover, the slider under the bars is still `rc-slider`, and the storage meter is on the Data screen instead of in the settings. `DECISIONS.md` says why.
+> **Status, 31 December 2026:** all four steps are built. Changes on the way: from the file dropzone only the drawing was used, the password field has no strength meter, the date picker shows one month in our own popover, the slider under the bars is still `rc-slider`, the storage meter is on the Data screen instead of in the settings, and the strip under a long chart with several lines is empty, since it could show only one of them. `DECISIONS.md` says why.
 
 [Arc](https://uiarc.dev) is a React library with motion built in. 124 components and 15 blocks are free under MIT, which fits this public repository as long as the notice comes along. The rest is Arc Pro and stays out: its licence does not allow sharing the source.
 

@@ -697,7 +697,8 @@ test('a connected address refreshes, asks before a column goes missing, and can 
     answer = { json: { result: { items: rows }, next: '/orders?page=2' } };
     nextPage = { json: { result: { items: rows.map(row => ({ ...row, amount: row.amount + 30 })) }, next: null } };
     await refresh();
-    await expect(page.getByText('6 rows').first()).toBeVisible();
+    // The list shows the new number of rows a moment before the app opens the summary
+    await expect(page.getByText('2 more rows, 6 in total.')).toBeVisible();
     await seePage('210');
     answer = { json: { result: { items: rows }, has_more: true } };
     await refresh();
@@ -815,4 +816,45 @@ test('the first steps tick when they happen, and storage shows what fills it', a
     await page.reload();
     await expect(page.getByRole('button', { name: 'New page' }).first()).toBeVisible();
     await expect(steps).toBeHidden();
+});
+
+test('slope, calendar, ridgeline and waffle show the data, and a click on a square filters the page', async ({ page }) => {
+    const rows = ['2022', '2023'].flatMap(year => Array.from({ length: 12 }, (_, m) => `${year}-${String(m + 1).padStart(2, '0')}`)
+        .flatMap(month => [`${month}-01,East,${month < '2023' ? 10 : 20}`, `${month}-28,East,10`, `${month}-28,West,5`]));
+    await signUp(page);
+    await upload(page, csv('sales.csv', `Day,Region,Sales\n${rows.join('\n')}\n`));
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    const editor = page.getByRole('dialog', { name: 'New widget' });
+    for (const field of ['Day', 'Region', 'Sales']) await editor.getByLabel(`Select ${field}`, { exact: true }).click();
+    const picture = editor.getByRole('figure');
+    let current = 'Bar';
+    const show = async (type: string, says: RegExp) => {
+        await editor.getByRole('button', { name: current, exact: true }).first().click();
+        await page.getByRole('button', { name: type, exact: true }).last().click();
+        current = type;
+        await expect(picture).toHaveAccessibleName(says);
+    };
+    await show('Slope', /slope chart\. 2022 to 2023: East from 240 to 360, West from 60 to 60\./);
+    await show('Calendar', /calendar chart\. 48 points\. Highest: .*, 20\. Lowest: .*, 10\./);
+    await editor.getByLabel('Select Day', { exact: true }).click();
+    await show('Ridgeline', /ridgeline chart/);
+    await show('Waffle', /waffle chart\. 2 points\. Highest: East, 600\. Lowest: West, 120\./);
+    await editor.getByRole('button', { name: 'Settings' }).click();
+    await editor.getByText('Enable cross-filtering').click();
+    await editor.getByRole('button', { name: 'Save Widget' }).click();
+    await expect(editor).toBeHidden();
+
+    await page.getByRole('button', { name: 'Change page mode' }).click();
+    await page.getByText('Edit mode').click();
+    await page.getByRole('button', { name: 'New widget' }).click();
+    await addTable(page, ['Region', 'Sales']);
+    await total(page, '720');
+    const squares = (await page.getByRole('figure').locator('canvas').boundingBox())!;
+    // The first group starts on the left, in the middle of the height. The gap between two squares is not a square.
+    await expect(async () => {
+        await page.mouse.click(squares.x + squares.width * 0.3, squares.y + (squares.height - 48) / 2);
+        await total(page, '600');
+    }).toPass({ timeout: 10_000 });
 });

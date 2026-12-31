@@ -46,9 +46,9 @@ Big changes, groups that make up much of a total, unusual values and numbers tha
 
 ![A list of findings. The second says revenue fell 36% and that South fell most, from 19,436 to 3,633](docs/images/find-what-changed.png)
 
-### 15 chart types
+### 18 chart types
 
-Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, dual axis, box plot, Sankey and map. Plus pivot tables, number cards and filter controls.
+Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, dual axis, box plot, Sankey, slope, calendar, ridgeline and waffle. Plus pivot tables, number cards and filter controls.
 
 ![Twelve charts made from the same file](docs/images/charts.png)
 

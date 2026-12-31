@@ -153,11 +153,13 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
 
     const dimensions = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])];
     const drillDepth = widget.drillPath?.length || 0;
-    const canDrill = dimensions.length > drillDepth + 1;
+    // A slope and a calendar need their date, so opening a level must leave it
+    const drillable = widget.chartType === ChartType.CALENDAR ? [] : widget.chartType === ChartType.SLOPE ? dimensions.filter(p => p.type !== FieldType.DATETIME) : dimensions;
+    const canDrill = drillable.length > drillDepth + 1;
 
     /** The field and value behind a clicked bar, slice or point. */
     const readPoint = (index: number | null | undefined): { pill: Pill; value: any } | null => {
-        if (index == null || data.type !== 'chart') return null;
+        if (index == null || data.type !== 'chart' || index === data.restIndex) return null;
         const isScatter = widget.chartType === ChartType.SCATTER || widget.chartType === ChartType.BUBBLE;
         const pill = isScatter ? widget.shelves.category?.[0] : dimensions.find(p => p.name === data.axisField) ?? dimensions[drillDepth];
         const value = data.labels[index];
@@ -209,6 +211,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
                 onClick: () => saveWidget({ ...widget, drillPath: [...(widget.drillPath || []), { fieldName: pill.name, value }] }),
             },
             ...(canExplainHere && before && data.type === 'chart' && data.labels.includes(before) ? [{ label: `Explain change from ${formatPeriod(before)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: pill.name, from: before, to: value }) }] : []),
+            ...(canExplainHere && data.type === 'chart' && data.periods ? [{ label: `Explain change from ${formatPeriod(data.periods.from)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: data.periods!.field, from: data.periods!.from, to: data.periods!.to }) }] : []),
             { label: '---', onClick: () => {} },
             { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
             { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) },

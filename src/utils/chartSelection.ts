@@ -8,7 +8,11 @@ export const fadeOthers = (series: any[], selected: number): any[] => {
     return series.map((one, seriesIndex) => {
         // Points have one series per category, every other chart has one item per category
         if (one.type === 'scatter') return { ...one, itemStyle: { ...one.itemStyle, opacity: seriesIndex === selected ? 0.7 : 0.15 } };
-        const data = one.data?.map((item: any, index: number) => {
+        // A share of 100 squares, one series per group for the legend
+        if (one.isOneItem) return { ...one, itemStyle: { ...one.itemStyle, opacity: seriesIndex === selected ? 1 : FADED } };
+        const data = one.data?.map((item: any, place: number) => {
+            // The days of a calendar are spread over its years
+            const index = item?.index ?? place;
             const full = _.isPlainObject(item) ? item : { value: item };
             return { ...full, itemStyle: { ...full.itemStyle, opacity: index === selected ? 1 : FADED } };
         });

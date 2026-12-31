@@ -23,3 +23,9 @@ it('changes nothing without a selection', () => {
     const series = [{ type: 'bar', data: [1] }];
     expect(fadeOthers(series, -1)).toBe(series);
 });
+
+it('knows a day by its number, and squares by their group', () => {
+    const [first, second] = fadeOthers([{ type: 'heatmap', data: [{ value: ['2022-01-01', 1], index: 0 }] }, { type: 'heatmap', data: [{ value: ['2023-01-01', 2], index: 1 }] }], 1);
+    expect([...opacities(first.data), ...opacities(second.data)]).toEqual([0.3, 1]);
+    expect(fadeOthers([{ isOneItem: true, data: [[0]] }, { isOneItem: true, data: [[1]] }], 1).map(one => one.itemStyle.opacity)).toEqual([0.3, 1]);
+});

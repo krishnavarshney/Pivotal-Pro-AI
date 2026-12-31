@@ -83,7 +83,7 @@ const toRecords = (data: ProcessedData): Record<string, any>[] => {
         const row: Record<string, any> = { Category: label };
         for (const ds of data.datasets) {
             const value = ds.data[i];
-            if (value && typeof value === 'object') Object.assign(row, value);
+            if (value && typeof value === 'object') Object.assign(row, _.omit(value, 'shape'));
             else row[ds.label] = value;
         }
         return row;
@@ -96,7 +96,9 @@ export const toGrid = (data: ProcessedData, saved: WidgetState): Grid | null => 
     if (data.type === 'table') return data.rows.length > 0 ? tableToGrid(data, widget) : null;
     const records = toRecords(data);
     if (records.length === 0) return null;
-    const names = [...new Set(records.flatMap(record => Object.keys(record)))];
+    const found = [...new Set(records.flatMap(record => Object.keys(record)))];
+    // A column called 2024 would otherwise come before the names
+    const names = 'Category' in records[0] ? ['Category', ..._.without(found, 'Category')] : found;
     const pills = [...(widget.shelves.values || []), ...(widget.shelves.values2 || [])];
     return {
         headers: [names.map(label => ({ label, colSpan: 1, rowSpan: 1 }))],

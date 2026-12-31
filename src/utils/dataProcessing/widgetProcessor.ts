@@ -2,11 +2,12 @@ import _ from 'lodash';
 import { AggregationType, DateGrain, FieldType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
 import { Accumulator, accumulateField, CountedPill, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
 import { getFieldFacts } from './blending';
-import { calculate, CALCULATIONS, canCalculate, describePartial, findCalculationProblem, keyOf, nameValues } from './calculations';
+import { calculate, CALCULATIONS, canCalculate, canRun, describePartial, findCalculationProblem, keyOf, nameValues } from './calculations';
 import { applyFilters, isInGroup } from './filtering';
 import { formatValue } from './formatting';
-import { fillPeriods, formatPeriod, suggestGrain, toPeriod } from './periods';
+import { fillPeriods, formatPeriod, grainOf, suggestGrain, toPeriod } from './periods';
 import { compareWithGoal, findGoalLine } from './goals';
+import { quantile, toRidge } from './shapes';
 import { findPartial, findTrend } from './trend';
 
 type Row = Record<string, any>;
@@ -64,6 +65,20 @@ interface Origin {
 const findPartialFor = (pills: Pill[], axis: Pill | undefined, grain: DateGrain, rows: Row[]) =>
     (axis && pills.some(pill => pill.calculation && CALCULATIONS[pill.calculation].needsDates) ? findPartial(rows.map(row => toGroupValue(row[axis.name])), grain) : new Set<string>());
 
+/** The two ends of a slope: the first and the last complete period. */
+const findEnds = (dates: any[], grain: DateGrain) => {
+    const all = _.sortBy(_.uniq(dates.map(date => toPeriod(date, grain))).filter(period => grainOf(period) === grain));
+    const partial = findPartial(dates, grain);
+    const complete = all.filter(period => !partial.has(period));
+    return { all, partial, complete };
+};
+
+/** Years when there are two of them, so that a slope does not compare a January with a December. */
+const suggestSlopeGrain = (dates: any[]): DateGrain => {
+    const known = _.uniq(dates);
+    return (['year', 'quarter', 'month', 'week'] as const).find(grain => findEnds(known, grain).complete.length > 1) ?? suggestGrain(known);
+};
+
 const HAS_TIME_AXIS = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.DUAL_AXIS];
 
 /** The date fields of a widget and the period each one is grouped by. */
@@ -72,8 +87,13 @@ const findGrains = (rows: Row[], { shelves }: WidgetState, chartType: ChartType)
     if (chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE) return grains;
     for (const pill of [...(shelves.rows || []), ...(shelves.columns || [])]) {
         if (pill.type !== FieldType.DATETIME) continue;
+        if (chartType === ChartType.CALENDAR) {
+            grains.set(pill.name, 'day');
+            continue;
+        }
         const chosen = pill.dateGrain ?? 'exact';
-        const grain = chosen === 'exact' && chartType !== ChartType.TABLE ? suggestGrain(rows.map(row => toGroupValue(row[pill.name]))) : chosen;
+        const suggest = chartType === ChartType.SLOPE ? suggestSlopeGrain : suggestGrain;
+        const grain = chosen === 'exact' && chartType !== ChartType.TABLE ? suggest(rows.map(row => toGroupValue(row[pill.name]))) : chosen;
         if (grain !== 'exact') grains.set(pill.name, grain);
     }
     return grains;
@@ -92,7 +112,7 @@ const groupDates = (rows: Row[], { shelves }: WidgetState, grains: Map<string, D
 };
 
 /** One ring or one funnel has room for a single field. */
-const HAS_ONE_FIELD = [ChartType.PIE, ChartType.FUNNEL, ChartType.BOXPLOT];
+const HAS_ONE_FIELD = [ChartType.PIE, ChartType.FUNNEL, ChartType.BOXPLOT, ChartType.RIDGELINE, ChartType.WAFFLE];
 
 /** Ticking fields fills Rows first and then Columns. These charts take the fields in that order. */
 const fieldsInOrder = ({ shelves }: WidgetState): Pill[] => [...(shelves.rows || []), ...(shelves.columns || [])];
@@ -103,7 +123,7 @@ export const generateTitle = ({ chartType, displayMode, shelves }: WidgetState):
     const nameOf = (pill: Pill) => (pill.calculation && canCalculate({ displayMode, chartType }) ? CALCULATIONS[pill.calculation].label(pill.simpleName) : `${AGGREGATION_WORDS[pill.aggregation] ?? `${_.capitalize(pill.aggregation)} of `}${pill.simpleName}`);
     const values = [...(shelves.values || []), ...(shelves.values2 || [])].map(nameOf).join(' and ');
     const all = [...(shelves.rows || []), ...(shelves.columns || [])];
-    const dimensions = HAS_ONE_FIELD.includes(chartType) ? all.slice(0, 1) : all;
+    const dimensions = chartType === ChartType.CALENDAR ? all.filter(pill => pill.type === FieldType.DATETIME).slice(0, 1) : HAS_ONE_FIELD.includes(chartType) ? all.slice(0, 1) : all;
     if (chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE) return dimensions.map(p => p.simpleName).join(' against ') || chartType;
     return [values, dimensions.map(p => p.simpleName).join(' and ')].filter(Boolean).join(' by ') || chartType;
 };
@@ -344,6 +364,8 @@ const processScatter = (rows: Row[], widget: WidgetState, chartType: ChartType):
     };
 };
 
+const toQuarters = (sorted: ArrayLike<number>) => ({ min: sorted[0], q1: quantile(sorted, 0.25), median: quantile(sorted, 0.5), q3: quantile(sorted, 0.75), max: sorted[sorted.length - 1] });
+
 const processBoxPlot = (rows: Row[], widget: WidgetState, chartType: ChartType): ProcessedData => {
     const catPill = fieldsInOrder(widget)[0];
     const valuePill = widget.shelves.values?.[0];
@@ -353,15 +375,130 @@ const processBoxPlot = (rows: Row[], widget: WidgetState, chartType: ChartType):
     const data = labels.map(label => {
         const sorted = onlyOnce(groups.get(label)!, [valuePill]).map(row => row[valuePill.name]).filter(v => typeof v === 'number' && isFinite(v)).sort((a, b) => a - b);
         if (sorted.length === 0) return null;
-        // Between two values, as spreadsheets do: the median of 1, 2, 3 and 4 is 2.5
-        const at = (fraction: number) => {
-            const position = (sorted.length - 1) * fraction;
-            const below = sorted[Math.floor(position)];
-            return below + (sorted[Math.ceil(position)] - below) * (position % 1);
-        };
-        return { min: sorted[0], q1: at(0.25), median: at(0.5), q3: at(0.75), max: sorted[sorted.length - 1] };
+        return toQuarters(sorted);
     });
     return { type: 'chart', labels, datasets: [{ label: valuePill.simpleName, data, valuePillName: valuePill.name }], chartType };
+};
+
+/** The fields that are left after the opened levels. The last one stays when all are open. */
+const undrilledFields = (widget: WidgetState): Pill[] => {
+    const all = fieldsInOrder(widget);
+    const left = all.filter(pill => !widget.drillPath?.some(level => level.fieldName === pill.name));
+    return left.length > 0 ? left : all.slice(-1);
+};
+
+const MAX_SLOPES = 12;
+const MAX_RIDGES = 15;
+const MAX_CALENDARS = 3;
+/** More colours than this are hard to tell apart */
+const MAX_WAFFLE_GROUPS = 7;
+
+const processSlope = (rows: Row[], widget: WidgetState, grains: Map<string, DateGrain>, origin: Origin): ProcessedData => {
+    const pills = undrilledFields(widget);
+    const date = pills.find(pill => grains.has(pill.name));
+    const category = pills.find(pill => pill.type !== FieldType.DATETIME);
+    const valuePill = widget.shelves.values?.[0];
+    if (!date || !category || !valuePill) return nodata('A slope chart needs a date field, a field with groups and a number field on Values.');
+    const { all, partial, complete } = findEnds(origin.rows.map(row => toGroupValue(row[date.name])), grains.get(date.name)!);
+    const usable = complete.length > 1 ? complete : all;
+    if (usable.length < 2) return nodata('There is only one period in this data, so there is nothing to compare it with.');
+    const ends = [usable[0], usable[usable.length - 1]];
+
+    const totals = ends.map(createAccumulator);
+    const groups = new Map<any, Accumulator[]>();
+    for (const row of rows) {
+        const end = ends.indexOf(row[date.name]);
+        const key = toGroupValue(row[category.name]);
+        if (end < 0 || key === undefined || key === null) continue;
+        let accs = groups.get(key);
+        if (!accs) groups.set(key, (accs = ends.map(createAccumulator)));
+        accumulateField(accs[end], row, valuePill);
+        accumulateField(totals[end], row, valuePill);
+    }
+    // A group without rows in a period sold nothing. Its average is unknown.
+    const isEmptyZero = canRun(valuePill.aggregation);
+    const found = Array.from(groups, ([label, accs]) => ({ label, values: accs.map((acc, i) => (acc.rows === 0 && isEmptyZero ? 0 : resolveAggregate(acc, valuePill.aggregation, totals[i].sum))) }))
+        .filter(({ values }) => values.some(value => value !== null));
+    const shown = _.orderBy(found, ({ values }) => Math.max(...values.map(value => Math.abs(value ?? 0))), 'desc').slice(0, MAX_SLOPES);
+    const cut = ends.filter(period => partial.has(period));
+    return {
+        type: 'chart', chartType: ChartType.SLOPE, axisField: category.name,
+        labels: shown.map(({ label }) => label),
+        datasets: ends.map((period, i) => ({ label: formatPeriod(period), data: shown.map(({ values }) => values[i]), valuePillName: valuePill.name })),
+        periods: { field: date.name, from: ends[0], to: ends[1] },
+        notes: [
+            ...(found.length > shown.length ? [`The ${shown.length} largest of ${found.length.toLocaleString()} groups.`] : []),
+            ...(cut.length > 0 ? [`${cut.map(formatPeriod).join(' and ')} ${cut.length > 1 ? 'are' : 'is'} not complete, so part of the change is only missing days.`] : []),
+        ],
+    };
+};
+
+const processCalendar = (rows: Row[], widget: WidgetState, grains: Map<string, DateGrain>): ProcessedData => {
+    const date = fieldsInOrder(widget).find(pill => grains.has(pill.name));
+    const valuePill = widget.shelves.values?.[0];
+    if (!date || !valuePill) return nodata('A calendar needs a date field and a number field on Values.');
+    const groups = groupRows(rows.filter(row => grainOf(row[date.name]) === 'day'), row => row[date.name]);
+    if (groups.size === 0) return nodata('There are no dates in this field.');
+    const days: string[] = _.sortBy(Array.from(groups.keys()));
+    const total = accumulateRows(rows, valuePill).sum;
+    // Counted from the last year back. A date typed wrong would otherwise ask for a thousand calendars.
+    const lastYear = Number(days[days.length - 1].slice(0, 4));
+    const shown = days.filter(day => Number(day.slice(0, 4)) > lastYear - MAX_CALENDARS);
+    return {
+        type: 'chart', chartType: ChartType.CALENDAR, axisField: date.name, hasDates: true, labels: shown,
+        datasets: [{ label: valuePill.simpleName, data: shown.map(day => resolveAggregate(accumulateRows(groups.get(day)!, valuePill), valuePill.aggregation, total)), valuePillName: valuePill.name }],
+        notes: shown.length < days.length ? [`The last ${MAX_CALENDARS} years. The data starts in ${days[0].slice(0, 4)}.`] : [],
+    };
+};
+
+const processRidgeline = (rows: Row[], widget: WidgetState, grains: Map<string, DateGrain>): ProcessedData => {
+    const category = undrilledFields(widget)[0];
+    const valuePill = widget.shelves.values?.[0];
+    if (!valuePill) return nodata('A ridgeline needs a number field on Values.');
+    const groups = category ? groupRows(rows, row => row[category.name]) : new Map<any, Row[]>([[valuePill.simpleName, rows]]);
+    const found = Array.from(groups, ([label, members]) => ({ label, values: Float64Array.from(onlyOnce(members, [valuePill]).map(row => row[valuePill.name]).filter(value => typeof value === 'number' && isFinite(value))).sort() }))
+        .filter(({ values }) => values.length > 0);
+    if (found.length === 0) return nodata('There are no numbers in this field.');
+    const shown = _.sortBy(_.orderBy(found, ({ values }) => values.length, 'desc').slice(0, MAX_RIDGES), 'label');
+
+    const all = new Float64Array(_.sumBy(shown, ({ values }) => values.length));
+    shown.reduce((at, { values }) => { all.set(values, at); return at + values.length; }, 0);
+    all.sort();
+    let range: [number, number] = [all[0], all[all.length - 1]];
+    const usual: [number, number] = [quantile(all, 0.01), quantile(all, 0.99)];
+    // One huge value would press all hills against the edge
+    const isCut = usual[1] > usual[0] && range[1] - range[0] > 3 * (usual[1] - usual[0]);
+    if (isCut) range = usual;
+    if (range[0] === range[1]) range = [range[0] - 1, range[1] + 1];
+    return {
+        type: 'chart', chartType: ChartType.RIDGELINE, axisField: category?.name, hasDates: Boolean(category && grains.has(category.name)), range,
+        labels: shown.map(({ label }) => label),
+        datasets: [{ label: valuePill.simpleName, valuePillName: valuePill.name, data: shown.map(({ values }) => ({ ...toQuarters(values), count: values.length, shape: toRidge(values, ...range) })) }],
+        notes: [
+            ...(found.length > shown.length ? [`The ${shown.length} groups with the most rows, of ${found.length.toLocaleString()}.`] : []),
+            ...(isCut ? ['The lowest and highest 1% are far away and not drawn.'] : []),
+        ],
+    };
+};
+
+const processWaffle = (rows: Row[], widget: WidgetState, grains: Map<string, DateGrain>): ProcessedData => {
+    const category = undrilledFields(widget)[0];
+    const valuePill = widget.shelves.values?.[0];
+    if (!category || !valuePill) return nodata('A waffle needs a field with groups and a number field on Values.');
+    if (!canRun(valuePill.aggregation)) return nodata('A waffle shows the parts of a whole, and averages, lowest and highest values have none. Use the total or the number of rows.');
+    const total = accumulateRows(rows, valuePill).sum;
+    const found = _.orderBy(Array.from(groupRows(rows, row => row[category.name]), ([label, members]) => ({ label, value: resolveAggregate(accumulateRows(members, valuePill), valuePill.aggregation, total) ?? 0 })), 'value', 'desc');
+    if (found.some(({ value }) => value < 0)) return nodata('A waffle cannot show groups below 0. Use a bar chart.');
+    if (!found.some(({ value }) => value > 0)) return nodata('All groups are 0, so there are no parts to show.');
+    const hasRest = found.length > MAX_WAFFLE_GROUPS;
+    const shown = hasRest ? found.slice(0, MAX_WAFFLE_GROUPS - 1) : found;
+    const rest = found.slice(shown.length);
+    return {
+        type: 'chart', chartType: ChartType.WAFFLE, axisField: category.name, hasDates: grains.has(category.name),
+        labels: [...shown.map(({ label }) => label), ...(hasRest ? [`${rest.length.toLocaleString()} others`] : [])],
+        datasets: [{ label: valuePill.simpleName, data: [...shown.map(({ value }) => value), ...(hasRest ? [_.sumBy(rest, 'value')] : [])], valuePillName: valuePill.name }],
+        ...(hasRest && { restIndex: shown.length }),
+    };
 };
 
 const processTreemap = (rows: Row[], widget: WidgetState): ProcessedData => {
@@ -519,6 +656,10 @@ export const processWidgetData = (
     switch (chartType) {
         case ChartType.TABLE: return processTable(rows, widget, grains, origin);
         case ChartType.TREEMAP: return processTreemap(rows, widget);
+        case ChartType.SLOPE: return processSlope(rows, widget, grains, origin);
+        case ChartType.CALENDAR: return processCalendar(rows, widget, grains);
+        case ChartType.RIDGELINE: return processRidgeline(rows, widget, grains);
+        case ChartType.WAFFLE: return processWaffle(rows, widget, grains);
         case ChartType.GAUGE: {
             if (!first) return nodata('Please add a measure to the Gauge chart.');
             const acc = accumulateRows(rows, first);
