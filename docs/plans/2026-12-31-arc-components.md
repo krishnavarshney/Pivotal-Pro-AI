@@ -13,7 +13,7 @@ Read in their registry on 31 December 2026, not only on their pages.
 - **Colour names clash.** Arc's `foundation.css` sets `--background`, `--foreground`, `--border` and `--accent`, and so do we, with other meanings. Importing it would recolour the app. The Arc parts get their names inside an `.arc` class, filled from our themes, so they follow light, dark and custom colours.
 - **It needs `motion`.** That is the new name of `framer-motion`, which 38 files use at version 11. Two copies would be waste, so the change of name comes first.
 - **It brings a second icon set.** Most parts draw their icons through one file, `lib/icons.tsx`. We point it at `lucide-react`.
-- **It is made for small data.** The histogram slider takes every value as a list and spreads it into `Math.min`, which crashes above roughly 100,000 values. We hand it counted bars instead.
+- **It is made for small data.** The histogram slider takes every value as a list and spreads it into `Math.min`, which crashes somewhere between 100,000 and 200,000 values unless the lowest and highest are given. We give both, and count the bars ourselves.
 
 ## Take from Arc
 
@@ -21,7 +21,7 @@ Read in their registry on 31 December 2026, not only on their pages.
 | --- | --- | --- | --- | --- |
 | 1 | File dropzone | Start screen, "Add data", and a file dropped anywhere | The sign-in page says "Drop in a spreadsheet", but a file can only be chosen by clicking. This is a false promise today. | S |
 | 2 | Date range picker | Date control on a page, "between" in filters | Two plain browser date fields today. Presets such as "last 3 months" count from the last date in the data, not from today. | M |
-| 3 | Range histogram slider | Number control on a page | Shows where the values are before you drag. Can replace `rc-slider` if nothing else uses it. | M |
+| 3 | Range histogram slider | Number control on a page | Shows where the values are before you drag. `rc-slider` stays, four other screens use it. | M |
 | 4 | JSON viewer | "Test" when connecting an address | Shows the real answer and which list was taken. Today only a number of rows. | M |
 | 5 | Animated counter | Number cards | The number rolls when a filter changes, so you see that it reacted. | S |
 | 6 | Usage meter | Settings | Each account has 25 MB, and nobody sees how full it is until a save fails. Needs a small server route. | M |
