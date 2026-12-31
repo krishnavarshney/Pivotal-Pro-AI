@@ -58,7 +58,10 @@ const PagePreview: FC<{ page: Pick<DashboardPage, 'widgets' | 'layouts'> }> = ({
 };
 
 const Summary: FC<{ source: DataSource }> = ({ source }) => {
-    const { setView, setActiveDataset, addNewPage, fillPage, activePage, dashboardDefaults, datasets } = useDashboard();
+    const { setView, setActiveDataset, addNewPage, fillPage, activePage, dashboardDefaults, datasets, lastUpdate, undoUpdate, openEditorWith, pages, setActivePageId, getWidgetDataset } = useDashboard();
+    const usedOn = pages.filter(({ widgets }) => widgets.some(widget => getWidgetDataset(widget).dataset?.sources.some(({ id }) => id === source.id))).slice(0, 3);
+    const update = lastUpdate?.sourceId === source.id ? lastUpdate : null;
+    const [isUndoing, setIsUndoing] = useState(false);
     const summary = useMemo(() => summarize(source), [source]);
     const page = useMemo(() => {
         const suggested = suggestPage(source);
@@ -83,6 +86,23 @@ const Summary: FC<{ source: DataSource }> = ({ source }) => {
                     <h3 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h3>
                     <p className="mt-1 text-foreground">{describe(summary)}</p>
                 </div>
+                {update && (
+                    <section>
+                        <h4 className="text-lg font-semibold">What is new since last time</h4>
+                        <ul className="mt-2 max-w-3xl divide-y divide-border rounded-xl border border-border bg-card">
+                            {update.news.map(({ text, widget }) => (
+                                <li key={text} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+                                    <span className="min-w-0 break-words">{text}</span>
+                                    <Button variant="ghost" size="sm" className="flex-shrink-0" aria-label={`Show chart: ${text}`} onClick={() => openEditorWith(widget)}>Show chart</Button>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {usedOn.map(({ id, name }) => <Button key={id} size="sm" onClick={() => { setActivePageId(id); setView('dashboard'); }}>Open {name}</Button>)}
+                            <Button variant="outline" size="sm" disabled={isUndoing} onClick={() => { setIsUndoing(true); void undoUpdate().finally(() => setIsUndoing(false)); }}>Undo the update</Button>
+                        </div>
+                    </section>
+                )}
                 <section>
                     <h4 className="text-lg font-semibold">Worth a look</h4>
                     {summary.notes.length > 0 ? (

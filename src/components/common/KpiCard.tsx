@@ -24,7 +24,7 @@ const Sparkline: FC<{ points: Trend['points'] }> = ({ points }) => {
     );
 };
 
-export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget: WidgetState }> = ({ data: { primaryValue, trend, goal }, widget }) => {
+export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget: WidgetState; onExplain?: () => void }> = ({ data: { primaryValue, trend, goal }, widget, onExplain }) => {
     const pill = widget.shelves.values![0];
     const format = (value: number | null) => formatValue(value, pill.formatting, pill.aggregation);
     const compact = formatCompact(primaryValue.value, pill.formatting, pill.aggregation);
@@ -42,18 +42,20 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
         const arrow = <span aria-hidden>{difference > 0 ? '▲' : '▼'}</span>;
         // From 0 there is no percentage, and above 1,000% one says nothing useful
         const fromStart = change === null || change > 10;
-        return (
-            <p className={`text-xs font-medium leading-tight ${tone}`} title={`${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`}>
-                {difference === 0 ? <>No change {when}</> : fromStart ? (
+        const line = <>{difference === 0 ? <>No change {when}</> : fromStart ? (
                     <>{arrow} {direction} from {formatCompact(previous.value, pill.formatting, pill.aggregation)} {when}</>
                 ) : (
                     <>
                         {arrow}<span className="sr-only">{direction}</span>
                         {' '}{size < 0.05 ? '<0.1%' : formatValue(size, { decimalPlaces: 1, suffix: '%' })} {when}
                     </>
-                )}
-            </p>
-        );
+                )}</>;
+        const style = `text-xs font-medium leading-tight ${tone}`;
+        const title = `${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`;
+        return onExplain && difference !== 0
+            // The click must not count as one on the widget, which places a comment
+            ? <button className={`${style} mx-auto cursor-pointer rounded px-1 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`} title={`${title} Click to see what is behind it.`} onClick={event => { event.stopPropagation(); onExplain(); }}>{line}<span className="sr-only">. Explain the change</span></button>
+            : <p className={style} title={title}>{line}</p>;
     };
 
     return (

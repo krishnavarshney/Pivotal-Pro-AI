@@ -2,6 +2,9 @@ import type { Trend } from './dataProcessing/trend';
 import { createContext, ReactNode, RefObject, Dispatch, SetStateAction } from 'react';
 import type { Layout } from 'react-grid-layout';
 import type { Dataset } from './dataProcessing/blending';
+import type { ExplainRequest } from './dataProcessing/explain';
+import type { ImportedTable } from './importData';
+import type { NewsItem } from './whatIsNew';
 
 export const DashboardContext = createContext<DashboardContextProps | null>(null);
 
@@ -457,7 +460,7 @@ export interface TableRow {
 export type ProcessedData =
     | { type: 'loading', message?: string }
     | { type: 'nodata', message: string }
-    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend, goal?: { share?: number, text: string, title?: string } }
+    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend, dateField?: string, goal?: { share?: number, text: string, title?: string } }
     | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string, goal?: number, notes?: string[] }
     | { type: 'sankey', nodes: { name: string }[], links: { source: string, target: string, value: number }[] }
     | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[], notes?: string[] }
@@ -850,6 +853,8 @@ export interface DataContextProps {
     /** Asks once more for rows that could not be loaded. */
     reloadRows: (source: DataSource) => Promise<void>;
     refreshApiDataSource: (source: DataSource) => Promise<void>;
+    /** Throws when the rows could not be saved. Nothing has changed then. */
+    replaceRows: (source: DataSource, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
     setRelationships: Dispatch<SetStateAction<Relationship[]>>;
     setDataModelerLayout: Dispatch<SetStateAction<DataModelerLayout>>;
@@ -871,6 +876,12 @@ export interface DashboardContextProps extends DataContextProps {
     reorderTransformations: (sourceId: string, steps: Transformation[]) => Promise<void>;
     addCalculatedField: (sourceId: string, fieldName: string, formula: string, fieldType: FieldType) => Promise<void>;
     /** Which widgets a source or a join takes with it, as a sentence. Empty when there are none. */
+    describeLossWithFields: (sourceId: string, fields: DataSource['fields']) => string;
+    /** What the last update of a file changed. Kept until this browser tab is closed. */
+    lastUpdate: { sourceId: string; news: NewsItem[]; previous: Pick<ImportedTable, 'rows' | 'fields'> } | null;
+    /** Gives a source new rows and shows what changed. Throws when they could not be saved. */
+    updateDataSource: (sourceId: string, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
+    undoUpdate: () => Promise<void>;
     describeLossWithout: (gone: { sourceId?: string; joinIds?: string[] }) => string;
     isWorkspacesLoading: boolean;
     loadError: string | null;
@@ -1077,6 +1088,9 @@ export interface DashboardContextProps extends DataContextProps {
     closeAdvancedAnalysisModal: () => void;
     openComment: (commentId: string) => void;
     closeComment: () => void;
+    explainRequest: ExplainRequest | null;
+    /** Null closes it */
+    setExplainRequest: (request: ExplainRequest | null) => void;
     openWhatIfConfigModal: (widgetId: string) => void;
     closeWhatIfConfigModal: () => void;
     openGenerateStoryModal: () => void;

@@ -307,7 +307,7 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, selected,
                                     )}
                                     {content}
                                 </div>
-                            ) : highlight?.mark ? <><span aria-hidden className="mr-1.5 text-[0.7em]" style={{ color: `rgb(${TONES[highlight.tone].rgb})` }}>{highlight.mark}</span>{content}<span className="sr-only"> ({highlight.reason})</span></> : content}
+                            ) : highlight?.mark ? <><span aria-hidden className="mr-1.5" style={{ color: `rgb(${TONES[highlight.tone].rgb})` }}>{highlight.mark}</span>{content}<span className="sr-only"> ({highlight.reason})</span></> : content}
                         </TableCell>
                     );
                 })}

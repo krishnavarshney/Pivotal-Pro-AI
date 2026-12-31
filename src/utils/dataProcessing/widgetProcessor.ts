@@ -479,6 +479,22 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
     return { type: 'chart', labels, datasets, chartType, ...extras, axisField: axisPills[0].name };
 };
 
+/** The rows a widget counts: its own filters, the opened level and every page filter that fits its data. */
+export const selectRows = (data: Row[], savedWidget: WidgetState, globalFilters: Pill[], crossFilter: CrossFilterState, controlFilters?: ControlFilterState) => {
+    const facts = getFieldFacts(data);
+    const widget = nameValues(withFacts(savedWidget, facts));
+    // Page-wide filters may come from another dataset. Those do not apply here.
+    const pageFilters = data.length === 0 ? [] : [
+        ...globalFilters,
+        // A chart that filters the page keeps all of its own groups, so the next one is a click away
+        ...(crossFilter && crossFilter.sourceWidgetId !== widget.id ? [crossFilter.filter] : []),
+        ...(controlFilters ? Object.entries(controlFilters).filter(([id]) => id !== widget.id).map(([, pill]) => pill) : []),
+    ].filter(pill => pill.name in data[0]);
+    let rows: Row[] = applyFilters(data, [...pageFilters, ...(widget.shelves.filters || [])]);
+    for (const level of widget.drillPath ?? []) rows = rows.filter(isInGroup(level.fieldName, level.value));
+    return { rows, widget, facts, pageFilters };
+};
+
 export const processWidgetData = (
     data: any[],
     savedWidget: WidgetState,
@@ -489,25 +505,14 @@ export const processWidgetData = (
     dateFields: string[] = []
 ): ProcessedData => {
     if (!savedWidget.shelves) return nodata('Widget is not configured properly.');
-    const facts = getFieldFacts(data);
-    const widget = nameValues(withFacts(savedWidget, facts));
     if (data.length === 0) return nodata('No data available.');
+    const { rows: filtered, widget, facts, pageFilters } = selectRows(data, savedWidget, globalFilters, crossFilter, controlFilters);
 
     const chartType = widget.displayMode === 'table' ? ChartType.TABLE : widget.chartType;
-    // Page-wide filters may come from another dataset. Those do not apply here.
-    const pageFilters = [
-        ...globalFilters,
-        // A chart that filters the page keeps all of its own groups, so the next one is a click away
-        ...(crossFilter && crossFilter.sourceWidgetId !== widget.id ? [crossFilter.filter] : []),
-        ...(controlFilters ? Object.entries(controlFilters).filter(([id]) => id !== widget.id).map(([, pill]) => pill) : []),
-    ].filter(pill => pill.name in data[0]);
-    let rows: Row[] = applyFilters(data, [...pageFilters, ...(widget.shelves.filters || [])]);
-    for (const level of widget.drillPath ?? []) rows = rows.filter(isInGroup(level.fieldName, level.value));
-    if (rows.length === 0) return nodata('No data matches the current filters.');
-    const filtered = rows;
-    const origin: Origin = { rows, pageFilters };
-    const grains = findGrains(rows, widget, chartType);
-    rows = groupDates(rows, widget, grains);
+    if (filtered.length === 0) return nodata('No data matches the current filters.');
+    const origin: Origin = { rows: filtered, pageFilters };
+    const grains = findGrains(filtered, widget, chartType);
+    const rows = groupDates(filtered, widget, grains);
 
     const values = widget.shelves.values || [];
     const first: CountedPill | undefined = values[0];
@@ -532,7 +537,7 @@ export const processWidgetData = (
             const dateField = chosen === 'none' ? undefined : [chosen, ...ownDates].find(name => name && name in filtered[0]);
             const trend = dateField ? findTrend(filtered, dateField, first) : null;
             const goal = compareWithGoal(widget.goal, first, value, filtered, { dateField, pageFilters });
-            return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) }, ...(trend && { trend }), ...(goal && { goal }) };
+            return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) }, ...(trend && { trend, dateField }), ...(goal && { goal }) };
         }
         case ChartType.SCATTER:
         case ChartType.BUBBLE:

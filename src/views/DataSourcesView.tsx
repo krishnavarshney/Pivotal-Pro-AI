@@ -1,6 +1,7 @@
 import { FC, useMemo, useState } from 'react';
 import { Cloud, Database, FileSpreadsheet, Link as LinkIcon, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { DataHeader } from '../components/common/DataHeader';
+import { UpdateSourceButton } from '../components/data/UpdateSource';
 import { Button } from '../components/ui/Button';
 import { inputClasses } from '../components/ui/utils';
 import { useDashboard } from '../contexts/DashboardProvider';
@@ -29,8 +30,9 @@ const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
                 <p className="text-sm text-muted-foreground">{facts.join(', ')}</p>
                 {source.status === 'error' && <p className="text-sm text-destructive">This one could not be loaded.</p>}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 {source.type === 'api' && <Button variant="outline" size="sm" onClick={() => refreshApiDataSource(source)}><RefreshCw size={14} /> Refresh</Button>}
+                <UpdateSourceButton source={source} />
                 <Button variant="outline" size="sm" aria-label={`Summary of ${source.name}`} onClick={() => setView('summary', { sourceId: source.id })}>Summary</Button>
                 <Button variant="outline" size="sm" onClick={() => setView('studio', { sourceId: source.id })} aria-label={`Clean ${source.name}`}>Clean</Button>
                 <Button

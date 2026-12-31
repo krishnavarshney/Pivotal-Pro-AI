@@ -1,13 +1,14 @@
 import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useMemo } from 'react';
 import _ from 'lodash';
 import { v4 as newId } from 'uuid';
-import { Check, ChevronRight, Filter, FilterX, Home, ZoomIn, ZoomOut } from 'lucide-react';
+import { Check, ChevronRight, Filter, FilterX, Home, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { AggregationType, ChartType, ContextMenuItem, FieldType, FilterCondition, Pill, ProcessedData, TableRow, WidgetState } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { describeChart } from '../../utils/describeChart';
-import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { ExplainRequest, findExplainable } from '../../utils/dataProcessing/explain';
+import { formatPeriod, previousPeriod } from '../../utils/dataProcessing/periods';
 import { showValues } from '../../utils/dataProcessing/calculations';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, TableCell } from '../ui/Table';
@@ -111,7 +112,7 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
 export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
     const {
         saveWidget, crossFilter, setCrossFilter, toggleRowCollapse, collapseAllRows, expandAllRows, globalFilters, controlFilters,
-        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage,
+        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage, currentView, setExplainRequest, setFocusedWidgetId,
     } = useDashboard();
 
     // The page filter that a click on this widget set. It marks the clicked part here, and filters every other widget
@@ -184,6 +185,13 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         toggleCrossFilter(pill && row.type === 'data' ? { pill, value: row.values[pill.name] } : null);
     });
 
+    /** Only on a page: in a story or a preview the window would open behind it. */
+    const explain = (request: Omit<ExplainRequest, 'widget'>) => {
+        setFocusedWidgetId(null);
+        setExplainRequest({ widget, ...request });
+    };
+    const canExplainHere = currentView === 'dashboard' && findExplainable(widget).length > 0;
+
     const handleChartClick = useStableCallback((index: number | null) => toggleCrossFilter(readPoint(index)));
 
     const handleChartContextMenu = useStableCallback((event: MouseEvent, index?: number) => {
@@ -192,6 +200,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         if (!point) return;
         const { pill, value } = point;
         const shown = data.type === 'chart' && data.hasDates ? formatPeriod(value) : value;
+        const before = data.type === 'chart' && data.hasDates ? previousPeriod(value) : null;
         const addFilter = (condition: FilterCondition) =>
             saveWidget({ ...widget, shelves: { ...widget.shelves, filters: [...(widget.shelves.filters || []), filterOn(pill, condition, value)] } });
         const items: ContextMenuItem[] = [
@@ -199,6 +208,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 label: 'Drill down', icon: <ZoomIn size={16} />, disabled: !canDrill,
                 onClick: () => saveWidget({ ...widget, drillPath: [...(widget.drillPath || []), { fieldName: pill.name, value }] }),
             },
+            ...(canExplainHere && before && data.type === 'chart' && data.labels.includes(before) ? [{ label: `Explain change from ${formatPeriod(before)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: pill.name, from: before, to: value }) }] : []),
             { label: '---', onClick: () => {} },
             { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
             { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) },
@@ -237,7 +247,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         if (rows.length === 0 && isDataSourcesLoading) return <WidgetSkeleton />;
         switch (data.type) {
             case 'nodata': return <Message>{data.message}</Message>;
-            case 'kpi': return <KpiCard data={data} widget={shown} />;
+            case 'kpi': return <KpiCard data={data} widget={shown} onExplain={canExplainHere && data.trend ? () => explain({ dateField: data.dateField, from: data.trend!.previous.period, to: data.trend!.current.period }) : undefined} />;
             case 'heatmap': {
                 const { mode, colors } = chartSurface(themeConfig);
                 return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, themeConfig)[0]} card={colors?.panel ?? (mode === 'dark' ? '#1c2426' : '#ffffff')} />;

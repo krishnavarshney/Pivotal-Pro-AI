@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useContext, useCallback, ReactNode, FC } from 'react';
 import _ from 'lodash';
+import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
+import { findNews } from '../utils/whatIsNew';
 import { v4 as newId } from 'uuid';
 import { 
     WidgetState, Story, StoryPage, CrossFilterState, Template, Bookmark, Workspace,
@@ -207,6 +209,30 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         return sourceId;
     };
     const addDataSourceFromFile = async (file: File) => showSummary(await dataContext.addDataSourceFromFile(file));
+
+    const [lastUpdate, setLastUpdate] = useState<DashboardContextProps['lastUpdate']>(null);
+    const updateDataSource: DashboardContextProps['updateDataSource'] = async (id, table) => {
+        const source = dataContext.dataSources.get(id)!;
+        const before = dataContext.transformedSources.get(id)!;
+        await dataContext.replaceRows(source, table);
+        const steps = source.transformations || [];
+        const news = findNews(before, {
+            ...source, fields: applyTransformsToFields({ ...source, fields: table.fields }, steps), data: applyTransformsToData(table.rows, steps, dataContext.parameters),
+        });
+        setLastUpdate({ sourceId: id, news, previous: { rows: source.data, fields: source.fields } });
+        setView('summary', { sourceId: id });
+        notificationService.success(`${source.name} is updated.`);
+    };
+    const undoUpdate = async () => {
+        if (!lastUpdate) return;
+        try {
+            await dataContext.replaceRows(dataContext.dataSources.get(lastUpdate.sourceId)!, lastUpdate.previous);
+            setLastUpdate(null);
+            notificationService.success('The rows from before the update are back.');
+        } catch (error) {
+            notificationService.error(`The update could not be undone. ${(error as Error).message}`);
+        }
+    };
 
     const handleImportDashboard = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -550,6 +576,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         ...dataContext,
         ...fieldChanges,
         addDataSourceFromFile,
+        lastUpdate, updateDataSource, undoUpdate,
         loadSampleData: async key => showSummary(await dataContext.loadSampleData(key)),
         createDataSourceFromConnection: async config => {
             const sourceId = await dataContext.createDataSourceFromConnection(config);

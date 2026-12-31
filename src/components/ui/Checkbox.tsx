@@ -22,9 +22,9 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           )}
           {...props}
         />
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 peer-checked:opacity-100">
             <Check
-                className="h-3.5 w-3.5 text-primary-foreground opacity-0 transition-opacity peer-checked:opacity-100"
+                className="h-3.5 w-3.5 text-primary-foreground"
             />
         </div>
       </div>

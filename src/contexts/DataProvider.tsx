@@ -176,14 +176,23 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
             return source ? new Map(prev).set(id, { ...source, ...changes }) : prev;
         });
 
+    /** Saves the rows and their columns together. When the rows do not fit, the columns go back to what they were. */
+    const replaceRows = async ({ id, fields: previous }: DataSource, { rows, fields }: Pick<ImportedTable, 'rows' | 'fields'>) => {
+        await dataSourceService.update(id, { fields });
+        try {
+            const { lastSync, rowCount, byteSize } = await dataSourceService.saveRows(id, rows);
+            patchSource(id, { data: rows, fields, status: 'connected', lastSync, rowCount, byteSize });
+        } catch (error) {
+            await dataSourceService.update(id, { fields: previous }).catch(() => undefined);
+            throw error;
+        }
+    };
+
     const refreshApiDataSource = async (source: DataSource) => {
         if (source.type !== 'api') return;
         patchSource(source.id, { status: 'syncing' });
         try {
-            const { rows, fields } = toTable(await refreshApiRows(source.id));
-            await dataSourceService.update(source.id, { fields });
-            const saved = await dataSourceService.saveRows(source.id, rows);
-            patchSource(source.id, { data: rows, fields, status: 'connected', lastSync: saved.lastSync, rowCount: saved.rowCount, byteSize: saved.byteSize });
+            await replaceRows(source, toTable(await refreshApiRows(source.id)));
             notificationService.success(`"${source.name}" is up to date.`);
         } catch (error) {
             patchSource(source.id, { status: 'error' });
@@ -253,6 +262,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         createDataSourceFromConnection,
         reloadRows,
         refreshApiDataSource,
+        replaceRows,
         removeDataSource,
         setRelationships,
         setDataModelerLayout,

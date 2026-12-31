@@ -303,7 +303,7 @@ export const ConfigurationPanel: React.FC = () => {
     
     const handlePillContextMenu = (e: React.MouseEvent, shelfId: 'values' | 'values2' | 'bubbleSize', pill: Pill, index: number) => {
         e.preventDefault();
-        const tick = (isChosen: boolean) => (isChosen ? <Check /> : <div className="w-4" />);
+        const tick = (isChosen: boolean) => (isChosen ? <Check size={16} /> : <div className="w-4" />);
         const items: ContextMenuItem[] = [
             ...Object.values(AggregationType).map(agg => ({
                 label: agg,
@@ -321,7 +321,7 @@ export const ConfigurationPanel: React.FC = () => {
                 })),
                 { label: '---', onClick: () => {} },
                 {
-                    label: 'Duplicate', icon: <Copy />,
+                    label: 'Duplicate', icon: <Copy size={16} />,
                     onClick: () => handleUpdate(w => {
                         const shelf = [...(w.shelves[shelfId] || [])];
                         shelf.splice(index + 1, 0, { ...pill, id: newId() });
@@ -329,7 +329,7 @@ export const ConfigurationPanel: React.FC = () => {
                     }),
                 },
             ] : [{ label: '---', onClick: () => {} }]),
-            { label: 'Format...', icon: <Type />, onClick: () => {
+            { label: 'Format...', icon: <Type size={16} />, onClick: () => {
                 openValueFormatModal(pill, (newFormatting) => {
                     handlePillUpdate(shelfId, index, { formatting: newFormatting });
                 });

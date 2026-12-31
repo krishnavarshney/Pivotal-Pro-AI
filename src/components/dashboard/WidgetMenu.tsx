@@ -1,7 +1,7 @@
 import { FC, KeyboardEvent, ReactNode, useRef, useState } from 'react';
 import {
     Pencil, Search, Copy, MessageSquare, Sparkles, AlertCircle, Users, Aperture, Puzzle, BarChart3,
-    BookOpen, PieChart, Share2, Trash2, MoreVertical, ChevronLeft, ChevronRight
+    BookOpen, PieChart, Share2, Trash2, TrendingUp, MoreVertical, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType, WidgetState } from '../../utils/types';
@@ -20,7 +20,7 @@ export const WidgetMenu: FC<{
 }> = ({ widget, onOpenChange, onChartTypeChange }) => {
     const {
         openWidgetEditorModal, openDataLineageModal, handleWidgetAddToStory, runWidgetAnalysis, runAdvancedAnalysis,
-        removeWidget, duplicateWidget, openWhatIfConfigModal, setFocusedWidgetId, setChatContext, openChatModal, isAiReady
+        removeWidget, duplicateWidget, openWhatIfConfigModal, setExplainRequest, setFocusedWidgetId, setChatContext, openChatModal, isAiReady
     } = useDashboard();
     const [level, setLevel] = useState<Level>('main');
     const trigger = useRef<HTMLButtonElement>(null);
@@ -66,7 +66,7 @@ export const WidgetMenu: FC<{
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
-                className="w-48 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
+                className="w-52 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
                 // A click in the menu must not count as a click on the widget, which places a comment
                 onClick={e => e.stopPropagation()}
                 // Run the choice after focus is back on the button, so that a dialog returns it there when closed
@@ -90,7 +90,8 @@ export const WidgetMenu: FC<{
                     </DropdownMenuRadioGroup>
                 </> : level === 'analyze' ? <>
                     {back}
-                    {item('What-if', <Puzzle size={16} />, () => openWhatIfConfigModal(widget.id), focusAs('first'))}
+                    {item('Explain the change', <TrendingUp size={16} />, () => setExplainRequest({ widget }), focusAs('first'))}
+                    {item('What-if', <Puzzle size={16} />, () => openWhatIfConfigModal(widget.id))}
                     {item('Data lineage', <Share2 size={16} />, () => openDataLineageModal(widget.id))}
                     {isAiReady && <>
                         {item('Discuss with AI', <MessageSquare size={16} />, () => { setChatContext({ widgetId: widget.id }); openChatModal(); })}

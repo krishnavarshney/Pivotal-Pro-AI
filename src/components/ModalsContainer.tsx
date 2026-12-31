@@ -28,6 +28,7 @@ const DataLineageModal = modal(() => import('./modals/DataLineageModal'), 'DataL
 const ChatModal = modal(() => import('./modals/ChatModal'), 'ChatModal');
 const PageFiltersModal = modal(() => import('./modals/PageFiltersModal'), 'PageFiltersModal');
 const WhatIfAnalysisModal = modal(() => import('./modals/WhatIfAnalysisModal'), 'WhatIfAnalysisModal');
+const ExplainModal = modal(() => import('./modals/ExplainModal'), 'ExplainModal');
 const GenerateStoryModal = modal(() => import('./modals/GenerateStoryModal'), 'GenerateStoryModal');
 const FocusWidgetModal = modal(() => import('./modals/FocusWidgetModal'), 'FocusWidgetModal');
 const AiInsightStarterModal = modal(() => import('./modals/AiInsightStarterModal'), 'AiInsightStarterModal');
@@ -81,6 +82,7 @@ export const ModalsContainer: FC = () => {
         closeCreateTemplateModal,
         whatIfConfigModalState,
         closeWhatIfConfigModal,
+        explainRequest, setExplainRequest,
         isGenerateStoryModalOpen,
         closeGenerateStoryModal,
         isAiInsightStarterModalOpen,
@@ -187,6 +189,7 @@ export const ModalsContainer: FC = () => {
                 onClose={closeWhatIfConfigModal}
                 widgetId={whatIfConfigModalState.widgetId}
             />}
+            {explainRequest && <ExplainModal request={explainRequest} onClose={() => setExplainRequest(null)} />}
             {isGenerateStoryModalOpen && <GenerateStoryModal 
                 isOpen={isGenerateStoryModalOpen}
                 onClose={closeGenerateStoryModal}
