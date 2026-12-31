@@ -14,7 +14,7 @@ export const Shelf: FC<{
     onRemovePill: (index: number) => void;
     onUpdatePill: (index: number, update: Partial<Pill>) => void;
     onMovePill: (dragIndex: number, hoverIndex: number, sourceShelf: keyof WidgetState['shelves'], targetShelf: keyof WidgetState['shelves']) => void;
-    onPillClick: (pill: Pill, index: number) => void;
+    onPillClick: (pill: Pill, index: number, e: MouseEvent) => void;
     onPillContextMenu: (e: MouseEvent, pill: Pill, index: number) => void;
     canDrop: (item: any) => boolean;
     helpText?: string;
@@ -72,7 +72,7 @@ export const Shelf: FC<{
                         shelfId={shelfId}
                         onRemove={() => onRemovePill(index)}
                         onMovePill={onMovePill as any}
-                        onClick={() => onPillClick(pill, index)}
+                        onClick={e => onPillClick(pill, index, e)}
                         onContextMenu={(e) => onPillContextMenu(e, pill, index)}
                     />
                 ))}

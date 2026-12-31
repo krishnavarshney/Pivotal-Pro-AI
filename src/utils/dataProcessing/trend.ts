@@ -17,13 +17,16 @@ export interface Trend {
 const DAY = 86_400_000;
 const MONTHS: Partial<Record<DateGrain, number>> = { month: 1, quarter: 3, year: 12 };
 /** How far from usual data may start or end in a period. A grain that is not listed always counts. */
-const SLACK: Partial<Record<DateGrain, number>> = { hour: 600_000, day: DAY / 12, month: 2 * DAY, quarter: 2 * DAY, year: 2 * DAY };
+const SLACK: Partial<Record<DateGrain, number>> = { hour: 600_000, day: DAY / 12, week: DAY, month: 2 * DAY, quarter: 2 * DAY, year: 2 * DAY };
+
+/** Long enough to end part way when the dates have no times. */
+const IS_LONG = (grain: DateGrain) => grain === 'week' || Boolean(MONTHS[grain]);
 
 /** Without times, a day or an hour has nothing that could be cut off. */
-const slackOf = (grain: DateGrain, timed: boolean) => (MONTHS[grain] || timed ? SLACK[grain] : undefined);
+const slackOf = (grain: DateGrain, timed: boolean) => (IS_LONG(grain) || timed ? SLACK[grain] : undefined);
 
 /** Time from the start of the period to the date, in whole days for months and longer. */
-const offsetIn = (grain: DateGrain, period: string, date: string) => toTime(toPeriod(date, MONTHS[grain] ? 'day' : 'minute')) - toTime(period);
+const offsetIn = (grain: DateGrain, period: string, date: string) => toTime(toPeriod(date, IS_LONG(grain) ? 'day' : 'minute')) - toTime(period);
 
 type Found = [string, { first: string; last: string }][];
 
@@ -56,6 +59,27 @@ const isComplete = (grain: DateGrain, periods: Found, timed: boolean): boolean =
         usual = Math.min(usual, end.getTime() - start - DAY);
     }
     return reached >= usual - slack;
+};
+
+/** The first or last period, when the data covers only part of it. Such a period looks lower than it is. */
+export const findPartial = (dates: any[], grain: DateGrain): Set<string> => {
+    const groups = new Map<string, { first: string; last: string }>();
+    let timed = false;
+    for (const date of dates) {
+        if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(date)) continue;
+        timed ||= date.length > 10;
+        const period = toPeriod(date, grain);
+        const group = groups.get(period);
+        if (!group) groups.set(period, { first: date, last: date });
+        else if (date < group.first) group.first = date;
+        else if (date > group.last) group.last = date;
+    }
+    const found = _.sortBy(Array.from(groups), ([period]) => period);
+    const partial = new Set<string>();
+    if (found.length < 2) return partial;
+    if (!startsInTime(grain, found, timed)) partial.add(found[0][0]);
+    if (!isComplete(grain, found, timed)) partial.add(found[found.length - 1][0]);
+    return partial;
 };
 
 const GRAINS: DateGrain[] = ['minute', 'hour', 'day', 'month', 'quarter', 'year'];

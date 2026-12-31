@@ -6,6 +6,7 @@ import { DND_ITEM_TYPE, HeaderCell, Pill, ProcessedData, SortConfig, TableRow, W
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { PATH_SEPARATOR } from '../../utils/dataProcessing/widgetProcessor';
+import { createHighlighter, opacityOf, TONES } from '../../utils/tableRules';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow as UITableRow } from '../ui/Table';
 import { cn } from '../ui/utils';
 
@@ -110,18 +111,6 @@ const indexHeaders = (headerRows: HeaderCell[][]) => {
     return { byKey, parentOf };
 };
 
-const matches = (value: number, condition: string, limit: number) => {
-    switch (condition) {
-        case '>': return value > limit;
-        case '<': return value < limit;
-        case '=': return value === limit;
-        case '>=': return value >= limit;
-        case '<=': return value <= limit;
-        case '!=': return value !== limit;
-        default: return false;
-    }
-};
-
 interface WidgetTableProps {
     widget: WidgetState;
     data: Extract<ProcessedData, { type: 'table' }>;
@@ -220,11 +209,7 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, selected,
     const show = (value: any, pill: Pill | undefined) => formatValue(value, pill && (formats.get(pill) ?? pill.formatting), pill?.aggregation);
     const showDimension = (value: any, pill: Pill | undefined) => (pill?.dateGrain && pill.dateGrain !== 'exact' ? formatPeriod(value) : String(value));
 
-    const highlight = (value: any, pill: Pill | undefined): CSSProperties => {
-        if (typeof value !== 'number' || !pill) return {};
-        const rule = widget.conditionalFormatting?.find(r => r.measureField === pill.name && matches(value, r.condition, r.value));
-        return rule ? { backgroundColor: rule.backgroundColor, color: rule.textColor } : {};
-    };
+    const findHighlight = useMemo(() => createHighlighter(data, widget.colourRules), [data, widget.colourRules]);
 
     const gridStyle: CSSProperties = showGrid
         ? { borderRightStyle: settings.gridStyle || 'solid', borderBottomStyle: settings.gridStyle || 'solid', borderRightColor: settings.gridColor, borderBottomColor: settings.gridColor }
@@ -298,15 +283,20 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, selected,
                     const isOwnCell = isDimension && ownPill === key;
                     let content = isEmpty ? (isSubtotal && isDimension ? '' : '-') : isDimension ? showDimension(value, rowPills.find(p => p.name === key)) : show(value, pill);
                     if (isSubtotal && isOwnCell) content += ' Total';
+                    const highlight = row.type === 'data' && !isDimension ? findHighlight(key, value) : null;
+                    // A layer over the row colour, so that the stripe and the text stay as they are
+                    const tint = highlight && `rgba(${TONES[highlight.tone].rgb}, ${opacityOf(highlight)})`;
                     return (
                         <TableCell
                             key={key}
-                            style={{ ...stickyStyle(column), ...highlight(value, pill), ...gridStyle }}
+                            style={{ ...stickyStyle(column), ...(tint && { backgroundImage: `linear-gradient(${tint}, ${tint})` }), ...gridStyle }}
+                            title={highlight?.reason}
                             className={cn(
                                 'whitespace-nowrap px-4 border-b border-border',
                                 settings.theme === 'condensed' ? 'py-1 text-xs' : 'py-2',
                                 isDimension ? 'text-left' : 'text-right tabular-nums',
                                 isSubtotal ? 'bg-secondary' : isStriped ? 'bg-muted' : 'bg-card',
+                                highlight?.isStrong && 'font-semibold',
                                 showGrid && 'border-r',
                             )}
                         >
@@ -317,7 +307,7 @@ export const WidgetTable: FC<WidgetTableProps> = memo(({ widget, data, selected,
                                     )}
                                     {content}
                                 </div>
-                            ) : content}
+                            ) : highlight?.mark ? <><span aria-hidden className="mr-1.5 text-[0.7em]" style={{ color: `rgb(${TONES[highlight.tone].rgb})` }}>{highlight.mark}</span>{content}<span className="sr-only"> ({highlight.reason})</span></> : content}
                         </TableCell>
                     );
                 })}

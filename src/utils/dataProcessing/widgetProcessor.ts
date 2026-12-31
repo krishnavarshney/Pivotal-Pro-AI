@@ -2,10 +2,12 @@ import _ from 'lodash';
 import { AggregationType, DateGrain, FieldType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
 import { Accumulator, accumulateField, CountedPill, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
 import { getFieldFacts } from './blending';
+import { calculate, CALCULATIONS, canCalculate, describePartial, findCalculationProblem, keyOf, nameValues } from './calculations';
 import { applyFilters, isInGroup } from './filtering';
 import { formatValue } from './formatting';
 import { fillPeriods, formatPeriod, suggestGrain, toPeriod } from './periods';
-import { findTrend } from './trend';
+import { compareWithGoal, findGoalLine } from './goals';
+import { findPartial, findTrend } from './trend';
 
 type Row = Record<string, any>;
 
@@ -52,6 +54,16 @@ const withFacts = (widget: WidgetState, facts: ReturnType<typeof getFieldFacts>)
     })) as WidgetState['shelves'],
 } : widget);
 
+/** What the periods of a widget are worked out from, before the dates are replaced by their period. */
+interface Origin {
+    rows: Row[];
+    pageFilters: Pill[];
+}
+
+/** Periods the data only partly covers, when a calculation compares periods. */
+const findPartialFor = (pills: Pill[], axis: Pill | undefined, grain: DateGrain, rows: Row[]) =>
+    (axis && pills.some(pill => pill.calculation && CALCULATIONS[pill.calculation].needsDates) ? findPartial(rows.map(row => toGroupValue(row[axis.name])), grain) : new Set<string>());
+
 const HAS_TIME_AXIS = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.DUAL_AXIS];
 
 /** The date fields of a widget and the period each one is grouped by. */
@@ -87,8 +99,8 @@ const fieldsInOrder = ({ shelves }: WidgetState): Pill[] => [...(shelves.rows ||
 
 const AGGREGATION_WORDS: Partial<Record<AggregationType, string>> = { [AggregationType.SUM]: '', [AggregationType.COUNT]: 'Number of ', [AggregationType.AVERAGE]: 'Average ' };
 
-export const generateTitle = ({ chartType, shelves }: WidgetState): string => {
-    const nameOf = (pill: Pill) => `${AGGREGATION_WORDS[pill.aggregation] ?? `${_.capitalize(pill.aggregation)} of `}${pill.simpleName}`;
+export const generateTitle = ({ chartType, displayMode, shelves }: WidgetState): string => {
+    const nameOf = (pill: Pill) => (pill.calculation && canCalculate({ displayMode, chartType }) ? CALCULATIONS[pill.calculation].label(pill.simpleName) : `${AGGREGATION_WORDS[pill.aggregation] ?? `${_.capitalize(pill.aggregation)} of `}${pill.simpleName}`);
     const values = [...(shelves.values || []), ...(shelves.values2 || [])].map(nameOf).join(' and ');
     const all = [...(shelves.rows || []), ...(shelves.columns || [])];
     const dimensions = HAS_ONE_FIELD.includes(chartType) ? all.slice(0, 1) : all;
@@ -133,7 +145,7 @@ const accumulateCells = (rows: Row[], valuePills: Pill[], columns: PivotColumns 
     return { totals, cells };
 };
 
-const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, DateGrain>): ProcessedData => {
+const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, DateGrain>, origin: Origin): ProcessedData => {
     const rowPills = widget.shelves.rows || [];
     const colPills = widget.shelves.columns || [];
     const isVertical = widget.tableSettings?.pivotMeasureLayout === 'vertical' && colPills.length > 0;
@@ -142,6 +154,12 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
 
     if (rowPills.length === 0 && valuePills.length === 0) return nodata('Add at least one field to Rows or Values.');
 
+    const axis = rowPills[rowPills.length - 1];
+    const problem = findCalculationProblem(valuePills, axis);
+    if (problem) return nodata(problem);
+    const calculated = valuePills.filter(pill => pill.calculation);
+    const partial = findPartialFor(calculated, axis, grains.get(axis?.name) ?? 'day', origin.rows);
+
     const columns = colPills.length > 0 ? findPivotColumns(rows, colPills, !isVertical) : null;
     const isPivot = columns !== null && valuePills.length > 0;
     const showColumnTotals = isPivot && subtotals.columns !== false;
@@ -149,17 +167,17 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
     const totalKey = isVertical ? 'row_total' : 'grand_total';
     const columnLabels = columns?.tuples.map(tuple => tuple.map((value, i) => (grains.has(colPills[i].name) ? formatPeriod(value) : value)).join(' - ')) ?? [];
     const columnKeys = columns?.tuples.map(tuple => tuple.join(separator)) ?? [];
-    const cellKey = (pill: Pill, column: string) => `${pill.name}|${column}`;
+    const cellKey = (pill: Pill, column: string) => `${keyOf(pill)}|${column}`;
 
     // --- Headers ---
     const top: HeaderCell[] = rowPills.map(p => ({ label: p.simpleName, key: p.name, rowSpan: isPivot || isVertical ? 2 : 1, colSpan: 1 }));
     const bottom: HeaderCell[] = [];
     const leaf = (label: string, key: string, rowSpan = 1): HeaderCell => ({ label, key, rowSpan, colSpan: 1 });
     if (!isPivot) {
-        top.push(...valuePills.map(p => leaf(p.simpleName, p.name)));
+        top.push(...valuePills.map(p => leaf(p.simpleName, keyOf(p))));
     } else if (isVertical || valuePills.length === 1) {
         valuePills.forEach(p => {
-            top.push({ label: p.simpleName, key: `group-${p.name}`, rowSpan: 1, colSpan: columnKeys.length + (isVertical && showColumnTotals ? 1 : 0), isMeasureGroup: true });
+            top.push({ label: p.simpleName, key: `group-${keyOf(p)}`, rowSpan: 1, colSpan: columnKeys.length + (isVertical && showColumnTotals ? 1 : 0), isMeasureGroup: true });
             columnKeys.forEach((key, i) => bottom.push(leaf(columnLabels[i], cellKey(p, key))));
             if (isVertical && showColumnTotals) bottom.push(leaf('Total', cellKey(p, totalKey)));
         });
@@ -177,7 +195,7 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
     const headerRows = isPivot || isVertical ? [top, bottom] : [top];
 
     const valueColumns = !columns
-        ? valuePills.map(p => p.name)
+        ? valuePills.map(keyOf)
         : isVertical
             ? valuePills.flatMap(p => [...columnKeys.map(key => cellKey(p, key)), ...(showColumnTotals ? [cellKey(p, totalKey)] : [])])
             : [
@@ -193,7 +211,7 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
         valuePills.forEach((p, v) => {
             const resolve = (acc: Accumulator | undefined) => resolveAggregate(acc, p.aggregation, grandTotals[v]);
             if (!cells) {
-                values[p.name] = resolve(totals[v]);
+                values[keyOf(p)] = resolve(totals[v]);
                 return;
             }
             columnKeys.forEach((key, c) => { values[cellKey(p, key)] = resolve(cells[c][v]); });
@@ -203,6 +221,18 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
 
     const sort = widget.sort?.[0];
     const output: TableRow[] = [];
+
+    const calculatedColumns = calculated.flatMap(pill => (columns
+        ? [...columnKeys, ...(showColumnTotals ? [totalKey] : [])].map(column => cellKey(pill, column)) : [keyOf(pill)]).map(key => ({ key, calculation: pill.calculation! })));
+    /** A running total of names follows the order of the rows, so it can only start once they are sorted. */
+    const calculateRows = (entries: { key: any; values: Row }[], isSorted: boolean) => {
+        for (const { key, calculation } of calculatedColumns) {
+            if ((calculation === 'runningTotal') !== isSorted) continue;
+            calculate(calculation, entries.map(entry => entry.key), entries.map(entry => entry.values[key]), { partial }).forEach((value, i) => { entries[i].values[key] = value; });
+        }
+    };
+    /** What a calculation adds up to over several rows has no meaning. */
+    const withoutCalculated = (values: Row) => { for (const { key } of calculatedColumns) values[key] = null; };
 
     const addGroup = (groupRowsAtLevel: Row[], level: number, parents: any[]) => {
         const isLeaf = level === rowPills.length - 1;
@@ -217,11 +247,15 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
             return { key, members, path, values };
         });
 
+        if (isLeaf) calculateRows(entries, false);
+
         if (sort && valueColumns.includes(sort.fieldName)) {
             entries = _.orderBy(entries, [entry => entry.values[sort.fieldName] ?? -Infinity], [sort.order]);
         } else if (sort?.order === 'desc' && sort.fieldName === rowPills[level].name) {
             entries.reverse();
         }
+
+        if (isLeaf) calculateRows(entries, true);
 
         for (const { members, path, values } of entries) {
             const pathKey = path.join(PATH_SEPARATOR);
@@ -229,6 +263,7 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
                 output.push({ type: 'data', values, level, path: pathKey });
                 continue;
             }
+            withoutCalculated(values);
             if (subtotals.rows) output.push({ type: 'subtotal', values, level, path: pathKey, isExpandable: true });
             addGroup(members, level + 1, path);
         }
@@ -246,10 +281,11 @@ const processTable = (rows: Row[], widget: WidgetState, grains: Map<string, Date
         const values: Row = {};
         if (rowPills.length > 0) rowPills.forEach((p, i) => { values[p.name] = i === 0 ? 'Grand total' : null; });
         fillValues(values, overall);
+        withoutCalculated(values);
         output.push({ type: 'grandtotal', values });
     }
 
-    return { type: 'table', headerRows, rows: output, columnOrder };
+    return { type: 'table', headerRows, rows: output, columnOrder, ...(partial.size > 0 && { notes: describePartial(partial, 'compared') }) };
 };
 
 const processSankey = (rows: Row[], pills: Pill[], valuePill: Pill): ProcessedData => {
@@ -351,7 +387,7 @@ const processTreemap = (rows: Row[], widget: WidgetState): ProcessedData => {
 };
 
 /** Bar, line, area, pie and the other charts that plot measures against dimensions. */
-const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, valuePills: Pill[], grains: Map<string, DateGrain>): ProcessedData => {
+const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, valuePills: Pill[], grains: Map<string, DateGrain>, origin: Origin): ProcessedData => {
     const depth = widget.drillPath?.length ?? 0;
     const allPills = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])];
     // Each drill step has already filtered by one dimension, so plot the next one
@@ -371,18 +407,29 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
     const axisPills = rowPills.length > 0 ? rowPills : colPills;
     const grain = rowPills.length <= 1 || colPills.length === 0 ? grains.get(axisPills[0]?.name) : undefined;
     const hasDates = grain !== undefined;
+    // Several fields on the axis are one name together, such as "East | Lamp"
+    const axis: Pill | undefined = grain || rowPills.length <= 1 ? axisPills[0] : { ...axisPills[0], type: FieldType.DIMENSION };
+    const problem = findCalculationProblem(valuePills, axis);
+    if (problem) return nodata(problem);
+    const partial = findPartialFor(valuePills, axis, grain ?? 'day', origin.rows);
+    const line = findGoalLine(widget.goal, valuePills[0], { grain, pageFilters: origin.pageFilters, isDrilled: depth > 0 });
+    const extras = { hasDates, ...(line.goal !== undefined && { goal: line.goal }), notes: [...describePartial(partial, 'compared'), ...(line.note ? [line.note] : [])] };
+    const calculateLine = (labels: any[], v: number, values: (number | null)[], isKnown: (label: any) => boolean) => {
+        const { calculation } = valuePills[v];
+        return calculation ? calculate(calculation, labels, values, { isKnown, partial }) : values;
+    };
     const withGaps = (labels: any[]) => (grain && HAS_TIME_AXIS.includes(chartType) ? fillPeriods(labels, grain) : labels);
     const EMPTY_IS_ZERO = [AggregationType.SUM, AggregationType.COUNT, AggregationType.PERCENT_OF_TOTAL];
     const resolveCell = (acc: Accumulator | undefined, v: number) => (!acc && hasDates && EMPTY_IS_ZERO.includes(valuePills[v].aggregation) ? 0 : resolve(acc, v));
 
     if (rowPills.length === 0 && colPills.length === 0) {
         const data = valuePills.map((_pill, v) => resolve(totals[v], v));
-        return { type: 'chart', labels: valuePills.map(p => p.simpleName), datasets: [{ label: 'Total', data, valuePillName: valuePills[0].name }], chartType };
+        return { type: 'chart', labels: valuePills.map(p => p.simpleName), datasets: [{ label: 'Total', data, valuePillName: keyOf(valuePills[0]) }], chartType };
     }
 
     if (rowPills.length > 0 && colPills.length > 0) {
-        const keyOf = (pills: Pill[]) => (row: Row) => pills.map(p => toGroupValue(row[p.name])).join(' | ');
-        const [rowKey, colKey] = [keyOf(rowPills), keyOf(colPills)];
+        const joinValues = (pills: Pill[]) => (row: Row) => pills.map(p => toGroupValue(row[p.name])).join(' | ');
+        const [rowKey, colKey] = [joinValues(rowPills), joinValues(colPills)];
         const cells = new Map<string, Map<string, Accumulator[]>>();
         const colKeys = new Set<string>();
         for (const row of rows) {
@@ -401,11 +448,11 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
             const colLabel = showColumn(col);
             return {
                 label: valuePills.length > 1 ? `${pill.simpleName} - ${colLabel}` : colLabel,
-                data: labels.map(label => resolveCell(cells.get(label)?.get(col)?.[v], v)),
-                valuePillName: pill.name,
+                data: calculateLine(labels, v, labels.map(label => resolveCell(cells.get(label)?.get(col)?.[v], v)), label => cells.has(label)),
+                valuePillName: keyOf(pill),
             };
         }));
-        return { type: 'chart', labels, datasets, chartType, hasDates, axisField: axisPills[0].name };
+        return { type: 'chart', labels, datasets, chartType, ...extras, axisField: axisPills[0].name };
     }
 
     const dimension = (rowPills.length > 0 ? rowPills : colPills)[0];
@@ -420,16 +467,16 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
     let labels = withGaps(_.sortBy(Array.from(groups.keys())));
     const sort = widget.sort?.[0];
     if (sort) {
-        const v = valuePills.findIndex(p => p.name === sort.fieldName || p.simpleName === sort.fieldName);
+        const v = valuePills.findIndex(p => keyOf(p) === sort.fieldName || p.simpleName === sort.fieldName);
         if (v >= 0) labels = _.orderBy(labels, [label => resolveCell(groups.get(label)?.[v], v)], [sort.order]);
         else if (sort.fieldName === dimension.name && sort.order === 'desc') labels.reverse();
     }
     const datasets = valuePills.map((pill, v) => ({
         label: pill.simpleName,
-        data: labels.map(label => resolveCell(groups.get(label)?.[v], v)),
-        valuePillName: pill.name,
+        data: calculateLine(labels, v, labels.map(label => resolveCell(groups.get(label)?.[v], v)), label => groups.has(label)),
+        valuePillName: keyOf(pill),
     }));
-    return { type: 'chart', labels, datasets, chartType, hasDates, axisField: axisPills[0].name };
+    return { type: 'chart', labels, datasets, chartType, ...extras, axisField: axisPills[0].name };
 };
 
 export const processWidgetData = (
@@ -443,7 +490,7 @@ export const processWidgetData = (
 ): ProcessedData => {
     if (!savedWidget.shelves) return nodata('Widget is not configured properly.');
     const facts = getFieldFacts(data);
-    const widget = withFacts(savedWidget, facts);
+    const widget = nameValues(withFacts(savedWidget, facts));
     if (data.length === 0) return nodata('No data available.');
 
     const chartType = widget.displayMode === 'table' ? ChartType.TABLE : widget.chartType;
@@ -458,13 +505,14 @@ export const processWidgetData = (
     for (const level of widget.drillPath ?? []) rows = rows.filter(isInGroup(level.fieldName, level.value));
     if (rows.length === 0) return nodata('No data matches the current filters.');
     const filtered = rows;
+    const origin: Origin = { rows, pageFilters };
     const grains = findGrains(rows, widget, chartType);
     rows = groupDates(rows, widget, grains);
 
     const values = widget.shelves.values || [];
     const first: CountedPill | undefined = values[0];
     switch (chartType) {
-        case ChartType.TABLE: return processTable(rows, widget, grains);
+        case ChartType.TABLE: return processTable(rows, widget, grains, origin);
         case ChartType.TREEMAP: return processTreemap(rows, widget);
         case ChartType.GAUGE: {
             if (!first) return nodata('Please add a measure to the Gauge chart.');
@@ -483,7 +531,8 @@ export const processWidgetData = (
             const ownDates = first.isRepeated ? dateFields.filter(name => facts?.get(name)?.rowId === first.rowId) : dateFields;
             const dateField = chosen === 'none' ? undefined : [chosen, ...ownDates].find(name => name && name in filtered[0]);
             const trend = dateField ? findTrend(filtered, dateField, first) : null;
-            return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) }, ...(trend && { trend }) };
+            const goal = compareWithGoal(widget.goal, first, value, filtered, { dateField, pageFilters });
+            return { type: 'kpi', primaryValue: { value, label, formatted: formatValue(value, first.formatting, first.aggregation) }, ...(trend && { trend }), ...(goal && { goal }) };
         }
         case ChartType.SCATTER:
         case ChartType.BUBBLE:
@@ -511,7 +560,7 @@ export const processWidgetData = (
             const valuePills = [...values, ...(widget.shelves.values2 || [])];
             if (valuePills.length === 0) return nodata('Add a number field to Values.');
             if (chartType === ChartType.BOXPLOT) return processBoxPlot(rows, widget, chartType);
-            return processSeries(rows, widget, chartType, valuePills, grains);
+            return processSeries(rows, widget, chartType, valuePills, grains, origin);
         }
     }
 };

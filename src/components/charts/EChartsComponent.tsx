@@ -3,7 +3,7 @@ import _ from 'lodash';
 import ReactECharts from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart } from 'echarts/charts';
-import { DataZoomComponent, GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components';
+import { DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { getPalette } from '../../utils/chartColors';
@@ -16,7 +16,7 @@ import { ChartType, ProcessedData, ThemeConfig, WidgetState } from '../../utils/
 
 echarts.use([
     BarChart, BoxplotChart, FunnelChart, GaugeChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart,
-    DataZoomComponent, GridComponent, LegendComponent, RadarComponent, TooltipComponent, CanvasRenderer,
+    DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent, CanvasRenderer,
 ]);
 
 interface ChartProps {
@@ -41,6 +41,12 @@ const DARK = { text: '#e6ebea', muted: '#a3afad', line: 'rgba(140, 155, 152, 0.2
 // Labels come from uploaded files, and tooltips are HTML
 const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
 
+/** The next number with two digits, such as 42,000 for 41,300. */
+const roundUp = (value: number) => {
+    const step = 10 ** (Math.floor(Math.log10(value)) - 1);
+    return (Math.floor((value * 1.02) / step) + 1) * step;
+};
+
 const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig) => {
     const { mode, colors } = chartSurface(themeConfig);
     const isDark = mode === 'dark';
@@ -57,7 +63,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
         return { ...base, series: [{ type: 'sankey', data: data.nodes, links: data.links, emphasis: { focus: 'adjacency' }, label: { color: theme.text }, lineStyle: { color: 'gradient', curveness: 0.5 } }] };
     }
 
-    const { hasDates } = data;
+    const { hasDates, goal } = data;
     const labels = hasDates ? data.labels.map(formatPeriod) : data.labels;
     const maxVisible = hasDates ? MAX_VISIBLE_PERIODS : MAX_VISIBLE_LABELS;
     // These show one measure
@@ -96,6 +102,10 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
         type: 'value',
         axisLabel: { ...axisText, formatter: (value: number) => (pillShelf?.[pillIndex]?.formatting ? formatValue(value, pillShelf[pillIndex].formatting) : SHORT_NUMBER.format(value)) },
         splitLine,
+        // A goal nothing has reached yet must still be on the chart
+        ...(goal !== undefined && pillShelf === shelves.values && {
+            max: (range: { max: number }) => (goal > range.max ? roundUp(goal) : null), min: (range: { min: number }) => (goal < 0 && goal < range.min ? -roundUp(-goal) : null),
+        }),
     });
     const categoryAxis = { type: 'category', data: labels, axisLabel: { ...axisText, width: 140, overflow: 'truncate', rotate: !isHorizontal && !hasDates && labels.length > 6 ? 30 : 0 }, ...(isHorizontal && { inverse: true }) };
 
@@ -145,6 +155,16 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
             default: return { ...common, type: 'bar', data: ds.data, barMaxWidth: 60 };
         }
     });
+
+    if (goal !== undefined && hasAxes && !isPoints && series[0]) {
+        Object.assign(series[0], {
+            markLine: {
+                symbol: 'none', silent: true, animation: false, lineStyle: { color: theme.text, type: 'dashed', width: 1.5 },
+                label: { position: 'insideEndTop', color: theme.text, formatter: `Goal ${formatFor(0)(goal)}` },
+                data: [isHorizontal ? { xAxis: goal } : { yAxis: goal }],
+            },
+        });
+    }
 
     const isShared = hasAxes && !isPoints && chartType !== ChartType.BOXPLOT;
     const describe = (p: any): string => {

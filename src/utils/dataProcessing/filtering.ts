@@ -9,6 +9,8 @@ const isBlank = (value: any) => value === undefined || value === null || value =
 const isFilledIn = ({ condition, values }: FilterConfig) =>
     condition === FilterCondition.IS_ONE_OF || condition === FilterCondition.IS_NOT_ONE_OF ? values.length > 0 : values.some(v => !isBlank(v));
 
+export const hasCondition = ({ filter }: Pill): boolean => Boolean(filter?.values && isFilledIn(filter));
+
 type Predicate = (value: any) => boolean;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -62,7 +64,7 @@ const createPredicate = (condition: FilterCondition, values: any[]): Predicate |
 
 export const applyFilters = <T extends Row>(data: T[], filters: Pill[]): T[] => {
     const active = filters
-        .filter(pill => pill.filter?.values && isFilledIn(pill.filter))
+        .filter(hasCondition)
         .map(({ name, filter }) => ({
             name,
             matches: createPredicate(filter!.condition, filter!.values),

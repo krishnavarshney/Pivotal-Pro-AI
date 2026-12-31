@@ -8,6 +8,7 @@ import { AggregationType, ChartType, ContextMenuItem, FieldType, FilterCondition
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { describeChart } from '../../utils/describeChart';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { showValues } from '../../utils/dataProcessing/calculations';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, TableCell } from '../ui/Table';
 import { WidgetSkeleton } from '../ui/WidgetSkeleton';
@@ -27,7 +28,7 @@ const CHARTS = {
 const DRAWN_BY_EVERY_LIBRARY = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.PIE, ChartType.SCATTER, ChartType.BUBBLE, ChartType.RADAR];
 
 /** The parts of the widget that change its numbers. Moving a column or renaming the title must not recompute them. */
-const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings', 'kpiSettings'];
+const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings', 'kpiSettings', 'goal'];
 
 const Message: FC<{ children: string }> = ({ children }) => (
     <div className="flex items-center justify-center h-full text-muted-foreground text-center text-sm p-4">{children}</div>
@@ -229,29 +230,32 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
     const handleColumnOrder = useStableCallback((columnOrder: string[]) => saveWidget({ ...widget, columnOrder }));
     const handleToggleRow = useStableCallback(toggleRowCollapse);
 
+    // Values under their own key and name, so that drawing does not need to know about calculations
+    const shown = useMemo(() => showValues(widget), [widget]);
+
     const renderContent = () => {
         if (rows.length === 0 && isDataSourcesLoading) return <WidgetSkeleton />;
         switch (data.type) {
             case 'nodata': return <Message>{data.message}</Message>;
-            case 'kpi': return <KpiCard data={data} widget={widget} />;
+            case 'kpi': return <KpiCard data={data} widget={shown} />;
             case 'heatmap': {
                 const { mode, colors } = chartSurface(themeConfig);
                 return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, themeConfig)[0]} card={colors?.panel ?? (mode === 'dark' ? '#1c2426' : '#ffffff')} />;
             }
             case 'table': return (
                 <WidgetTable
-                    widget={widget} data={data} selected={ownFilter} collapsedRows={activePage?.collapsedRows || NO_ROWS}
+                    widget={shown} data={data} selected={ownFilter} collapsedRows={activePage?.collapsedRows || NO_ROWS}
                     onSort={handleSort} onColumnOrder={handleColumnOrder} onToggleRow={handleToggleRow}
                     onRowClick={handleRowClick} onHeaderContextMenu={handleHeaderContextMenu}
                 />
             );
             case 'chart':
             case 'sankey': {
-                const Chart = (DRAWN_BY_EVERY_LIBRARY.includes(widget.chartType) && CHARTS[chartLibrary]) || CHARTS.echarts;
+                const Chart = (DRAWN_BY_EVERY_LIBRARY.includes(widget.chartType) && !(data.type === 'chart' && data.goal !== undefined) && CHARTS[chartLibrary]) || CHARTS.echarts;
                 return (
                     <Suspense fallback={<WidgetSkeleton />}>
-                        <div role="figure" aria-label={describeChart(widget, data)} className="h-full w-full">
-                            <Chart widget={widget} data={data as any} selected={selected} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
+                        <div role="figure" aria-label={describeChart(shown, data)} className="h-full w-full">
+                            <Chart widget={shown} data={data as any} selected={selected} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
                         </div>
                     </Suspense>
                 );
@@ -264,6 +268,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         <div className="h-full w-full flex flex-col relative">
             <DrilldownBreadcrumb widget={widget} onDrillUp={level => saveWidget({ ...widget, drillPath: widget.drillPath?.slice(0, level + 1) })} />
             <div className="flex-grow min-h-0">{renderContent()}</div>
+            {'notes' in data && data.notes?.map(note => <p key={note} className="px-4 pb-1 text-xs text-muted-foreground">{note}</p>)}
             {data.type === 'chart' && data.sampledFrom && (
                 <p className="px-4 pb-1 text-xs text-muted-foreground text-right">Showing a sample of {data.sampledFrom.toLocaleString()} points</p>
             )}

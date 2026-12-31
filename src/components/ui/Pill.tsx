@@ -5,6 +5,7 @@ import { useDrag, useDrop, DragSourceMonitor } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 import { Hash, Type, Clock, X, Link } from 'lucide-react';
 import { FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
+import { CALCULATIONS } from '../../utils/dataProcessing/calculations';
 import { describeFilter } from '../../utils/describeFilter';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Badge } from './Badge';
@@ -50,7 +51,7 @@ export const ShelfPill: FC<{
     shelfId: keyof WidgetState['shelves'] | 'globalFilters';
     onRemove: () => void; 
     onMovePill: (dragIndex: number, hoverIndex: number, sourceShelf: keyof WidgetState['shelves'] | 'globalFilters', targetShelf: keyof WidgetState['shelves'] | 'globalFilters') => void;
-    onClick: () => void;
+    onClick: (e: MouseEvent) => void;
     onContextMenu: (e: MouseEvent) => void;
     isNew?: boolean;
     icon?: ReactNode;
@@ -88,7 +89,8 @@ export const ShelfPill: FC<{
 
     const getPillDisplay = () => {
         if (['values', 'values2', 'bubbleSize'].includes(shelfId as string)) {
-            return `${pill.aggregation}(${pill.simpleName})`;
+            const calculated = pill.calculation ? `: ${CALCULATIONS[pill.calculation].menu.toLowerCase()}` : '';
+            return `${pill.aggregation}(${pill.simpleName})${calculated}`;
         }
         if (shelfId === 'filters' || shelfId === 'globalFilters') {
             return `${pill.simpleName} ${describeFilter(pill)}`.trim();

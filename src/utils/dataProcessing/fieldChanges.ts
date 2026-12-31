@@ -98,10 +98,14 @@ export const withoutStep = (steps: Transformation[], id: string): { steps: Trans
 const replaceNames = (value: any, renames: Renames, done: WeakMap<object, any>): any => {
     if (typeof value === 'string') {
         if (renames.has(value)) return renames.get(value);
-        // A cell of a pivot table is `field|column`
-        const end = value.indexOf('|');
-        const renamed = end > 0 ? renames.get(value.slice(0, end)) : undefined;
-        return renamed === undefined ? value : renamed + value.slice(end);
+        // A cell of a pivot table is `field|column`, and a calculated value `field#runningTotal`
+        const cell = value.indexOf('|');
+        const calculation = value.lastIndexOf('#', cell > 0 ? cell : undefined);
+        for (const end of [cell, calculation]) {
+            const renamed = end > 0 ? renames.get(value.slice(0, end)) : undefined;
+            if (renamed !== undefined) return renamed + value.slice(end);
+        }
+        return value;
     }
     if (value === null || typeof value !== 'object') return value;
     if (done.has(value)) return done.get(value);

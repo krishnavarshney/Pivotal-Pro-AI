@@ -114,7 +114,7 @@ export interface ValueFormat {
 }
 
 /** How dates are grouped. 'exact' keeps every date as it is. */
-export type DateGrain = 'exact' | 'minute' | 'hour' | 'day' | 'month' | 'quarter' | 'year';
+export type DateGrain = 'exact' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 export interface Pill {
     id: string;
@@ -128,6 +128,18 @@ export interface Pill {
     filter?: FilterConfig;
     /** Left out, charts pick one from the time the data covers and tables show every date. */
     dateGrain?: DateGrain;
+    calculation?: Calculation;
+    /** Tells values of the same field apart. Set while a widget is calculated, never saved. */
+    key?: string;
+}
+
+/** Worked out from the values of a row or line, after they are added up. */
+export type Calculation = 'runningTotal' | 'change' | 'changePercent' | 'yearChange' | 'yearChangePercent' | 'average3' | 'average7' | 'rank';
+
+export interface Goal {
+    value: number;
+    /** 'group' is for each bar of a chart without dates */
+    per: 'total' | 'group' | Exclude<DateGrain, 'exact' | 'minute' | 'hour'>;
 }
 
 export enum ChartType {
@@ -178,13 +190,16 @@ export interface SortConfig {
     order: 'asc' | 'desc';
 }
 
-export interface ConditionalFormatRule {
+export type RuleTone = 'red' | 'amber' | 'green' | 'blue';
+
+export interface ColourRule {
     id: string;
-    measureField: string; // name of the measure pill
-    condition: '>' | '<' | '=' | '!=' | '>=' | '<=';
+    /** The value field it looks at, by its key */
+    field: string;
+    /** 'top' and 'bottom' take `value` as a percentage of the rows. 'scale' has no value. */
+    kind: 'below' | 'above' | 'equal' | 'top' | 'bottom' | 'scale';
     value: number;
-    backgroundColor: string;
-    textColor: string;
+    tone: RuleTone;
 }
 
 export type WidgetDisplayMode = 'chart' | 'table' | 'section' | 'control';
@@ -246,7 +261,9 @@ export interface WidgetState {
     controlType?: 'slider' | 'dropdown'; // For dashboard controls
     targetType?: 'parameter' | 'field';
     targetId?: string; // e.g., parameter ID or field name for a control
-    conditionalFormatting?: ConditionalFormatRule[]; // for tables
+    /** For tables. The first rule that fits a cell counts. */
+    colourRules?: ColourRule[];
+    goal?: Goal;
     controlSettings?: {
         display: 'list' | 'dropdown' | 'tabs' | 'range' | 'datepicker';
     };
@@ -440,10 +457,10 @@ export interface TableRow {
 export type ProcessedData =
     | { type: 'loading', message?: string }
     | { type: 'nodata', message: string }
-    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend }
-    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string }
+    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend, goal?: { share?: number, text: string, title?: string } }
+    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string, goal?: number, notes?: string[] }
     | { type: 'sankey', nodes: { name: string }[], links: { source: string, target: string, value: number }[] }
-    | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[] }
+    | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[], notes?: string[] }
     | { type: 'heatmap', rowLabels: string[], colLabels: string[], data: (number | null)[][], valuePill: Pill };
 
 

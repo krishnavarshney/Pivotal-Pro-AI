@@ -24,7 +24,7 @@ const Sparkline: FC<{ points: Trend['points'] }> = ({ points }) => {
     );
 };
 
-export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget: WidgetState }> = ({ data: { primaryValue, trend }, widget }) => {
+export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget: WidgetState }> = ({ data: { primaryValue, trend, goal }, widget }) => {
     const pill = widget.shelves.values![0];
     const format = (value: number | null) => formatValue(value, pill.formatting, pill.aggregation);
     const compact = formatCompact(primaryValue.value, pill.formatting, pill.aggregation);
@@ -65,6 +65,7 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
                     <span aria-hidden>{compact}</span><span className="sr-only">{primaryValue.formatted}</span>
                 </p>
                 {trend && renderChange(trend)}
+                {goal && <p className="text-xs leading-tight text-muted-foreground tabular-nums" title={goal.title}>{goal.text}</p>}
                 {trend && <Sparkline points={trend.points} />}
             </div>
         </div>
