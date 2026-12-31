@@ -853,7 +853,6 @@ export interface DataContextProps {
     createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<string | null>;
     /** Asks once more for rows that could not be loaded. */
     reloadRows: (source: DataSource) => Promise<void>;
-    refreshApiDataSource: (source: DataSource) => Promise<void>;
     /** Throws when the rows could not be saved. Nothing has changed then. */
     replaceRows: (source: DataSource, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
@@ -883,6 +882,7 @@ export interface DashboardContextProps extends DataContextProps {
     /** Gives a source new rows and shows what changed. Throws when they could not be saved. */
     updateDataSource: (sourceId: string, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
     undoUpdate: () => Promise<void>;
+    refreshApiDataSource: (source: DataSource) => Promise<void>;
     describeLossWithout: (gone: { sourceId?: string; joinIds?: string[] }) => string;
     isWorkspacesLoading: boolean;
     loadError: string | null;

@@ -9,7 +9,7 @@ const logger = new Logger('Proxy');
 
 /** Fetches an address and passes the answer on as it is. */
 export async function sendFetched(request: SafeRequest, res: Response) {
-  let result: { status: number; body: Buffer };
+  let result: Awaited<ReturnType<typeof safeFetch>>;
   try {
     result = await safeFetch(request);
   } catch (error) {
@@ -22,6 +22,7 @@ export async function sendFetched(request: SafeRequest, res: Response) {
     throw new BadGatewayException(
       `The API responded with status ${result.status}.`,
     );
+  if (result.hasNextPage) res.setHeader('x-has-next-page', '1');
   // Fixed type: upstream HTML must never render on our origin.
   res.type('application/json').send(result.body);
 }

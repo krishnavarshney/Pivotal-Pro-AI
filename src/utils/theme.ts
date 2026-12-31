@@ -33,7 +33,7 @@ export const mix = (top: string, under: string, share: number) => {
 
 const FONTS = { sans: "'Inter', sans-serif", serif: "'Playfair Display', serif", mono: "'Space Mono', monospace" };
 // Pivotal Pro's own button colours, for light and for dark surfaces
-const BRAND = ['#0b6b50', '#45c49a'];
+const BRAND = ['#2450e6', '#6b93ff'];
 const DANGER = ['#b81e1e', '#f87171'];
 
 /** A chosen card colour is not used when the text cannot be read on it. Settings says so beside the picker. */
@@ -70,7 +70,7 @@ export const customThemeVars = (custom: CustomThemeConfig = {}) => {
         set(textOn(danger), '--destructive-foreground');
     }
     const button = primary || (page && (BRAND.find(c => contrast(c, page) >= 4.5 && contrast(c, vars['--card']) >= 4.5) || vars['--foreground']));
-    set(button, '--primary', '--ring');
+    set(button, '--primary', '--ring', '--highlight');
     set(button && textOn(button), '--primary-foreground');
     set(accent, '--accent');
     set(accent && textOn(accent), '--accent-foreground');

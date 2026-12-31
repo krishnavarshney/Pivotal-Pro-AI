@@ -3,7 +3,7 @@ import { getPalette, separation } from './chartColors';
 import { contrast } from './theme';
 import { CustomThemeConfig } from './types';
 
-const CARDS = [['pivotal-pro', '#ffffff', '#161c1d'], ['graphite', '#ffffff', '#171717'], ['executive', '#fdfcf9', '#1a1d23']];
+const CARDS = [['pivotal-pro', '#ffffff', '#151923'], ['graphite', '#ffffff', '#171717'], ['executive', '#fdfcf9', '#1a1d23']];
 const light = (name: string) => ({ name, mode: 'light' as const });
 const dark = (name: string) => ({ name, mode: 'dark' as const });
 const own = (custom: CustomThemeConfig, mode: 'light' | 'dark' = 'light') => getPalette(undefined, { name: 'custom', mode, custom });
@@ -27,7 +27,7 @@ describe('chart colours', () => {
 describe('chart colours of a custom theme', () => {
     const ACCENTS = ['#7c3aed', '#dc2626', '#ea580c', '#facc15', '#16a34a', '#0ea5e9', '#2563eb', '#1e3a8a', '#ec4899', '#000000', '#ffffff'];
 
-    it('start with the primary colour, then the accent, then teal', () => {
+    it('start with the primary colour, then the accent, then blue', () => {
         expect(own({ primary: '#7c3aed', accent: '#dc2626' })[0]).toBe('#7c3aed');
         expect(own({ accent: '#dc2626' })[0]).toBe('#dc2626');
         expect(own({})).toEqual(getPalette(undefined, light('pivotal-pro')));
@@ -37,7 +37,7 @@ describe('chart colours of a custom theme', () => {
 
     it.each(ACCENTS)('stay visible and apart with %s', accent => {
         const cases: [string, string[]][] = [
-            ['#ffffff', own({ primary: accent })], ['#161c1d', own({ primary: accent }, 'dark')],
+            ['#ffffff', own({ primary: accent })], ['#151923', own({ primary: accent }, 'dark')],
             ...['#0f172a', '#fef3c7'].map((card): [string, string[]] => [card, own({ primary: accent, background: card, card })]),
         ];
         for (const [card, palette] of cases) {
@@ -51,6 +51,6 @@ describe('chart colours of a custom theme', () => {
     });
 
     it('drop the group colour that looks like the accent', () => {
-        expect(own({ primary: '#2563eb' })).not.toContain('#2971c6');
+        expect(own({ primary: '#2563eb' })).not.toContain('#2450e6');
     });
 });

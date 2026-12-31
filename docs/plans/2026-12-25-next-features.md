@@ -1,5 +1,7 @@
 # Next features
 
+> **Status, 31 December 2026:** releases 2 and 3 are built: 2 and 5 to 12. Still open: 1, 3 and 4.
+
 **Goal:** a stranger can try the app in ten seconds, a monthly user never rebuilds a page, and the answer can be sent to someone else.
 
 Everything here keeps the promises in `PRODUCT.md`: no AI key needed, free hosting, no company databases, and no number we cannot stand behind.

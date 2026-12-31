@@ -33,7 +33,7 @@ const FormulaEditorSyntaxHighlight: FC<{ formula: string, allFields: string[], a
                 return isValid ? `<span class="text-sky-300">${g3}</span>` : `<span class="text-red-400 underline decoration-wavy">${g3}</span>`;
             }
             if (g5) return `<span class="text-sky-400">${g5}</span>`; // Function
-            if (g6) return `<span class="text-teal-400">${g6}</span>`; // Number
+            if (g6) return `<span class="text-cyan-400">${g6}</span>`; // Number
             if (g8) return `<span class="text-rose-400">${g8}</span>`; // Operator
             return match;
         });

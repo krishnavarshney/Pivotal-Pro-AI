@@ -16,10 +16,10 @@ const Sparkline: FC<{ points: Trend['points'] }> = ({ points }) => {
     const line = known.map((point, n) => `${n > 0 && known[n - 1].i === point.i - 1 ? 'L' : 'M'}${at(point)}`).join('');
     return (
         <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
-            className="hidden [@container(min-height:80px)]:block mt-1 h-5 min-h-0 w-full max-w-[12rem] mx-auto overflow-visible text-muted-foreground">
+            className="hidden [@container(min-height:80px)]:block mt-1 h-5 min-h-0 w-full max-w-[12rem] mx-auto overflow-visible text-primary">
             <path d={line} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             {/* A line of no length stays a round dot when the drawing is stretched */}
-            <path d={`M${at(known[known.length - 1])}h0`} strokeWidth={5} vectorEffect="non-scaling-stroke" />
+            <path stroke="var(--highlight)" d={`M${at(known[known.length - 1])}h0`} strokeWidth={6} vectorEffect="non-scaling-stroke" />
         </svg>
     );
 };

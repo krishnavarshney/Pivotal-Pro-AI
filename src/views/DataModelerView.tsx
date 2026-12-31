@@ -17,7 +17,7 @@ import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
 import { HelpIcon } from '../components/ui/HelpIcon';
 
-const JOIN_COLORS = ['#0f766e', '#b45309', '#1d4ed8', '#be123c', '#15803d', '#a16207', '#475569'];
+const JOIN_COLORS = ['#1d4ed8', '#c2410c', '#0e7490', '#be123c', '#15803d', '#a16207', '#475569'];
 
 // --- Sidebar ---
 const ModelerSidebarContent: FC<{

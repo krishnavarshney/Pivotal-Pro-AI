@@ -37,7 +37,7 @@ const SHORT_NUMBER = new Intl.NumberFormat(undefined, { notation: 'compact', max
 
 /** A canvas cannot read CSS variables, so these repeat the light and dark theme. */
 const LIGHT = { text: '#334155', muted: '#4a5568', line: '#e2e8f0', panel: '#ffffff' };
-const DARK = { text: '#e6ebea', muted: '#a3afad', line: 'rgba(140, 155, 152, 0.25)', panel: '#1c2426' };
+const DARK = { text: '#eef1f7', muted: '#a5afc0', line: 'rgba(140, 152, 180, 0.25)', panel: '#1a202c' };
 
 // Labels come from uploaded files, and tooltips are HTML
 const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
@@ -88,7 +88,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
     const isLine = chartType === ChartType.LINE || chartType === ChartType.AREA;
     const legend = {
         show: hasLegend,
-        type: 'scroll',
+        type: 'scroll', icon: 'circle', itemWidth: 10, itemHeight: 10,
         textStyle: { color: theme.text },
         ...(position === 'top' && { top: 0, left: 'center' }),
         ...(position === 'bottom' && { bottom: 0, left: 'center' }),

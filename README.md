@@ -64,12 +64,20 @@ Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, d
 <td valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/images/story.png" alt="A slide called South is the reason, with a chart"><br><b>Stories</b><br>Slides with your charts on them. Present in the browser.</td>
+<td valign="top"><img src="docs/images/story.png" alt="A slide called South is the reason, with a chart"><br><b>Stories</b><br>Slides with your charts on them. Present in the browser, or save as PowerPoint with charts you can edit there.</td>
 <td valign="top" align="center"><img src="docs/images/phone.png" width="200" alt="The same page on a phone"><br><b>On your phone</b><br>Pages work on small screens, in light and dark.</td>
 </tr>
 </table>
 
-**Also included:** CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, bookmarks, PDF export, and three themes or your own colours.
+### Next month, the same page
+
+Give a source its newer file. It adds the new rows or replaces the old ones, skips rows you already have, and your pages stay as they are. Then it says what is new, and one click takes it back.
+
+### Why did it change?
+
+Pick "Explain the change" on a number or a month. It splits the difference by every category and shows which group moved most, then goes one level deeper. No AI.
+
+**Also included:** running totals, change from the month or year before, moving averages and ranks, goals on charts and cards, colour rules in tables, cleaning suggestions with before and after, Excel files with real numbers, dates and subtotals, CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, bookmarks, PDF export, and three themes or your own colours.
 
 **AI is optional.** Chat, suggested charts and written summaries work with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer. Until one is set up, the app shows "Connect AI" instead of its AI buttons.
 
@@ -136,16 +144,18 @@ flowchart LR
   S <--> P[(Postgres)]
 ```
 
-- **The browser does the calculating.** 100,000 rows pivot in about 0.1 seconds, and the free server stays small.
+- **The browser does the calculating.** Files over 5 MB and sources over 100,000 rows are read and checked in a worker, so the page keeps answering. 100,000 rows pivot in about 0.1 seconds, and the free server stays small.
 - **One server, one database.** Nothing else to run.
 - **Each account sees only its own data.** AI keys are stored encrypted and shown masked.
 
 ## Known limits
 
-- Files up to 10 MB compressed, which is roughly 1 million small rows. All rows are held in the browser's memory.
-- Dates cannot be grouped by week.
+- Files up to 10 MB compressed, which is 500,000 to 1 million rows for most tables. All rows are held in the browser's memory.
+- With 500,000 rows an upload takes about 5 seconds and a new page a few more. A click then answers in under a second.
+- A connected address refreshes when you press Refresh, not on a schedule. If it sends its rows in pages, only the first page is loaded, and the app says so.
 - Joining tables needs dragging, so it probably does not work on phones.
-- Excel files are read with `xlsx` 0.18.5, the last version on npm, which has two known security flaws. A crafted file could affect the browser tab of the person opening it, not the server.
+- Excel files leave the app without bold headers or cell colours. The free version of the library cannot write them.
+- In PowerPoint, bar, line, area and pie charts can be edited. Other chart types, and charts with a goal line, are pictures.
 - Changing a password does not sign out other devices. They stay signed in for up to 7 days.
 - There is no password reset by email. An admin cannot recover a password either.
 

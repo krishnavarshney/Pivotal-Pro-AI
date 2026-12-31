@@ -3,7 +3,7 @@ import { Cloud, Database, FileSpreadsheet, Link as LinkIcon, Plus, RefreshCw, Tr
 import { DataHeader } from '../components/common/DataHeader';
 import { UpdateSourceButton } from '../components/data/UpdateSource';
 import { Button } from '../components/ui/Button';
-import { inputClasses } from '../components/ui/utils';
+import { cn, inputClasses } from '../components/ui/utils';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { DataSource } from '../utils/types';
 
@@ -13,6 +13,7 @@ const formatSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).t
 
 const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
     const { setView, removeDataSource, refreshApiDataSource, openConfirmationModal, describeLossWithout } = useDashboard();
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const Icon = ICONS[source.type || 'file'];
     const columns = source.fields.dimensions.length + source.fields.measures.length;
     const facts = [
@@ -31,7 +32,7 @@ const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
                 {source.status === 'error' && <p className="text-sm text-destructive">This one could not be loaded.</p>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-                {source.type === 'api' && <Button variant="outline" size="sm" onClick={() => refreshApiDataSource(source)}><RefreshCw size={14} /> Refresh</Button>}
+                {source.type === 'api' && <Button variant="outline" size="sm" aria-label={`Refresh ${source.name}`} disabled={isRefreshing} onClick={() => { setIsRefreshing(true); void refreshApiDataSource(source).finally(() => setIsRefreshing(false)); }}><RefreshCw size={14} className={cn(isRefreshing && 'animate-spin')} /> {isRefreshing ? 'Refreshing...' : 'Refresh'}</Button>}
                 <UpdateSourceButton source={source} />
                 <Button variant="outline" size="sm" aria-label={`Summary of ${source.name}`} onClick={() => setView('summary', { sourceId: source.id })}>Summary</Button>
                 <Button variant="outline" size="sm" onClick={() => setView('studio', { sourceId: source.id })} aria-label={`Clean ${source.name}`}>Clean</Button>

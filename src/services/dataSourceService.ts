@@ -1,4 +1,5 @@
 import { ConnectionDetails, DataSource, Transformation } from '../utils/types';
+import { findRecords } from '../utils/importData';
 import { api, ApiError, request } from './http';
 
 type Row = Record<string, any>;
@@ -53,26 +54,31 @@ export const dataSourceService = {
     remove: (id: string) => api(`/data-sources/${id}`, { method: 'DELETE' }),
 };
 
-/** Some APIs answer with the list itself, others wrap it: `{ data: [...] }`. */
-const findRows = (body: any): Row[] | null => {
-    const lists = [body, ...(body && typeof body === 'object' ? Object.values(body) : [])];
-    return lists.find(list => Array.isArray(list) && list.length > 0 && typeof list[0] === 'object' && list[0] !== null) ?? null;
-};
+/** How APIs say that an answer is only one page of the records. */
+const hasMore = (body: any, count: number) => [body, body?.meta, body?.pagination, body?.paging, body?.links, body?._links, body?.info].some(part => {
+    if (typeof part !== 'object' || part === null || Array.isArray(part)) return false;
+    const next = part.next ?? part.next_page ?? part.next_page_url ?? part.nextPage ?? part.next_cursor ?? part.nextCursor;
+    const total = part.total ?? part.total_count ?? part.totalCount ?? part.count;
+    return Boolean(next) || part.has_more === true || part.hasMore === true || (typeof total === 'number' && total > count);
+});
 
-const readRows = async (response: Response): Promise<Row[]> => {
+export interface ApiAnswer { rows: Row[]; warning?: string }
+
+const readRows = async (response: Response): Promise<ApiAnswer> => {
     let body: unknown;
     try {
         body = JSON.parse(await response.text());
     } catch {
         throw new Error('The API did not answer with JSON.');
     }
-    const rows = findRows(body);
-    if (!rows) throw new Error('The API answered, but there is no list of records in it.');
-    return rows;
+    const rows = findRecords(body);
+    if (!rows) throw new Error(Array.isArray(body) && body.length === 0 ? 'The API answered with an empty list.' : 'The API answered, but there is no list of records in it.');
+    const isPart = response.headers.get('x-has-next-page') === '1' || hasMore(body, rows.length);
+    return { rows, warning: isPart ? `The API seems to have more than these ${rows.length.toLocaleString()} rows and to send them in pages. Only the first page is loaded, so totals would be too low. Ask for more rows in the address, often with "limit" or "per_page".` : undefined };
 };
 
 /** Reads a REST API through our server, because most APIs do not allow direct calls from a browser. */
-export const fetchApiRows = async ({ baseUrl, authMethod, apiKey, apiHeader }: ConnectionDetails): Promise<Row[]> => {
+export const fetchApiRows = async ({ baseUrl, authMethod, apiKey, apiHeader }: ConnectionDetails): Promise<ApiAnswer> => {
     if (!baseUrl) throw new Error('Enter the URL of the API.');
     const headers: Record<string, string> = {};
     if (authMethod === 'api_key' && apiKey && apiHeader) headers[apiHeader] = apiKey;
@@ -82,4 +88,4 @@ export const fetchApiRows = async ({ baseUrl, authMethod, apiKey, apiHeader }: C
 };
 
 /** The server knows the address and the key of a saved source. The browser only has the key masked. */
-export const refreshApiRows = async (id: string): Promise<Row[]> => readRows(await request(`/data-sources/${id}/refresh`, { method: 'POST' }));
+export const refreshApiRows = async (id: string): Promise<ApiAnswer> => readRows(await request(`/data-sources/${id}/refresh`, { method: 'POST' }));

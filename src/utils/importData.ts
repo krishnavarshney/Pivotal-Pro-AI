@@ -137,6 +137,32 @@ export const toDateText = (value: unknown, dayFirst: boolean): string | null => 
  * Gives every row the same columns and decides per column, not per cell, whether it is numeric.
  * One stray "N/A" keeps a column as text instead of producing a mix of both.
  */
+const isRecord = (value: any): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
+
+/** Puts what is inside a record into columns of its own: `{ customer: { name } }` becomes `customer.name`. */
+const flatten = (row: Row): Row => {
+    if (!Object.values(row).some(value => typeof value === 'object' && value !== null)) return row;
+    const flat: Row = {};
+    const add = (value: any, name: string) => {
+        if (isRecord(value)) for (const key in value) add(value[key], name ? `${name}.${key}` : key);
+        else flat[name] = Array.isArray(value) && !value.some(item => typeof item === 'object' && item !== null) ? value.join(', ') : value;
+    };
+    add(row, '');
+    return flat;
+};
+
+/** The records in a JSON answer. Some come as the list itself, others wrap it: `{ result: { items: [...] } }`. The longest list counts, because short ones mostly describe the columns. */
+export const findRecords = (body: unknown): Row[] | null => {
+    let found: Row[] | null = null;
+    const search = (value: any, depth: number) => {
+        if (Array.isArray(value)) {
+            if (isRecord(value[0]) && value.length > (found?.length ?? 0)) found = value;
+        } else if (isRecord(value) && depth < 5) Object.values(value).forEach(inner => search(inner, depth + 1));
+    };
+    search(body, 0);
+    return (found as Row[] | null)?.filter(isRecord).map(flatten) ?? null;
+};
+
 export const toTable = (source: Row[]): ImportedTable => {
     const columns = new Set<string>();
     for (const row of source) {
@@ -258,9 +284,9 @@ export const readFile = async (file: File): Promise<ImportedTable> => {
     }
     else if (extension === 'xlsx' || extension === 'xls') rows = await readExcel(file);
     else if (extension === 'json') {
-        const parsed = JSON.parse(await file.text());
-        if (!Array.isArray(parsed)) throw new Error('A JSON file must contain a list of records.');
-        rows = parsed;
+        const found = findRecords(JSON.parse(await file.text()));
+        if (!found) throw new Error('A JSON file must contain a list of records.');
+        rows = found;
     } else throw new Error('This file type is not supported. Use CSV, TSV, Excel or JSON.');
 
     const table = toTable(rows);

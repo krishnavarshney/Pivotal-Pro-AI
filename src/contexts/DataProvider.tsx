@@ -8,7 +8,7 @@ import { buildDatasets, Dataset } from '../utils/dataProcessing/blending';
 import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
 import { ImportedTable, readCsvText, toTable } from '../utils/importData';
 import { openFile } from '../utils/openFile';
-import { dataSourceService, fetchApiRows, refreshApiRows } from '../services/dataSourceService';
+import { dataSourceService, fetchApiRows } from '../services/dataSourceService';
 import { api } from '../services/http';
 import { notificationService } from '../services/notificationService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
@@ -161,9 +161,11 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     const createDataSourceFromConnection = async ({ connector, details, name }: { connector: Connector; details: any; name: string }): Promise<string | null> => {
         try {
-            const table = toTable(await fetchApiRows(details));
+            const { rows, warning } = await fetchApiRows(details);
+            const table = toTable(rows);
             const { id } = await addSource({ name, type: 'api', connectionDetails: { type: connector.id, ...details } }, table);
-            notificationService.success(`Connected to ${name}.`);
+            if (warning) notificationService.show({ message: `Connected to ${name}.`, description: warning, type: 'warning' });
+            else notificationService.success(`Connected to ${name}.`);
             return id;
         } catch (error) {
             notificationService.error(`Could not connect. ${errorText(error)}`);
@@ -186,18 +188,6 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         } catch (error) {
             await dataSourceService.update(id, { fields: previous }).catch(() => undefined);
             throw error;
-        }
-    };
-
-    const refreshApiDataSource = async (source: DataSource) => {
-        if (source.type !== 'api') return;
-        patchSource(source.id, { status: 'syncing' });
-        try {
-            await replaceRows(source, toTable(await refreshApiRows(source.id)));
-            notificationService.success(`"${source.name}" is up to date.`);
-        } catch (error) {
-            patchSource(source.id, { status: 'error' });
-            notificationService.error(`"${source.name}" could not be refreshed. ${errorText(error)}`);
         }
     };
 
@@ -262,7 +252,6 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         loadSampleData,
         createDataSourceFromConnection,
         reloadRows,
-        refreshApiDataSource,
         replaceRows,
         removeDataSource,
         setRelationships,

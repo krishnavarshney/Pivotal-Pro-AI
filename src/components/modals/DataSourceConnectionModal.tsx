@@ -40,8 +40,8 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
     const handleTest = async () => {
         setBusy('test');
         try {
-            const rows = await fetchApiRows(details);
-            setResult({ isError: false, text: `It works: ${rows.length.toLocaleString()} rows.` });
+            const { rows, warning } = await fetchApiRows(details);
+            setResult({ isError: false, text: `It works: ${rows.length.toLocaleString()} rows.${warning ? ` ${warning}` : ''}` });
         } catch (e) {
             setResult({ isError: true, text: (e as Error).message });
         } finally {

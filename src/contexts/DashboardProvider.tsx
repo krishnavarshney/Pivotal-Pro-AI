@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo, useRef, useContext, useCallback, R
 import _ from 'lodash';
 import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
 import { findNews } from '../utils/whatIsNew';
+import { planUpdate } from '../utils/updateData';
+import { toTable } from '../utils/importData';
+import { refreshApiRows } from '../services/dataSourceService';
 import { v4 as newId } from 'uuid';
 import { 
     WidgetState, Story, StoryPage, CrossFilterState, Template, Bookmark, Workspace,
@@ -261,6 +264,29 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         dataContext, state, activeWorkspaceId, rewriteHistory, setCrossFilter, setControlFilters, setPredictiveModels, setInsights,
         openConfirmationModal: modalManager.openConfirmationModal,
     });
+    /** Fetches a connected address again. The same rules as for a newer file, and it asks before anything goes missing. */
+    const refreshApiDataSource: DashboardContextProps['refreshApiDataSource'] = async source => {
+        const fail = (error: unknown) => notificationService.error(`"${source.name}" could not be refreshed. ${(error as Error).message}${source.data.length > 0 ? ' The rows from before are still there.' : ''}`);
+        try {
+            const { rows, warning } = await refreshApiRows(source.id);
+            const plan = planUpdate(source, toTable(rows), 'replace');
+            if (plan.problem) throw new Error(plan.problem.replace('this file', 'the answer'));
+            const save = async () => {
+                await updateDataSource(source.id, plan.table);
+                const remarks = [warning, ...plan.notes].filter(Boolean).join(' ');
+                if (remarks) notificationService.show({ message: `Please check ${source.name}.`, description: remarks, type: 'warning' });
+            };
+            const [before, after] = [source.data.length, plan.table.rows.length];
+            const losses = [
+                plan.missing.length > 0 && `Not in the answer any more: ${plan.missing.join(', ')}. ${fieldChanges.describeLossWithFields(source.id, plan.table.fields)}`.trim(),
+                after < before / 2 && `Only ${after.toLocaleString()} rows came back, before there were ${before.toLocaleString()}.`,
+            ].filter(Boolean);
+            if (losses.length === 0) await save();
+            else modalManager.openConfirmationModal({ title: `Refresh ${source.name}?`, message: losses.join(' '), confirmLabel: 'Refresh', onConfirm: () => void save().catch(fail) });
+        } catch (error) {
+            fail(error);
+        }
+    };
 
     const createStory = async (draft: Partial<Story>) => {
         if (!activeWorkspaceId) return;
@@ -580,7 +606,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         ...dataContext,
         ...fieldChanges,
         addDataSourceFromFile,
-        lastUpdate, updateDataSource, undoUpdate,
+        lastUpdate, refreshApiDataSource, updateDataSource, undoUpdate,
         loadSampleData: async key => showSummary(await dataContext.loadSampleData(key)),
         createDataSourceFromConnection: async config => {
             const sourceId = await dataContext.createDataSourceFromConnection(config);

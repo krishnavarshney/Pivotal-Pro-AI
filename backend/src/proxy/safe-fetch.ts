@@ -74,7 +74,7 @@ const MAX_REDIRECTS = 3;
 export async function safeFetch(
   req: SafeRequest,
   redirects = 0,
-): Promise<{ status: number; body: Buffer }> {
+): Promise<{ status: number; body: Buffer; hasNextPage?: boolean }> {
   let url: URL;
   try {
     url = new URL(req.url);
@@ -92,6 +92,7 @@ export async function safeFetch(
     status: number;
     body: Buffer;
     location?: string;
+    hasNextPage?: boolean;
   }>((resolve, reject) => {
     const client = url.protocol === 'https:' ? https : http;
     const request = client.request(
@@ -121,6 +122,8 @@ export async function safeFetch(
             status: res.statusCode ?? 502,
             body: Buffer.concat(chunks),
             location: res.headers.location,
+            // How GitHub and others say that this is one page of several
+            hasNextPage: /rel="?next\b/.test([res.headers.link].flat().join()),
           }),
         );
         res.on('error', reject);

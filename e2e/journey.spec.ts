@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import * as XLSX from '@e965/xlsx';
 import { expect, Page, test } from '@playwright/test';
+import JSZip from 'jszip';
 
 const PASSWORD = 'a long password';
 const csv = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
@@ -489,4 +492,151 @@ test('signing out asks first when the last changes cannot be saved', async ({ pa
     await page.unroute('**/api/workspaces/**');
     await signOut();
     await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
+});
+
+test('a newer file updates the source, the page stays, and the update can be undone', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('visits.csv', 'Day,Region,Sales\n2024-01-05,East,10\n2024-02-05,East,30\n2024-03-05,West,20\n'));
+    await open(page, 'Create this page');
+    const grid = page.locator('#dashboard-grid');
+    await expect(grid.getByTitle('60', { exact: true })).toBeVisible();
+
+    await open(page, 'Data');
+    await page.getByLabel('Update visits.csv').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Add rows' }).first().click();
+    // The last row of the old file is in the new one too, and must not count twice
+    await dialog.getByLabel('File with the new rows').setInputFiles(csv('visits-april.csv', 'Region,Day,Sales\nWest,2024-03-05,20\nNorth,2024-04-05,40\n'));
+    await expect(dialog.getByText('Rows after')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Add rows' }).last().click();
+    await expect(page.getByText('What is new since last time')).toBeVisible();
+    await expect(page.getByText(/New in Region.*North/)).toBeVisible();
+
+    await open(page, 'Open visits');
+    await expect(grid.getByTitle('100', { exact: true })).toBeVisible();
+    await page.reload();
+    await open(page, 'visits');
+    await expect(grid.getByTitle('100', { exact: true })).toBeVisible();
+
+    // An update that was a mistake
+    await open(page, 'Data');
+    await page.getByLabel('Update visits.csv').click();
+    await dialog.getByRole('button', { name: 'Add rows' }).first().click();
+    await dialog.getByLabel('File with the new rows').setInputFiles(csv('wrong.csv', 'Region,Day,Sales\nNorth,2024-05-05,900\n'));
+    await dialog.getByRole('button', { name: 'Add rows' }).last().click();
+    await expect(page.getByText(/^5 rows/)).toBeVisible();
+    await open(page, 'Undo the update');
+    await expect(page.getByText('What is new since last time')).toHaveCount(0);
+    await open(page, 'visits');
+    await expect(grid.getByTitle('100', { exact: true })).toBeVisible();
+});
+
+test('clean with suggestions, then take the page to Excel and a story to PowerPoint', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('messy.csv', 'City,Shop,Sales\nBerlin,A,10\nBerlin,B,20\nberlin,C,30\nParis,A,5\nParis,B,15\n'));
+    await page.getByRole('button', { name: 'See 1 cleaning suggestion' }).click();
+    await page.getByRole('button', { name: 'Use one spelling' }).click();
+    await expect(page.getByRole('button', { name: 'Use one spelling' })).toHaveCount(0);
+
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['City', 'Sales']);
+    await expect(page.locator('table tbody tr')).toHaveCount(2);
+
+    const widget = page.locator('[id^=widget-wrapper]').first();
+    const chooseInMenu = async (name: string) => {
+        await widget.hover();
+        await widget.getByLabel('Open widget menu').click();
+        await page.getByRole('menuitem', { name, exact: true }).click();
+    };
+    await chooseInMenu('Focus');
+    const focus = page.getByRole('dialog');
+    await focus.getByRole('button', { name: 'Export' }).click();
+    const [excel] = await Promise.all([page.waitForEvent('download'), focus.getByRole('button', { name: 'Export data to Excel' }).click()]);
+    const sheet = XLSX.read(readFileSync(await excel.path())).Sheets['1 Sales by City'];
+    const table = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 });
+    expect(table).toContainEqual(['Berlin', 60]);
+    expect(table).toContainEqual(['Paris', 20]);
+    await page.keyboard.press('Escape');
+
+    await open(page, 'Stories');
+    await open(page, 'New story');
+    await page.getByRole('button', { name: 'Add slide' }).click();
+    await page.getByText('Insight slide', { exact: true }).click();
+    await page.getByRole('dialog').getByText('Sales by City', { exact: true }).click();
+    await page.getByRole('button', { name: 'Save & close' }).click();
+    const [deck] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save Untitled story as PowerPoint' }).click()]);
+    expect(deck.suggestedFilename()).toBe('Untitled story.pptx');
+    const slide = await (await JSZip.loadAsync(readFileSync(await deck.path()))).file('ppt/slides/slide1.xml')!.async('string');
+    expect(slide).toContain('Berlin');
+});
+
+test('a file with more than 100,000 rows goes through the workers', async ({ page }) => {
+    await signUp(page);
+    const failures: string[] = [];
+    page.on('console', message => { if (message.type() === 'error' && /worker|security policy/i.test(message.text())) failures.push(message.text()); });
+    const rows = Array.from({ length: 150_000 }, (_, i) => `2024-0${1 + (i % 9)}-15,${['East', 'West'][i % 2]},Customer number ${i % 500},2`);
+    const workers: string[] = [];
+    page.on('worker', worker => workers.push(worker.url()));
+    await upload(page, csv('many.csv', `Day,Region,Customer,Sales\n${rows.join('\n')}\n`));
+    await expect(page.getByText(/^150,000 rows · 4 columns/)).toBeVisible();
+    await open(page, 'Create this page');
+    await expect(page.locator('#dashboard-grid').getByTitle('300,000', { exact: true })).toBeVisible();
+    expect(workers.some(url => url.includes('openFile.worker'))).toBe(true);
+    expect(workers.some(url => url.includes('findings.worker'))).toBe(true);
+    expect(failures).toEqual([]);
+});
+
+test('a connected address refreshes, asks before a column goes missing, and can be undone', async ({ page }) => {
+    // The server refuses addresses on this machine, so the answers of the API are given here. The API tests cover the server's part.
+    const day = (n: number) => `2025-0${n}-03T09:30:00Z`;
+    const rows = [1, 2, 3].map(n => ({ day: day(n), amount: n * 10, customer: { city: n % 2 ? 'Pune' : 'Oslo' } }));
+    let answer: { status?: number; json: unknown } = { json: { columns: [{ name: 'day' }], result: { items: rows } } };
+    await page.route(/\/api\/(proxy|data-sources\/[^/]+\/refresh)$/, route => route.fulfill(answer));
+
+    await signUp(page);
+    await page.getByText('Connect a REST API').click();
+    await page.getByRole('dialog').getByText('REST API').first().click();
+    await page.locator('input#name').fill('Orders');
+    await page.fill('#baseUrl', 'https://api.example.com/orders');
+    await page.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(page.getByText('It works: 3 rows.')).toBeVisible();
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const grid = page.locator('#dashboard-grid');
+    await expect(grid).toContainText('60');
+
+    const refresh = async () => {
+        await open(page, 'Data');
+        await page.getByRole('button', { name: 'Refresh Orders' }).click();
+    };
+    const seePage = async (amount: string) => {
+        await open(page, 'Orders');
+        await expect(grid).toContainText(amount);
+    };
+    answer = { json: { result: { items: [...rows, { ...rows[0], day: day(4), amount: 40 }] } } };
+    await refresh();
+    await expect(page.getByText('Orders is updated.')).toBeVisible();
+    await seePage('100');
+
+    answer = { json: rows.map(({ amount, ...row }) => ({ ...row, sum: amount })) };
+    await refresh();
+    const question = page.getByRole('dialog', { name: 'Refresh Orders?' });
+    await expect(question).toContainText('Not in the answer any more: amount.');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await seePage('100');
+
+    answer = { status: 502, json: { message: 'The API responded with status 503.' } };
+    await refresh();
+    await expect(page.getByText('The rows from before are still there.')).toBeVisible();
+    await seePage('100');
+
+    answer = { json: { result: { items: rows }, next: 'https://api.example.com/orders?page=2' } };
+    await refresh();
+    await expect(page.getByText('Only the first page is loaded')).toBeVisible();
+    await page.getByRole('button', { name: 'Undo the update' }).click();
+    await expect(page.getByText('The rows from before the update are back.')).toBeVisible();
+    await page.reload();
+    await seePage('100');
 });

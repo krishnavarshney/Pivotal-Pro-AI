@@ -228,4 +228,5 @@ it('takes time in step with the number of rows', () => {
     measure(10_000); // The first run also compiles the code
     // A fixed limit in milliseconds failed on slow machines. Work that grows with the square of the rows would take 100 times as long.
     expect(measure(100_000) / measure(10_000)).toBeLessThan(35);
-});
+    // Beside other programs the clock runs on, which says nothing about the work
+}, 60_000);

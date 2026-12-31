@@ -73,7 +73,7 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
                     {isActive && (
                         <MotionDiv
                             layoutId="sidebar-active-indicator"
-                            className="absolute left-0 h-5 w-1 bg-primary rounded-r-full"
+                            className="absolute left-0 h-5 w-1 bg-[var(--highlight)] rounded-r-full"
                             initial={false}
                             transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                         />

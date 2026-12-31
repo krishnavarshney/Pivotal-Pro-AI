@@ -18,11 +18,15 @@
 
 **Charts group dates by period.** Plotting each date that has rows gave every gap the same width, so a trend looked faster or slower than it was. Charts now pick month, quarter and so on from the time covered, and empty periods stay on the axis. A sum or count of an empty period is 0, an average is a gap. Tables show every date until a period is chosen.
 
-**Charts go with the theme.** One series gets the colour that goes with the accent: teal beside Pivotal Pro's green, leaning to blue because green already means "up" on a KPI. Groups get clearly different hues, not shades of one, because shades read as more and less. Heatmaps do use shades, there the amount is the point. The colours were checked for colour blindness in light and dark. A custom theme's primary colour leads its charts. The group colour closest to it is dropped, the rest are ordered to stay apart, and a colour that cannot be seen on the card gets a lighter or darker shade.
+**Charts go with the theme.** One series gets the accent itself: blue in Pivotal Pro, with orange, its opposite on the colour wheel, as the second. Green and red stay free to mean good and bad on a KPI. Groups get clearly different hues, not shades of one, because shades read as more and less. Heatmaps do use shades, there the amount is the point. The colours were checked for colour blindness in light and dark. A custom theme's primary colour leads its charts. The group colour closest to it is dropped, the rest are ordered to stay apart, and a colour that cannot be seen on the card gets a lighter or darker shade.
 
 **Render and Neon for free hosting.** Render deletes its own free databases after 30 days. Neon does not.
 
-**`xlsx` stays at 0.18.5.** The fixed version is only on SheetJS's own server, not on npm. Files are opened in the browser of the person who chose them.
+**`@e965/xlsx` instead of `xlsx`.** `xlsx` on npm stopped at 0.18.5, which has two known flaws. The fixed version is only on SheetJS's own server, and this package is that version, put on npm by someone else. The version is pinned.
+
+**`pptxgenjs` writes PowerPoint files.** Writing charts that can be edited needs a workbook and a dozen linked parts per chart, too much to do by hand. It asks for an `image-size` with a known flaw, so `overrides` sets a fixed one. It also repeats the settings of a paragraph, which the format does not allow, so `slides.ts` takes the repeats out with `jszip`, which it brings along anyway.
+
+**A worker for reading and checking large sources, not for charts.** Measured with 500,000 rows and 8 columns: the longest freeze was 3.0 seconds, now it is 0.4. Copying the rows to a worker costs 0.3 seconds, so small sources stay on the page. Charts stay there too: each takes 0.2 to 0.4 seconds, and a worker would hold all rows a second time. On a large page React answers between two charts instead.
 
 **Four groups and one Data screen.** The sidebar had too much in it. The data screens are tabs of one screen, each thing has one name, and the widget menu keeps the common actions in front and the rest under Analyze.
 
@@ -32,7 +36,7 @@
 
 **No comparison rather than a false one.** A KPI leaves out an unfinished first or last period and uses a longer period when the data is too sparse for the short one. If that leaves nothing fair to compare, it shows none. Above 1000 percent it says "Up from 16", because the percentage says nothing.
 
-**No week period.** It would reach filters, axes and saved widgets. Daily data too short for months can end up with no comparison.
+**Weeks are ISO weeks.** They start on Monday, and the first one of a year holds its first Thursday. They are saved as "2026-W09", which sorts as text like the other periods.
 
 **A summary after every upload.** Rows, dates, empty cells and odd columns come first, then a suggested page, made without AI. A wrong column is cheaper to fix before charts use it.
 
@@ -55,3 +59,7 @@
 **An unsaved story is kept on the server.** It is part of the workspace settings, not of the browser, where the next person on the computer could read it.
 
 **No default login secret.** The server does not start without a `JWT_SECRET` of at least 16 characters, because a default in the code lets anyone forge a login. The API docs are only shown in development, so a plain start does not publish them.
+
+**A refresh follows the rules of a newer file.** Fields keep their type, a missing column or half the rows gone asks first, what is new is shown and one click takes it back. It used to replace everything and report "up to date" while charts broke.
+
+**The sign-in page tells the product in four scenes.** Sheet, bars, fall, reason: the same 48 totals of the sample file change shape on one canvas, so nothing in it is made up. It can be paused, stands still for people who asked for less motion, and never delays the form. The page lifts off with the browser's own view transition, because all state is thrown away when the account changes. A browser without it just switches.

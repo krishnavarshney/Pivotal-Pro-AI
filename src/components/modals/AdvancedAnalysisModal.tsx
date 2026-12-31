@@ -16,7 +16,7 @@ const getDetailIcon = (heading: string): ReactNode => {
         return <Users size={24} className="text-sky-500" />;
     }
     if (lowerHeading.includes('cluster') || lowerHeading.includes('group')) {
-        return <Aperture size={24} className="text-teal-500" />;
+        return <Aperture size={24} className="text-primary" />;
     }
     if (lowerHeading.includes('trend') || lowerHeading.includes('growth') || lowerHeading.includes('increase')) {
         return <TrendingUp size={24} className="text-green-500" />;

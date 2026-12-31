@@ -787,6 +787,15 @@ describe('API', () => {
         Authorization: `Bearer ${apiKey}`,
       });
 
+      expect(res.headers['x-has-next-page']).toBeUndefined();
+      fetchMock.mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from('[{"a":1}]'),
+        hasNextPage: true,
+      });
+      const page = await alice.post(`/api/data-sources/${id}/refresh`);
+      expect(page.headers['x-has-next-page']).toBe('1');
+
       answer('no', 403);
       const failed = await alice
         .post(`/api/data-sources/${id}/refresh`)

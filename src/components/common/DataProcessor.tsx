@@ -250,7 +250,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             case 'kpi': return <KpiCard data={data} widget={shown} onExplain={canExplainHere && data.trend ? () => explain({ dateField: data.dateField, from: data.trend!.previous.period, to: data.trend!.current.period }) : undefined} />;
             case 'heatmap': {
                 const { mode, colors } = chartSurface(themeConfig);
-                return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, themeConfig)[0]} card={colors?.panel ?? (mode === 'dark' ? '#1c2426' : '#ffffff')} />;
+                return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, themeConfig)[0]} card={colors?.panel ?? (mode === 'dark' ? '#1a202c' : '#ffffff')} />;
             }
             case 'table': return (
                 <WidgetTable
