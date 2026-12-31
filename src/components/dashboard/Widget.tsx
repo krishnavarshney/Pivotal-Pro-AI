@@ -2,7 +2,7 @@ import React, { FC, useState, useRef, MouseEvent, KeyboardEvent } from 'react';
 import { 
     Pencil, Share2, GripVertical, BarChart, Table, ChevronDown 
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';

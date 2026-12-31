@@ -11,8 +11,7 @@ import { FormattedInsight } from '../components/ui/FormattedInsight';
 import { Download, Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
 import { SelectWidgetForStoryModal } from '../components/modals/SelectWidgetForStoryModal';
 import { DataProcessor } from '../components/common/DataProcessor';
-// FIX: Corrected framer-motion import for Variants and aliased motion components.
-import { motion, AnimatePresence, Reorder, type Variants } from 'framer-motion';
+import { motion, AnimatePresence, Reorder, type Variants } from 'motion/react';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { Popover } from '../components/ui/Popover';
 import { Responsive, WidthProvider } from 'react-grid-layout';

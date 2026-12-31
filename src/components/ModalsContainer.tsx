@@ -1,4 +1,5 @@
 import { ComponentType, FC, lazy, Suspense } from 'react';
+import { DATA_FILES } from './data/FileDrop';
 import { useDashboard } from '../contexts/DashboardProvider';
 
 
@@ -216,7 +217,7 @@ export const ModalsContainer: FC = () => {
                 fields={nlpDisambiguationModalState.fields}
             />}
         </Suspense>
-            <input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" onChange={(e) => handleImportDashboard(e)} ref={importInputRef} className="hidden" />
+            <input type="file" accept={DATA_FILES} onChange={(e) => handleImportDashboard(e)} ref={importInputRef} className="hidden" />
         </>
     );
 };

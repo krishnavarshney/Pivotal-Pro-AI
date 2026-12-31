@@ -1,5 +1,6 @@
 import { FC, ReactNode } from 'react';
-import { FileSpreadsheet, Link as LinkIcon, Table } from 'lucide-react';
+import { Link as LinkIcon, Table } from 'lucide-react';
+import { FileChoice } from '../components/data/FileDrop';
 import { SidebarTrigger } from '../components/ui/sidebar';
 import { useDashboard } from '../contexts/DashboardProvider';
 
@@ -21,8 +22,8 @@ export const EmptyStateView: FC = () => {
             <div className="w-full max-w-lg">
                 <h1 className="text-3xl font-semibold tracking-tight">Start with some data</h1>
                 <p className="text-muted-foreground mt-2">Then build charts and pivot tables from it.</p>
-                <div className="mt-8 bg-card border border-border rounded-xl divide-y divide-border overflow-hidden">
-                    <Choice icon={<FileSpreadsheet size={22} />} title="Upload a file" description="CSV or Excel" onClick={() => importInputRef.current?.click()} />
+                <div className="mt-8"><FileChoice onClick={() => importInputRef.current?.click()} /></div>
+                <div className="mt-3 bg-card border border-border rounded-xl divide-y divide-border overflow-hidden">
                     <Choice icon={<LinkIcon size={22} />} title="Connect a REST API" description="Any address that returns JSON rows" onClick={openAddDataSourceModal} />
                     <Choice icon={<Table size={22} />} title="Try the sample" description="Sales of a fictional store" onClick={() => void loadSampleData('sales')} />
                 </div>

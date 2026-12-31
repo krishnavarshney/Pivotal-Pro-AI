@@ -6,7 +6,7 @@ import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from 
 import { Button } from '../ui/Button';
 import { inputClasses } from '../ui/utils';
 import { SlidersHorizontal, List, ChevronDown as CaretDown, Hash, Type as TextT, PanelTop as Tabs, ArrowLeft, Layout as LayoutIcon } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 const ControlCard: FC<{ icon: ReactNode; title: string; description: string; onClick: () => void; disabled?: boolean; }> = ({ icon, title, description, onClick, disabled = false }) => (
     <button onClick={onClick} disabled={disabled} className="w-full p-4 flex items-center gap-4 bg-secondary rounded-xl text-left hover:bg-accent border border-border hover:border-primary/50 transition-all disabled:opacity-50 disabled:pointer-events-none">

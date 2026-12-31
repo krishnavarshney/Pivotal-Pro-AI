@@ -1,6 +1,6 @@
 # Arc components: what to use and where
 
-> **Status, 31 December 2026:** proposal, nothing is built.
+> **Status, 31 December 2026:** step 1 is built, steps 2 to 4 are open. Two changes on the way: from the file dropzone only the drawing was used, and the password field has no strength meter. `DECISIONS.md` says why.
 
 [Arc](https://uiarc.dev) is a React library with motion built in. 124 components and 15 blocks are free under MIT, which fits this public repository as long as the notice comes along. The rest is Arc Pro and stays out: its licence does not allow sharing the source.
 

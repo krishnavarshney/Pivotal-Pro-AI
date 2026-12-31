@@ -1,5 +1,6 @@
 import { useEffect, FC } from 'react';
 import { useDashboard } from './contexts/DashboardProvider';
+import { FileDropLayer } from './components/data/FileDrop';
 import { ModalsContainer } from './components/ModalsContainer';
 import { MainView } from './views/MainView';
 import { CustomDragLayer } from './components/ui/CustomDragLayer';
@@ -99,6 +100,7 @@ const App: FC = () => {
         <>
             {isAuthenticated ? <MainView /> : <AuthView />}
             {isAuthenticated && <ModalsContainer />}
+            <FileDropLayer />
             <UIManagers />
         </>
     );

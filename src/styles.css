@@ -272,3 +272,6 @@ html, body {
 /* Without a start the clip has nothing to move from, and jumps halfway */
 @keyframes curtain { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); transform: translateY(-8%); } }
 @keyframes arrive { from { transform: translateY(5%); } }
+
+.file-drop { animation: file-drop 0.15s ease-out; }
+@keyframes file-drop { from { opacity: 0; } }

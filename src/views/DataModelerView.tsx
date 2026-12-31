@@ -2,7 +2,7 @@ import { v4 as newId } from 'uuid';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, FC } from 'react';
 import _ from 'lodash';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { useDrag, useDrop } from 'react-dnd';
 import { JoinPanel } from '../components/data/JoinPanel';
 import { areLinked } from '../utils/dataProcessing/blending';

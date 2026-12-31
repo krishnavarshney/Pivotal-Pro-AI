@@ -9,7 +9,7 @@ import remarkGfm from 'remark-gfm';
 import { Button } from './Button';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { Tooltip } from './Tooltip';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { DataProcessor } from '../common/DataProcessor';
 import { widgetFromSuggestion } from '../../utils/widgetSuggestion';
 

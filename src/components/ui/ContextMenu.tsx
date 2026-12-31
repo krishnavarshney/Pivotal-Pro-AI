@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect, CSSProperties, FC } from 'react';
 import ReactDOM from 'react-dom';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { ContextMenuItem } from '../../utils/types';
 import { useEscape } from '../../hooks/useLayer';
 

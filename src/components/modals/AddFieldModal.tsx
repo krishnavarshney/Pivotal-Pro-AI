@@ -13,7 +13,7 @@ import { Badge } from '../ui/Badge';
 import { evaluateFormula, FORMULA_FUNCTION_DEFINITIONS } from '../../utils/dataProcessing/formulaEngine';
 import * as aiService from '../../services/aiService';
 import { TransformationType, Field, CreateCategoricalPayload, CategoricalRule, FilterCondition, FieldType, DND_ITEM_TYPE, Parameter } from '../../utils/types';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDrag, useDrop } from 'react-dnd';
 import { notificationService } from '../../services/notificationService';
 

@@ -5,7 +5,7 @@ import { MoreVertical, FileText, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '../ui/utils';
 import { Popover } from '../ui/Popover';
 import { useSidebar } from '../ui/sidebar';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { InlineEdit } from '../ui/InlineEdit';
 
 export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> = ({ page, onNavigate }) => {

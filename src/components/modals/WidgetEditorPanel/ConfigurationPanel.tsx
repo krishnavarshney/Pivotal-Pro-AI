@@ -15,7 +15,7 @@ import { CALCULATIONS, canCalculate, canRun } from '../../../utils/dataProcessin
 import { ColourRules } from './ColourRules';
 import { canHaveGoal, GoalSettings } from './GoalSettings';
 import { EditorTabButton } from './EditorTabButton';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { switchChartType } from '../../../utils/chartShelves';
 import { generateTitle } from '../../../utils/dataProcessing/widgetProcessor';
 import Slider from 'rc-slider';

@@ -1,27 +1,18 @@
 import { FC } from 'react';
-import { FileSpreadsheet, FileText, Link } from 'lucide-react';
+import { Link } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
+import { useFileTarget } from '../../hooks/useFileDrop';
 import { Connector } from '../../utils/types';
+import { FileChoice } from '../data/FileDrop';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
 
-const CONNECTORS: Connector[] = [
-    { id: 'csv', name: 'CSV file', category: 'File', icon: <FileText size={24} />, description: 'Values separated by commas, semicolons or tabs.' },
-    { id: 'excel', name: 'Excel file', category: 'File', icon: <FileSpreadsheet size={24} />, description: 'XLSX or XLS. The first sheet is used.' },
-    { id: 'rest_api', name: 'REST API', category: 'Application', icon: <Link size={24} />, description: 'A public web address that answers with JSON.' },
-];
+const REST_API: Connector = { id: 'rest_api', name: 'REST API', category: 'Application', icon: <Link size={24} />, description: 'A public web address that answers with JSON.' };
 
-export const AddDataSourceModal: FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
-    const { openDataSourceConnectionModal, importInputRef } = useDashboard();
-    if (!isOpen) return null;
-
-    const handleSelect = (connector: Connector) => {
-        if (connector.category === 'File') importInputRef.current?.click();
-        else openDataSourceConnectionModal(connector);
-        onClose();
-    };
-
+const Content: FC<{ onClose: () => void }> = ({ onClose }) => {
+    const { openDataSourceConnectionModal, importInputRef, addDataSourceFromFile } = useDashboard();
+    useFileTarget({ label: 'Drop to add it as data', isDialog: true, onFile: file => { onClose(); void addDataSourceFromFile(file); } });
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
+        <Dialog open onOpenChange={onClose}>
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
@@ -29,21 +20,21 @@ export const AddDataSourceModal: FC<{ isOpen: boolean; onClose: () => void }> = 
                     <DialogDescription>Where is your data?</DialogDescription>
                 </DialogHeader>
                 <div className="p-4 md:p-6 space-y-3">
-                    {CONNECTORS.map(connector => (
-                        <button
-                            key={connector.id}
-                            onClick={() => handleSelect(connector)}
-                            className="flex items-center gap-4 text-left w-full p-4 bg-card rounded-xl border border-border transition-colors hover:border-primary"
-                        >
-                            <span className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">{connector.icon}</span>
-                            <span>
-                                <span className="block font-semibold text-foreground">{connector.name}</span>
-                                <span className="block text-sm text-muted-foreground">{connector.description}</span>
-                            </span>
-                        </button>
-                    ))}
+                    <FileChoice onClick={() => { importInputRef.current?.click(); onClose(); }} />
+                    <button
+                        onClick={() => { openDataSourceConnectionModal(REST_API); onClose(); }}
+                        className="flex items-center gap-4 text-left w-full p-4 bg-card rounded-xl border border-border transition-colors hover:border-primary"
+                    >
+                        <span className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">{REST_API.icon}</span>
+                        <span>
+                            <span className="block font-semibold text-foreground">{REST_API.name}</span>
+                            <span className="block text-sm text-muted-foreground">{REST_API.description}</span>
+                        </span>
+                    </button>
                 </div>
             </DialogContent>
         </Dialog>
     );
 };
+
+export const AddDataSourceModal: FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => (isOpen ? <Content onClose={onClose} /> : null);

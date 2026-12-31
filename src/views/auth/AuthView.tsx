@@ -1,6 +1,7 @@
 import { FC, FormEvent, useState } from 'react';
-import { MotionConfig, motion } from 'framer-motion';
+import { MotionConfig, motion } from 'motion/react';
 import { ArrowRight, BarChart3, Moon, Sun } from 'lucide-react';
+import { PasswordField } from '../../components/arc/PasswordField';
 import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { inputClasses } from '../../components/ui/utils';
@@ -69,6 +70,11 @@ export const AuthView: FC = () => {
             <input id={name} name={name} required value={form[name]} onChange={e => setForm({ ...form, [name]: e.target.value })} className={`${inputClasses} mt-1.5 h-12`} {...props} />
         </MotionDiv>
     );
+    const password = (props: { autoComplete: string; minLength?: number; maxLength?: number }) => (
+        <MotionDiv variants={RISE}>
+            <PasswordField id="password" name="password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} {...props} />
+        </MotionDiv>
+    );
     const isNew = mode === 'signup' || mode === 'profile';
 
     return (
@@ -83,8 +89,8 @@ export const AuthView: FC = () => {
                         <form onSubmit={submit} className="mt-6 space-y-5 sm:mt-8">
                             {isNew && field('name', 'Name', { autoComplete: 'name', maxLength: 100 })}
                             {(isNew || mode === 'login') && field('email', 'Email', { type: 'email', autoComplete: 'email' })}
-                            {mode === 'login' && field('password', 'Password', { type: 'password', autoComplete: 'current-password' })}
-                            {isNew && field('password', 'Password, at least 8 characters', { type: 'password', autoComplete: 'new-password', minLength: 8, maxLength: 72 })}
+                            {mode === 'login' && password({ autoComplete: 'current-password' })}
+                            {isNew && password({ autoComplete: 'new-password', minLength: 8, maxLength: 72 })}
                             {mode === 'phone' && field('phone', 'Phone number with country code', { type: 'tel', autoComplete: 'tel', placeholder: '+91 98765 43210' })}
                             {mode === 'code' && field('code', `Code sent to ${form.phone}`, { inputMode: 'numeric', autoComplete: 'one-time-code' })}
                             {error && <p key={error} role="alert" className="auth-error text-sm text-destructive">{error}</p>}

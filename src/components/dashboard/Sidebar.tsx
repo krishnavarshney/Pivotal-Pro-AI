@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
 import { Popover } from '../ui/Popover';
 import { cn } from '../ui/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Sidebar, SidebarHeader, SidebarContent, SidebarCollapseButton, useSidebar, SidebarFooter } from '../ui/sidebar.tsx';
 import { PageMenuItem } from './SidebarPanels';
 import { DATA_VIEWS } from '../common/DataHeader';

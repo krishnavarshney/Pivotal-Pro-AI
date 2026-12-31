@@ -494,6 +494,51 @@ test('signing out asks first when the last changes cannot be saved', async ({ pa
     await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
 });
 
+test('a file can be dropped anywhere, and never opens in the tab', async ({ page }) => {
+    /** What the browser does when a file is dragged in from the desktop. */
+    const drag = (types: string[], ...files: [string, string][]) => page.evaluate(([names, contents]) => {
+        const dataTransfer = new DataTransfer();
+        contents.forEach(([name, text]) => dataTransfer.items.add(new File([text], name)));
+        return names.map(type => !document.body.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true })));
+    }, [types, files] as const);
+    const sales: [string, string] = ['sales.csv', 'region,amount\nEast,10\nWest,20\n'];
+
+    await page.goto('/');
+    await expect(page.locator('#password')).toBeVisible();
+    expect(await drag(['dragover', 'drop'], sales)).toEqual([true, true]);
+    await expect(page.getByText('Sign in first, then drop the file again.')).toBeVisible();
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+
+    await signUp(page);
+    await drag(['dragover'], sales);
+    await expect(page.getByText('Drop to add it as data')).toBeVisible();
+    await drag(['drop'], sales, ['more.csv', 'a\n1']);
+    await expect(page.getByText('Drop one file at a time.')).toBeVisible();
+    await drag(['drop'], sales);
+    await expect(page.getByText('sales.csv is ready (2 rows).')).toBeVisible();
+    await expect(page.getByText('Drop to add it as data')).toHaveCount(0);
+
+    // A dialog takes the file for itself, and one without use for it refuses
+    await open(page, 'Data');
+    await page.getByRole('button', { name: 'Update sales.csv' }).click();
+    await drag(['dragover'], sales);
+    await expect(page.getByText('Drop to update sales.csv')).toBeVisible();
+    await drag(['drop'], ['new.csv', 'region,amount\nEast,10\nWest,20\nNorth,5\n']);
+    await expect(page.getByRole('dialog')).toContainText('new.csv');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Delete sales.csv' }).click();
+    const question = page.getByRole('dialog', { name: 'Delete sales.csv?' });
+    await expect(question).toBeVisible();
+    const saves: string[] = [];
+    page.on('request', request => { if (request.method() === 'POST') saves.push(request.url()); });
+    expect(await drag(['dragover', 'drop'], sales)).toEqual([true, true]);
+    await expect(page.getByText('Drop to')).toHaveCount(0);
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: /^Delete sales/ })).toHaveCount(1);
+    expect(saves).toEqual([]);
+});
+
 test('a newer file updates the source, the page stays, and the update can be undone', async ({ page }) => {
     await signUp(page);
     await upload(page, csv('visits.csv', 'Day,Region,Sales\n2024-01-05,East,10\n2024-02-05,East,30\n2024-03-05,West,20\n'));

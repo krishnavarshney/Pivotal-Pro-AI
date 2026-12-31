@@ -10,7 +10,7 @@ import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, Dialog
 import { inputClasses, cn } from '../ui/utils';
 import { firstCondition, FilterInput } from './FilterInput';
 import { Filter as Funnel, Search as MagnifyingGlass, X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 const FilterCard: React.FC<{
     pill: Pill;

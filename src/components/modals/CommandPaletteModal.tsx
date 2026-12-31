@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthProvider';
 import { SearchableItem } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
 import { cn } from '../ui/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { COLOR_PALETTES, paletteLabel, THEME_DEFINITIONS } from '../../utils/constants';
 
 interface ItemGroup {

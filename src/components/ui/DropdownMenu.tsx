@@ -1,7 +1,7 @@
 import * as React from "react"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { Check, Circle } from "lucide-react"
-import { motion } from "framer-motion"
+import { motion } from "motion/react"
 
 import { cn } from "./utils"
 import { useEscape } from "../../hooks/useLayer"

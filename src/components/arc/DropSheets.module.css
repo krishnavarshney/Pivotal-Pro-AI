@@ -1,0 +1,28 @@
+/* From Arc's file dropzone, MIT, see LICENSE. Only the sheets of paper: the upload list around them is for many files. */
+.sheets { position: relative; display: block; width: 36px; height: 44px; margin: 10px 24px; flex-shrink: 0; }
+.sheet {
+  --r: 0deg; --x: 0px; --y: 0px;
+  position: absolute; inset: 0; display: grid; place-items: end center; padding: 0 0 5px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); color: var(--text-muted);
+  box-shadow: 0 1px 2px oklch(0% 0 0 / .05), 0 3px 8px oklch(0% 0 0 / .04);
+  transform: translate(var(--x), var(--y)) rotate(var(--r));
+  transform-origin: 50% 100%;
+  transition: transform var(--duration-spring) var(--ease-spring);
+}
+.sheet::before, .sheet::after { position: absolute; top: 8px; left: 7px; width: 16px; height: 2px; border-radius: 2px; background: currentColor; content: ""; opacity: .3; }
+.sheet::after { top: 13px; width: 11px; }
+.sheet[data-sheet="front"] { color: var(--primary); }
+.sheet[data-sheet="back"] { --r: -5deg; --x: -4px; --y: 1px; }
+.sheet[data-sheet="side"] { --r: 5deg; --x: 4px; --y: 1px; }
+@media (hover: hover) and (pointer: fine) {
+  :global(.group):hover .sheet[data-sheet="back"] { --r: -14deg; --x: -12px; }
+  :global(.group):hover .sheet[data-sheet="side"] { --r: 14deg; --x: 12px; }
+}
+.sheets[data-open="true"] .sheet[data-sheet="back"] { --r: -22deg; --x: -20px; --y: -2px; }
+.sheets[data-open="true"] .sheet[data-sheet="side"] { --r: 22deg; --x: 20px; --y: -2px; }
+.sheets[data-open="true"] .sheet[data-sheet="front"] { --y: -8px; }
+/* They fan out when the layer appears, not only when it changes */
+@starting-style {
+  .sheets[data-open="true"] .sheet { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }

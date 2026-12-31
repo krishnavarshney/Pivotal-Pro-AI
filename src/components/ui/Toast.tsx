@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ToastNotification } from '../../utils/types';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle, TriangleAlert as Warning, Info, XCircle, X } from 'lucide-react';
 import { Button } from './Button';
 

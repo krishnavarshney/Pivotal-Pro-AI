@@ -1,5 +1,5 @@
 import { FC, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Pause, Play } from 'lucide-react';
 import { cn } from '../../components/ui/utils';
 

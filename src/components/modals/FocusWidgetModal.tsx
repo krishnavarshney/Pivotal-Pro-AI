@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, FC } from 'react';
 import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DataProcessor } from '../common/DataProcessor';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Sparkle, Table, Settings, Download, RefreshCw, FileText, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Pill, WidgetState } from '../../utils/types';

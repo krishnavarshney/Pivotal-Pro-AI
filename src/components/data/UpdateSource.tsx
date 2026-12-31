@@ -5,10 +5,12 @@ import { ImportedTable } from '../../utils/importData';
 import { openFile } from '../../utils/openFile';
 import { DataSource } from '../../utils/types';
 import { planUpdate, UpdateMode } from '../../utils/updateData';
+import { useFileTarget } from '../../hooks/useFileDrop';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
 import { segmentClasses } from '../ui/utils';
+import { DATA_FILES } from './FileDrop';
 
 const MODES: [UpdateMode, string][] = [['replace', 'Replace all rows'], ['append', 'Add rows']];
 
@@ -38,6 +40,7 @@ const UpdateDialog: FC<{ source: DataSource; onClose: () => void }> = ({ source,
         }
         setBusy(null);
     };
+    useFileTarget({ label: `Drop to update ${source.name}`, isDialog: true, onFile: chosen => { if (!busy) void choose(chosen); } });
     const save = async () => {
         if (!plan) return;
         setBusy('saving');
@@ -78,8 +81,8 @@ const UpdateDialog: FC<{ source: DataSource; onClose: () => void }> = ({ source,
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <Button variant="outline" onClick={() => input.current!.click()} disabled={busy !== null}><FileUp size={16} /> {file ? 'Choose another file' : 'Choose a file'}</Button>
-                        <span className="min-w-0 truncate text-sm text-muted-foreground">{busy === 'reading' ? 'Reading the file...' : file?.name ?? 'CSV, TSV, Excel or JSON'}</span>
-                        <input ref={input} type="file" aria-label="File with the new rows" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" className="hidden" onChange={event => { void choose(event.target.files?.[0]); event.target.value = ''; }} />
+                        <span className="min-w-0 truncate text-sm text-muted-foreground">{busy === 'reading' ? 'Reading the file...' : file?.name ?? 'or drop one here. CSV, TSV, Excel or JSON'}</span>
+                        <input ref={input} type="file" aria-label="File with the new rows" accept={DATA_FILES} className="hidden" onChange={event => { void choose(event.target.files?.[0]); event.target.value = ''; }} />
                     </div>
                     {plan && !plan.problem && (
                         <dl className="grid grid-cols-3 gap-3 rounded-lg border border-border p-3 text-sm">

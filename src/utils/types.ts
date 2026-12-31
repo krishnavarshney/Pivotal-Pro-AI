@@ -396,7 +396,7 @@ export interface Transformation {
     payload: any;
 }
 
-export type ConnectorType = 'rest_api' | 'csv' | 'excel';
+export type ConnectorType = 'rest_api';
 
 export interface Connector {
     id: ConnectorType;

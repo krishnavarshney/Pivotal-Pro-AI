@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 import type { ComponentPropsWithoutRef, ElementRef } from 'react';
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown } from "lucide-react"
-import { motion } from "framer-motion"
+import { motion } from "motion/react"
 import { cn } from "./utils"
 
 const Select = SelectPrimitive.Root

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, FC } from 'react';
 import { v4 as newId } from 'uuid';
-import { motion, useDragControls } from 'framer-motion';
+import { motion, useDragControls } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useAuth } from '../../contexts/AuthProvider';

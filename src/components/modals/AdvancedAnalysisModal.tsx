@@ -4,7 +4,7 @@ import { AdvancedAnalysisResult } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { FormattedInsight } from '../ui/FormattedInsight';
 import { Sparkle, AlertCircle, Users, Aperture, TrendingUp, Info } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 
 const getDetailIcon = (heading: string): ReactNode => {
