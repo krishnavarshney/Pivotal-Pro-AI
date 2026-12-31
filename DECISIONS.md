@@ -64,6 +64,10 @@
 
 **From Arc we take parts, not the library.** [Arc](https://uiarc.dev) is MIT and its notice lies next to the code in `src/components/arc/`. Its colour names clash with ours, so they are translated inside `.arc` and nowhere else. Its file dropzone is 30 KB of source for lists of many files, we load one, so only its sheets of paper came along. Its password field came without the strength meter: that calls "Password123!" strong and lists rules our server does not have. `motion` replaced `framer-motion`, it is the same library at the same version under its new name.
 
+**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and keeps `rc-slider` for the handles. The date picker lost its growing panel. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
+
+**"Last 30 days" counts from the last day in the data.** Counted from today, a file from last year would show an empty page.
+
 **A file dropped anywhere counts.** Before, a file that missed the button opened in the tab and closed the app. A dialog that wants a file takes it first, one that does not refuses it, so nothing typed is lost.
 
 **The browser follows the pages of an API, the server fetches them one by one.** So the server never holds more than one page. All pages arrive or none: half a list gives totals that look right and are not. When an API never lets you finish, turn off "Load all pages". The rules in `apiPages.ts` were tried on GitLab, crates.io, npm, RubyGems and Google Cloud Storage. crates.io counts 1,361 and stops at 1,000 without a word, so the count is compared as well.

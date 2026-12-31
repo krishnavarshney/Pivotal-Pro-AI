@@ -1,0 +1,11 @@
+/* From Arc's date range picker, MIT, see LICENSE. Its calendar only, without the panel that grows out of the button. */
+.weeks { --cell: 36px; position: relative; width: calc(var(--cell) * 7); }
+.weekdays, .week { display: grid; grid-template-columns: repeat(7, var(--cell)); }
+.week { position: relative; height: var(--cell); }
+/* One week's part of the range. It stretches out of the edge the range comes from. */
+.bar { position: absolute; top: 3px; height: calc(var(--cell) - 6px); border-radius: 999px; background: color-mix(in oklab, var(--primary) 16%, transparent); transition: left var(--duration-standard) var(--ease-standard), width var(--duration-standard) var(--ease-standard), opacity var(--duration-fast) ease-out; }
+.day { position: relative; display: grid; place-items: center; border-radius: 50%; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.day > span { display: grid; width: calc(100% - 6px); height: calc(100% - 6px); place-items: center; border-radius: 50%; transition: background-color var(--duration-fast) var(--ease-standard); }
+.day:hover:not(:disabled):not([data-edge="true"]) > span { background: color-mix(in oklab, var(--foreground) 9%, transparent); }
+.day[data-edge="true"] > span { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.day:disabled { color: var(--muted-foreground); opacity: 0.45; }

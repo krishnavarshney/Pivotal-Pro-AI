@@ -53,7 +53,8 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             title: field ? `Filter by ${field.simpleName}` : (parameter ? `Control: ${parameter.name}` : 'New control'),
             controlSettings: { display },
         };
-        saveWidget(newWidget);
+        // One button or one row of bars needs less than the height of a chart
+        saveWidget(newWidget, display === 'datepicker' ? { h: 4 } : display === 'range' ? { h: 6 } : undefined);
         handleClose();
     };
 
@@ -93,7 +94,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             <ControlCard 
                 icon={<Hash size={24} />} 
                 title="Filter by number" 
-                description="Create a range slider for a numeric field."
+                description="Pick a range on a slider that shows where the values are."
                 onClick={() => { setControlType('measure'); setStep('field'); }}
                 disabled={!hasMeasures}
             />

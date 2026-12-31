@@ -709,3 +709,56 @@ test('a connected address refreshes, asks before a column goes missing, and can 
     await expect(page.getByRole('button', { name: 'Undo the update' })).toBeVisible();
     await seePage('960');
 });
+
+test('a date and a number filter show the data they filter', async ({ page }) => {
+    await signUp(page);
+    // 60 days from 1 January 2024 to 29 February, with 1 to 60 sold
+    const rows = Array.from({ length: 60 }, (_, i) => `${new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10)},${i + 1}`);
+    await page.locator('input[type=file]').setInputFiles(csv('days.csv', `Day,Sales\n${rows.join('\n')}\n`));
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const card = (text: string) => expect(page.getByText(text, { exact: true }).first()).toBeAttached();
+    await card('1,830');
+
+    const addControl = async (kind: string, field: string) => {
+        await page.keyboard.press('/');
+        await page.getByRole('dialog').getByText('Add a control').click();
+        await page.getByRole('dialog').getByText(kind).click();
+        await page.getByRole('dialog').getByRole('button', { name: field, exact: true }).click();
+        await expect(page.getByRole('dialog')).toBeHidden();
+    };
+
+    await test.step('presets count from the last day in the data', async () => {
+        await addControl('Filter by category or date', 'Day');
+        await page.getByRole('button', { name: 'Day: all dates' }).click();
+        await page.getByRole('button', { name: 'Last 7 days' }).click();
+        await card('399'); // 54 to 60
+        await expect(page.getByRole('button', { name: /^Day: Feb 23/ })).toBeFocused();
+    });
+
+    await test.step('two days are picked with the keyboard', async () => {
+        await page.getByRole('button', { name: /^Day: Feb 23/ }).click();
+        const day = (name: string) => page.getByRole('gridcell', { name });
+        await expect(day('Thursday, February 29, 2024')).toBeFocused();
+        await page.keyboard.press('PageUp');
+        await expect(day('Monday, January 29, 2024')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('ArrowRight');
+        await expect(day('Tuesday, January 30, 2024')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await card('59'); // 29 and 30
+        await page.getByRole('button', { name: /^Day: Jan 29/ }).click();
+        await page.getByRole('button', { name: 'All dates' }).click();
+        await card('1,830');
+    });
+
+    await test.step('the ends of the number slider keep the lowest and the highest row', async () => {
+        await addControl('Filter by number', 'Sales');
+        const highest = page.getByRole('slider', { name: 'Highest Sales' });
+        await highest.focus();
+        await page.keyboard.press('Home');
+        await expect(highest).toHaveAttribute('aria-valuetext', '1');
+        await card('1');
+        await page.keyboard.press('End');
+        await card('1,830');
+    });
+});

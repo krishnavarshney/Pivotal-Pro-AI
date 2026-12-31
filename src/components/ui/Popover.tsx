@@ -25,7 +25,8 @@ export const Popover: React.FC<{
     const updatePosition = React.useCallback(() => {
         if (!triggerRef.current || !popoverContentRef.current) return;
         const triggerRect = triggerRef.current.getBoundingClientRect();
-        const contentRect = popoverContentRef.current.getBoundingClientRect();
+        // Its layout size: on screen it is still shrunk by the opening motion
+        const contentRect = { width: popoverContentRef.current.offsetWidth, height: popoverContentRef.current.offsetHeight };
         
         let effectivePlacement: 'top' | 'bottom' | 'left' | 'right' = 'bottom';
         
@@ -88,6 +89,12 @@ export const Popover: React.FC<{
             requestAnimationFrame(() => updatePosition());
         }
     }, [isOpen, updatePosition]);
+
+    // Only what is visible takes the focus, so this waits until the content has found its place
+    const isPlaced = style.visibility === 'visible';
+    React.useEffect(() => {
+        if (isOpen && isPlaced) popoverContentRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+    }, [isOpen, isPlaced]);
 
     React.useEffect(() => {
         if (!isOpen) return;

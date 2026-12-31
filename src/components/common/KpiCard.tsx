@@ -2,6 +2,7 @@ import { FC } from 'react';
 import { ProcessedData, WidgetState } from '../../utils/types';
 import { formatCompact, formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { RollingNumber } from './RollingNumber';
 import { isRiseGood, Trend } from '../../utils/dataProcessing/trend';
 
 /** Plain SVG, so that a card does not load a chart library. */
@@ -62,9 +63,9 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
         <div className="h-full overflow-hidden flex items-center justify-center py-1 [container-type:size]">
             <div className="flex flex-col max-h-full text-center px-2 w-full">
                 {/* Sized from the widget and the length of the number, so it always fits */}
-                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive' : 'text-foreground'}`}
+                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive [--rolling-color:var(--destructive)]' : 'text-foreground'}`}
                     style={{ fontSize: `clamp(1rem, min(${150 / Math.max(5, compact.length)}cqw, 36cqh), 4rem)` }}>
-                    <span aria-hidden>{compact}</span><span className="sr-only">{primaryValue.formatted}</span>
+                    <span aria-hidden><RollingNumber text={compact} value={primaryValue.value} /></span><span className="sr-only">{primaryValue.formatted}</span>
                 </p>
                 {trend && renderChange(trend)}
                 {goal && <p className="text-xs leading-tight text-muted-foreground tabular-nums" title={goal.title}>{goal.text}</p>}
