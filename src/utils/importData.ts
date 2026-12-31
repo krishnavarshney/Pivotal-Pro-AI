@@ -94,6 +94,11 @@ export const findUnclearDate = (values: unknown[]): { example: string; reason: '
 
 const LOOSE_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T](\d{1,2}:\d{2}(?::\d{2})?))?$/;
 
+const NAMED_DATE = /^(\d{1,2}(st|nd|rd|th)?[ -])?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[ -](\d{1,2}(st|nd|rd|th)?,? )?\d{4}$/i;
+
+/** Stricter than reading a date: the browser would also find one in "Model 2023". */
+export const looksLikeDate = (value: unknown): value is string => typeof value === 'string' && [ISO_DATE, LOOSE_DATE, NAMED_DATE].some(pattern => pattern.test(value.trim()));
+
 /** Whether 03/04/2024 is the 3rd of April in this column. Null when the rows do not settle it. */
 export const isDayFirst = (values: unknown[]): boolean | null => {
     const dates = values.flatMap(value => (typeof value === 'string' && LOOSE_DATE.exec(value.trim())) || []) as string[];

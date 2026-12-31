@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { Button } from '../components/ui/Button';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { formatPeriod, toPeriod } from '../utils/dataProcessing/periods';
+import { findCleaning } from '../utils/cleaning';
 import { DataSummary, suggestPage, summarize } from '../utils/dataSummary';
 import { DashboardContext, DashboardContextProps, DashboardPage, DataSource } from '../utils/types';
 import { GRID } from './DashboardView';
@@ -63,6 +64,7 @@ const Summary: FC<{ source: DataSource }> = ({ source }) => {
     const update = lastUpdate?.sourceId === source.id ? lastUpdate : null;
     const [isUndoing, setIsUndoing] = useState(false);
     const summary = useMemo(() => summarize(source), [source]);
+    const suggestions = useMemo(() => findCleaning(source.data, source.fields).length, [source]);
     const page = useMemo(() => {
         const suggested = suggestPage(source);
         return { ...suggested, widgets: suggested.widgets.map(widget => ({ ...widget, colorPalette: dashboardDefaults.colorPalette })) };
@@ -105,10 +107,10 @@ const Summary: FC<{ source: DataSource }> = ({ source }) => {
                 )}
                 <section>
                     <h4 className="text-lg font-semibold">Worth a look</h4>
-                    {summary.notes.length > 0 ? (
+                    {summary.notes.length > 0 || suggestions > 0 ? (
                         <>
                             <ul className="mt-2 list-disc pl-5 space-y-1 text-sm break-words">{summary.notes.map(note => <li key={note}>{note}</li>)}</ul>
-                            <Button variant="outline" size="sm" className="mt-3" onClick={() => setView('studio', { sourceId: source.id })}>Clean and edit</Button>
+                            <Button variant="outline" size="sm" className="mt-3" onClick={() => setView('studio', { sourceId: source.id })}>{suggestions > 0 ? `See ${count(suggestions, 'cleaning suggestion')}` : 'Clean and edit'}</Button>
                         </>
                     ) : <p className="mt-2 text-sm text-muted-foreground">{summary.rows > 0 ? 'Nothing odd found.' : 'There are no rows to check.'}</p>}
                 </section>

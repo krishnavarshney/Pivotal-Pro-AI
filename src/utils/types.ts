@@ -345,6 +345,7 @@ export enum TransformationType {
     DUPLICATE_FIELD = 'Duplicate Field',
     CHANGE_TYPE = 'Change Data Type',
     STANDARDIZE_TEXT = 'Standardize Text',
+    REPLACE_VALUES = 'Replace Values',
     HANDLE_NULLS = 'Handle Null Values',
     REMOVE_DUPLICATES = 'Remove Duplicates',
     CREATE_CALCULATED_FIELD = 'Create Calculated Field',

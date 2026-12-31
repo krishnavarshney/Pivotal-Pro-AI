@@ -206,6 +206,12 @@ export const applyTransformsToData = (
                 });
                 break;
             }
+            case TransformationType.REPLACE_VALUES: {
+                const { fieldName, replacements } = t.payload as { fieldName: string; replacements: { from: string; to: string }[] };
+                const targets = new Map(replacements.map(({ from, to }) => [from, to]));
+                transformedData.forEach(row => { if (targets.has(row[fieldName])) row[fieldName] = targets.get(row[fieldName]); });
+                break;
+            }
             case TransformationType.HANDLE_NULLS: {
                 const { fieldName, strategy, value } = t.payload;
                 if (strategy === 'value') {
