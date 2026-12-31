@@ -15,6 +15,7 @@
     "test:journey": "playwright test"
   },
   "dependencies": {
+    "@e965/xlsx": "0.20.3",
     "@radix-ui/react-dropdown-menu": "^2.1.1",
     "@radix-ui/react-select": "^2.1.1",
     "apexcharts": "^4.0.0",
@@ -25,9 +26,11 @@
     "framer-motion": "^11.1.1",
     "html2canvas-pro": "^2.6.9",
     "jspdf": "^4.2.1",
+    "jszip": "3.10.2",
     "lodash": "^4.17.21",
     "lucide-react": "^0.417.0",
     "papaparse": "^5.5.3",
+    "pptxgenjs": "4.0.1",
     "rc-slider": "^10.6.2",
     "react": "^19.1.0",
     "react-apexcharts": "^1.4.1",
@@ -40,8 +43,7 @@
     "recharts": "^2.12.7",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^2.2.2",
-    "uuid": "^13.0.0",
-    "xlsx": "0.18.5"
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
@@ -65,5 +67,8 @@
   ],
   "engines": {
     "node": ">=20.19"
+  },
+  "overrides": {
+    "image-size": "2.4.0"
   }
 }

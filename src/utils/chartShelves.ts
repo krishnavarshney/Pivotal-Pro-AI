@@ -36,3 +36,7 @@ export const switchChartType = (widget: WidgetState, chartType: ChartType): Widg
     }
     return next;
 };
+
+/** Names read best beside a bar, so a chart with only rows lies on its side. Time always runs from left to right. */
+export const isHorizontalBar = ({ chartType, shelves }: WidgetState, hasDates: boolean): boolean =>
+    chartType === ChartType.BAR && Boolean(shelves.rows?.length) && !shelves.columns?.length && !hasDates;

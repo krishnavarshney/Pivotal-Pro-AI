@@ -236,7 +236,7 @@ const readCsv = (input: File | string, encoding?: string): Promise<Row[]> =>
     });
 
 const readExcel = async (file: File): Promise<Row[]> => {
-    const XLSX = await import('xlsx');
+    const XLSX = await import('@e965/xlsx');
     const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
     for (const name of workbook.SheetNames) {
         const rows = XLSX.utils.sheet_to_json<Row>(workbook.Sheets[name], { defval: null });

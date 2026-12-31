@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { textareaClasses, inputClasses, segmentClasses, cn } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 // FIX: Replaced missing lucide-react icons with their correct counterparts.
-import { Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
+import { Download, Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
 import { SelectWidgetForStoryModal } from '../components/modals/SelectWidgetForStoryModal';
 import { DataProcessor } from '../components/common/DataProcessor';
 // FIX: Corrected framer-motion import for Variants and aliased motion components.
@@ -464,7 +464,7 @@ const EmptyState: FC = () => {
 
 
 const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Story) => void }> = ({ onEdit, onPresent }) => {
-    const { stories, setEditingStory, removeStory, openGenerateStoryModal, openConfirmationModal, isAiReady } = useDashboard();
+    const { stories, setEditingStory, removeStory, exportStory, openGenerateStoryModal, openConfirmationModal, isAiReady } = useDashboard();
     const { user: currentUser } = useAuth();
     
     const handleNewStory = () => {
@@ -497,7 +497,8 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                              </div>
                              <div className="p-3 border-t border-border flex items-center justify-between">
                                  <Button variant="default" size="sm" onClick={() => onPresent(story)}><Presentation size={14}/> Present</Button>
-                                 <div>
+                                 <div className="flex items-center">
+                                     <Button variant="ghost" size="icon" title="Save as PowerPoint" aria-label={`Save ${story.title} as PowerPoint`} className="mr-1 h-8 w-8" disabled={story.pages.length === 0} onClick={() => void exportStory(story)}><Download size={14}/></Button>
                                      <Button variant="secondary" size="sm" onClick={() => onEdit(story)}><Pencil size={14}/> Edit</Button>
                                      <Button variant="ghost" size="icon" aria-label="Delete story" className="h-8 w-8 ml-1" onClick={() => openConfirmationModal({title:"Delete story?", message:`Are you sure you want to delete "${story.title}"?`, onConfirm:() => removeStory(story.id) })}><Trash size={14}/></Button>
                                  </div>

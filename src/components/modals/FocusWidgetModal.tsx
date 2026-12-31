@@ -190,6 +190,9 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             <Button variant="outline" className="w-full justify-start" onClick={() => exportWidget(widget, 'CSV')}>
                 <FileText size={16}/> Export data as CSV
             </Button>
+            <Button variant="outline" className="w-full justify-start" onClick={() => exportWidget(widget, 'XLSX')}>
+                <Table size={16}/> Export data to Excel
+            </Button>
         </div>
     );
 };

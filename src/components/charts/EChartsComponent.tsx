@@ -9,6 +9,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { getPalette } from '../../utils/chartColors';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { isHorizontalBar } from '../../utils/chartShelves';
 import { fadeOthers } from '../../utils/chartSelection';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { chartSurface } from '../../utils/theme';
@@ -70,7 +71,7 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
     const datasets = [ChartType.PIE, ChartType.FUNNEL, ChartType.GAUGE].includes(chartType) ? data.datasets.slice(0, 1) : data.datasets;
     const pills = [...(shelves.values || []), ...(shelves.values2 || [])];
     const isPoints = chartType === ChartType.SCATTER || chartType === ChartType.BUBBLE;
-    const isHorizontal = chartType === ChartType.BAR && Boolean(shelves.rows?.length) && !shelves.columns?.length && !data.hasDates;
+    const isHorizontal = isHorizontalBar(widget, Boolean(hasDates));
     const hasAxes = !WITHOUT_AXES.includes(chartType);
     const isStacked = (widget.isStacked ?? chartType === ChartType.AREA) && datasets.length > 1;
     const showLabels = Boolean(chartSettings?.showLabels);
@@ -206,6 +207,17 @@ const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig:
             }],
         }),
     };
+};
+
+/** The chart as a sharp PNG on white, drawn outside the page. */
+export const drawPicture = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig, width: number, height: number): string => {
+    const chart = echarts.init(document.createElement('div'), null, { width, height });
+    try {
+        chart.setOption({ ...buildOption(widget, data, themeConfig), animation: false } as any);
+        return chart.getDataURL({ type: 'png', pixelRatio: 3, backgroundColor: '#ffffff' });
+    } finally {
+        chart.dispose();
+    }
 };
 
 export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, selected = -1, onElementClick, onElementContextMenu }) => {

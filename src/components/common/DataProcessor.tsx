@@ -1,4 +1,4 @@
-import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useMemo } from 'react';
+import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useDeferredValue, useMemo } from 'react';
 import _ from 'lodash';
 import { v4 as newId } from 'uuid';
 import { Check, ChevronRight, Filter, FilterX, Home, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
@@ -109,7 +109,7 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
     );
 }
 
-export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
+const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
     const {
         saveWidget, crossFilter, setCrossFilter, toggleRowCollapse, collapseAllRows, expandAllRows, globalFilters, controlFilters,
         parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage, currentView, setExplainRequest, setFocusedWidgetId,
@@ -284,4 +284,14 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
             )}
         </div>
     );
+};
+
+/** With more rows than this, all charts of a page together take long enough to notice. */
+const MANY_ROWS = 100_000;
+
+export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
+    const { getWidgetDataset } = useDashboard();
+    // The first drawing is then deferred, so the page shows at once and answers between two charts
+    const isReady = useDeferredValue(true, getWidgetDataset(widget).rows.length <= MANY_ROWS);
+    return isReady ? <CalculatedWidget widget={widget} /> : <WidgetSkeleton />;
 };

@@ -252,7 +252,10 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         selectedWidgetIds, saveWidget, removeWidget, duplicateWidget, toggleWidgetSelection, deselectAllWidgets, deleteSelectedWidgets, duplicateSelectedWidgets
     } = useDashboardWidgets(activePageId, updatePage, modalManager, dashboardMode);
 
-    const { exportWidgets } = useDashboardExport(activePage, globalFilters, crossFilter, controlFilters, dataContext, setLoadingState);
+    const { exportWidgets, exportStory: exportStoryFile } = useDashboardExport(
+        activePage, globalFilters, crossFilter, controlFilters, dataContext,
+        id => workspaces.flatMap(workspace => workspace.pages || []).flatMap(page => page.widgets || []).find(widget => widget.id === id), setLoadingState,
+    );
 
     const fieldChanges = useFieldChanges({
         dataContext, state, activeWorkspaceId, rewriteHistory, setCrossFilter, setControlFilters, setPredictiveModels, setInsights,
@@ -385,6 +388,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     const handleExportDashboard = () => exportWidgets(widgets, 'PDF');
+    const exportStory = (story: Story) => exportStoryFile(story, themeConfig);
     const exportWidget = (widget: WidgetState, format: 'CSV' | 'XLSX') => exportWidgets([widget], format);
     const exportSelectedWidgets = async (format: 'PDF' | 'CSV' | 'XLSX') => {
         await exportWidgets(widgets.filter(w => selectedWidgetIds.includes(w.id)), format);
@@ -620,7 +624,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         handleWidgetAddToStory: widgetId => modalManager.setAddToStoryModalState({isOpen: true, widgetId}),
         createStoryFromWidget,
         addWidgetToStory,
-        handleExportDashboard, exportWidget, clearApplicationState,
+        handleExportDashboard, exportWidget, exportStory, clearApplicationState,
         activeComment, commentDraft, openComment, closeComment: () => closeComment(),
         addComment,
         updateComment,

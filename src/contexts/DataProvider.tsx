@@ -6,7 +6,8 @@ import {
 } from '../utils/types';
 import { buildDatasets, Dataset } from '../utils/dataProcessing/blending';
 import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
-import { ImportedTable, readCsvText, readFile, toTable } from '../utils/importData';
+import { ImportedTable, readCsvText, toTable } from '../utils/importData';
+import { openFile } from '../utils/openFile';
 import { dataSourceService, fetchApiRows, refreshApiRows } from '../services/dataSourceService';
 import { api } from '../services/http';
 import { notificationService } from '../services/notificationService';
@@ -127,7 +128,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
             setUploadProgress({ fileName: file.name, fileSize: file.size, progress, stage, message });
         try {
             report(20, 'parsing', 'Reading the file...');
-            const table = await readFile(file);
+            const table = await openFile(file);
             report(70, 'uploading', `Saving ${table.rows.length.toLocaleString()} rows...`);
             const { id } = await addSource({ name: file.name, type: 'file' }, table);
             setUploadProgress(null);

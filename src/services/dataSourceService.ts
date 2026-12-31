@@ -1,5 +1,5 @@
 import { ConnectionDetails, DataSource, Transformation } from '../utils/types';
-import { api, request } from './http';
+import { api, ApiError, request } from './http';
 
 type Row = Record<string, any>;
 type NewSource = Pick<DataSource, 'name' | 'type' | 'fields' | 'connectionDetails'>;
@@ -9,10 +9,12 @@ const compress = (rows: Row[]): Promise<Blob> =>
     new Response(new Blob([JSON.stringify(rows)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 
 const saveRows = async (id: string, rows: Row[]): Promise<DataSource> => {
+    const body = await compress(rows);
     const response = await request(`/data-sources/${id}/data?rows=${rows.length}`, {
-        method: 'PUT',
-        body: await compress(rows),
-        headers: { 'Content-Type': 'application/gzip' },
+        method: 'PUT', body, headers: { 'Content-Type': 'application/gzip' },
+    }).catch(error => {
+        if (!(error instanceof ApiError) || error.status !== 413) throw error;
+        throw new ApiError(`These ${rows.length.toLocaleString()} rows are too much to save, ${(body.size / 1024 ** 2).toFixed(1)} MB after compression. Remove columns you do not need, such as order numbers, or split the file.`, 413);
     });
     return { ...(await response.json()), data: rows };
 };

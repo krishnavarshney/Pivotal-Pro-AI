@@ -35,6 +35,8 @@ export const toPeriod = (value: any, grain: DateGrain): any => {
     if (grain === 'exact' || typeof value !== 'string' || !DATE.test(value)) return value;
     if (grain === 'quarter') return `${value.slice(0, 4)}-Q${Math.ceil(Number(value.slice(5, 7)) / 3)}`;
     if (grain === 'week') return toWeek(value);
+    // Runs for every row, so the common ones come first
+    if (grain === 'month' || grain === 'day' || grain === 'year') return value.slice(0, LENGTHS[grain]);
     // Midnight is stored without a time
     return (value.length === 10 ? `${value} 00:00` : value).slice(0, LENGTHS[grain]).replace('T', ' ');
 };

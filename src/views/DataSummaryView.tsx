@@ -6,8 +6,9 @@ import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { Button } from '../components/ui/Button';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { formatPeriod, toPeriod } from '../utils/dataProcessing/periods';
-import { findCleaning } from '../utils/cleaning';
-import { DataSummary, suggestPage, summarize } from '../utils/dataSummary';
+import { useFindings } from '../hooks/useFindings';
+import { DataSummary } from '../utils/dataSummary';
+import { Findings } from '../utils/findings';
 import { DashboardContext, DashboardContextProps, DashboardPage, DataSource } from '../utils/types';
 import { GRID } from './DashboardView';
 
@@ -58,17 +59,14 @@ const PagePreview: FC<{ page: Pick<DashboardPage, 'widgets' | 'layouts'> }> = ({
     );
 };
 
-const Summary: FC<{ source: DataSource }> = ({ source }) => {
+const Summary: FC<{ source: DataSource; findings: Findings }> = ({ source, findings: { summary, suggestions, page: suggested } }) => {
     const { setView, setActiveDataset, addNewPage, fillPage, activePage, dashboardDefaults, datasets, lastUpdate, undoUpdate, openEditorWith, pages, setActivePageId, getWidgetDataset } = useDashboard();
     const usedOn = pages.filter(({ widgets }) => widgets.some(widget => getWidgetDataset(widget).dataset?.sources.some(({ id }) => id === source.id))).slice(0, 3);
     const update = lastUpdate?.sourceId === source.id ? lastUpdate : null;
     const [isUndoing, setIsUndoing] = useState(false);
-    const summary = useMemo(() => summarize(source), [source]);
-    const suggestions = useMemo(() => findCleaning(source.data, source.fields).length, [source]);
-    const page = useMemo(() => {
-        const suggested = suggestPage(source);
-        return { ...suggested, widgets: suggested.widgets.map(widget => ({ ...widget, colorPalette: dashboardDefaults.colorPalette })) };
-    }, [source, dashboardDefaults.colorPalette]);
+    const page = useMemo(() => (
+        { ...suggested, widgets: suggested.widgets.map(widget => ({ ...widget, colorPalette: dashboardDefaults.colorPalette })) }
+    ), [suggested, dashboardDefaults.colorPalette]);
     const joined = datasets.find(dataset => dataset.sources.some(({ id }) => id === source.id))?.sources.filter(({ id }) => id !== source.id) ?? [];
 
     // Coming from an empty page, that page gets the charts. One with filters would not show what the preview does.
@@ -150,9 +148,23 @@ const LoadFailure: FC<{ source: DataSource }> = ({ source }) => {
     );
 };
 
+const CheckedSummary: FC<{ source: DataSource }> = ({ source }) => {
+    const findings = useFindings(source);
+    if (findings) return <Summary source={source} findings={findings} />;
+    return (
+        <div className="h-full flex flex-col bg-background">
+            <DataHeader />
+            <div className="p-4 sm:p-6">
+                <h3 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h3>
+                <p role="status" className="mt-1 text-foreground">Looking through {count(source.data.length, 'row')}...</p>
+            </div>
+        </div>
+    );
+};
+
 export const DataSummaryView: FC = () => {
     const { transformedSources, studioSourceId, activeSourceId } = useDashboard();
     const source = transformedSources.get(studioSourceId ?? '') ?? transformedSources.get(activeSourceId ?? '');
     if (!source) return null;
-    return source.status === 'error' && source.data.length === 0 ? <LoadFailure source={source} /> : <Summary source={source} />;
+    return source.status === 'error' && source.data.length === 0 ? <LoadFailure source={source} /> : <CheckedSummary source={source} />;
 };

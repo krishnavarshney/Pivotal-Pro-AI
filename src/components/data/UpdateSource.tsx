@@ -1,7 +1,8 @@
 import { FC, useMemo, useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { ImportedTable, readFile } from '../../utils/importData';
+import { ImportedTable } from '../../utils/importData';
+import { openFile } from '../../utils/openFile';
 import { DataSource } from '../../utils/types';
 import { planUpdate, UpdateMode } from '../../utils/updateData';
 import { Button } from '../ui/Button';
@@ -29,7 +30,7 @@ const UpdateDialog: FC<{ source: DataSource; onClose: () => void }> = ({ source,
         setBusy('reading');
         setError('');
         try {
-            setFile({ ...(await readFile(chosen)), name: chosen.name });
+            setFile({ ...(await openFile(chosen)), name: chosen.name });
             setDayFirst(undefined);
         } catch (reason) {
             setFile(null);
