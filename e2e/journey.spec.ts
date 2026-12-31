@@ -648,6 +648,21 @@ test('a connected address refreshes, asks before a column goes missing, and can 
     await page.fill('#baseUrl', 'https://api.example.com/orders');
     await page.getByRole('button', { name: 'Test', exact: true }).click();
     await expect(page.getByText('It works: 3 rows.')).toBeVisible();
+    // The answer is there to look at, open at the list that was taken
+    const line = (name: RegExp) => page.getByRole('tree', { name: 'Answer of the API' }).getByRole('treeitem', { name });
+    await expect(line(/^items: 3 entries Your rows/)).toBeVisible();
+    await expect(line(/^amount: 10/)).toBeVisible();
+    await line(/^items/).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(line(/^amount/)).toBeHidden();
+    await page.keyboard.press('ArrowLeft');
+    await expect(line(/^result/)).toBeFocused();
+    const works = answer;
+    answer = { json: { error: { code: 'bad_plan', hint: 'Upgrade' } } };
+    await page.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(page.getByText('there is no list of records in it')).toBeVisible();
+    await expect(line(/^error: 2 fields/)).toBeVisible();
+    answer = works;
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
     await page.getByRole('button', { name: 'Create this page' }).click();
     const grid = page.locator('#dashboard-grid');
@@ -761,4 +776,43 @@ test('a date and a number filter show the data they filter', async ({ page }) =>
         await page.keyboard.press('End');
         await card('1,830');
     });
+});
+
+test('the first steps tick when they happen, and storage shows what fills it', async ({ page }) => {
+    await signUp(page);
+    const steps = page.getByRole('region', { name: 'First steps' });
+    await expect(steps).toContainText('0 of 4');
+    await expect(steps.getByRole('button', { name: 'Make a page' })).toBeDisabled();
+    await page.locator('input[type=file]').setInputFiles(ORDERS);
+    await expect(steps).toContainText('1 of 4');
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    await expect(steps).toContainText('2 of 4');
+
+    await steps.getByRole('button', { name: /^Filter the page/ }).click();
+    const filters = page.getByRole('dialog', { name: 'Page filters' });
+    await filters.getByText('Region', { exact: true }).click();
+    await expect(steps).toContainText('2 of 4');
+    await filters.getByLabel('Condition').selectOption('=');
+    await filters.getByLabel('Value').fill('East');
+    await filters.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(steps).toContainText('3 of 4');
+
+    await test.step('a step stays done, also after a reload', async () => {
+        const chip = page.getByRole('button', { name: 'Remove Region' });
+        await chip.click();
+        await expect(chip).toBeHidden();
+        await expect(steps).toContainText('3 of 4');
+        await page.reload();
+        await expect(steps).toContainText('3 of 4');
+    });
+
+    await open(page, 'Data');
+    const meter = page.getByRole('meter', { name: 'Storage' });
+    await expect(meter).toHaveAttribute('aria-valuetext', /of 25 MB used$/);
+    await expect(page.getByRole('region', { name: 'Storage' })).toContainText('Pages');
+
+    await steps.getByRole('button', { name: 'Hide first steps' }).click();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'New page' }).first()).toBeVisible();
+    await expect(steps).toBeHidden();
 });

@@ -77,18 +77,22 @@ export const fetchApiRows = async (details: ConnectionDetails, onProgress?: (row
     return loadPages(details.baseUrl!, fetchPage, { isFirstOnly: details.firstPageOnly, onProgress });
 };
 
+/** The answer itself and what the app makes of it. `path` is where its rows are, null when it has none. */
+export interface ApiTest { body: unknown; path: string[] | null; rows: number; hasMore: boolean; warning?: string }
+
 /** Asks for the first page only, to see that it works. */
-export const testApi = async (details: ConnectionDetails): Promise<{ rows: number; hasMore: boolean; warning?: string }> => {
+export const testApi = async (details: ConnectionDetails): Promise<ApiTest> => {
     const page = await connectionPage(details)();
+    const list = findList(page.body);
+    if (!list) return { body: page.body, path: null, rows: 0, hasMore: false };
     // The second request is answered here with an empty page, so nothing more is fetched
     let hasMore = false;
     const { rows, warning } = await loadPages(details.baseUrl!, async next => {
         if (!next) return page;
         hasMore = true;
-        const { path } = findList(page.body)!;
-        return { body: path.reduceRight<any>((inner, key) => ({ [key]: inner }), []) };
+        return { body: list.path.reduceRight<any>((inner, key) => ({ [key]: inner }), []) };
     }, { isFirstOnly: details.firstPageOnly });
-    return { rows: rows.length, hasMore, warning };
+    return { body: page.body, path: list.path, rows: rows.length, hasMore, warning };
 };
 
 /** The server knows the address and the key of a saved source. The browser only has the key masked, and names the next page. */

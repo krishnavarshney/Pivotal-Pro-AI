@@ -66,6 +66,8 @@
 
 **From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and keeps `rc-slider` for the handles. The date picker lost its growing panel. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
 
+**The JSON tree, the storage meter and the first steps are ours, after Arc's.** Their three parts are 100 KB of source with a second icon set. The tree only looks at what is open, so a large answer costs nothing. The meter counts exactly like the limit does and is on the Data screen, next to the sizes and the delete buttons. The steps tick from what is in the account, not by hand, and are remembered on the device.
+
 **"Last 30 days" counts from the last day in the data.** Counted from today, a file from last year would show an empty page.
 
 **A file dropped anywhere counts.** Before, a file that missed the button opened in the tab and closed the app. A dialog that wants a file takes it first, one that does not refuses it, so nothing typed is lost.

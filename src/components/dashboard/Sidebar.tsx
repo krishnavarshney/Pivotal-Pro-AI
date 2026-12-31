@@ -7,6 +7,7 @@ import { Popover } from '../ui/Popover';
 import { cn } from '../ui/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sidebar, SidebarHeader, SidebarContent, SidebarCollapseButton, useSidebar, SidebarFooter } from '../ui/sidebar.tsx';
+import { FirstSteps } from './FirstSteps';
 import { PageMenuItem } from './SidebarPanels';
 import { DATA_VIEWS } from '../common/DataHeader';
 import { ThemeSwitcher } from './ThemeSwitcher';
@@ -211,6 +212,7 @@ const SidebarInternalContent: FC = () => {
             </SidebarContent>
 
             <SidebarFooter className="p-4">
+                <FirstSteps />
                 <Button onClick={closing(openAddDataSourceModal)} aria-label="Add data" className="w-full">
                     <Plus /> {!isCollapsed && <span className="truncate">Add data</span>}
                 </Button>

@@ -4,7 +4,7 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 export const mb = (name: string, fallback: number) =>
   (Number(process.env[name]) || fallback) * 1024 * 1024;
 
-const MAX_USER_BYTES = mb('MAX_STORAGE_MB_PER_USER', 25);
+export const MAX_USER_BYTES = mb('MAX_STORAGE_MB_PER_USER', 25);
 /** Stands for the ids, names and index entries of a row, so many tiny rows count too. */
 const ROW_BYTES = 1024;
 
@@ -18,32 +18,48 @@ export function assertFits(before: number, after: number) {
   );
 }
 
+export type StoragePart = 'data' | 'pages' | 'stories' | 'settings';
+
 /**
- * Bytes in the database. Measured per column: pg_column_size of a whole row would unpack it.
+ * Bytes in the database, by what they belong to. Measured per column: pg_column_size of a whole row would unpack it.
  * Names are left out, so renaming always works.
  */
-async function measure(tx: Prisma.TransactionClient, userId: string) {
-  const [{ bytes }] = await tx.$queryRaw<{ bytes: number }[]>`
+export async function measureParts(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<Record<StoragePart, number>> {
+  const rows = await tx.$queryRaw<{ part: StoragePart; bytes: number }[]>`
     WITH w AS (SELECT * FROM "Workspace" WHERE "userId" = ${userId}),
       p AS (SELECT p.* FROM "Page" p JOIN w ON p."workspaceId" = w.id),
       d AS (SELECT d.* FROM "DataSource" d JOIN w ON d."workspaceId" = w.id),
       sizes AS (
-        SELECT pg_column_size("aiConfig") AS size FROM "User" WHERE id = ${userId}
-        UNION ALL SELECT ${ROW_BYTES}::int + pg_column_size(settings) FROM w
-        UNION ALL SELECT ${ROW_BYTES}::int + pg_column_size(layouts) + pg_column_size(configuration)
+        SELECT 'settings' AS part, pg_column_size("aiConfig") AS size FROM "User" WHERE id = ${userId}
+        UNION ALL SELECT 'settings', ${ROW_BYTES}::int + pg_column_size(settings) FROM w
+        UNION ALL SELECT 'pages', ${ROW_BYTES}::int + pg_column_size(layouts) + pg_column_size(configuration)
           + pg_column_size("widgetsData") + pg_column_size("globalFilters") FROM p
-        UNION ALL SELECT ${ROW_BYTES}::int + pg_column_size(x.layouts) + pg_column_size(x.configuration)
+        UNION ALL SELECT 'pages', ${ROW_BYTES}::int + pg_column_size(x.layouts) + pg_column_size(x.configuration)
           + pg_column_size(x."widgetsData") FROM "Widget" x JOIN p ON x."pageId" = p.id
-        UNION ALL SELECT ${ROW_BYTES}::int + pg_column_size(x.pages) + COALESCE(pg_column_size(x.description), 0)
+        UNION ALL SELECT 'stories', ${ROW_BYTES}::int + pg_column_size(x.pages) + COALESCE(pg_column_size(x.description), 0)
           FROM "Story" x JOIN w ON x."workspaceId" = w.id
-        UNION ALL SELECT ${ROW_BYTES}::int + pg_column_size("fieldsSchema")
+        UNION ALL SELECT 'data', ${ROW_BYTES}::int + pg_column_size("fieldsSchema")
           + COALESCE(pg_column_size("connectionDetails"), 0) FROM d
-        UNION ALL SELECT ${ROW_BYTES}::int + pg_column_size(x.type) + pg_column_size(x.payload)
+        UNION ALL SELECT 'data', ${ROW_BYTES}::int + pg_column_size(x.type) + pg_column_size(x.payload)
           FROM "Transformation" x JOIN d ON x."dataSourceId" = d.id
-        UNION ALL SELECT x."byteSize" FROM "DataSourceContent" x JOIN d ON x."dataSourceId" = d.id
+        UNION ALL SELECT 'data', x."byteSize" FROM "DataSourceContent" x JOIN d ON x."dataSourceId" = d.id
       )
-    SELECT COALESCE(sum(size), 0)::float8 AS bytes FROM sizes`;
-  return bytes;
+    SELECT part, sum(size)::float8 AS bytes FROM sizes GROUP BY part`;
+  return {
+    data: 0,
+    pages: 0,
+    stories: 0,
+    settings: 0,
+    ...Object.fromEntries(rows.map(({ part, bytes }) => [part, bytes])),
+  };
+}
+
+async function measure(tx: Prisma.TransactionClient, userId: string) {
+  const parts = await measureParts(tx, userId);
+  return Object.values(parts).reduce((sum, bytes) => sum + bytes, 0);
 }
 
 /** A large dataset takes about 40 calls. This leaves room for a slow line to a hosted database. */

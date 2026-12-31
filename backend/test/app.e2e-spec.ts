@@ -603,6 +603,26 @@ describe('API', () => {
       expect(message).toMatch(/exceed your 1 MB storage limit/);
     });
 
+    it('says what fills the account, and only to its owner', async () => {
+      const usage = async (who: Agent) =>
+        (await who.get('/api/storage').expect(200)).body as {
+          limit: number;
+          parts: Record<string, number>;
+        };
+      const [before, others] = [await usage(bob), await usage(mallory)];
+      expect(before).toMatchObject({ limit: LIMIT, parts: { data: 0 } });
+      const body = gz([{ text: noise(kb(300)) }]);
+      await upload(bob, await newSource(), body).expect(200);
+      await newStory(kb(50)).expect(201);
+      const { parts } = await usage(bob);
+      expect(parts.data).toBeGreaterThanOrEqual(body.length);
+      expect(parts.data).toBeLessThan(body.length + kb(5));
+      expect(parts.stories).toBeGreaterThan(kb(45));
+      expect(parts.pages).toBe(0);
+      expect(await usage(mallory)).toEqual(others);
+      await request(app.getHttpServer()).get('/api/storage').expect(401);
+    });
+
     it('counts many small rows too', async () => {
       const source = await newSource();
       await bob

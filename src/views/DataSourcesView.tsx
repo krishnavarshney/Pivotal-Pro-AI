@@ -1,6 +1,7 @@
 import { FC, useMemo, useState } from 'react';
 import { Cloud, Database, FileSpreadsheet, Link as LinkIcon, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { DataHeader } from '../components/common/DataHeader';
+import { StorageMeter } from '../components/data/StorageMeter';
 import { UpdateSourceButton } from '../components/data/UpdateSource';
 import { Button } from '../components/ui/Button';
 import { cn, inputClasses } from '../components/ui/utils';
@@ -79,6 +80,7 @@ export const DataSourcesView: FC = () => {
                     ) : (
                         <p className="text-muted-foreground">{search ? `Nothing matches "${search}".` : 'No data yet. Add a file, or try one of the samples below.'}</p>
                     )}
+                    <StorageMeter version={dataSources} />
                     <section>
                         <h3 className="font-medium mb-3">Sample data</h3>
                         <div className="flex flex-wrap gap-2">
