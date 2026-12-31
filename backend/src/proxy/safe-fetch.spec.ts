@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
-import { safeFetch } from './safe-fetch';
+import { readNextPage, safeFetch } from './safe-fetch';
 
 describe('safeFetch', () => {
   let server: Server;
@@ -38,4 +38,21 @@ describe('safeFetch', () => {
   ])('refuses %s', async (url) => {
     await expect(safeFetch({ url })).rejects.toThrow();
   });
+});
+
+describe('readNextPage', () => {
+  const from = new URL('https://api.example.com/orders?page=1');
+  it.each([
+    ['<https://api.example.com/orders?page=2>; rel="next"', '/orders?page=2'],
+    [
+      '</orders?page=0>; rel="prev", </orders?page=2>; title="n"; rel=next',
+      '/orders?page=2',
+    ],
+  ])('finds it in %s', (link, next) => {
+    expect(readNextPage(link, from)).toBe(`https://api.example.com${next}`);
+  });
+  it.each(['', '</orders?page=1>; rel="last"', '<http://[>; rel="next"'])(
+    'finds none in "%s"',
+    (link) => expect(readNextPage(link, from)).toBeUndefined(),
+  );
 });

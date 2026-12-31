@@ -2,6 +2,7 @@ import { DataSourceStatus, DataSourceType } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsIn,
   IsNotEmpty,
@@ -11,6 +12,8 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+
+const REFRESH_MINUTES = [0, 15, 60, 1440];
 
 export class ConnectionDetailsDto {
   @IsOptional()
@@ -32,6 +35,15 @@ export class ConnectionDetailsDto {
   @IsOptional()
   @IsString()
   apiKey?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  firstPageOnly?: boolean;
+
+  /** How old the rows may get before the app fetches them again. 0 is never. */
+  @IsOptional()
+  @IsIn(REFRESH_MINUTES)
+  refreshMinutes?: number;
 }
 
 export class CreateDataSourceDto {
@@ -75,4 +87,8 @@ export class UpdateDataSourceDto {
   @IsOptional()
   @IsArray()
   transformations?: { type: string; payload?: any }[];
+
+  @IsOptional()
+  @IsIn(REFRESH_MINUTES)
+  refreshMinutes?: number;
 }

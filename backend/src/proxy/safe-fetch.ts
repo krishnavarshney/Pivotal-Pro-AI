@@ -67,6 +67,14 @@ export interface SafeRequest {
   body?: string;
 }
 
+/** GitHub and others name the next page in a header: `<https://…?page=2>; rel="next"` */
+export function readNextPage(link: string, from: URL): string | undefined {
+  const next = /<([^>]+)>[^<]*;\s*rel="?next\b/i.exec(link)?.[1];
+  return next && URL.canParse(next, from)
+    ? new URL(next, from).href
+    : undefined;
+}
+
 const MAX_BYTES = 20 * 1024 * 1024;
 const TIMEOUT_MS = 20_000;
 const MAX_REDIRECTS = 3;
@@ -74,7 +82,7 @@ const MAX_REDIRECTS = 3;
 export async function safeFetch(
   req: SafeRequest,
   redirects = 0,
-): Promise<{ status: number; body: Buffer; hasNextPage?: boolean }> {
+): Promise<{ status: number; body: Buffer; nextPage?: string }> {
   let url: URL;
   try {
     url = new URL(req.url);
@@ -92,7 +100,7 @@ export async function safeFetch(
     status: number;
     body: Buffer;
     location?: string;
-    hasNextPage?: boolean;
+    nextPage?: string;
   }>((resolve, reject) => {
     const client = url.protocol === 'https:' ? https : http;
     const request = client.request(
@@ -122,8 +130,7 @@ export async function safeFetch(
             status: res.statusCode ?? 502,
             body: Buffer.concat(chunks),
             location: res.headers.location,
-            // How GitHub and others say that this is one page of several
-            hasNextPage: /rel="?next\b/.test([res.headers.link].flat().join()),
+            nextPage: readNextPage([res.headers.link].flat().join(), url),
           }),
         );
         res.on('error', reject);

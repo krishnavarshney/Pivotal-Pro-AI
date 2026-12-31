@@ -593,7 +593,8 @@ test('a connected address refreshes, asks before a column goes missing, and can 
     const day = (n: number) => `2025-0${n}-03T09:30:00Z`;
     const rows = [1, 2, 3].map(n => ({ day: day(n), amount: n * 10, customer: { city: n % 2 ? 'Pune' : 'Oslo' } }));
     let answer: { status?: number; json: unknown } = { json: { columns: [{ name: 'day' }], result: { items: rows } } };
-    await page.route(/\/api\/(proxy|data-sources\/[^/]+\/refresh)$/, route => route.fulfill(answer));
+    let nextPage: typeof answer = { json: [] };
+    await page.route(/\/api\/(proxy|data-sources\/[^/]+\/refresh)$/, route => route.fulfill(route.request().postDataJSON()?.page ? nextPage : answer));
 
     await signUp(page);
     await page.getByText('Connect a REST API').click();
@@ -632,11 +633,34 @@ test('a connected address refreshes, asks before a column goes missing, and can 
     await expect(page.getByText('The rows from before are still there.')).toBeVisible();
     await seePage('100');
 
-    answer = { json: { result: { items: rows }, next: 'https://api.example.com/orders?page=2' } };
+    // Six rows of 210 in two pages, then a list that has more and does not say where
+    answer = { json: { result: { items: rows }, next: '/orders?page=2' } };
+    nextPage = { json: { result: { items: rows.map(row => ({ ...row, amount: row.amount + 30 })) }, next: null } };
     await refresh();
-    await expect(page.getByText('Only the first page is loaded')).toBeVisible();
+    await expect(page.getByText('6 rows').first()).toBeVisible();
+    await seePage('210');
+    answer = { json: { result: { items: rows }, has_more: true } };
+    await refresh();
+    await expect(page.getByText('Only the first 3 rows are loaded')).toBeVisible();
     await page.getByRole('button', { name: 'Undo the update' }).click();
     await expect(page.getByText('The rows from before the update are back.')).toBeVisible();
     await page.reload();
-    await seePage('100');
+    await seePage('210');
+
+    // Rows older than a day are fetched when the app opens, without leaving the page
+    await open(page, 'Data');
+    const saved = page.waitForResponse(response => response.request().method() === 'PATCH' && response.ok());
+    await page.getByLabel('When to refresh Orders').selectOption('Every day');
+    await saved;
+    answer = { json: { result: { items: [...rows, { ...rows[0], amount: 900 }] } } };
+    await page.route(/\/api\/data-sources\?/, async route => {
+        const response = await route.fetch();
+        const sources = await response.json();
+        await route.fulfill({ response, json: sources.map((source: object) => ({ ...source, lastSync: new Date(Date.now() - 2 * 24 * 60 * 60_000).toISOString() })) });
+    });
+    await page.reload();
+    await expect(page.getByText('Orders is updated.')).toBeVisible();
+    await page.getByRole('button', { name: 'See what is new' }).click();
+    await expect(page.getByRole('button', { name: 'Undo the update' })).toBeVisible();
+    await seePage('960');
 });

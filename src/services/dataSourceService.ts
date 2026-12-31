@@ -1,5 +1,6 @@
 import { ConnectionDetails, DataSource, Transformation } from '../utils/types';
-import { findRecords } from '../utils/importData';
+import { ApiAnswer, ApiPage, loadPages } from '../utils/apiPages';
+import { findList } from '../utils/importData';
 import { api, ApiError, request } from './http';
 
 type Row = Record<string, any>;
@@ -48,44 +49,48 @@ export const dataSourceService = {
 
     saveRows,
 
-    update: (id: string, changes: { name?: string; fields?: DataSource['fields']; transformations?: Transformation[] }) =>
+    update: (id: string, changes: { name?: string; refreshMinutes?: number; fields?: DataSource['fields']; transformations?: Transformation[] }) =>
         api(`/data-sources/${id}`, { method: 'PATCH', body: changes }),
 
     remove: (id: string) => api(`/data-sources/${id}`, { method: 'DELETE' }),
 };
 
-/** How APIs say that an answer is only one page of the records. */
-const hasMore = (body: any, count: number) => [body, body?.meta, body?.pagination, body?.paging, body?.links, body?._links, body?.info].some(part => {
-    if (typeof part !== 'object' || part === null || Array.isArray(part)) return false;
-    const next = part.next ?? part.next_page ?? part.next_page_url ?? part.nextPage ?? part.next_cursor ?? part.nextCursor;
-    const total = part.total ?? part.total_count ?? part.totalCount ?? part.count;
-    return Boolean(next) || part.has_more === true || part.hasMore === true || (typeof total === 'number' && total > count);
-});
-
-export interface ApiAnswer { rows: Row[]; warning?: string }
-
-const readRows = async (response: Response): Promise<ApiAnswer> => {
-    let body: unknown;
+const readPage = async (response: Response): Promise<ApiPage> => {
     try {
-        body = JSON.parse(await response.text());
+        return { body: JSON.parse(await response.text()), link: response.headers.get('x-next-page') };
     } catch {
         throw new Error('The API did not answer with JSON.');
     }
-    const rows = findRecords(body);
-    if (!rows) throw new Error(Array.isArray(body) && body.length === 0 ? 'The API answered with an empty list.' : 'The API answered, but there is no list of records in it.');
-    const isPart = response.headers.get('x-has-next-page') === '1' || hasMore(body, rows.length);
-    return { rows, warning: isPart ? `The API seems to have more than these ${rows.length.toLocaleString()} rows and to send them in pages. Only the first page is loaded, so totals would be too low. Ask for more rows in the address, often with "limit" or "per_page".` : undefined };
 };
 
 /** Reads a REST API through our server, because most APIs do not allow direct calls from a browser. */
-export const fetchApiRows = async ({ baseUrl, authMethod, apiKey, apiHeader }: ConnectionDetails): Promise<ApiAnswer> => {
+const connectionPage = ({ baseUrl, authMethod, apiKey, apiHeader }: ConnectionDetails) => {
     if (!baseUrl) throw new Error('Enter the URL of the API.');
     const headers: Record<string, string> = {};
     if (authMethod === 'api_key' && apiKey && apiHeader) headers[apiHeader] = apiKey;
     if (authMethod === 'bearer' && apiKey) headers.Authorization = `Bearer ${apiKey}`;
-
-    return readRows(await request('/proxy', { method: 'POST', body: { url: baseUrl, headers } }));
+    return async (next?: string) => readPage(await request('/proxy', { method: 'POST', body: { url: next ?? baseUrl, headers } }));
 };
 
-/** The server knows the address and the key of a saved source. The browser only has the key masked. */
-export const refreshApiRows = async (id: string): Promise<ApiAnswer> => readRows(await request(`/data-sources/${id}/refresh`, { method: 'POST' }));
+export const fetchApiRows = async (details: ConnectionDetails, onProgress?: (rows: number) => void): Promise<ApiAnswer> => {
+    const fetchPage = connectionPage(details);
+    return loadPages(details.baseUrl!, fetchPage, { isFirstOnly: details.firstPageOnly, onProgress });
+};
+
+/** Asks for the first page only, to see that it works. */
+export const testApi = async (details: ConnectionDetails): Promise<{ rows: number; hasMore: boolean; warning?: string }> => {
+    const page = await connectionPage(details)();
+    // The second request is answered here with an empty page, so nothing more is fetched
+    let hasMore = false;
+    const { rows, warning } = await loadPages(details.baseUrl!, async next => {
+        if (!next) return page;
+        hasMore = true;
+        const { path } = findList(page.body)!;
+        return { body: path.reduceRight<any>((inner, key) => ({ [key]: inner }), []) };
+    }, { isFirstOnly: details.firstPageOnly });
+    return { rows: rows.length, hasMore, warning };
+};
+
+/** The server knows the address and the key of a saved source. The browser only has the key masked, and names the next page. */
+export const refreshApiRows = async ({ id, connectionDetails }: Pick<DataSource, 'id' | 'connectionDetails'>, onProgress?: (rows: number) => void): Promise<ApiAnswer> =>
+    loadPages(connectionDetails!.baseUrl!, async next => readPage(await request(`/data-sources/${id}/refresh`, { method: 'POST', ...(next && { body: { page: next } }) })), { isFirstOnly: connectionDetails!.firstPageOnly, onProgress });

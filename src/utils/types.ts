@@ -409,6 +409,9 @@ export interface Connector {
 export type ConnectionDetails = {
     type: ConnectorType;
     baseUrl?: string; authMethod?: 'api_key' | 'bearer' | 'none'; apiKey?: string; apiHeader?: string;
+    firstPageOnly?: boolean;
+    /** How old the rows may get before the app fetches them again. 0 or nothing is never. */
+    refreshMinutes?: number;
 };
 
 
@@ -850,9 +853,10 @@ export interface DataContextProps {
     /** These three give the id of the new source, or null when it could not be added. */
     addDataSourceFromFile: (file: File) => Promise<string | null>;
     loadSampleData: (sampleKey: 'sales' | 'iris' | 'both') => Promise<string | null>;
-    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<string | null>;
+    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string; onProgress?: (rows: number) => void }) => Promise<string | null>;
     /** Asks once more for rows that could not be loaded. */
     reloadRows: (source: DataSource) => Promise<void>;
+    setRefreshMinutes: (source: DataSource, minutes: number) => Promise<void>;
     /** Throws when the rows could not be saved. Nothing has changed then. */
     replaceRows: (source: DataSource, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
@@ -880,9 +884,10 @@ export interface DashboardContextProps extends DataContextProps {
     /** What the last update of a file changed. Kept until this browser tab is closed. */
     lastUpdate: { sourceId: string; news: NewsItem[]; previous: Pick<ImportedTable, 'rows' | 'fields'> } | null;
     /** Gives a source new rows and shows what changed. Throws when they could not be saved. */
-    updateDataSource: (sourceId: string, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
+    updateDataSource: (sourceId: string, table: Pick<ImportedTable, 'rows' | 'fields'>, options?: { isQuiet?: boolean }) => Promise<void>;
     undoUpdate: () => Promise<void>;
-    refreshApiDataSource: (source: DataSource) => Promise<void>;
+    /** A quiet refresh runs by itself: it stays on the page, and asks with a message instead of a dialog. */
+    refreshApiDataSource: (source: DataSource, options?: { isQuiet?: boolean; onProgress?: (rows: number) => void }) => Promise<void>;
     describeLossWithout: (gone: { sourceId?: string; joinIds?: string[] }) => string;
     isWorkspacesLoading: boolean;
     loadError: string | null;

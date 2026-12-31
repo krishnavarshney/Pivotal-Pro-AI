@@ -1,6 +1,6 @@
 import { ChangeEvent, FC, FormEvent, useEffect, useState } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { fetchApiRows } from '../../services/dataSourceService';
+import { testApi } from '../../services/dataSourceService';
 import { ConnectionDetails, Connector } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
@@ -21,6 +21,7 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
     const [details, setDetails] = useState<ConnectionDetails>(EMPTY);
     const [name, setName] = useState('');
     const [busy, setBusy] = useState<'test' | 'connect' | null>(null);
+    const [loaded, setLoaded] = useState(0);
     const [result, setResult] = useState<{ isError: boolean; text: string } | null>(null);
 
     useEffect(() => {
@@ -40,8 +41,9 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
     const handleTest = async () => {
         setBusy('test');
         try {
-            const { rows, warning } = await fetchApiRows(details);
-            setResult({ isError: false, text: `It works: ${rows.length.toLocaleString()} rows.${warning ? ` ${warning}` : ''}` });
+            const { rows, hasMore, warning } = await testApi(details);
+            const amount = `${rows.toLocaleString()} rows`;
+            setResult({ isError: false, text: hasMore ? `It works: ${amount} on the first page. Connect loads the other pages too.` : `It works: ${amount}.${warning ? ` ${warning}` : ''}` });
         } catch (e) {
             setResult({ isError: true, text: (e as Error).message });
         } finally {
@@ -53,8 +55,9 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
         e.preventDefault();
         setBusy('connect');
         // Closes this dialog when it works and reports the problem when it does not
-        await createDataSourceFromConnection({ connector, details, name: name.trim() });
+        await createDataSourceFromConnection({ connector, details, name: name.trim(), onProgress: setLoaded });
         setBusy(null);
+        setLoaded(0);
     };
 
     return (
@@ -85,11 +88,15 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
                                 <p className="text-xs text-muted-foreground">Saved with this data source so it can refresh. Use a key that can only read.</p>
                             </>
                         )}
-                        {result && <p role="status" className={cn('text-sm', result.isError ? 'text-destructive' : 'text-foreground')}>{result.text}</p>}
+                        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <input type="checkbox" className="mt-0.5 accent-primary" checked={!details.firstPageOnly} onChange={e => { setDetails({ ...details, firstPageOnly: !e.target.checked }); setResult(null); }} />
+                            <span><span className="text-foreground">Load all pages</span><br />Many APIs send long lists in parts. Turn this off to keep only the first part.</span>
+                        </label>
                     </div>
+                    {result && <p role="status" className={cn('border-t border-border px-6 py-3 text-sm', result.isError ? 'text-destructive' : 'text-foreground')}>{result.text}</p>}
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={handleTest} disabled={!details.baseUrl || busy !== null}>{busy === 'test' ? 'Testing...' : 'Test'}</Button>
-                        <Button type="submit" disabled={busy !== null}>{busy === 'connect' ? 'Loading...' : 'Connect'}</Button>
+                        <Button type="submit" disabled={busy !== null}>{busy === 'connect' ? (loaded ? `${loaded.toLocaleString()} rows...` : 'Loading...') : 'Connect'}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

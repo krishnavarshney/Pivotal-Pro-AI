@@ -133,14 +133,10 @@ export const toDateText = (value: unknown, dayFirst: boolean): string | null => 
     return isNaN(date.getTime()) ? null : formatDateKey(date);
 };
 
-/**
- * Gives every row the same columns and decides per column, not per cell, whether it is numeric.
- * One stray "N/A" keeps a column as text instead of producing a mix of both.
- */
 const isRecord = (value: any): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 
 /** Puts what is inside a record into columns of its own: `{ customer: { name } }` becomes `customer.name`. */
-const flatten = (row: Row): Row => {
+export const flatten = (row: Row): Row => {
     if (!Object.values(row).some(value => typeof value === 'object' && value !== null)) return row;
     const flat: Row = {};
     const add = (value: any, name: string) => {
@@ -151,18 +147,28 @@ const flatten = (row: Row): Row => {
     return flat;
 };
 
-/** The records in a JSON answer. Some come as the list itself, others wrap it: `{ result: { items: [...] } }`. The longest list counts, because short ones mostly describe the columns. */
-export const findRecords = (body: unknown): Row[] | null => {
-    let found: Row[] | null = null;
-    const search = (value: any, depth: number) => {
+/** The records in a JSON answer and where they are. Some come as the list itself, others wrap it: `{ result: { items: [...] } }`. The longest list counts, because short ones mostly describe the columns. */
+export const findList = (body: unknown): { path: string[]; rows: Row[] } | null => {
+    let found: { path: string[]; rows: Row[] } | null = null;
+    const search = (value: any, path: string[]) => {
         if (Array.isArray(value)) {
-            if (isRecord(value[0]) && value.length > (found?.length ?? 0)) found = value;
-        } else if (isRecord(value) && depth < 5) Object.values(value).forEach(inner => search(inner, depth + 1));
+            if (isRecord(value[0]) && value.length > (found?.rows.length ?? 0)) found = { path, rows: value.filter(isRecord) };
+        } else if (isRecord(value) && path.length < 5) Object.entries(value).forEach(([key, inner]) => search(inner, [...path, key]));
     };
-    search(body, 0);
-    return (found as Row[] | null)?.filter(isRecord).map(flatten) ?? null;
+    search(body, []);
+    return found;
 };
 
+/** The list at the place where an earlier page had it. */
+export const readList = (body: any, path: string[]): Row[] | null => {
+    const list = path.reduce((value, key) => value?.[key], body);
+    return Array.isArray(list) ? list.filter(isRecord) : null;
+};
+
+/**
+ * Gives every row the same columns and decides per column, not per cell, whether it is numeric.
+ * One stray "N/A" keeps a column as text instead of producing a mix of both.
+ */
 export const toTable = (source: Row[]): ImportedTable => {
     const columns = new Set<string>();
     for (const row of source) {
@@ -284,9 +290,9 @@ export const readFile = async (file: File): Promise<ImportedTable> => {
     }
     else if (extension === 'xlsx' || extension === 'xls') rows = await readExcel(file);
     else if (extension === 'json') {
-        const found = findRecords(JSON.parse(await file.text()));
+        const found = findList(JSON.parse(await file.text()));
         if (!found) throw new Error('A JSON file must contain a list of records.');
-        rows = found;
+        rows = found.rows.map(flatten);
     } else throw new Error('This file type is not supported. Use CSV, TSV, Excel or JSON.');
 
     const table = toTable(rows);

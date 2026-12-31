@@ -46,7 +46,7 @@
 
 **An AI key that can no longer be read does not break anything.** Someone's own key asks to be entered again instead of falling back to the shared key. An unreadable shared key is skipped.
 
-**The key of a connected address stays on the server.** It is stored encrypted and shown masked. A refresh names only the data source: the server takes the address and the key from the database, so nobody can have the key sent to another address. That is also why a saved address cannot be edited. A key inside the address itself (`?api_key=`) is not hidden, use the header for that.
+**The key of a connected address stays on the server.** It is stored encrypted and shown masked. A refresh names the data source and perhaps the next page: the server takes the key from the database and refuses a page on another site, so nobody can have the key sent somewhere else. That is also why a saved address cannot be edited. A key inside the address itself (`?api_key=`) is not hidden, use the header for that.
 
 **Text from files and AI is shown as text.** It is escaped where a library or our own code writes HTML, not when it is stored, so "A & B" stays "A & B" in exports and tables. Pictures in AI answers are left out, because their address can carry data out.
 
@@ -61,5 +61,9 @@
 **No default login secret.** The server does not start without a `JWT_SECRET` of at least 16 characters, because a default in the code lets anyone forge a login. The API docs are only shown in development, so a plain start does not publish them.
 
 **A refresh follows the rules of a newer file.** Fields keep their type, a missing column or half the rows gone asks first, what is new is shown and one click takes it back. It used to replace everything and report "up to date" while charts broke.
+
+**The browser follows the pages of an API, the server fetches them one by one.** So the server never holds more than one page. All pages arrive or none: half a list gives totals that look right and are not. When an API never lets you finish, turn off "Load all pages". The rules in `apiPages.ts` were tried on GitLab, crates.io, npm, RubyGems and Google Cloud Storage. crates.io counts 1,361 and stops at 1,000 without a word, so the count is compared as well.
+
+**New rows are only fetched while the app is open.** A job on the server would have to load whole datasets on 512 MB, on a host that sleeps. A refresh that runs by itself never moves you to another page and never opens a dialog.
 
 **The sign-in page tells the product in four scenes.** Sheet, bars, fall, reason: the same 48 totals of the sample file change shape on one canvas, so nothing in it is made up. It can be paused, stands still for people who asked for less motion, and never delays the form. The page lifts off with the browser's own view transition, because all state is thrown away when the account changes. A browser without it just switches.

@@ -136,12 +136,18 @@ export class DataSourcesService {
   }
 
   async update(userId: string, id: string, dto: UpdateDataSourceDto) {
-    await this.loadDetails(userId, id);
-    const { transformations, fields, ...rest } = dto;
+    const details = await this.loadDetails(userId, id);
+    const { transformations, fields, refreshMinutes, ...rest } = dto;
     await storageWrite(this.prisma, userId, async (tx) => {
       await tx.dataSource.update({
         where: { id },
-        data: { ...rest, ...(fields && { fieldsSchema: fields }) },
+        data: {
+          ...rest,
+          ...(fields && { fieldsSchema: fields }),
+          ...(refreshMinutes !== undefined && {
+            connectionDetails: { ...details, refreshMinutes },
+          }),
+        },
       });
       if (!transformations) return;
       await tx.transformation.deleteMany({ where: { dataSourceId: id } });
@@ -158,7 +164,11 @@ export class DataSourcesService {
   }
 
   /** What a refresh fetches. Built from the stored details, so a key only goes where it was saved for. */
-  async getRequest(userId: string, id: string): Promise<SafeRequest> {
+  async getRequest(
+    userId: string,
+    id: string,
+    page?: unknown,
+  ): Promise<SafeRequest> {
     const { baseUrl, authMethod, apiHeader, apiKey } = await this.loadDetails(
       userId,
       id,
@@ -173,7 +183,17 @@ export class DataSourcesService {
       if (authMethod === 'bearer') headers.Authorization = `Bearer ${key}`;
       else if (apiHeader) headers[apiHeader] = key;
     }
-    return { url: baseUrl ?? '', headers };
+    if (page === undefined) return { url: baseUrl ?? '', headers };
+    // The browser reads which page comes next, but may not send the key to another site
+    if (
+      typeof page !== 'string' ||
+      !URL.canParse(page) ||
+      new URL(page).origin !== new URL(baseUrl ?? '').origin
+    )
+      throw new BadRequestException(
+        'The next page is not on the site of this data source.',
+      );
+    return { url: page, headers };
   }
 
   async remove(userId: string, id: string) {

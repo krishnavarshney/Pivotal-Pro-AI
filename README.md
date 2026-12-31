@@ -152,7 +152,8 @@ flowchart LR
 
 - Files up to 10 MB compressed, which is 500,000 to 1 million rows for most tables. All rows are held in the browser's memory.
 - With 500,000 rows an upload takes about 5 seconds and a new page a few more. A click then answers in under a second.
-- A connected address refreshes when you press Refresh, not on a schedule. If it sends its rows in pages, only the first page is loaded, and the app says so.
+- A connected address refreshes by hand, or every 15 minutes, hour or day while the app is open. Nothing runs when it is closed: a free server sleeps, and calculations are done in the browser.
+- An address that sends its rows in pages is read to the end, up to 100 pages. When the app cannot get the rest, or the API counts more than it gives, the app says so.
 - Joining tables needs dragging, so it probably does not work on phones.
 - Excel files leave the app without bold headers or cell colours. The free version of the library cannot write them.
 - In PowerPoint, bar, line, area and pie charts can be edited. Other chart types, and charts with a goal line, are pictures.

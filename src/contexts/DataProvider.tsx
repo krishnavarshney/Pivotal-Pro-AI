@@ -159,9 +159,9 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         }
     };
 
-    const createDataSourceFromConnection = async ({ connector, details, name }: { connector: Connector; details: any; name: string }): Promise<string | null> => {
+    const createDataSourceFromConnection = async ({ connector, details, name, onProgress }: { connector: Connector; details: any; name: string; onProgress?: (rows: number) => void }): Promise<string | null> => {
         try {
-            const { rows, warning } = await fetchApiRows(details);
+            const { rows, warning } = await fetchApiRows(details, onProgress);
             const table = toTable(rows);
             const { id } = await addSource({ name, type: 'api', connectionDetails: { type: connector.id, ...details } }, table);
             if (warning) notificationService.show({ message: `Connected to ${name}.`, description: warning, type: 'warning' });
@@ -178,6 +178,17 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
             const source = prev.get(id);
             return source ? new Map(prev).set(id, { ...source, ...changes }) : prev;
         });
+
+    const setRefreshMinutes = async (source: DataSource, refreshMinutes: number) => {
+        const set = (minutes: number | undefined) => patchSource(source.id, { connectionDetails: { ...source.connectionDetails!, refreshMinutes: minutes } });
+        set(refreshMinutes);
+        try {
+            await dataSourceService.update(source.id, { refreshMinutes });
+        } catch (error) {
+            set(source.connectionDetails!.refreshMinutes);
+            notificationService.error(`This could not be saved. ${errorText(error)}`);
+        }
+    };
 
     /** Saves the rows and their columns together. When the rows do not fit, the columns go back to what they were. */
     const replaceRows = async ({ id, fields: previous }: DataSource, { rows, fields }: Pick<ImportedTable, 'rows' | 'fields'>) => {
@@ -253,6 +264,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         createDataSourceFromConnection,
         reloadRows,
         replaceRows,
+        setRefreshMinutes,
         removeDataSource,
         setRelationships,
         setDataModelerLayout,

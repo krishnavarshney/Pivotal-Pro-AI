@@ -61,16 +61,17 @@ export class DataSourcesController {
     return this.dataSources.remove(userId, id);
   }
 
-  /** The answer of the connected address. Where to and with which key comes from the database only. */
+  /** The answer of the connected address, or of another page of it. The key and the site it goes to come from the database only. */
   @Post(':id/refresh')
   @HttpCode(200)
   @Throttle(FETCH_LIMIT)
   async refresh(
     @UserId() userId: string,
     @Param('id') id: string,
+    @Body('page') page: unknown,
     @Res() res: Response,
   ) {
-    await sendFetched(await this.dataSources.getRequest(userId, id), res);
+    await sendFetched(await this.dataSources.getRequest(userId, id, page), res);
   }
 
   /** Rows as a gzipped JSON array (Content-Type: application/gzip), compressed by the browser. */
