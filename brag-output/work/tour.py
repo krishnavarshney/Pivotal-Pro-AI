@@ -7,7 +7,7 @@ cv2.setNumThreads(1)
 W,H,FPS=1920,1080,30
 CREAM,INK,BLUE,AMBER,YELLOW,NIGHT=(244,239,228),(11,16,38),(36,80,230),(242,96,12),(255,214,90),(14,24,74)
 PARTS=[('Start',BLUE,YELLOW,['start','sources']),('Explore',AMBER,CREAM,['filter','explain','found']),('Build',NIGHT,YELLOW,['build','charts','pivot','note']),
- ('Clean up',BLUE,CREAM,['rows','map','formula','join']),('Look ahead',AMBER,INK,['predict','story']),('Keep & share',NIGHT,YELLOW,['views','share','phone','update','home','dark','backup'])]
+ ('Clean up',BLUE,CREAM,['rows','map','formula','join']),('Look ahead',AMBER,INK,['predict','story']),('Keep & share',NIGHT,YELLOW,['views','share','phone','update','home','help','dark','backup'])]
 CARD,OPEN,END,SWAP=38,96,120,14
 clamp=lambda x,a=0.,b=1.:max(a,min(b,x));io=lambda x:(lambda x:4*x**3 if x<.5 else 1-(-2*x+2)**3/2)(clamp(x));expo=lambda x:1-2**(-10*clamp(x)) if x<1 else 1;mix=lambda a,b,k:a+(b-a)*k
 @lru_cache(None)
