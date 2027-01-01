@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo, useRef, FC } from 'react';
+import { useState, useEffect, useMemo, FC } from 'react';
+import { Command as CommandPrimitive } from 'cmdk';
 import * as _ from 'lodash-es';
 import { 
     Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Palette,
-    Home, Pencil, Upload, BrainCircuit, MessageSquare, ShieldCheck, CircleHelp
+    Home, Pencil, Upload, BrainCircuit, MessageSquare, ShieldCheck, CircleHelp, X
 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -10,8 +11,7 @@ import { SearchableItem } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
 import { EmptyState } from '../arc/EmptyState';
 import { Kbd } from '../ui/Kbd';
-import { cn } from '../ui/utils';
-import { motion, AnimatePresence } from 'motion/react';
+import { Button } from '../ui/Button';
 import { COLOR_PALETTES, paletteLabel, THEME_DEFINITIONS } from '../../utils/constants';
 
 interface ItemGroup {
@@ -45,18 +45,8 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
     const { user } = useAuth();
     
     const [query, setQuery] = useState('');
-    const [activeIndex, setActiveIndex] = useState(0);
-    const inputRef = useRef<HTMLInputElement>(null);
-    const activeItemRef = useRef<HTMLButtonElement>(null);
-    const MotionDiv = motion.div;
 
-    useEffect(() => {
-        if (isOpen) {
-            setTimeout(() => inputRef.current?.focus(), 100);
-        } else {
-            setQuery('');
-        }
-    }, [isOpen]);
+    useEffect(() => { if (!isOpen) setQuery(''); }, [isOpen]);
 
     const allItems = useMemo((): SearchableItem[] => {
         if (!isOpen) return [];
@@ -154,98 +144,36 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
             .filter((group): group is ItemGroup => group.items !== undefined && group.items.length > 0);
     }, [query, allItems]);
 
-    const flatFilteredItems = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
-    
-    useEffect(() => {
-        setActiveIndex(0);
-    }, [query]);
-
-    useEffect(() => {
-        activeItemRef.current?.scrollIntoView({ block: 'nearest' });
-    }, [activeIndex]);
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (!isOpen) return;
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setActiveIndex(i => (i + 1) % (flatFilteredItems.length || 1));
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setActiveIndex(i => (i - 1 + (flatFilteredItems.length || 0)) % (flatFilteredItems.length || 1));
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                const item = flatFilteredItems[activeIndex];
-                if (item) {
-                    item.action();
-                    onClose();
-                }
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, flatFilteredItems, activeIndex, onClose]);
-
     if (!isOpen) return null;
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogOverlay />
-            <DialogContent
-                containerClassName="w-[95%] max-w-2xl max-h-[70vh] h-full top-[15vh] translate-y-0"
-                className="p-0 overflow-hidden shadow-2xl"
-            >
-                <div className="w-full h-full flex">
-                    <div className="w-full h-full flex">
-                        <div className="flex w-full flex-col">
-                            <div className="flex items-center gap-3 p-4 border-b border-border/50 flex-shrink-0">
-                                <Search size={20} className="text-muted-foreground"/>
-                                <input ref={inputRef} type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Type a command or search..." className="w-full bg-transparent focus:outline-none text-base placeholder:text-muted-foreground"/>
-                                <span className="max-md:hidden"><Kbd>esc</Kbd></span>
-                            </div>
-                            <div className="flex-grow overflow-y-auto">
-                                <AnimatePresence mode="wait">
-                                    <MotionDiv
-                                        key={query ? 'results' : 'suggestions'}
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        exit={{ opacity: 0 }}
-                                        transition={{ duration: 0.15 }}
-                                    >
-                                        {filteredGroups.length === 0 ? (
-                                            <EmptyState title={`Nothing found for "${query}"`}>Try the name of a page, a widget or an action.</EmptyState>
-                                        ) : (
-                                            filteredGroups.map(group => (
-                                                <div key={group.title} className="p-2">
-                                                    <h3 className="text-xs font-semibold text-muted-foreground px-3 py-1">{group.title}</h3>
-                                                    {group.items.map(item => {
-                                                        const isSelected = flatFilteredItems[activeIndex]?.id === item.id;
-                                                        return (
-                                                            <button
-                                                                ref={isSelected ? activeItemRef : null}
-                                                                key={item.id}
-                                                                onClick={() => { item.action(); onClose(); }}
-                                                                className={cn('w-full flex justify-between items-center text-left px-3 py-2 rounded-lg', isSelected && 'bg-primary/10')}
-                                                            >
-                                                                <div className="flex items-center gap-3 truncate">
-                                                                    <div className={cn("flex-shrink-0", isSelected ? 'text-primary' : 'text-muted-foreground')}>{item.icon}</div>
-                                                                    <div className="truncate">
-                                                                        <p className={cn("truncate", isSelected ? "font-medium text-primary" : "text-foreground")}>{item.title}</p>
-                                                                        <p className="truncate text-xs text-muted-foreground">{item.context || item.description}</p>
-                                                                    </div>
-                                                                </div>
-                                                                {isSelected && <div className="flex items-center gap-2 flex-shrink-0"><Kbd>↵</Kbd></div>}
-                                                            </button>
-                                                        )
-                                                    })}
-                                                </div>
-                                            ))
-                                        )}
-                                    </MotionDiv>
-                                </AnimatePresence>
-                            </div>
-                        </div>
+            <DialogContent label="Search" hideCloseButton containerClassName="w-[95%] max-w-2xl top-[15vh] [translate:-50%]" className="h-[70vh] overflow-hidden shadow-2xl">
+                <CommandPrimitive shouldFilter={false} loop label="Search" className="flex min-h-0 flex-1 flex-col">
+                    <div className="flex flex-shrink-0 items-center gap-3 border-b border-border/50 p-4">
+                        <Search size={20} aria-hidden className="text-muted-foreground" />
+                        <CommandPrimitive.Input autoFocus value={query} onValueChange={setQuery} placeholder="Type a command or search..." className="w-full bg-transparent text-base placeholder:text-muted-foreground focus:outline-none" />
+                        <span className="max-md:hidden"><Kbd>esc</Kbd></span>
+                        <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose} className="-my-2 -mr-2 md:hidden"><X size={18} /></Button>
                     </div>
-                </div>
+                    <CommandPrimitive.List className="min-h-0 flex-1 overflow-y-auto">
+                        <CommandPrimitive.Empty><EmptyState title={`Nothing found for "${query}"`}>Try the name of a page, a widget or an action.</EmptyState></CommandPrimitive.Empty>
+                        {filteredGroups.map(group => (
+                            <CommandPrimitive.Group key={group.title} heading={group.title} className="p-2 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground">
+                                {group.items.map(item => (
+                                    <CommandPrimitive.Item key={item.id} value={item.id} onSelect={() => { item.action(); onClose(); }} className="group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 data-[selected=true]:bg-primary/10">
+                                        <span className="flex-shrink-0 text-muted-foreground group-data-[selected=true]:text-primary">{item.icon}</span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate group-data-[selected=true]:font-medium group-data-[selected=true]:text-primary">{item.title}</span>
+                                            <span className="block truncate text-xs text-muted-foreground">{item.context || item.description}</span>
+                                        </span>
+                                        <span className="hidden flex-shrink-0 group-data-[selected=true]:block"><Kbd>↵</Kbd></span>
+                                    </CommandPrimitive.Item>
+                                ))}
+                            </CommandPrimitive.Group>
+                        ))}
+                    </CommandPrimitive.List>
+                </CommandPrimitive>
             </DialogContent>
         </Dialog>
     );

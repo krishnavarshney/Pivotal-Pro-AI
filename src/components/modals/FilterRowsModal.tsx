@@ -2,11 +2,11 @@ import { FC, useDeferredValue, useMemo, useState } from 'react';
 import { distinctValues } from '../../hooks/useDistinctValues';
 import { hasCondition, keepsRow } from '../../utils/dataProcessing/filtering';
 import { AggregationType, FilterConfig, FilterRowsPayload, FilterRowsRequest, Pill } from '../../utils/types';
-import { SegmentedControl } from '../arc/SegmentedControl';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { inputClasses } from '../ui/utils';
 import { firstCondition, FilterInput } from './FilterInput';
+import { SelectField } from '../ui/SelectField';
 
 const MODES = [{ value: 'keep', label: 'Keep rows' }, { value: 'remove', label: 'Remove rows' }] as const;
 
@@ -50,17 +50,15 @@ export const FilterRowsModal: FC<FilterRowsRequest & { onClose: () => void }> = 
                     <SegmentedControl isWide label="What to do" options={MODES} value={mode} onChange={setMode} />
                     <label className="block space-y-1 text-sm font-medium">
                         <span>where</span>
-                        <select
-                            aria-label="Field" value={name} className={inputClasses}
-                            onChange={e => {
-                                const next = availableFields.find(candidate => candidate.name === e.target.value)!;
-                                setName(next.name);
-                                if (next.type !== field.type) setConfig({ condition: firstCondition(next.type), values: [] });
-                                else setConfig(current => ({ ...current, values: [] }));
-                            }}
-                        >
-                            {availableFields.map(({ name: option, simpleName }) => <option key={option} value={option}>{simpleName}</option>)}
-                        </select>
+                        <SelectField
+                        aria-label="Field" value={name} options={availableFields.map(({ name: option, simpleName }) => [option, simpleName])}
+                        onChange={chosen => {
+                            const next = availableFields.find(candidate => candidate.name === chosen)!;
+                            setName(next.name);
+                            if (next.type !== field.type) setConfig({ condition: firstCondition(next.type), values: [] });
+                            else setConfig(current => ({ ...current, values: [] }));
+                        }}
+                    />
                     </label>
                     <FilterInput pill={pill} config={config} onChange={setConfig} options={options} />
                 </div>

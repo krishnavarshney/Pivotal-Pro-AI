@@ -9,7 +9,9 @@ import { canHaveNotes, findColourParts, findPlace } from '../../utils/markUp';
 import { FieldType, MarkUpRequest } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { cn, inputClasses } from '../ui/utils';
+import { cn } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 const MAX_LENGTH = 200;
 
@@ -80,13 +82,13 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
                                 )}
                                 <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
                                     <label className="space-y-1 text-sm"><span>Where</span>
-                                        <select value={chosenLabel} onChange={e => setLabel(e.target.value)} className={inputClasses}>
-                                            {!data.labels.some(name => String(name) === chosenLabel) && <option value={chosenLabel}>{show(chosenLabel)}</option>}
-                                            {data.labels.map((name, i) => i !== data.restIndex && <option key={String(name)} value={String(name)}>{show(name)}</option>)}
-                                        </select>
+                                        <SelectField value={chosenLabel} onChange={setLabel} options={[
+                                            ...(data.labels.some(name => String(name) === chosenLabel) ? [] : [[chosenLabel, show(chosenLabel)] as const]),
+                                            ...data.labels.filter((_name, i) => i !== data.restIndex).map(name => [String(name), show(name)] as const),
+                                        ]} />
                                     </label>
                                     <label className="space-y-1 text-sm"><span>What happened</span>
-                                        <input value={text} maxLength={MAX_LENGTH} onChange={e => setText(e.target.value)} placeholder="Price increase" className={inputClasses} />
+                                        <Input value={text} maxLength={MAX_LENGTH} onChange={e => setText(e.target.value)} placeholder="Price increase" />
                                     </label>
                                 </div>
                                 <Button type="submit" size="sm" disabled={!text.trim()}>{editedId ? 'Save note' : 'Add note'}</Button>
@@ -96,9 +98,7 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
                             <section className="space-y-3">
                                 <h3 className="font-semibold">Colors</h3>
                                 <label className="block space-y-1 text-sm"><span>What to color</span>
-                                    <select value={chosenPart.key} onChange={e => setPart(e.target.value)} className={inputClasses}>
-                                        {parts.map(({ key, name, isPeriod }) => <option key={key} value={key}>{show(name, Boolean(isPeriod))}</option>)}
-                                    </select>
+                                    <SelectField value={chosenPart.key} onChange={setPart} options={parts.map(({ key, name, isPeriod }) => [key, show(name, Boolean(isPeriod))])} />
                                 </label>
                                 <div role="group" aria-label="Color" className="flex flex-wrap items-center gap-2">
                                     {getPalette(widget.colorPalette, themeConfig).map((option, i) => (

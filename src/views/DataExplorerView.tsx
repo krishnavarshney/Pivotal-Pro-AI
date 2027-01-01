@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { DataTools } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
 import { Badge } from '../components/ui/Badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
 
 const SchemaField: FC<{
     field: Field;
@@ -76,7 +77,7 @@ const SchemaPanel: FC<{
                     {isManaging ? (
                         <div className="space-y-1 p-1.5">
                             {fields.map(f => (
-                                <label key={f.name} className="flex items-center gap-3 p-2 rounded-md hover:bg-accent cursor-pointer transition-colors">
+                                <label key={f.name} className="flex items-center gap-3 p-2 rounded-md no-hover:min-h-10 hover:bg-accent cursor-pointer transition-colors">
                                     <Checkbox checked={visibleColumns.includes(f.name)} onCheckedChange={() => onToggleColumn(f.name)} />
                                     <span className="text-sm">{f.simpleName}</span>
                                 </label>
@@ -166,29 +167,29 @@ const RowsTable: FC<{ fields: Field[]; rows: any[] }> = ({ fields, rows }) => {
     return (
         <>
             <div className="flex-grow overflow-auto">
-                <table className="text-sm min-w-full">
-                    <thead className="sticky top-0 bg-secondary">
-                        <tr>
+                <Table className="text-sm min-w-full">
+                    <TableHeader className="sticky top-0 bg-secondary">
+                        <TableRow>
                             {fields.map(field => (
-                                <th key={field.name} scope="col" aria-sort={sort?.name === field.name ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'} className="p-0 font-medium">
+                                <TableHead key={field.name} scope="col" aria-sort={sort?.name === field.name ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'} className="h-auto p-0 font-medium text-foreground">
                                     <button onClick={() => cycle(field.name)} className={cn('w-full px-3 py-2 whitespace-nowrap', field.type === FieldType.MEASURE ? 'text-right' : 'text-left')}>
                                         {field.simpleName} {sort?.name === field.name && (sort.direction === 'asc' ? '↑' : '↓')}
                                     </button>
-                                </th>
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border">
                         {sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row, i) => (
-                            <tr key={i} className="hover:bg-accent">
+                            <TableRow key={i} className="hover:bg-accent">
                                 {fields.map(field => {
                                     const text = row[field.name] == null ? '' : typeof row[field.name] === 'number' ? row[field.name].toLocaleString(undefined, { maximumFractionDigits: 6 }) : String(row[field.name]);
-                                    return <td key={field.name} title={text} className={cn('px-3 py-1.5 max-w-xs truncate', field.type === FieldType.MEASURE && 'text-right tabular-nums')}>{text}</td>;
+                                    return <TableCell key={field.name} title={text} className={cn('px-3 py-1.5 max-w-xs truncate', field.type === FieldType.MEASURE && 'text-right tabular-nums')}>{text}</TableCell>;
                                 })}
-                            </tr>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
                 {rows.length === 0 && <EmptyState title="No rows match">Change the search or a filter to see rows again.</EmptyState>}
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-2 border-t border-border text-sm text-muted-foreground">

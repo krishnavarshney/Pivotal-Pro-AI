@@ -6,9 +6,9 @@ import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from 
 import { Button } from '../ui/Button';
 import { FieldTypeIcon } from '../ui/FieldTypeIcon';
 import { Choice, choiceListClasses } from '../ui/Choice';
-import { inputClasses } from '../ui/utils';
 import { List, ChevronDown as CaretDown, Hash, Type as TextT, PanelTop as Tabs, ArrowLeft, Layout as LayoutIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Input } from '../ui/Input';
 
 export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { blendedFields, parameters, saveWidget, dashboardDefaults } = useDashboard();
@@ -107,7 +107,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
 
         return (
             <div>
-                <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} mb-4`} />
+                <Input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="mb-4" />
                 <div className="space-y-0.5">
                     {filteredFields.map(field => (
                         <button key={field.name} onClick={() => {

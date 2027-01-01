@@ -71,7 +71,7 @@ export const ToastContainer: FC = () => {
     const isUnder = opened > seen.opened;
 
     return (
-        <div role="status" className={cn(
+        <div role="status" aria-live="polite" className={cn(
             'fixed inset-x-4 items-center lg:inset-x-auto lg:top-auto lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 pointer-events-none flex flex-col gap-3',
             isUnder ? 'z-30' : 'z-[200]',
             isOpen && !isUnder

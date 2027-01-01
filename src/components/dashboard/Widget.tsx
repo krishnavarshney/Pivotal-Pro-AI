@@ -8,7 +8,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cn } from '../ui/utils';
-import { SegmentedControl } from '../arc/SegmentedControl';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { ChartIcon } from '../ui/chartIcons';
 import { Popover } from '../ui/Popover';
 import { DataProcessor } from '../common/DataProcessor';

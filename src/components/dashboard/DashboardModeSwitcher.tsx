@@ -1,14 +1,12 @@
-import { FC, useState } from 'react';
+import { FC } from 'react';
 import { ChevronDown, Eye, Pencil, MessageSquare, CircleHelp } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Popover } from '../ui/Popover';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuText, DropdownMenuTrigger } from '../ui/DropdownMenu';
 import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
-import { cn } from '../ui/utils';
 
 export const DashboardModeSwitcher: FC = () => {
     const { dashboardMode, setDashboardMode, toggleHelpMode } = useDashboard();
-    const [isOpen, setIsOpen] = useState(false);
 
     const modes = [
         { id: 'view', label: 'View mode', short: 'Viewing', icon: <Eye size={16}/>, description: "Click, filter and explore." },
@@ -19,42 +17,22 @@ export const DashboardModeSwitcher: FC = () => {
     const activeMode = modes.find(m => m.id === dashboardMode) || modes[0];
 
     return (
-        <Popover
-            isOpen={isOpen}
-            onClose={() => setIsOpen(false)}
-            trigger={
-                <Tooltip content="Page mode" placement="bottom">
-                    <Button data-help="mode" variant={dashboardMode === 'view' ? 'outline' : 'default'} onClick={() => setIsOpen(true)} className="h-9 gap-1.5 px-2.5" aria-label="Change page mode" aria-description={activeMode.short}>
+        <DropdownMenu modal={false}>
+            <Tooltip content="Page mode" placement="bottom">
+                <DropdownMenuTrigger asChild>
+                    <Button data-help="mode" variant={dashboardMode === 'view' ? 'outline' : 'default'} className="h-9 gap-1.5 px-2.5" aria-label="Change page mode" aria-description={activeMode.short}>
                         {activeMode.icon}
                         <span className="max-lg:hidden">{activeMode.short}</span> <ChevronDown size={14} className="max-sm:hidden" />
                     </Button>
-                </Tooltip>
-            }
-            contentClassName="w-64 p-2"
-            align="end"
-        >
-            {({ close }) => (
-                <div className="flex flex-col gap-1">
-                    <p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Modes</p>
-                    {modes.map(mode => (
-                        <button key={mode.id} onClick={() => { setDashboardMode(mode.id as any); close(); }} className={cn("w-full text-left p-2 rounded text-sm hover:bg-accent flex items-start gap-3", dashboardMode === mode.id && "bg-accent")}>
-                            <div className="mt-0.5">{mode.icon}</div>
-                            <div>
-                                <p className="font-medium">{mode.label}</p>
-                                <p className="text-xs text-muted-foreground">{mode.description}</p>
-                            </div>
-                        </button>
-                    ))}
-                    <div className="h-px bg-border my-1" />
-                    <button onClick={() => { close(); toggleHelpMode(); }} className="w-full text-left p-2 rounded text-sm hover:bg-accent flex items-start gap-3">
-                        <div className="mt-0.5"><CircleHelp size={16}/></div>
-                        <div>
-                            <p className="font-medium">Help mode</p>
-                            <p className="text-xs text-muted-foreground">See what each part of this page does.</p>
-                        </div>
-                    </button>
-                </div>
-            )}
-        </Popover>
+                </DropdownMenuTrigger>
+            </Tooltip>
+            <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuRadioGroup aria-label="Mode" value={dashboardMode} onValueChange={mode => setDashboardMode(mode as typeof dashboardMode)}>
+                    {modes.map(({ id, icon, label, description }) => <DropdownMenuRadioItem key={id} value={id} className="gap-2"><DropdownMenuText icon={icon} title={label}>{description}</DropdownMenuText></DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem inset onSelect={toggleHelpMode}><DropdownMenuText icon={<CircleHelp size={16} />} title="Help mode">See what each part of this page does.</DropdownMenuText></DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 };

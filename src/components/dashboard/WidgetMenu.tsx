@@ -42,20 +42,20 @@ export const WidgetMenu: FC<{
     };
 
     const item = (label: string, icon: ReactNode, action: () => void, ref?: (node: HTMLDivElement | null) => void) => (
-        <DropdownMenuItem key={label} ref={ref} onSelect={() => { chosen.current = action; }} onKeyDown={level === 'main' ? undefined : arrow('ArrowLeft', 'main')} className="gap-2 p-2 cursor-pointer">
+        <DropdownMenuItem key={label} variant={label === 'Delete' ? 'destructive' : undefined} ref={ref} onSelect={() => { chosen.current = action; }} onKeyDown={level === 'main' ? undefined : arrow('ArrowLeft', 'main')}>
             {icon} {label}
         </DropdownMenuItem>
     );
 
     const back = <>
-        <DropdownMenuItem key="back" onSelect={changeLevel('main')} onKeyDown={arrow('ArrowLeft', 'main')} className="gap-2 p-2 cursor-pointer">
+        <DropdownMenuItem key="back" onSelect={changeLevel('main')} onKeyDown={arrow('ArrowLeft', 'main')}>
             <ChevronLeft size={16} /> Back
         </DropdownMenuItem>
         <DropdownMenuSeparator />
     </>;
 
     const opener = (next: Level, label: string, icon: ReactNode) => (
-        <DropdownMenuItem key={next} ref={focusAs(next)} onSelect={changeLevel(next)} onKeyDown={arrow('ArrowRight', next)} aria-haspopup="menu" className="gap-2 p-2 cursor-pointer">
+        <DropdownMenuItem key={next} ref={focusAs(next)} onSelect={changeLevel(next)} onKeyDown={arrow('ArrowRight', next)} aria-haspopup="menu">
             {icon} {label} <ChevronRight size={16} className="ml-auto" />
         </DropdownMenuItem>
     );
@@ -84,7 +84,7 @@ export const WidgetMenu: FC<{
                     {back}
                     <DropdownMenuRadioGroup value={widget.chartType}>
                         {CHART_TYPES.map(type => (
-                            <DropdownMenuRadioItem key={type} value={type} ref={type === widget.chartType ? focusAs('first') : undefined} onSelect={() => { chosen.current = () => onChartTypeChange?.(type); }} onKeyDown={arrow('ArrowLeft', 'main')} className="py-2 cursor-pointer">
+                            <DropdownMenuRadioItem key={type} value={type} ref={type === widget.chartType ? focusAs('first') : undefined} onSelect={() => { chosen.current = () => onChartTypeChange?.(type); }} onKeyDown={arrow('ArrowLeft', 'main')}>
                                 {type}
                             </DropdownMenuRadioItem>
                         ))}

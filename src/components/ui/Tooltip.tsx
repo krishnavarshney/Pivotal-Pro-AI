@@ -1,18 +1,17 @@
-import { FC, ReactNode } from 'react';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from './HoverCard';
+import { FC, ReactElement, ReactNode } from 'react';
+import { Tooltip as TooltipPrimitive } from 'radix-ui';
+import { cn, popupMotion } from './utils';
 
-export const Tooltip: FC<{
-    content: ReactNode;
-    children: ReactNode;
-    align?: 'left' | 'right' | 'center' | 'start' | 'end';
-    placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
-}> = ({ content, children, align = 'center', placement = 'bottom' }) => {
-    return (
-        <HoverCard>
-            <HoverCardTrigger asChild>{children}</HoverCardTrigger>
-            <HoverCardContent className="w-auto px-3 py-1.5 text-sm font-semibold rounded-lg" align={align} placement={placement} offset={8}>
-                {content}
-            </HoverCardContent>
-        </HoverCard>
-    );
-};
+/** The name of a button that shows only an icon. Wraps the button itself, so a screen reader hears it too. */
+export const Tooltip: FC<{ content: ReactNode; children: ReactElement; placement?: 'top' | 'bottom' | 'left' | 'right' }> = ({ content, children, placement = 'bottom' }) => (
+    <TooltipPrimitive.Provider delayDuration={200}>
+        <TooltipPrimitive.Root>
+            <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+            <TooltipPrimitive.Portal>
+                <TooltipPrimitive.Content side={placement} sideOffset={8} collisionPadding={10} className={cn('z-50 rounded-lg border border-border bg-popover px-3 py-1.5 text-sm font-semibold text-popover-foreground shadow-lg origin-[--radix-tooltip-content-transform-origin]', popupMotion)}>
+                    {content}
+                </TooltipPrimitive.Content>
+            </TooltipPrimitive.Portal>
+        </TooltipPrimitive.Root>
+    </TooltipPrimitive.Provider>
+);

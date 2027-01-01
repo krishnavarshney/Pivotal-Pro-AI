@@ -1,8 +1,8 @@
 import { FC, InputHTMLAttributes, useId, useState } from 'react';
 import { Label } from '../ui/Label';
-import { inputClasses } from '../ui/utils';
 import './arc.css';
 import styles from './PasswordField.module.css';
+import { Input } from '../ui/Input';
 
 const LINE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -28,7 +28,7 @@ export const PasswordField: FC<Omit<InputHTMLAttributes<HTMLInputElement>, 'id' 
         <div className="arc">
             <Label htmlFor={props.id}>{label}</Label>
             <div className="relative mt-1.5">
-                <input {...props} type={isShown ? 'text' : 'password'} minLength={minLength} autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-describedby={minLength ? rule : undefined} className={`${inputClasses} h-12 pr-12`} />
+                <Input {...props} type={isShown ? 'text' : 'password'} minLength={minLength} autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-describedby={minLength ? rule : undefined} className="h-12 pr-12" />
                 <button type="button" onClick={() => setIsShown(!isShown)} aria-label="Show password" aria-pressed={isShown} aria-controls={props.id} className="absolute inset-y-1 right-1 grid w-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground"><Eye isSlashed={isShown} /></button>
             </div>
             {minLength && (

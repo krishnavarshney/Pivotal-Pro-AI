@@ -291,15 +291,6 @@ html, body {
 /* Titles and headline numbers. A little wider than normal, like the sign-in page. Fonts without widths ignore it. */
 .font-display { font-stretch: 110%; letter-spacing: -0.015em; }
 
-/* One arrow for every dropdown. The browser's own sits against the edge and differs per system. */
-select:not([multiple]):not([size]) {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b849b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.6rem center;
-  padding-right: 2.1rem;
-}
-
 /* Whatever has no ring of its own still shows where the keyboard is */
 :where(button, a, [role=button], [role=tab], summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 ::selection { background: color-mix(in srgb, var(--primary) 26%, transparent); }

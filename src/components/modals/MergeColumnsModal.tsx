@@ -3,9 +3,10 @@ import { applyTransformsToData } from '../../utils/dataProcessing/transformation
 import { Field, MergeColumnsPayload, TransformationType } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
-import { inputClasses } from '../ui/utils';
 import { ToggleSwitch } from '../ui/ToggleSwitch';
 import { Checkbox } from '../ui/Checkbox';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 const SEPARATORS = [{ label: 'Space', value: ' ' }, { label: 'Comma', value: ', ' }, { label: 'Dash', value: '-' }, { label: 'Nothing', value: '' }];
 const PREVIEW_ROWS = 3;
@@ -53,7 +54,7 @@ export const MergeColumnsModal: FC<{
                         {availableFields.map(field => {
                             const position = columns.indexOf(field.name);
                             return (
-                                <label key={field.name} className="flex items-center gap-2 p-1.5 rounded hover:bg-accent cursor-pointer text-sm">
+                                <label key={field.name} className="flex items-center gap-2 p-1.5 rounded no-hover:min-h-10 hover:bg-accent cursor-pointer text-sm">
                                     <Checkbox checked={position >= 0} onCheckedChange={() => setColumns(current => (position >= 0 ? current.filter(column => column !== field.name) : [...current, field.name]))} />
                                     <span className="flex-1 truncate">{field.simpleName}</span>
                                     {position >= 0 && <span className="text-xs tabular-nums text-muted-foreground">{position + 1}</span>}
@@ -64,13 +65,11 @@ export const MergeColumnsModal: FC<{
                     <div className="grid sm:grid-cols-2 gap-4">
                         <label className="text-sm font-medium space-y-1">
                             <span>Between them</span>
-                            <select value={separator} onChange={e => setSeparator(e.target.value)} className={inputClasses}>
-                                {SEPARATORS.map(({ label, value }) => <option key={label} value={value}>{label}</option>)}
-                            </select>
+                            <SelectField value={separator} onChange={setSeparator} options={SEPARATORS.map(({ label, value }) => [value, label])} />
                         </label>
                         <label className="text-sm font-medium space-y-1">
                             <span>New column name</span>
-                            <input type="text" value={typedName ?? columns.join(' ')} onChange={e => setTypedName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSave()} className={inputClasses} />
+                            <Input type="text" value={typedName ?? columns.join(' ')} onChange={e => setTypedName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSave()} />
                         </label>
                     </div>
                     {preview.length > 0 && (

@@ -1,7 +1,9 @@
-import React from 'react';
+import { ButtonHTMLAttributes, forwardRef } from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from './utils';
 
-const buttonVariants = {
+export const buttonVariants = cva('inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 gap-2 flex-shrink-0 enabled:active:scale-[0.97] [transition-property:color,background-color,border-color,scale,transform]', {
+  variants: {
     variant: {
       default: "bg-primary text-primary-foreground hover:bg-primary/90",
       destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
@@ -17,31 +19,13 @@ const buttonVariants = {
       lg: "h-11 rounded-lg px-8",
       icon: "h-10 w-10 no-hover:min-h-10 no-hover:min-w-10",
     },
-};
+  },
+  defaultVariants: { variant: 'default', size: 'default' },
+});
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: keyof typeof buttonVariants.variant;
-    size?: keyof typeof buttonVariants.size;
-}
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {}
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-    ({ className, variant = 'default', size = 'default', children, ...props }, ref) => {
-        
-        const baseClasses = 'inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 gap-2 flex-shrink-0 enabled:active:scale-[0.97] [transition-property:color,background-color,border-color,scale,transform]';
-        const variantClasses = buttonVariants.variant[variant];
-        const sizeClasses = buttonVariants.size[size];
-
-        return (
-            <button
-                ref={ref}
-                className={cn(baseClasses, variantClasses, sizeClasses, className)}
-                {...props}
-            >
-                {children}
-            </button>
-        );
-    }
-);
-Button.displayName = "Button";
-
-export { Button, buttonVariants };
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, ...props }, ref) => (
+    <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+));
+Button.displayName = 'Button';

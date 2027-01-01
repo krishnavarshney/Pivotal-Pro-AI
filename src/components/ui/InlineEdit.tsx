@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, KeyboardEvent } from 'react';
 import { Check, X } from 'lucide-react';
-import { cn, inputClasses } from './utils';
+import { cn } from './utils';
+import { Input } from './Input';
 
 interface InlineEditProps {
     value: string;
@@ -51,14 +52,14 @@ export const InlineEdit: React.FC<InlineEditProps> = ({
 
     return (
         <div className={cn("flex items-center gap-1 w-full", className)}>
-            <input
+            <Input
                 ref={inputRef}
                 type="text"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onBlur={handleSave}
-                className={cn(inputClasses, "h-7 py-1 px-2 text-sm w-full", inputClassName)}
+                className={cn("h-7 py-1 px-2 text-sm w-full", inputClassName)}
                 placeholder={placeholder}
             />
             <button

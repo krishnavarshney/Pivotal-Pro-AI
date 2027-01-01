@@ -1,4 +1,4 @@
-import { useState, FC, KeyboardEvent, useRef } from 'react';
+import { useState, FC, useRef } from 'react';
 import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
@@ -12,6 +12,7 @@ import { WidgetState } from '../../utils/types';
 import { hasFields } from '../../utils/chartShelves';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AiPromptBar } from './WidgetEditorPanel/AiPromptBar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs';
 
 // A section and a control have nothing to pick or preview, only settings
 const isSettingsOnly = (widget: WidgetState | null) => widget?.displayMode === 'section' || widget?.displayMode === 'control';
@@ -49,59 +50,38 @@ type Step = typeof STEPS[number];
 
 const MobileLayout: FC<{ step: Step; setStep: (step: Step) => void; onSave: () => void }> = ({ step, setStep, onSave }) => {
     const { editingWidgetState, isAiReady } = useDashboard();
-    const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({});
+    const list = useRef<HTMLDivElement>(null);
     const hasSteps = !isSettingsOnly(editingWidgetState);
     const next = STEPS[STEPS.indexOf(step) + 1];
-
-    const goTo = (target: Step) => {
-        setStep(target);
-        // "Next" is gone on the last step, so focus must not stay on it
-        tabs.current[target]?.focus();
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-        const index = STEPS.indexOf(step);
-        const target = { ArrowLeft: index + 2, ArrowRight: index + 1, Home: 0, End: 2 }[event.key];
-        if (target === undefined) return;
-        event.preventDefault();
-        goTo(STEPS[target % STEPS.length]);
-    };
-
-    const panel = (id: Step) => ({ role: 'tabpanel', id: `editor-panel-${id}`, 'aria-labelledby': `editor-tab-${id}`, hidden: step !== id, className: 'h-full' });
 
     return (
         <>
             {hasSteps ? (
-                <>
-                    <div role="tablist" aria-label="Steps" onKeyDown={handleKeyDown} className="flex flex-shrink-0 border-b border-border">
-                        {STEPS.map(id => (
-                            <button
-                                key={id} ref={element => { tabs.current[id] = element; }} type="button" role="tab" id={`editor-tab-${id}`}
-                                aria-selected={step === id} aria-controls={`editor-panel-${id}`} tabIndex={step === id ? 0 : -1} onClick={() => setStep(id)}
-                                className={cn("flex-1 h-11 border-b-2 text-sm font-semibold", step === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground")}
-                            >
-                                {_.capitalize(id)}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="flex-grow min-h-0">
-                        {/* Fields and Chart stay mounted: the title follows the fields from inside the Chart panel */}
-                        <div {...panel('fields')}>
-                            <div className="h-full flex flex-col">
-                                {isAiReady && <div className="flex flex-shrink-0 p-4 pb-0 bg-secondary/50"><AiPromptBar /></div>}
-                                <div className="flex-grow min-h-0"><FieldsPanel /></div>
-                            </div>
+                <Tabs value={step} onValueChange={id => setStep(id as Step)} className="flex min-h-0 flex-grow flex-col">
+                    <TabsList ref={list} aria-label="Steps">{STEPS.map(id => <TabsTrigger key={id} value={id}>{_.capitalize(id)}</TabsTrigger>)}</TabsList>
+                    {/* Fields and Chart stay mounted: the title follows the fields from inside the Chart panel */}
+                    <TabsContent value="fields" forceMount className="min-h-0 flex-grow">
+                        <div className="h-full flex flex-col">
+                            {isAiReady && <div className="flex flex-shrink-0 p-4 pb-0 bg-secondary/50"><AiPromptBar /></div>}
+                            <div className="flex-grow min-h-0"><FieldsPanel /></div>
                         </div>
-                        <div {...panel('chart')}><ConfigurationPanel /></div>
-                        {/* Mounted only when shown, because a chart cannot measure a hidden box */}
-                        <div {...panel('preview')}>{step === 'preview' && <LivePreviewPanel />}</div>
-                    </div>
-                </>
+                    </TabsContent>
+                    <TabsContent value="chart" forceMount className="min-h-0 flex-grow"><ConfigurationPanel /></TabsContent>
+                    {/* Mounted only when shown, because a chart cannot measure a hidden box */}
+                    <TabsContent value="preview" className="min-h-0 flex-grow"><LivePreviewPanel /></TabsContent>
+                </Tabs>
             ) : (
                 <div className="flex-grow min-h-0"><ConfigurationPanel /></div>
             )}
             <div className="flex flex-shrink-0 gap-2 p-3 border-t border-border">
-                {hasSteps && next && <Button variant="outline" onClick={() => goTo(next)} className="flex-1 h-11">Next: {_.capitalize(next)}</Button>}
+                {hasSteps && next && <Button
+                    variant="outline"
+                    onClick={() => {
+                        setStep(next);
+                        // "Next" is gone on the last step, so focus must not stay on it
+                        list.current?.querySelectorAll('button')[STEPS.indexOf(next)].focus();
+                    }}
+                    className="flex-1 h-11">Next: {_.capitalize(next)}</Button>}
                 <Button onClick={onSave} className="flex-1 h-11">Save widget</Button>
             </div>
         </>
@@ -135,7 +115,7 @@ export const WidgetEditorModal: FC = () => {
         : (isSectionEditor ? 'Edit section' : 'Edit widget');
     
     const containerClassName = isMobile
-        ? "left-0 top-0 translate-x-0 translate-y-0 w-full max-w-none h-[100dvh]"
+        ? "left-0 top-0 [translate:none] w-full max-w-none h-[100dvh]"
         : isSettingsOnly(editingWidgetState) ? "w-full max-w-xl" : "w-[95vw] max-w-[1600px]";
 
     const contentClassName = cn("flex flex-col p-0 gap-0", isMobile ? "h-[100dvh] rounded-none" : isSettingsOnly(editingWidgetState) ? "h-auto max-h-[80vh]" : "h-[90vh]");

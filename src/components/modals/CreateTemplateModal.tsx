@@ -4,7 +4,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { DashboardPage } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
-import { inputClasses, textareaClasses } from '../ui/utils';
+import { Input, Textarea } from '../ui/Input';
 
 export const CreateTemplateModal: React.FC<{
     isOpen: boolean;
@@ -36,20 +36,20 @@ export const CreateTemplateModal: React.FC<{
                 </DialogHeader>
                 <div className="p-6 space-y-4">
                     <label className="block space-y-1.5 text-sm font-medium"><span>Name</span>
-                    <input
+                    <Input
                         type="text"
                         placeholder="Such as Monthly report"
                         value={name}
                         onChange={e => setName(e.target.value)}
-                        className={inputClasses}
+                       
                         autoFocus
                     /></label>
                     <label className="block space-y-1.5 text-sm font-medium"><span>Description</span>
-                    <textarea
+                    <Textarea
                         placeholder="What it is good for"
                         value={description}
                         onChange={e => setDescription(e.target.value)}
-                        className={textareaClasses}
+                       
                         rows={3}
                     /></label>
                 </div>

@@ -32,7 +32,7 @@ export const MultiValueInput: FC<{
             </div>
             <div className="max-h-60 overflow-y-auto p-2">
                 {filteredOptions.map(option => (
-                    <label key={option} className="flex items-center gap-3 p-2 rounded-md hover:bg-accent cursor-pointer">
+                    <label key={option} className="flex items-center gap-3 p-2 rounded-md no-hover:min-h-10 hover:bg-accent cursor-pointer">
                         <Checkbox checked={selectedValues.includes(option)} onCheckedChange={() => toggleValue(option)} />
                         <span className="text-sm">{formatValue(option)}</span>
                     </label>

@@ -7,9 +7,9 @@ import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
 import { TextShimmer } from '../components/arc/TextShimmer';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
-import { cn, inputClasses } from '../components/ui/utils';
+import { cn } from '../components/ui/utils';
 import { X, Calculator, ListFilter, Replace, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Rows3, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
-import { motion, AnimatePresence, Reorder } from 'motion/react';
+import { Reorder } from 'motion/react';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
 import { findCleaning } from '../utils/cleaning';
 import { describeStep, stepName } from '../utils/describeStep';
@@ -19,6 +19,10 @@ import { DataTools } from '../components/common/DataHeader';
 import { SourcePicker } from '../components/dashboard/DatasetSelector';
 import { useSidebar } from '../components/ui/sidebar';
 import { notificationService } from '../services/notificationService';
+import { SearchField } from '../components/arc/SearchField';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/Tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
+import { Skeleton } from '../components/ui/Skeleton';
 
 const getTransformIcon = (type: TransformationType): React.ReactElement => {
     switch (type) {
@@ -119,16 +123,9 @@ const AiSuggestionCard: React.FC<{ suggestion: AiDataSuggestion; onApply: () => 
 )};
 
 const AiSuggestionSkeleton: React.FC = () => (
-    <div className="p-3 rounded-lg border border-border/50 bg-card animate-pulse">
-        <div className="flex items-start gap-3">
-            <div className="w-4 h-4 rounded-full bg-muted mt-0.5"></div>
-            <div className="flex-grow space-y-2">
-                <div className="h-4 w-3/4 bg-muted rounded"></div>
-                <div className="h-3 w-full bg-muted rounded"></div>
-                <div className="h-3 w-1/2 bg-muted rounded"></div>
-                <div className="h-6 w-24 bg-muted rounded-md mt-1"></div>
-            </div>
-        </div>
+    <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
+        <Skeleton className="mt-0.5 h-4 w-4 rounded-full" />
+        <div className="flex-grow space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-1/2" /><Skeleton className="h-6 w-24" /></div>
     </div>
 );
 
@@ -146,7 +143,6 @@ const StudioSidebar: React.FC<{
 }> = (props) => {
     const { addTransformation, openAddFieldModal, aiConfig, isAiReady } = useDashboard();
     const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms } = props;
-    const [activeTab, setActiveTab] = useState<'steps' | 'fields'>('steps');
     const [fieldSearch, setFieldSearch] = useState('');
     const [aiSuggestions, setAiSuggestions] = useState<AiDataSuggestion[]>([]);
     const [isGenerating, setIsGenerating] = useState(false);
@@ -172,26 +168,14 @@ const StudioSidebar: React.FC<{
         finally { setIsGenerating(false); }
     }, [aiConfig, source, transformations]);
 
-    const MotionDiv = motion.div as any;
-    // Not a component of its own: one made here would be new on every render, and a panel that is closing would wait for it forever
-    const tabButton = (tabId: 'fields' | 'steps', children: React.ReactNode) => (
-        <button onClick={() => setActiveTab(tabId)} className={`flex-1 flex justify-center items-center gap-2 p-3 font-semibold text-sm transition-colors relative ${activeTab === tabId ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
-            {children}
-            {activeTab === tabId && <MotionDiv className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-mark" layoutId="studio-tab-underline" />}
-        </button>
-    );
-
     return (
-        <div data-help="steps" className="h-full lg:border-r border-border flex flex-col overflow-hidden">
-            <div className="flex border-b border-border flex-shrink-0 max-lg:pr-12">
-                {tabButton('steps', <><List size={16}/> Steps</>)}
-                {tabButton('fields', <><ColumnsIcon size={16}/> Fields</>)}
-            </div>
-            {activeTab === 'fields' && <div className="px-4 pt-4 flex-shrink-0"><input type="text" placeholder="Search fields..." value={fieldSearch} onChange={e => setFieldSearch(e.target.value)} className={`${inputClasses} h-9`} /></div>}
-            <div className="flex-grow overflow-y-auto space-y-2">
-                <AnimatePresence mode="wait">
-                    <MotionDiv key={activeTab} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="h-full">
-                        {activeTab === 'fields' && (
+        <Tabs defaultValue="steps" data-help="steps" className="h-full lg:border-r border-border flex flex-col overflow-hidden">
+            <TabsList aria-label="Cleaning" className="max-lg:pr-12">
+                <TabsTrigger value="steps"><List size={16} aria-hidden /> Steps</TabsTrigger>
+                <TabsTrigger value="fields"><ColumnsIcon size={16} aria-hidden /> Fields</TabsTrigger>
+            </TabsList>
+            <TabsContent value="fields" className="min-h-0 flex-grow overflow-y-auto">
+                            <div className="px-4 pt-4"><SearchField className="w-full" placeholder="Search fields" value={fieldSearch} onChange={setFieldSearch} /></div>
                             <div className="space-y-4 p-4">
                                 {filteredFields.dimensions.length > 0 && (
                                     <div>
@@ -206,9 +190,9 @@ const StudioSidebar: React.FC<{
                                     </div>
                                 )}
                             </div>
-                        )}
-                        {activeTab === 'steps' && <CleaningSuggestions key={source.id} sourceId={source.id} rows={props.rows} fields={transformedFields} onUnpivot={props.onUnpivot} />}
-                        {activeTab === 'steps' && (
+            </TabsContent>
+            <TabsContent value="steps" className="min-h-0 flex-grow overflow-y-auto">
+                        <CleaningSuggestions key={source.id} sourceId={source.id} rows={props.rows} fields={transformedFields} onUnpivot={props.onUnpivot} />
                              <div className="space-y-2 p-4 pl-8">
                                 {isGenerating && <><AiSuggestionSkeleton /><AiSuggestionSkeleton /></>}
                                 {aiSuggestions.map((s, i) => <AiSuggestionCard key={`sugg-${i}`} suggestion={s} onApply={() => addTransformation(source.id, s.transformationType, s.payload)} />)}
@@ -222,10 +206,7 @@ const StudioSidebar: React.FC<{
                                 </Reorder.Group>
                                 {!isGenerating && transformations.length === 0 && aiSuggestions.length === 0 && <EmptyState isSmall title="No cleaning steps yet">Each change you make to a column is listed here.</EmptyState>}
                             </div>
-                        )}
-                    </MotionDiv>
-                </AnimatePresence>
-            </div>
+            </TabsContent>
             <div className="p-4 border-t border-border flex-shrink-0 space-y-2">
                 {isAiReady && (
                     <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={isGenerating}>
@@ -240,7 +221,7 @@ const StudioSidebar: React.FC<{
                     <Button variant="outline" className="col-span-2" onClick={props.onUnpivot}><Rows3/> Columns into rows</Button>
                 </div>
             </div>
-        </div>
+        </Tabs>
     );
 };
 
@@ -275,11 +256,11 @@ const DataGrid: React.FC<{
     return (
         <div className="flex flex-col overflow-hidden">
             <div className="flex-grow overflow-auto" onScroll={onScroll} ref={containerRef}>
-                    <table className="min-w-full text-sm text-left border-separate border-spacing-0">
-                        <thead className="sticky top-0 z-10 bg-secondary">
-                            <tr>
+                    <Table className="min-w-full text-sm text-left border-separate border-spacing-0">
+                        <TableHeader className="sticky top-0 z-10 bg-secondary">
+                            <TableRow>
                                 {fields.map(field => (
-                                    <th key={field.name} scope="col" className="group h-10 whitespace-nowrap border-b border-border px-3 font-medium text-foreground">
+                                    <TableHead key={field.name} scope="col" className="group h-10 whitespace-nowrap border-b border-border px-3 font-medium text-foreground">
                                         <div className={cn('flex h-full items-center justify-between gap-2', field.type === FieldType.MEASURE && 'flex-row-reverse')}>
                                             <button onClick={() => onSort(field.name)} className="flex items-center gap-1.5 hover:text-primary">
                                                 <span>{field.simpleName}</span>
@@ -287,25 +268,25 @@ const DataGrid: React.FC<{
                                             </button>
                                             <button onClick={(e) => onColumnMenu(e, field)} className="rounded p-1 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 no-hover:opacity-100" aria-label={`Options for ${field.simpleName} column`}><MoreVertical size={16} /></button>
                                         </div>
-                                    </th>
+                                    </TableHead>
                                 ))}
-                            </tr>
-                        </thead>
-                        <tbody>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {/* Empty rows stand in for the ones out of view. Padding on the table itself would push the header away. */}
-                            {startIndex > 0 && <tr aria-hidden style={{ height: startIndex * ROW_HEIGHT }}><td colSpan={fields.length} /></tr>}
+                            {startIndex > 0 && <TableRow aria-hidden style={{ height: startIndex * ROW_HEIGHT }}><TableCell colSpan={fields.length} className="p-0" /></TableRow>}
                             {visibleRows.map((row, index) => (
-                                <tr key={startIndex + index} className="text-foreground hover:bg-accent" style={{height: ROW_HEIGHT}}>
+                                <TableRow key={startIndex + index} className="text-foreground hover:bg-accent" style={{height: ROW_HEIGHT}}>
                                     {fields.map(field => (
-                                        <td key={field.name} className={cn('whitespace-nowrap border-b border-border px-3', field.type === FieldType.MEASURE && 'text-right tabular-nums')} title={String(row[field.name] ?? '')}>
+                                        <TableCell key={field.name} className={cn('whitespace-nowrap border-b border-border px-3 py-0', field.type === FieldType.MEASURE && 'text-right tabular-nums')} title={String(row[field.name] ?? '')}>
                                             <span className="truncate block">{String(row[field.name] ?? '–')}</span>
-                                        </td>
+                                        </TableCell>
                                     ))}
-                                </tr>
+                                </TableRow>
                             ))}
-                            {rowsBelow > 0 && <tr aria-hidden style={{ height: rowsBelow * ROW_HEIGHT }}><td colSpan={fields.length} /></tr>}
-                        </tbody>
-                    </table>
+                            {rowsBelow > 0 && <TableRow aria-hidden style={{ height: rowsBelow * ROW_HEIGHT }}><TableCell colSpan={fields.length} className="p-0" /></TableRow>}
+                        </TableBody>
+                    </Table>
             </div>
         </div>
     );

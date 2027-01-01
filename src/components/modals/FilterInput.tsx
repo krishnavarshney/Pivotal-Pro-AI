@@ -4,9 +4,10 @@ import { toGroupValue } from '../../utils/dataProcessing/aggregation';
 import { dayExtent } from '../../utils/days';
 import { conditionLabel } from '../../utils/describeFilter';
 import { FieldType, FilterCondition, FilterConfig, Pill } from '../../utils/types';
-import { RangeCalendar } from '../arc/RangeCalendar';
+import { DateRange } from '../ui/DateRange';
 import { MultiValueInput } from '../ui/MultiValueInput';
-import { inputClasses } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 const { IS_ONE_OF, IS_NOT_ONE_OF, CONTAINS, DOES_NOT_CONTAIN, EQUALS, NOT_EQUALS, STARTS_WITH, ENDS_WITH, GREATER_THAN, LESS_THAN, GREATER_THAN_OR_EQUAL, LESS_THAN_OR_EQUAL, BETWEEN } = FilterCondition;
 
@@ -30,7 +31,7 @@ export const FilterInput: FC<{ pill: Pill; config: FilterConfig; onChange: (conf
     const hasLimit = [BETWEEN, GREATER_THAN, LESS_THAN, GREATER_THAN_OR_EQUAL, LESS_THAN_OR_EQUAL].includes(condition);
 
     const limit = (index: number, label: string) => (
-        <input
+        <Input
             type={isDate ? 'date' : 'number'}
             aria-label={label}
             value={values[index] ?? ''}
@@ -40,15 +41,13 @@ export const FilterInput: FC<{ pill: Pill; config: FilterConfig; onChange: (conf
                 next[index] = e.target.value === '' ? null : isDate ? e.target.value : Number(e.target.value);
                 setValues(Array.from(next, value => value ?? null));
             }}
-            className={inputClasses}
+           
         />
     );
 
     return (
         <div className="space-y-3">
-            <select aria-label="Condition" value={condition} onChange={e => onChange({ condition: e.target.value as FilterCondition, values: [] })} className={inputClasses}>
-                {conditions.map(c => <option key={c} value={c}>{conditionLabel(c, pill.type)}</option>)}
-            </select>
+            <SelectField aria-label="Condition" value={condition} options={conditions.map(c => [c, conditionLabel(c, pill.type)])} onChange={condition => onChange({ condition, values: [] })} />
             {condition === IS_ONE_OF || condition === IS_NOT_ONE_OF ? (
                 <MultiValueInput options={options} selectedValues={values} onChange={setValues} />
             ) : condition === BETWEEN ? (
@@ -58,10 +57,10 @@ export const FilterInput: FC<{ pill: Pill; config: FilterConfig; onChange: (conf
                     {limit(1, 'To')}
                 </div>
             ) : hasLimit || pill.type === FieldType.MEASURE ? limit(0, 'Value') : (
-                <input type="text" aria-label="Value" value={values[0] ?? ''} onChange={e => setValues([e.target.value])} className={inputClasses} />
+                <Input type="text" aria-label="Value" value={values[0] ?? ''} onChange={e => setValues([e.target.value])} />
             )}
             {condition === BETWEEN && extent && (
-                <RangeCalendar extent={extent} value={values[0] || values[1] ? [values[0] ?? null, values[1] ?? null] : null} onChange={next => setValues(next ?? [])} />
+                <DateRange extent={extent} value={values[0] || values[1] ? [values[0] ?? null, values[1] ?? null] : null} onChange={next => setValues(next ?? [])} />
             )}
             {condition === BETWEEN && <p className="text-xs text-muted-foreground">Leave one side empty for no limit there.</p>}
         </div>

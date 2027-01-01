@@ -1,10 +1,11 @@
 import { FC, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Dialog as DialogPrimitive } from 'radix-ui';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { Button } from '../ui/Button';
+import { Dialog, useDialogContentProps } from '../ui/Dialog';
 import { useSidebar } from '../ui/sidebar';
 import { HelpStep, helpSteps, placeCard } from './helpSteps';
 
@@ -16,7 +17,7 @@ const Tour: FC<{ onClose: () => void }> = ({ onClose }) => {
     const { currentView, activePage, dataSources } = useDashboard();
     const { user } = useAuth();
     const { isMobile } = useSidebar();
-    const card = useRef<HTMLDivElement>(null);
+    const { ref: card, ...content } = useDialogContentProps();
     const next = useRef<HTMLButtonElement>(null);
     const find = () => helpSteps({
         view: currentView, page: activePage, sourceCount: dataSources.size, isGuest: user?.kind === 'guest', isTouch: window.matchMedia('(hover: none)').matches, isMobile,
@@ -26,9 +27,6 @@ const Tour: FC<{ onClose: () => void }> = ({ onClose }) => {
     const [place, setPlace] = useState<ReturnType<typeof placeCard>>();
     const step = steps[index];
     const isLast = index === steps.length - 1;
-
-    useEscape(true, onClose);
-    useFocusTrap(card);
 
     // Turning a phone or resizing the window can take parts of the screen away and bring others
     const look = useStableCallback(() => {
@@ -77,17 +75,18 @@ const Tour: FC<{ onClose: () => void }> = ({ onClose }) => {
     }, [go]);
 
     return (
-        <div className="fixed inset-0 z-50 overflow-hidden">
-            <div className="absolute inset-0" onClick={onClose} />
+        <DialogPrimitive.Portal>
             {/* Its shadow darkens everything around it. Two lines, so that one of them shows on light and on dark. */}
-            {place && <div aria-hidden data-help-mark className="pointer-events-none absolute rounded-lg border-2 border-white shadow-[0_0_0_9999px_color-mix(in_srgb,var(--ink)_58%,transparent)] outline outline-2 outline-primary" style={place.mark} />}
-            <div
-                ref={card} role="dialog" aria-modal="true" aria-labelledby="help-title" aria-describedby="help-text" tabIndex={-1}
-                className="absolute w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl outline-none"
+            <DialogPrimitive.Overlay className="fixed inset-0 z-50 overflow-hidden">
+                {place && <div aria-hidden data-help-mark className="absolute rounded-lg border-2 border-white shadow-[0_0_0_9999px_color-mix(in_srgb,var(--ink)_58%,transparent)] outline outline-2 outline-primary" style={place.mark} />}
+            </DialogPrimitive.Overlay>
+            <DialogPrimitive.Content
+                {...content} ref={card} aria-describedby="help-text"
+                className="fixed z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl outline-none"
                 style={place?.card ?? { opacity: 0 }} // Not hidden, which could not take the focus
             >
                 <div aria-live="polite" className="pr-8">
-                    <h2 id="help-title" className="font-display text-base font-bold">{step?.title}</h2>
+                    <DialogPrimitive.Title className="font-display text-base font-bold">{step?.title}</DialogPrimitive.Title>
                     <p id="help-text" className="mt-1 text-sm text-muted-foreground">{step?.text}</p>
                 </div>
                 <div className="mt-4 flex items-center gap-2">
@@ -95,14 +94,14 @@ const Tour: FC<{ onClose: () => void }> = ({ onClose }) => {
                     {index > 0 && <Button variant="outline" size="sm" onClick={() => go(-1)}><ArrowLeft aria-hidden /> Back</Button>}
                     <Button ref={next} size="sm" onClick={() => (isLast ? onClose() : go(1))}>{isLast ? 'Done' : <>Next <ArrowRight aria-hidden /></>}</Button>
                 </div>
-                <button type="button" aria-label="Close help" onClick={onClose} className="absolute right-3 top-3 rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={16} /></button>
-            </div>
-        </div>
+                <DialogPrimitive.Close aria-label="Close help" className="absolute right-3 top-3 rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={16} /></DialogPrimitive.Close>
+            </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
     );
 };
 
 export const HelpOverlay: FC = () => {
     const { isHelpModeActive, toggleHelpMode } = useDashboard();
     const close = useStableCallback(toggleHelpMode);
-    return isHelpModeActive ? <Tour onClose={close} /> : null;
+    return <Dialog open={isHelpModeActive} onOpenChange={close}>{isHelpModeActive && <Tour onClose={close} />}</Dialog>;
 };

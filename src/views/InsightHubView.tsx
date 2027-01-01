@@ -5,7 +5,7 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { WidgetPreview } from '../components/dashboard/PagePreview';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { EmptyState } from '../components/arc/EmptyState';
-import { SegmentedControl } from '../components/arc/SegmentedControl';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { Button } from '../components/ui/Button';
 import { cn } from '../components/ui/utils';
 import { notificationService } from '../services/notificationService';

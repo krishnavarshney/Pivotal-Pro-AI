@@ -7,7 +7,7 @@ import { flushPendingSaves } from '../../services/pendingSaves';
 import { endShare, findShare, savePage, Share, shareLink } from '../../services/sharing';
 import { packPage } from '../../utils/sharedPage';
 import { DashboardPage } from '../../utils/types';
-import { SegmentedControl } from '../arc/SegmentedControl';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { CopyField } from '../common/CopyField';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';

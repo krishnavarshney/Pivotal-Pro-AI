@@ -11,6 +11,7 @@ import { cn } from '../components/ui/utils';
 import { Button } from '../components/ui/Button';
 import { DASHBOARD_TEMPLATES } from '../utils/constants';
 import { countFit } from '../utils/templates';
+import { Card } from '../components/ui/Card';
 
 /** The real layout of the page, drawn small, with the kind of chart in each place. */
 const LayoutPreview: React.FC<{ template: Template }> = ({ template }) => {
@@ -32,7 +33,7 @@ const LayoutPreview: React.FC<{ template: Template }> = ({ template }) => {
 };
 
 const TemplateCard: React.FC<{ template: Template; fit?: { fits: number; total: number }; onSelect: () => void; onPreview: () => void; }> = ({ template, fit, onSelect, onPreview }) => (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
+    <Card className="flex flex-col overflow-hidden">
         <div className="h-44 border-b border-border bg-secondary/50 p-4"><LayoutPreview template={template} /></div>
         <div className="flex-grow p-5 pb-4">
             <h3 className="break-words font-display text-lg font-bold text-foreground">{template.name}</h3>
@@ -43,7 +44,7 @@ const TemplateCard: React.FC<{ template: Template; fit?: { fits: number; total: 
             <Button variant="outline" size="sm" onClick={onSelect}>Use this</Button>
             <Button variant="ghost" size="sm" onClick={onPreview}>Preview</Button>
         </div>
-    </div>
+    </Card>
 );
 
 export const TemplateLibraryView: React.FC = () => {

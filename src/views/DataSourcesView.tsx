@@ -4,9 +4,11 @@ import { DataTools } from '../components/common/DataHeader';
 import { StorageMeter } from '../components/data/StorageMeter';
 import { UpdateSourceButton } from '../components/data/UpdateSource';
 import { Button } from '../components/ui/Button';
-import { cn, inputClasses } from '../components/ui/utils';
+import { cn } from '../components/ui/utils';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { DataSource } from '../utils/types';
+import { SelectField } from '../components/ui/SelectField';
+import { Input } from '../components/ui/Input';
 
 const ICONS = { database: Database, file: FileSpreadsheet, cloud: Cloud, api: LinkIcon };
 
@@ -36,9 +38,7 @@ const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
                 {source.type === 'api' && (
                     <label className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground" title="Works while the app is open, and when you open it.">
                         New rows
-                        <select aria-label={`When to refresh ${source.name}`} value={source.connectionDetails?.refreshMinutes ?? 0} onChange={event => void setRefreshMinutes(source, Number(event.target.value))} className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground">
-                            {REFRESH_TIMES.map(([minutes, label]) => <option key={minutes} value={minutes}>{label}</option>)}
-                        </select>
+                        <SelectField aria-label={`When to refresh ${source.name}`} value={source.connectionDetails?.refreshMinutes ?? 0} options={REFRESH_TIMES} onChange={minutes => void setRefreshMinutes(source, minutes)} className="h-8 w-auto py-1 no-hover:h-10" />
                         {Boolean(source.connectionDetails?.refreshMinutes) && 'while the app is open'}
                     </label>
                 )}
@@ -73,7 +73,7 @@ export const DataSourcesView: FC = () => {
             </DataTools>
             <div className="flex-grow p-4 sm:p-6 overflow-y-auto">
                 <div className="max-w-4xl mx-auto space-y-6">
-                    {dataSources.size > 5 && <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" aria-label="Search sources" className={`${inputClasses} max-w-xs`} />}
+                    {dataSources.size > 5 && <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" aria-label="Search sources" className="max-w-xs" />}
                     {sources.length > 0 ? (
                         <ul className="bg-card border border-border rounded-xl divide-y divide-border">
                             {sources.map(source => <SourceRow key={source.id} source={source} />)}

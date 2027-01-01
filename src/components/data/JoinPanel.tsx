@@ -3,7 +3,8 @@ import { ArrowLeft, Info, Link, Plus, Trash2, TriangleAlert } from 'lucide-react
 import { areLinked, measureJoin } from '../../utils/dataProcessing/blending';
 import { DataSource, Relationship } from '../../utils/types';
 import { Button } from '../ui/Button';
-import { cn, inputClasses } from '../ui/utils';
+import { cn } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
 
 type NewJoin = Omit<Relationship, 'id'>;
 
@@ -33,12 +34,12 @@ const JoinFactsView: FC<{ a: DataSource; b: DataSource; join: NewJoin }> = ({ a,
 const TypeSelect: FC<{ value: Relationship['type']; a: string; b: string; onChange: (type: Relationship['type']) => void }> = ({ value, a, b, onChange }) => (
     <label className="block text-sm font-medium space-y-1">
         <span>Keep</span>
-        <select value={value} onChange={e => onChange(e.target.value as Relationship['type'])} className={inputClasses}>
-            <option value="inner">Only rows that match (inner)</option>
-            <option value="left">All rows of {a} (left)</option>
-            <option value="right">All rows of {b} (right)</option>
-            <option value="full">All rows of both (full)</option>
-        </select>
+        <SelectField value={value} onChange={onChange} options={[
+                ['inner', 'Only rows that match (inner)'],
+                ['left', `All rows of ${a} (left)`],
+                ['right', `All rows of ${b} (right)`],
+                ['full', 'All rows of both (full)'],
+            ]} />
     </label>
 );
 
@@ -61,9 +62,7 @@ const NewJoinForm: FC<{ sources: DataSource[]; relationships: Relationship[]; on
     const select = (label: string, value: string, options: { id: string; name: string }[], onChange: (value: string) => void) => (
         <label className="block text-sm font-medium space-y-1 min-w-0">
             <span>{label}</span>
-            <select value={value} onChange={e => onChange(e.target.value)} className={inputClasses}>
-                {options.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
+            <SelectField value={value} onChange={onChange} options={options.map(({ id, name }) => [id, name])} />
         </label>
     );
     const asOptions = (names: string[]) => names.map(name => ({ id: name, name }));

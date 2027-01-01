@@ -4,12 +4,12 @@ import { ArrowRight, BarChart3, Moon, Sun } from 'lucide-react';
 import { PasswordField } from '../../components/arc/PasswordField';
 import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
-import { inputClasses } from '../../components/ui/utils';
 import { resetToken, useAuth } from '../../contexts/AuthProvider';
 import { useLoad } from '../../hooks/useLoad';
 import * as authService from '../../services/authService';
 import { findTrial } from '../../services/trial';
 import { AuthStage } from './AuthStage';
+import { Input } from '../../components/ui/Input';
 
 const MotionDiv = motion.div as any;
 
@@ -78,7 +78,7 @@ export const AuthView: FC<{ isDark: boolean; onToggleMode: () => void }> = ({ is
     const field = (name: keyof typeof EMPTY, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
         <MotionDiv variants={RISE}>
             <Label htmlFor={name}>{label}</Label>
-            <input id={name} name={name} required value={form[name]} onChange={e => setForm({ ...form, [name]: e.target.value })} className={`${inputClasses} mt-1.5 h-12`} {...props} />
+            <Input id={name} name={name} required value={form[name]} onChange={e => setForm({ ...form, [name]: e.target.value })} className="mt-1.5 h-12" {...props} />
         </MotionDiv>
     );
     const password = (props: { label?: string; autoComplete: string; minLength?: number; maxLength?: number }) => (

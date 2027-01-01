@@ -8,24 +8,14 @@ import { X, Sparkle, Table, Settings, Download, RefreshCw, FileText, Image as Im
 import { TextShimmer } from '../arc/TextShimmer';
 import { Button } from '../ui/Button';
 import { Pill, WidgetState } from '../../utils/types';
-import { cn } from '../ui/utils';
 import { FormattedInsight } from '../ui/FormattedInsight';
 import { applyFilters } from '../../utils/dataProcessing/filtering';
 import * as _ from 'lodash-es';
 import { formatValue } from '../../utils/dataProcessing/formatting';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs';
+import { Table as UITable, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/Table';
+import { Alert } from '../ui/Alert';
 
-const InspectorTabButton: FC<{ icon: React.ReactNode; label: string; isActive: boolean; onClick: () => void; }> = ({ icon, label, isActive, onClick }) => (
-    <button
-        onClick={onClick}
-        className={cn(
-            "relative flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 py-3.5 text-sm font-medium transition-colors [&>svg]:h-4 [&>svg]:w-4",
-            isActive ? 'text-primary border-primary' : 'text-muted-foreground hover:text-foreground border-transparent'
-        )}
-    >
-        {icon}
-        {label}
-    </button>
-);
 
 const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     const { getWidgetAnalysisText } = useDashboard();
@@ -57,7 +47,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     if (error) {
         return (
             <div className="space-y-4 text-center">
-                <p className="text-destructive text-sm p-4 bg-destructive/10 rounded-lg">{error}</p>
+                <Alert>{error}</Alert>
                 <Button variant="outline" size="sm" onClick={generateSummary} disabled={isLoading} className="w-full">
                     <RefreshCw size={14} /> Try again
                 </Button>
@@ -126,21 +116,21 @@ const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 
     return (
         <div className="overflow-auto">
-            <table className="w-full text-xs">
-                <thead>
-                    <tr className="border-b border-border">
-                        {headers.map(h => <th key={h.key} className="p-2 text-left font-semibold text-muted-foreground">{h.title}</th>)}
-                    </tr>
-                </thead>
-                <tbody>
+            <UITable className="w-full text-xs">
+                <TableHeader>
+                    <TableRow className="border-b border-border">
+                        {headers.map(h => <TableHead key={h.key} className="h-auto p-2 text-left font-semibold text-muted-foreground">{h.title}</TableHead>)}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {data.map((row, i) => (
-                        <tr key={i} className="border-b border-border/50">
+                        <TableRow key={i} className="border-b border-border/50">
                             {/* FIX: Use `formatValue` for robust type handling and correct display of cell content. */}
-                            {headers.map(h => <td key={h.key} className="p-2 truncate">{formatValue((row as any)[h.key])}</td>)}
-                        </tr>
+                            {headers.map(h => <TableCell key={h.key} className="p-2 truncate">{formatValue((row as any)[h.key])}</TableCell>)}
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </UITable>
         </div>
     );
 };
@@ -200,34 +190,16 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 
 const FocusInspectorPanel: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     const { isAiReady } = useDashboard();
-    const [activeTab, setActiveTab] = useState<'ai' | 'data' | 'properties' | 'export'>(isAiReady ? 'ai' : 'data');
-    
+    const tabs = [
+        ...(isAiReady ? [['ai', 'Summary', Sparkle, AiSummaryTab] as const] : []),
+        ['data', 'Data', Table, DataTab] as const, ['properties', 'Properties', Settings, PropertiesTab] as const, ['export', 'Export', Download, ExportTab] as const,
+    ];
+
     return (
-        <div className="flex flex-col h-full">
-            <header className="flex-shrink-0 border-b border-border/50 flex items-center">
-                {isAiReady && <InspectorTabButton label="Summary" icon={<Sparkle size={18}/>} isActive={activeTab === 'ai'} onClick={() => setActiveTab('ai')} />}
-                <InspectorTabButton label="Data" icon={<Table size={18}/>} isActive={activeTab === 'data'} onClick={() => setActiveTab('data')} />
-                <InspectorTabButton label="Properties" icon={<Settings size={18}/>} isActive={activeTab === 'properties'} onClick={() => setActiveTab('properties')} />
-                <InspectorTabButton label="Export" icon={<Download size={18}/>} isActive={activeTab === 'export'} onClick={() => setActiveTab('export')} />
-            </header>
-            <div className="flex-grow min-h-0 overflow-y-auto">
-                <AnimatePresence mode="wait">
-                    <motion.div
-                        key={activeTab}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="p-4"
-                    >
-                        {activeTab === 'ai' && <AiSummaryTab widget={widget} />}
-                        {activeTab === 'data' && <DataTab widget={widget} />}
-                        {activeTab === 'properties' && <PropertiesTab widget={widget} />}
-                        {activeTab === 'export' && <ExportTab widget={widget} />}
-                    </motion.div>
-                </AnimatePresence>
-            </div>
-        </div>
+        <Tabs defaultValue={tabs[0][0]} className="flex flex-col h-full">
+            <TabsList aria-label="About this widget">{tabs.map(([id, label, Icon]) => <TabsTrigger key={id} value={id}><Icon size={16} aria-hidden /> {label}</TabsTrigger>)}</TabsList>
+            {tabs.map(([id, , , Panel]) => <TabsContent key={id} value={id} className="min-h-0 flex-grow overflow-y-auto p-4"><Panel widget={widget} /></TabsContent>)}
+        </Tabs>
     );
 };
 

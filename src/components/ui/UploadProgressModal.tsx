@@ -3,6 +3,7 @@ import { FileSpreadsheet, XCircle } from 'lucide-react';
 import { UploadProgress } from '../../utils/types';
 import { Button } from './Button';
 import { cn } from './utils';
+import { Progress } from './Progress';
 
 export const UploadProgressModal: FC<{ progress: UploadProgress | null; onClose?: () => void }> = ({ progress, onClose }) => {
     if (!progress) return null;
@@ -17,11 +18,7 @@ export const UploadProgressModal: FC<{ progress: UploadProgress | null; onClose?
                     <h2 className="font-semibold text-foreground truncate">{progress.fileName}</h2>
                     {progress.fileSize && <span className="ml-auto text-sm text-muted-foreground whitespace-nowrap">{(progress.fileSize / 1048576).toFixed(1)} MB</span>}
                 </div>
-                {!isError && (
-                    <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                        <div className="h-full bg-primary-mark rounded-full transition-[width] duration-300" style={{ width: `${progress.progress}%` }} />
-                    </div>
-                )}
+                {!isError && <Progress value={progress.progress} label={progress.fileName} />}
                 <p className="text-sm text-muted-foreground">{progress.message}</p>
                 {isError && onClose && <Button onClick={onClose} className="w-full">Close</Button>}
             </div>

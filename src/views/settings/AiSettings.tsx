@@ -4,7 +4,6 @@ import { Section } from '../../components/common/Section';
 import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch';
-import { cn, inputClasses } from '../../components/ui/utils';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DEFAULT_OLLAMA_URL, listModels } from '../../services/aiProvider';
 import { notificationService } from '../../services/notificationService';
@@ -13,6 +12,9 @@ import anthropicIcon from '../../components/icons/anthropic.svg';
 import geminiIcon from '../../components/icons/gemini-color.svg';
 import ollamaIcon from '../../components/icons/ollama.svg';
 import openaiIcon from '../../components/icons/openai.svg';
+import { SelectField } from '../../components/ui/SelectField';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
+import { Input } from '../../components/ui/Input';
 
 const PROVIDERS: Record<AIProviderType, { name: string; icon: string }> = {
     gemini: { name: 'Google Gemini', icon: geminiIcon },
@@ -70,45 +72,41 @@ export const AiSettings: FC = () => {
 
     return (
         <Section title="AI provider" description="Used for chat, suggestions and summaries. Field names, a few sample rows and the numbers in a chart are sent to the provider you choose.">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-8" role="tablist" aria-label="Provider">
+            <Tabs value={active} onValueChange={id => setActive(id as AIProviderType)}>
+            <TabsList aria-label="Provider" className="mb-8 grid grid-cols-2 gap-2 border-0 lg:grid-cols-4">
                 {(Object.keys(PROVIDERS) as AIProviderType[]).map(id => (
-                    <button
-                        key={id} role="tab" aria-selected={active === id} onClick={() => setActive(id)}
-                        className={cn('flex items-center gap-2 p-3 rounded-lg border text-sm font-medium text-left', active === id ? 'border-primary bg-primary/5' : 'border-border hover:bg-accent')}
-                    >
+                    <TabsTrigger key={id} value={id} className="mb-0 h-auto justify-start rounded-lg border border-border p-3 text-left font-medium text-foreground hover:bg-accent data-[state=active]:bg-primary/5">
                         <span className="bg-white rounded p-0.5"><img src={PROVIDERS[id].icon} alt="" className="w-5 h-5" /></span>
                         <span className="flex-1">{PROVIDERS[id].name}</span>
                         {draft.activeProvider === id && <span className="text-xs text-primary">In use</span>}
-                    </button>
+                    </TabsTrigger>
                 ))}
-            </div>
-            <div className="space-y-6 max-w-md">
+            </TabsList>
+            <TabsContent value={active} className="space-y-6 max-w-md">
                 <ToggleSwitch label={`Use ${PROVIDERS[active].name}`} enabled={provider.enabled} onChange={enabled => update({ enabled })} />
                 {active === 'ollama' ? (
                     <div>
                         <Label htmlFor="ollama-url">Address</Label>
-                        <input id="ollama-url" value={provider.baseUrl || ''} placeholder={DEFAULT_OLLAMA_URL} onChange={e => update({ baseUrl: e.target.value })} className={cn(inputClasses, 'mt-1')} />
+                        <Input id="ollama-url" value={provider.baseUrl || ''} placeholder={DEFAULT_OLLAMA_URL} onChange={e => update({ baseUrl: e.target.value })} className="mt-1" />
                         <p className="text-xs text-muted-foreground mt-1.5">Runs on your own computer, so nothing leaves it. Start it with <code>OLLAMA_ORIGINS={window.location.origin}</code> so this page may reach it.</p>
                     </div>
                 ) : (
                     <div>
                         <Label htmlFor="ai-key">API key</Label>
-                        <input id="ai-key" type="password" autoComplete="off" value={provider.apiKey || ''} onFocus={e => e.target.select()} onChange={e => update({ apiKey: e.target.value })} className={cn(inputClasses, 'mt-1')} />
+                        <Input id="ai-key" type="password" autoComplete="off" value={provider.apiKey || ''} onFocus={e => e.target.select()} onChange={e => update({ apiKey: e.target.value })} className="mt-1" />
                         <p className="text-xs text-muted-foreground mt-1.5">Stored encrypted on the server and only used for your requests. Leave it empty to use the shared key, if this site has one.</p>
                     </div>
                 )}
                 <div>
                     <Label htmlFor="ai-model">Model</Label>
                     <div className="flex gap-2 mt-1">
-                        <select id="ai-model" value={selected} onChange={e => setDraft({ ...draft, activeProvider: active, activeModelId: e.target.value })} className={inputClasses}>
-                            <option value="" disabled>{provider.models.length > 0 ? 'Choose a model' : 'List the models first'}</option>
-                            {provider.models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
-                        </select>
+                        <SelectField id="ai-model" value={selected} placeholder={provider.models.length > 0 ? 'Choose a model' : 'List the models first'} options={provider.models.map(model => [model.id, model.name])} onChange={id => setDraft({ ...draft, activeProvider: active, activeModelId: id })} />
                         <Button variant="outline" onClick={loadModels} disabled={busy !== null} className="whitespace-nowrap">{busy === 'models' ? 'Loading...' : 'List models'}</Button>
                     </div>
                 </div>
                 <Button onClick={save} disabled={busy !== null}>{busy === 'save' ? 'Saving...' : 'Save'}</Button>
-            </div>
+            </TabsContent>
+            </Tabs>
         </Section>
     );
 };

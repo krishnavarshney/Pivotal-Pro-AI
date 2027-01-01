@@ -1,3 +1,5 @@
+import animate from 'tailwindcss-animate';
+
 // The themes in src/styles.css use hsl and oklch, so opacity (bg-primary/10) is mixed in instead of set as a channel
 const color = name => `color-mix(in srgb, var(${name}) calc(<alpha-value> * 100%), transparent)`;
 
@@ -73,6 +75,8 @@ export default {
         xl: 'var(--shadow-xl)',
       },
       keyframes: {
+        "collapsible-down": { from: { height: '0' }, to: { height: 'var(--radix-collapsible-content-height)' } },
+        "collapsible-up": { from: { height: 'var(--radix-collapsible-content-height)' }, to: { height: '0' } },
         "highlight-pulse": {
           '0%': { boxShadow: '0 0 0 0 color-mix(in srgb, var(--primary) 70%, transparent)' },
           '70%': { boxShadow: '0 0 0 10px color-mix(in srgb, var(--primary) 0%, transparent)' },
@@ -80,10 +84,12 @@ export default {
         },
       },
       animation: {
+        "collapsible-down": "collapsible-down 0.2s ease-out",
+        "collapsible-up": "collapsible-up 0.2s ease-out",
         "highlight-pulse": "highlight-pulse 2s infinite",
       },
     }
   },
   // Buttons that wait for a mouse must stay visible where there is none
-  plugins: [({ addVariant }) => addVariant('no-hover', '@media (hover: none)')],
+  plugins: [animate, ({ addVariant }) => addVariant('no-hover', '@media (hover: none)')],
 };

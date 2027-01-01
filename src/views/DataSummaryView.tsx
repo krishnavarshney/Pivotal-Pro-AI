@@ -10,6 +10,8 @@ import { DataSummary } from '../utils/dataSummary';
 import { Findings } from '../utils/findings';
 import { DashboardContext, DashboardContextProps, DashboardPage, DataSource } from '../utils/types';
 import { GRID } from './DashboardView';
+import { Card } from '../components/ui/Card';
+import { Alert } from '../components/ui/Alert';
 
 const count = (amount: number, word: string) => `${amount.toLocaleString()} ${word}${amount === 1 ? '' : 's'}`;
 const showDay = (date: string) => formatPeriod(toPeriod(date, 'day'));
@@ -46,10 +48,10 @@ const PagePreview: FC<{ page: Pick<DashboardPage, 'widgets' | 'layouts'> }> = ({
                 {width > 0 && (
                     <Responsive {...GRID} width={width} layouts={layouts} isDraggable={false} isResizable={false}>
                         {widgets.map(widget => (
-                            <div key={widget.id} className="bg-card border border-border rounded-xl flex flex-col overflow-hidden">
+                            <Card key={widget.id} className="flex flex-col overflow-hidden">
                                 <h5 className="flex items-center h-[52px] flex-shrink-0 px-3 text-sm font-semibold"><span className="truncate">{widget.title}</span></h5>
                                 <div className="flex-grow min-h-0"><ErrorBoundary><DataProcessor widget={widget} /></ErrorBoundary></div>
-                            </div>
+                            </Card>
                         ))}
                     </Responsive>
                 )}
@@ -135,7 +137,7 @@ const LoadFailure: FC<{ source: DataSource }> = ({ source }) => {
         <div className="h-full flex flex-col bg-background">
             <div className="flex-grow min-h-0 overflow-y-auto p-4 sm:p-6">
                 <h2 className="break-words font-display text-2xl font-bold">{source.name}</h2>
-                <p role="alert" className="mt-1 text-destructive">The rows of this source could not be loaded.</p>
+                <Alert className="mt-2 max-w-md">The rows of this source could not be loaded.</Alert>
                 <p className="mt-2 text-sm text-muted-foreground">
                     {source.type === 'api' ? 'Refresh it under Sources, or check that the API still answers.' : 'Reload this browser tab to try again. If it keeps failing, delete the source and add the file again.'}
                 </p>
