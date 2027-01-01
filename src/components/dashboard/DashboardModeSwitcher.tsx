@@ -1,5 +1,5 @@
 import { FC, useState } from 'react';
-import { Eye, Pencil, MessageSquare, Info } from 'lucide-react';
+import { ChevronDown, Eye, Pencil, MessageSquare, Info } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Popover } from '../ui/Popover';
 import { Button } from '../ui/Button';
@@ -12,13 +12,13 @@ export const DashboardModeSwitcher: FC = () => {
     const [isOpen, setIsOpen] = useState(false);
 
     const modes = [
-        { id: 'view', label: 'View mode', icon: <Eye size={16}/>, description: "Click, filter and explore." },
-        { id: 'edit', label: 'Edit mode', icon: <Pencil size={16}/>, description: "Add, move, and resize widgets." },
-        { id: 'comment', label: 'Comment mode', icon: <MessageSquare size={16}/>, description: "Leave comments on widgets." },
+        { id: 'view', label: 'View mode', short: 'Viewing', icon: <Eye size={16}/>, description: "Click, filter and explore." },
+        { id: 'edit', label: 'Edit mode', short: 'Editing', icon: <Pencil size={16}/>, description: "Add, move, and resize widgets." },
+        { id: 'comment', label: 'Comment mode', short: 'Commenting', icon: <MessageSquare size={16}/>, description: "Leave comments on widgets." },
     ];
 
     const activeMode = modes.find(m => m.id === dashboardMode) || modes[0];
-    const isSpecialModeActive = dashboardMode !== 'view' || isHelpModeActive;
+    const isSpecialModeActive = isHelpModeActive;
 
     return (
         <Popover
@@ -26,11 +26,12 @@ export const DashboardModeSwitcher: FC = () => {
             onClose={() => setIsOpen(false)}
             trigger={
                 <Tooltip content="Page mode" placement="bottom">
-                    <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} className="h-9 w-9 p-0" aria-label="Change page mode">
+                    <Button variant={dashboardMode === 'view' ? 'outline' : 'default'} onClick={() => setIsOpen(true)} className="h-9 gap-1.5 px-2.5" aria-label="Change page mode" aria-description={activeMode.short}>
                         <span className="relative">
                             {activeMode.icon}
                             {isSpecialModeActive && <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
                         </span>
+                        <span className="max-lg:hidden">{activeMode.short}</span> <ChevronDown size={14} className="max-sm:hidden" />
                     </Button>
                 </Tooltip>
             }

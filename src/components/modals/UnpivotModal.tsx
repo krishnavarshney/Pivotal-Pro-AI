@@ -1,5 +1,4 @@
 import { FC, useMemo, useState } from 'react';
-import { Rows3 } from 'lucide-react';
 import { applyTransformsToData } from '../../utils/dataProcessing/transformations';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { isBlank } from '../../utils/importData';
@@ -67,7 +66,7 @@ export const UnpivotModal: FC<UnpivotRequest & { onClose: () => void }> = ({ ava
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%]" className="max-h-[90vh]">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Rows3 size={20} /> Columns into rows</DialogTitle>
+                    <DialogTitle>Columns into rows</DialogTitle>
                     <DialogDescription>For tables with one column per month or year. Charts can then show them over time.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 overflow-y-auto p-4 md:p-6">

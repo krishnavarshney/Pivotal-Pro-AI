@@ -15,7 +15,8 @@ import { findCleaning } from '../utils/cleaning';
 import { describeStep, stepName } from '../utils/describeStep';
 import { isDayFirst } from '../utils/importData';
 import * as aiService from '../services/aiService';
-import { DataHeader } from '../components/common/DataHeader';
+import { DataTools } from '../components/common/DataHeader';
+import { SourcePicker } from '../components/dashboard/DatasetSelector';
 import { useSidebar } from '../components/ui/sidebar';
 import { notificationService } from '../services/notificationService';
 
@@ -183,8 +184,8 @@ const StudioSidebar: React.FC<{
     return (
         <div className="h-full lg:border-r border-border flex flex-col overflow-hidden">
             <div className="flex border-b border-border flex-shrink-0">
-                {tabButton('steps', <><List/> Steps</>)}
-                {tabButton('fields', <><ColumnsIcon/> Fields</>)}
+                {tabButton('steps', <><List size={16}/> Steps</>)}
+                {tabButton('fields', <><ColumnsIcon size={16}/> Fields</>)}
             </div>
             {activeTab === 'fields' && <div className="px-4 pt-4 flex-shrink-0"><input type="text" placeholder="Search fields..." value={fieldSearch} onChange={e => setFieldSearch(e.target.value)} className={`${inputClasses} h-9`} /></div>}
             <div className="flex-grow overflow-y-auto space-y-2">
@@ -278,13 +279,13 @@ const DataGrid: React.FC<{
                         <thead className="sticky top-0 z-10 bg-secondary">
                             <tr>
                                 {fields.map(field => (
-                                    <th key={field.name} scope="col" className="group px-3 h-10 whitespace-nowrap font-semibold text-foreground border-b-2 border-r border-border last:border-r-0">
-                                        <div className="flex items-center justify-between h-full">
+                                    <th key={field.name} scope="col" className="group h-10 whitespace-nowrap border-b border-border px-3 font-medium text-foreground">
+                                        <div className={cn('flex h-full items-center justify-between gap-2', field.type === FieldType.MEASURE && 'flex-row-reverse')}>
                                             <button onClick={() => onSort(field.name)} className="flex items-center gap-1.5 hover:text-primary">
                                                 <span>{field.simpleName}</span>
-                                                {sort?.key === field.name && (sort.order === 'asc' ? <ArrowUpAZ className="text-primary"/> : <ArrowDownAZ className="text-primary"/>)}
+                                                {sort?.key === field.name && (sort.order === 'asc' ? <ArrowUpAZ size={16} className="text-primary"/> : <ArrowDownAZ size={16} className="text-primary"/>)}
                                             </button>
-                                            <button onClick={(e) => onColumnMenu(e, field)} className="p-1 rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Options for ${field.simpleName} column`}><MoreVertical /></button>
+                                            <button onClick={(e) => onColumnMenu(e, field)} className="rounded p-1 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 no-hover:opacity-100" aria-label={`Options for ${field.simpleName} column`}><MoreVertical size={16} /></button>
                                         </div>
                                     </th>
                                 ))}
@@ -294,9 +295,9 @@ const DataGrid: React.FC<{
                             {/* Empty rows stand in for the ones out of view. Padding on the table itself would push the header away. */}
                             {startIndex > 0 && <tr aria-hidden style={{ height: startIndex * ROW_HEIGHT }}><td colSpan={fields.length} /></tr>}
                             {visibleRows.map((row, index) => (
-                                <tr key={startIndex + index} className="text-foreground hover:bg-accent/50" style={{height: ROW_HEIGHT}}>
+                                <tr key={startIndex + index} className="text-foreground hover:bg-accent" style={{height: ROW_HEIGHT}}>
                                     {fields.map(field => (
-                                        <td key={field.name} className="px-3 whitespace-nowrap border-b border-r border-border" title={String(row[field.name] ?? '')}>
+                                        <td key={field.name} className={cn('whitespace-nowrap border-b border-border px-3', field.type === FieldType.MEASURE && 'text-right tabular-nums')} title={String(row[field.name] ?? '')}>
                                             <span className="truncate block">{String(row[field.name] ?? '–')}</span>
                                         </td>
                                     ))}
@@ -430,18 +431,14 @@ export const DataStudioView: React.FC = () => {
 
     return (
         <div className="h-full bg-background flex flex-col relative">
-            <DataHeader>
-                <select
-                    aria-label="Source to clean"
-                    value={activeSource.id}
-                    onChange={e => setView('studio', { sourceId: e.target.value })}
-                    className={cn(inputClasses, 'h-10 min-w-0 flex-1 lg:max-w-[280px]')}
-                >
-                    {Array.from(dataSources.values(), source => <option key={source.id} value={source.id}>{source.name}</option>)}
-                </select>
+            <DataTools>
+                <SourcePicker
+                    label="Source to clean" value={activeSource.id} onChange={sourceId => setView('studio', { sourceId })}
+                    choices={Array.from(dataSources.values(), ({ id, name, data }) => ({ id, name, detail: `${data.length.toLocaleString()} rows` }))}
+                />
                 <Button variant="outline" onClick={openParameterModal} aria-label="Parameters" className="max-sm:w-10 max-sm:px-0"><SlidersHorizontal size={16} /><span className="max-sm:hidden">Parameters</span></Button>
                 {isMobile && <Button variant="outline" size="icon" aria-label="Steps and fields" onClick={() => setSidebarOpen(true)}><List size={16}/></Button>}
-            </DataHeader>
+            </DataTools>
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-[420px_1fr] min-h-0">
                 {isMobile ? (
                     <Sheet open={isSidebarOpen} onOpenChange={setSidebarOpen}>

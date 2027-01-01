@@ -58,7 +58,7 @@ test('upload two files, join them, filter, and find everything again after a rel
     await upload(page, MANAGERS);
 
     // Clean and Browse stay on the source that was picked
-    const picked = page.getByLabel('Source to clean').locator('option:checked');
+    const picked = page.getByRole('button', { name: /^Source to clean/ });
     await open(page, 'Data');
     for (const name of ['managers.csv', 'orders.csv']) {
         await open(page, 'Sources');
@@ -269,7 +269,7 @@ test('work is never lost: comments, deleted widgets, views and stories', async (
         await page.getByRole('button', { name: 'Open views menu' }).click();
         await page.getByText('Save this view').click();
         await dialog.getByRole('textbox').fill('Only East');
-        await dialog.getByRole('button', { name: 'Confirm' }).click();
+        await dialog.getByRole('button', { name: 'Save' }).click();
         await expect(page.getByText('View "Only East" saved.')).toBeVisible();
 
         await deleteWidget('Filter by Region');
@@ -918,7 +918,7 @@ test('slope, calendar, ridgeline and waffle show the data, and a click on a squa
     await editor.getByLabel('Select Day', { exact: true }).click();
     await show('Ridgeline', /ridgeline chart/);
     await show('Waffle', /waffle chart\. 2 points\. Highest: East, 600\. Lowest: West, 120\./);
-    await editor.getByText('Behaviour').click();
+    await editor.getByText('Behavior').click();
     await editor.getByText('Clicking this chart filters the page').click();
     await editor.getByRole('button', { name: 'Save Widget' }).click();
     await expect(editor).toBeHidden();
@@ -1149,7 +1149,7 @@ test('a backup brings everything into another account, and views go from page to
     await views(page);
     await page.getByRole('button', { name: 'Save this view' }).click();
     await page.getByRole('dialog').getByRole('textbox').fill('Lamps');
-    await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('View "Lamps" saved.')).toBeVisible();
     await expect(page.getByRole('dialog')).toBeHidden();
     await page.keyboard.press('Escape');
@@ -1252,8 +1252,8 @@ test('a chart takes notes, colours, an order and a new title without the editor,
     const days = widget('Sales by Day');
     await days.hover();
     await days.getByRole('button', { name: 'Open widget menu' }).click();
-    await page.getByRole('menuitem', { name: 'Notes and colours' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Notes and colours' });
+    await page.getByRole('menuitem', { name: 'Notes and colors' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Notes and colors' });
     await dialog.getByLabel('Where').selectOption('Feb 5, 2024');
     await dialog.getByLabel('What happened').fill('Price increase');
     await dialog.getByRole('button', { name: 'Add note' }).click();
@@ -1268,10 +1268,10 @@ test('a chart takes notes, colours, an order and a new title without the editor,
     const regions = widget('Sales by Region');
     const bars = (await regions.locator('canvas').boundingBox())!;
     await page.mouse.click(bars.x + bars.width * 0.4, bars.y + bars.height * 0.5, { button: 'right' });
-    await page.getByText('Change the colour').click();
-    await expect(dialog.getByLabel('What to colour').locator('option:checked')).toHaveText('East');
-    await dialog.getByRole('button', { name: 'Colour 3' }).click();
-    await expect(dialog.getByRole('button', { name: 'Colour 3' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByText('Change the color').click();
+    await expect(dialog.getByLabel('What to color').locator('option:checked')).toHaveText('East');
+    await dialog.getByRole('button', { name: 'Color 3' }).click();
+    await expect(dialog.getByRole('button', { name: 'Color 3' })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
     await page.mouse.click(bars.x + bars.width * 0.4, bars.y + bars.height * 0.5, { button: 'right' });
     await page.getByText('Smallest first').click();
@@ -1291,4 +1291,29 @@ test('a chart takes notes, colours, an order and a new title without the editor,
     await expect(page.locator('main').getByText('135', { exact: true })).toBeVisible();
     await page.locator('main').getByText('Where we sell').click();
     await expect(days.getByRole('list', { name: 'Notes' })).toHaveText('1 Feb 5, 2024 New prices');
+});
+
+test('pointing at a field in the editor shows what is in it, and the card goes again', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try it without an account' }).click();
+    await expect(page.getByText('Start with some data')).toBeVisible();
+    await upload(page, ORDERS);
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    await page.keyboard.press('Control+k');
+    await page.getByRole('dialog').getByText('New widget').click();
+
+    const editor = page.getByRole('dialog', { name: 'New widget' });
+    const category = page.getByText('Category in orders');
+    await editor.getByText('Region', { exact: true }).hover();
+    await expect(category).toBeVisible();
+    await expect(page.getByText('No empty cells')).toBeVisible();
+
+    // A click focuses the field too. That once left a card nothing could close.
+    await editor.getByLabel('Select Region', { exact: true }).click();
+    await editor.getByText('Sales', { exact: true }).hover();
+    await expect(page.getByText('Number in orders')).toBeVisible();
+    await expect(category).toHaveCount(0);
+    await editor.getByRole('heading', { name: 'New widget' }).hover();
+    await expect(page.getByText('No empty cells')).toHaveCount(0);
+    expect(problems).toEqual([]);
 });

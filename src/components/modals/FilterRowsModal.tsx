@@ -1,5 +1,4 @@
 import { FC, useDeferredValue, useMemo, useState } from 'react';
-import { ListFilter } from 'lucide-react';
 import { distinctValues } from '../../hooks/useDistinctValues';
 import { hasCondition, keepsRow } from '../../utils/dataProcessing/filtering';
 import { AggregationType, FilterConfig, FilterRowsPayload, FilterRowsRequest, Pill } from '../../utils/types';
@@ -44,7 +43,7 @@ export const FilterRowsModal: FC<FilterRowsRequest & { onClose: () => void }> = 
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%]" className="max-h-[90vh]">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><ListFilter size={20} /> Filter rows</DialogTitle>
+                    <DialogTitle>Filter rows</DialogTitle>
                     <DialogDescription>For test orders, totals in the file and other rows that do not belong. Your file stays as it is, and removing the step brings the rows back.</DialogDescription>
                 </DialogHeader>
                 <div className="p-4 md:p-6 space-y-4 overflow-y-auto">

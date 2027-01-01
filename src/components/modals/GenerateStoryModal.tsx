@@ -6,7 +6,6 @@ import { StoryTone } from '../../utils/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay, DialogFooter } from '../ui/Dialog';
 import { SegmentedControl } from '../arc/SegmentedControl';
 import { Button } from '../ui/Button';
-import { Sparkles as Sparkle } from 'lucide-react';
 import { cn, inputClasses } from '../ui/utils';
 
 export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
@@ -33,7 +32,7 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Sparkle size={20}/> Generate story with AI</DialogTitle>
+                    <DialogTitle>Generate story with AI</DialogTitle>
                     <DialogDescription>Let AI create a narrative from one of your pages.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">

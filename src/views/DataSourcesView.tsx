@@ -1,6 +1,6 @@
 import { FC, useMemo, useState } from 'react';
 import { Cloud, Database, FileSpreadsheet, Link as LinkIcon, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { DataHeader } from '../components/common/DataHeader';
+import { DataTools } from '../components/common/DataHeader';
 import { StorageMeter } from '../components/data/StorageMeter';
 import { UpdateSourceButton } from '../components/data/UpdateSource';
 import { Button } from '../components/ui/Button';
@@ -67,9 +67,9 @@ export const DataSourcesView: FC = () => {
 
     return (
         <div className="h-full flex flex-col bg-background">
-            <DataHeader>
+            <DataTools>
                 <Button onClick={openAddDataSourceModal}><Plus size={16} /> Add data</Button>
-            </DataHeader>
+            </DataTools>
             <div className="flex-grow p-6 overflow-y-auto">
                 <div className="max-w-4xl mx-auto space-y-6">
                     {dataSources.size > 5 && <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" aria-label="Search sources" className={`${inputClasses} max-w-xs`} />}

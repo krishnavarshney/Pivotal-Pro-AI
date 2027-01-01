@@ -1,10 +1,9 @@
 
 import { useState, FC } from 'react';
-import { AlertCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
 
-export const ConfirmationModal: FC<{ isOpen: boolean; onClose: () => void; title: string; message: string; onConfirm: () => void | Promise<void>; confirmLabel?: string; cancelLabel?: string; onCancel?: () => void; }> = ({ isOpen, onClose, title, message, onConfirm, confirmLabel = 'Confirm', cancelLabel = 'Cancel', onCancel }) => {
+export const ConfirmationModal: FC<{ isOpen: boolean; onClose: () => void; title: string; message: string; onConfirm: () => void | Promise<void>; confirmLabel?: string; cancelLabel?: string; onCancel?: () => void; }> = ({ isOpen, onClose, title, message, onConfirm, confirmLabel = title.split(' ')[0], cancelLabel = 'Cancel', onCancel }) => {
     const [isConfirming, setIsConfirming] = useState(false);
 
     if (!isOpen) return null;
@@ -32,13 +31,12 @@ export const ConfirmationModal: FC<{ isOpen: boolean; onClose: () => void; title
             <DialogOverlay />
             <DialogContent className="max-w-md">
                 <DialogHeader className="text-left">
-                    <DialogTitle className="flex items-center gap-2">
-                        <AlertCircle size={24} className="text-destructive"/> 
+                    <DialogTitle>
                         {title}
                     </DialogTitle>
                 </DialogHeader>
-                <div className="px-6 pb-6">
-                    <p className="text-muted-foreground">{message}</p>
+                <div className="px-4 pb-6 pt-2 md:px-6">
+                    <p className="text-sm leading-relaxed text-muted-foreground">{message}</p>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={cancel} disabled={isConfirming}>{cancelLabel}</Button>

@@ -1,6 +1,5 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { Responsive } from 'react-grid-layout';
-import { DataHeader } from '../components/common/DataHeader';
 import { DataProcessor } from '../components/common/DataProcessor';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { Button } from '../components/ui/Button';
@@ -80,10 +79,9 @@ const Summary: FC<{ source: DataSource; findings: Findings }> = ({ source, findi
 
     return (
         <div className="h-full flex flex-col bg-background">
-            <DataHeader />
             <div className="flex-grow min-h-0 overflow-y-auto p-4 sm:p-6 space-y-8">
                 <div>
-                    <h2 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h2>
+                    <h2 className="break-words font-display text-2xl font-bold">{source.name}</h2>
                     <p className="mt-1 text-foreground">{describe(summary)}</p>
                 </div>
                 {update && (
@@ -135,9 +133,8 @@ const LoadFailure: FC<{ source: DataSource }> = ({ source }) => {
     const { setView } = useDashboard();
     return (
         <div className="h-full flex flex-col bg-background">
-            <DataHeader />
             <div className="flex-grow min-h-0 overflow-y-auto p-4 sm:p-6">
-                <h2 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h2>
+                <h2 className="break-words font-display text-2xl font-bold">{source.name}</h2>
                 <p role="alert" className="mt-1 text-destructive">The rows of this source could not be loaded.</p>
                 <p className="mt-2 text-sm text-muted-foreground">
                     {source.type === 'api' ? 'Refresh it under Sources, or check that the API still answers.' : 'Reload this browser tab to try again. If it keeps failing, delete the source and add the file again.'}
@@ -153,9 +150,8 @@ const CheckedSummary: FC<{ source: DataSource }> = ({ source }) => {
     if (findings) return <Summary source={source} findings={findings} />;
     return (
         <div className="h-full flex flex-col bg-background">
-            <DataHeader />
             <div className="p-4 sm:p-6">
-                <h2 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h2>
+                <h2 className="break-words font-display text-2xl font-bold">{source.name}</h2>
                 <p role="status" className="mt-1 text-foreground">Looking through {count(source.data.length, 'row')}...</p>
             </div>
         </div>

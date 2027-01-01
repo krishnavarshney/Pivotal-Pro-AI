@@ -2,10 +2,10 @@
 import { useState, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Parameter } from '../../utils/types';
-import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
+import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { inputClasses } from '../ui/utils';
-import { SlidersHorizontal, Plus, Trash2, Pencil } from 'lucide-react';
+import { cn, inputClasses } from '../ui/utils';
+import { Plus, Trash2, Pencil } from 'lucide-react';
 import { notificationService } from '../../services/notificationService';
 
 export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
@@ -45,9 +45,10 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <SlidersHorizontal size={20} /> Parameters
+                    <DialogTitle>
+                        Parameters
                     </DialogTitle>
+                    <DialogDescription>A value you can use in formulas and change in one place.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto space-y-4">
                     <div className="space-y-2">
@@ -69,17 +70,17 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                             </div>
                         ))}
                     </div>
-                     <div className="pt-4 border-t border-border space-y-2">
-                        <h4 className="font-semibold text-sm">Add new parameter</h4>
-                        <input type="text" placeholder="Parameter name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
+                     <div className={cn('space-y-3', parameters.length > 0 && 'border-t border-border pt-4')}>
+                        <h4 className="text-sm font-medium">New parameter</h4>
+                        <input type="text" placeholder="Name" aria-label="Parameter name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
                         <div className="flex gap-2">
-                            <select value={newType} onChange={e => setNewType(e.target.value as any)} className={inputClasses}>
+                            <select aria-label="Type" value={newType} onChange={e => setNewType(e.target.value as any)} className={inputClasses}>
                                 <option value="string">Text</option>
                                 <option value="number">Number</option>
                             </select>
-                             <input type={newType} placeholder="Default value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>
+                             <input type={newType} placeholder="Value" aria-label="Value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>
                         </div>
-                        <Button onClick={handleAdd} className="w-full"><Plus size={16} /> Add parameter</Button>
+                        <Button onClick={handleAdd} disabled={!newName.trim()} className="w-full"><Plus size={16} /> Add parameter</Button>
                     </div>
                 </div>
             </DialogContent>

@@ -3,15 +3,16 @@ import { useState, useEffect, useMemo, useRef, FC, ReactElement } from 'react';
 import * as _ from 'lodash-es';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { useAuth } from '../contexts/AuthProvider';
-import { Story, StoryPage, StoryPageType, WidgetState } from '../utils/types';
+import { Story, StoryPage, StoryPageType, WidgetState, ChartType } from '../utils/types';
 import { Button } from '../components/ui/Button';
 import { textareaClasses, inputClasses, cn } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 // FIX: Replaced missing lucide-react icons with their correct counterparts.
-import { Download, Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
+import { Download, Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink } from 'lucide-react';
 import { SelectWidgetForStoryModal } from '../components/modals/SelectWidgetForStoryModal';
 import { DataProcessor } from '../components/common/DataProcessor';
-import { motion, AnimatePresence, Reorder, type Variants } from 'motion/react';
+import { motion, AnimatePresence, Reorder } from 'motion/react';
+import { WidgetPreview } from '../components/dashboard/PagePreview';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { SegmentedControl } from '../components/arc/SegmentedControl';
 import { Popover } from '../components/ui/Popover';
@@ -382,7 +383,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
 
     return (
         <div className="h-full flex flex-col bg-background text-foreground">
-            <ViewHeader icon={<Pencil size={24} />} title="Edit story" showBackToDashboard={false}>
+            <ViewHeader title="Edit story">
                 <input type="text" value={story.title} onChange={e => updateStory(s => ({...s, title: e.target.value}))} className={cn(inputClasses, 'h-9 text-lg font-bold bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0')} />
                 <div className="flex-grow"></div>
                 <Button variant="outline" onClick={handleBack}><ArrowLeft size={16}/> Back</Button>
@@ -403,7 +404,8 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                         </MotionReorder.Group>
                     </div>
                 </aside>
-                <div className="bg-secondary/30 p-6 flex items-center justify-center">{renderCanvas()}</div>
+                {/* Slides are shown 16 by 9, here as on the screen and in PowerPoint */}
+                <div className="flex items-center justify-center bg-secondary/50 p-4 sm:p-6 [&_h1]:font-display"><div className="aspect-video w-full max-w-5xl">{renderCanvas()}</div></div>
                 <aside className="border-l border-border p-4 overflow-y-auto">{renderProperties()}</aside>
             </div>
              <SelectWidgetForStoryModal isOpen={isWidgetSelectorOpen} onClose={() => setWidgetSelectorOpen(false)} onSelect={widgetSelectorCallback} />
@@ -412,52 +414,40 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 const EmptyState: FC = () => {
-    const { openGenerateStoryModal, setEditingStory, isAiReady } = useDashboard();
+    const { openGenerateStoryModal, setEditingStory, isAiReady, workspaces } = useDashboard();
     const { user: currentUser } = useAuth();
 
     const handleNewStory = () => {
         setEditingStory({ story: createEmptyStory(currentUser?.name) });
     };
 
-    const containerVariants: Variants = {
-        hidden: { opacity: 0 },
-        visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-    };
+    // The slides are drawn from a real page, so they show what a story of it looks like
+    const page = workspaces.flatMap(({ pages }) => pages).find(({ widgets }) => widgets.some(widget => widget.displayMode === 'chart'));
+    const chart = page?.widgets.find(widget => widget.displayMode === 'chart' && widget.chartType !== ChartType.KPI) ?? page?.widgets.find(widget => widget.displayMode === 'chart');
 
-    const itemVariants: Variants = {
-        hidden: { opacity: 0, y: 20 },
-        visible: { opacity: 1, y: 0 },
-    };
-    
     return (
-        <div className="flex-grow flex items-center justify-center text-center p-6 bg-secondary/30">
-            <motion.div variants={containerVariants} initial="hidden" animate="visible" className="max-w-3xl">
-                <motion.h2 variants={itemVariants} className="text-4xl font-bold font-display text-foreground">Present your charts as a story</motion.h2>
-                <motion.p variants={itemVariants} className="mt-4 max-w-xl mx-auto text-muted-foreground">
-                    Put your widgets on slides, write down what each one shows, and present them full screen.
-                </motion.p>
-                <motion.div variants={itemVariants} className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
-                    <div className="bg-card p-4 rounded-lg border border-border">
-                        <PencilLine className="text-primary mb-2" />
-                        <h3 className="font-semibold">Add context</h3>
-                        <p className="text-xs text-muted-foreground">Write annotations for each visualization to explain key findings.</p>
+        <div className="flex flex-grow items-center overflow-y-auto p-6 sm:p-10">
+            <div className="mx-auto grid w-full max-w-6xl items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+                <div>
+                    <h2 className="max-w-[14ch] font-display text-4xl font-bold leading-[1.08] text-foreground lg:text-5xl">Present your charts as a story</h2>
+                    <p className="mt-4 max-w-md text-muted-foreground">Put your widgets on slides, write down what each one shows, and present them full screen. You can save the story as PowerPoint too.</p>
+                    <div className="mt-7 flex flex-wrap gap-3">
+                        <Button size="lg" onClick={handleNewStory}><Plus size={18} /> New story</Button>
+                        {isAiReady && <Button size="lg" variant="outline" onClick={openGenerateStoryModal}><Sparkle size={18} /> Generate with AI</Button>}
                     </div>
-                    <div className="bg-card p-4 rounded-lg border border-border">
-                        <Presentation className="text-primary mb-2" />
-                        <h3 className="font-semibold">Narrative flow</h3>
-                        <p className="text-xs text-muted-foreground">Arrange your widgets in a logical sequence to tell a clear story.</p>
+                </div>
+                {page && chart && (
+                    <div aria-hidden className="relative pb-[18%] pl-0 pr-[18%]">
+                        <div className="ink aspect-video rounded-2xl border border-border p-[6%]">
+                            <p className="truncate font-display text-3xl font-bold lg:text-4xl">{page.name}</p>
+                        </div>
+                        <div className="absolute bottom-0 right-0 flex aspect-video w-[72%] flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xl">
+                            <p className="truncate font-display text-base font-bold">{chart.title}</p>
+                            <div className="mt-2 min-h-0 flex-1"><WidgetPreview widget={chart} page={page} isSeen width={440} height={200} /></div>
+                        </div>
                     </div>
-                     <div className="bg-card p-4 rounded-lg border border-border">
-                        <Share2 className="text-primary mb-2" />
-                        <h3 className="font-semibold">Present & share</h3>
-                        <p className="text-xs text-muted-foreground">Enter presentation mode for a clean, full-screen experience.</p>
-                    </div>
-                </motion.div>
-                 <motion.div variants={itemVariants} className="mt-10 flex items-center justify-center gap-4">
-                    {isAiReady && <Button size="lg" onClick={openGenerateStoryModal}><Sparkle size={18}/> Generate with AI</Button>}
-                    <Button size="lg" variant="outline" onClick={handleNewStory}><Plus size={18} /> New story</Button>
-                </motion.div>
-            </motion.div>
+                )}
+            </div>
         </div>
     );
 };
@@ -474,7 +464,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
     if (stories.length === 0) {
         return (
             <div className="h-full flex flex-col">
-                <ViewHeader icon={<BookOpen size={24} />} title="Stories" showBackToDashboard={true} />
+                <ViewHeader title="Stories" />
                 <EmptyState />
             </div>
         );
@@ -482,7 +472,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
     
     return (
         <div className="h-full flex flex-col">
-            <ViewHeader icon={<BookOpen size={24} />} title="Stories" showBackToDashboard={true}>
+            <ViewHeader title="Stories">
                 {isAiReady && <Button variant="outline" onClick={openGenerateStoryModal}><Sparkle size={16}/> Generate with AI</Button>}
                 <Button onClick={handleNewStory}><Plus size={16} /> New story</Button>
             </ViewHeader>
@@ -491,7 +481,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                     {stories.map(story => (
                          <div key={story.id} className="bg-card rounded-xl border flex flex-col">
                              <div className="p-4 flex-grow">
-                                 <h3 className="font-bold text-lg text-foreground">{story.title}</h3>
+                                 <h3 className="font-display text-lg font-bold text-foreground">{story.title}</h3>
                                  <p className="text-sm text-muted-foreground mt-1">{story.description}</p>
                                  <p className="text-xs text-muted-foreground mt-4">{story.pages.length} {story.pages.length === 1 ? 'slide' : 'slides'}</p>
                              </div>

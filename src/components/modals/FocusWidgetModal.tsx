@@ -18,7 +18,7 @@ const InspectorTabButton: FC<{ icon: React.ReactNode; label: string; isActive: b
     <button
         onClick={onClick}
         className={cn(
-            "flex-1 flex flex-col items-center justify-center gap-1 p-3 text-xs font-semibold transition-colors relative border-b-2",
+            "relative flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 py-3.5 text-sm font-medium transition-colors [&>svg]:h-4 [&>svg]:w-4",
             isActive ? 'text-primary border-primary' : 'text-muted-foreground hover:text-foreground border-transparent'
         )}
     >
@@ -246,7 +246,7 @@ const FocusOverlay: React.FC<{ label: string; onClose: () => void; children: Rea
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4 md:p-8 focus:outline-none"
+            className="fixed inset-0 z-[100] bg-[color-mix(in_srgb,var(--ink)_58%,transparent)] flex items-center justify-center p-4 pt-14 md:px-8 md:pb-8 focus:outline-none"
             onClick={onClose}
         >
             {children}
@@ -264,15 +264,15 @@ export const FocusWidgetModal: React.FC = () => {
          <AnimatePresence>
             {widget && (
                 <FocusOverlay key="focus" label={widget.title} onClose={() => setFocusedWidgetId(null)}>
-                    <div className="w-full h-full flex flex-col md:flex-row gap-6" onClick={e => e.stopPropagation()}>
+                    <div className="w-full h-full flex flex-col md:flex-row gap-3" onClick={e => e.stopPropagation()}>
                         <motion.div
                             layoutId={`widget-container-${widget.id}`}
                             className="flex-[3] min-w-0 bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden"
-                            transition={{ type: 'spring', stiffness: 200, damping: 25 }}
+                            transition={{ type: 'spring', visualDuration: 0.35, bounce: 0 }}
                         >
                             <div id={`focus-widget-panel-${widget.id}`} className="flex flex-col h-full">
-                                <header className="flex items-center p-4 h-[60px] border-b border-border/50 flex-shrink-0">
-                                    <h3 className="font-semibold text-foreground text-lg">{widget.title}</h3>
+                                <header className="flex items-center px-5 pt-5 pb-2 flex-shrink-0">
+                                    <h3 className="font-display text-xl font-bold text-foreground">{widget.title}</h3>
                                 </header>
                                 <div className="flex-grow min-h-0 w-full">
                                     <DataProcessor widget={widget} />
@@ -294,7 +294,7 @@ export const FocusWidgetModal: React.FC = () => {
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="absolute top-4 right-4 h-10 w-10 rounded-full bg-card/50 hover:bg-card"
+                            className="absolute right-3 top-2 text-white hover:bg-white/15 hover:text-white md:right-7"
                             onClick={() => setFocusedWidgetId(null)}
                             aria-label="Close"
                         >

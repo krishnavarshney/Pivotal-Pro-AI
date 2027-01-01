@@ -105,7 +105,7 @@ export const WidgetMenu: FC<{
                     {item('Edit', <Pencil size={16} />, () => openWidgetEditorModal(widget.id))}
                     {item('Focus', <Search size={16} />, () => setFocusedWidgetId(widget.id))}
                     {item('Duplicate', <Copy size={16} />, () => duplicateWidget(widget.id))}
-                    {canHaveColours(widget) && item(canHaveNotes(widget) ? 'Notes and colours' : 'Colours', <Palette size={16} />, () => setMarkUpRequest({ widgetId: widget.id }))}
+                    {canHaveColours(widget) && item(canHaveNotes(widget) ? 'Notes and colors' : 'Colors', <Palette size={16} />, () => setMarkUpRequest({ widgetId: widget.id }))}
                     {onChartTypeChange && opener('chartType', 'Chart type', <PieChart size={16} />)}
                     {opener('analyze', 'Analyze', <BarChart3 size={16} />)}
                     {item('Add to story', <BookOpen size={16} />, () => handleWidgetAddToStory(widget.id))}

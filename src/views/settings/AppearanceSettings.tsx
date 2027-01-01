@@ -84,7 +84,7 @@ export const AppearanceSettings: React.FC = () => {
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Accent color</label><ColorPicker label="Accent color" color={themeConfig.custom?.accent} onChange={c => handleCustomThemeChange('accent', c)} /></div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Background color</label><ColorPicker label="Background color" color={themeConfig.custom?.background} onChange={c => handleCustomThemeChange('background', c)} /></div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card background</label><ColorPicker label="Card background" color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} />
-                                {isCardUnused(themeConfig.custom) && <p role="status" className="text-sm text-muted-foreground mt-2">Not used: the text colour cannot be read on this card.</p>}
+                                {isCardUnused(themeConfig.custom) && <p role="status" className="text-sm text-muted-foreground mt-2">Not used: the text color cannot be read on this card.</p>}
                             </div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Foreground color</label><ColorPicker label="Foreground color" color={themeConfig.custom?.foreground} onChange={c => handleCustomThemeChange('foreground', c)} /></div>
                         </div>

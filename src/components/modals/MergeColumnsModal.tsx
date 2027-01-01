@@ -1,5 +1,4 @@
 import { useMemo, useState, FC } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
 import { applyTransformsToData } from '../../utils/dataProcessing/transformations';
 import { Field, MergeColumnsPayload, TransformationType } from '../../utils/types';
 import { Button } from '../ui/Button';
@@ -46,7 +45,7 @@ export const MergeColumnsModal: FC<{
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%]" className="max-h-[90vh]">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><ArrowLeftRight size={20}/> Merge columns</DialogTitle>
+                    <DialogTitle>Merge columns</DialogTitle>
                     <DialogDescription>They are joined in the order you pick them. Empty cells are left out.</DialogDescription>
                 </DialogHeader>
                 <div className="p-4 md:p-6 space-y-4 overflow-y-auto">

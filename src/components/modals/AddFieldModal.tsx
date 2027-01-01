@@ -371,8 +371,9 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
             <DialogFooter className="flex-shrink-0">
                 <Button variant="outline" onClick={onBack}><ArrowLeft/> Back</Button>
                 <div className="flex-grow flex items-center gap-2 text-sm">
-                    {validation.isValid ? <CheckCircle className="text-green-500"/> : <AlertCircle className="text-destructive"/>}
-                    <span className={validation.isValid ? 'text-green-500' : 'text-destructive'}>{validation.message}</span>
+                    {/* Nothing is wrong before something is written */}
+                    {(fieldName || formula) && <>{validation.isValid ? <CheckCircle className="text-green-500"/> : <AlertCircle className="text-destructive"/>}
+                    <span className={validation.isValid ? 'text-green-700 dark:text-green-400' : 'text-destructive'}>{validation.message}</span></>}
                 </div>
                 <Button variant="outline" onClick={onClose}>Cancel</Button>
                 <Button onClick={handleSave} disabled={!validation.isValid}>Create field</Button>
@@ -618,7 +619,7 @@ export const AddFieldModal: FC<AddFieldModalProps> = ({ isOpen, onClose, sourceI
             <DialogOverlay />
             <DialogContent containerClassName={cn("w-[95%] max-w-lg transition-all duration-300", step !== 'initial' && "max-w-screen-xl")} className="h-[85vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Plus size={20}/> Add new field</DialogTitle>
+                    <DialogTitle>Add new field</DialogTitle>
                     <DialogDescription>Make a column from a formula, or by grouping values.</DialogDescription>
                 </DialogHeader>
                 <AnimatePresence mode="wait">

@@ -4,7 +4,7 @@ import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { Badge } from '../ui/Badge';
-import { Database, Filter as Funnel, GitBranch, Puzzle as PuzzlePiece, Share2 as ShareNetwork, Table } from 'lucide-react';
+import { Database, Filter as Funnel, GitBranch, Puzzle as PuzzlePiece, Table } from 'lucide-react';
 import { describeFilter } from '../../utils/describeFilter';
 import { Transformation } from '../../utils/types';
 
@@ -59,8 +59,8 @@ export const DataLineageModal: FC = () => {
             <DialogOverlay />
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <ShareNetwork size={20} /> Where the data comes from: {widget.title}
+                    <DialogTitle>
+                        Where the data comes from: {widget.title}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[70vh] overflow-y-auto space-y-4">

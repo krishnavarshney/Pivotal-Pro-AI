@@ -72,6 +72,7 @@ export const customThemeVars = (custom: CustomThemeConfig = {}) => {
     const button = primary || (page && (BRAND.find(c => contrast(c, page) >= 4.5 && contrast(c, vars['--card']) >= 4.5) || vars['--foreground']));
     set(button, '--primary', '--ring', '--highlight');
     set(button && textOn(button), '--primary-foreground');
+    set(button && '#ffffff', '--ink-mark');
     set(accent, '--accent');
     set(accent && textOn(accent), '--accent-foreground');
     if (radius !== undefined) vars['--radius'] = `${radius}rem`;

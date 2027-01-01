@@ -219,7 +219,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             ...(isVisitor ? [] : [
             ...(isOnPage && (canHaveNotes(widget) || colourKey) ? [{ label: '---', onClick: () => {} }] : []),
             ...(isOnPage && canHaveNotes(widget) ? [{ label: `Add a note to "${shown}"`, icon: <MessageSquarePlus size={16} />, onClick: () => markUp(colourKey) }] : []),
-            ...(isOnPage && colourKey ? [{ label: 'Change the colour', icon: <Palette size={16} />, onClick: () => markUp(colourKey) }] : []),
+            ...(isOnPage && colourKey ? [{ label: 'Change the color', icon: <Palette size={16} />, onClick: () => markUp(colourKey) }] : []),
             ...(canSort ? [
                 { label: 'Largest first', icon: <ArrowDownWideNarrow size={16} />, onClick: () => sortBy(data.datasets[0].label, 'desc') },
                 { label: 'Smallest first', icon: <ArrowUpNarrowWide size={16} />, onClick: () => sortBy(data.datasets[0].label, 'asc') },

@@ -16,8 +16,7 @@ export const AiInsightStarterModal: React.FC<{
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Sparkle size={20} className="text-primary"/>
+                    <DialogTitle>
                         Let AI suggest charts
                     </DialogTitle>
                     <DialogDescription>

@@ -13,7 +13,7 @@ export const UserMenu: FC = () => {
 
     return (
         <Popover isOpen={isUserMenuOpen} onClose={() => setUserMenuOpen(false)} trigger={
-            <button onClick={() => setUserMenuOpen(true)} className="w-9 h-9 rounded-full bg-primary/20 text-primary font-bold flex items-center justify-center text-sm hover:bg-primary/30 transition-colors" aria-label={`Open user menu for ${user.name}`}>{user.initials}</button>
+            <button onClick={() => setUserMenuOpen(true)} className="w-9 h-9 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-sm hover:bg-primary/30 transition-colors" aria-label={`Open user menu for ${user.name}`}>{user.initials}</button>
         } contentClassName="w-56 p-2" align="right">
             {({ close }) => (
                 <div className="flex flex-col gap-1">

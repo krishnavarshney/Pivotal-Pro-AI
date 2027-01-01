@@ -40,7 +40,7 @@ export const EditablePageName: FC = () => {
     };
 
     if (!activePage) {
-        return <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground">Page</h1>;
+        return <h1 className="text-xl font-bold lg:text-[1.375rem] font-display text-foreground">Page</h1>;
     }
 
     return (
@@ -54,7 +54,7 @@ export const EditablePageName: FC = () => {
                         onChange={(e) => setValue(e.target.value)}
                         onKeyDown={handleKeyDown}
                         onBlur={handleSave}
-                        className="text-xl lg:text-2xl font-bold font-display text-foreground bg-transparent border-b-2 border-primary focus:outline-none min-w-[200px] max-w-[400px]"
+                        className="text-xl font-bold lg:text-[1.375rem] font-display text-foreground bg-transparent border-b-2 border-primary focus:outline-none min-w-[200px] max-w-[400px]"
                     />
                     <button
                         onClick={handleSave}
@@ -73,7 +73,7 @@ export const EditablePageName: FC = () => {
                 </>
             ) : (
                 <>
-                    <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground truncate max-w-[400px]">
+                    <h1 className="text-xl font-bold lg:text-[1.375rem] font-display text-foreground truncate max-w-[400px]">
                         {activePage.name}
                     </h1>
                     <button

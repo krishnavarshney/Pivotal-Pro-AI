@@ -9,7 +9,7 @@ import { SearchField } from '../arc/SearchField';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
 import { firstCondition, FilterInput } from './FilterInput';
-import { Filter as Funnel, X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
+import { X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 const FilterCard: React.FC<{
@@ -105,7 +105,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%] max-w-4xl" className="h-[80vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Funnel size={20} /> Page filters</DialogTitle>
+                    <DialogTitle>Page filters</DialogTitle>
                 </DialogHeader>
 
                 <div className="flex-grow flex flex-col md:flex-row gap-6 p-6 min-h-0 overflow-y-auto">
@@ -138,7 +138,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                                 ))
                             ) : (
                                 <div className="flex items-center justify-center h-full text-muted-foreground text-sm p-4">
-                                    <p>Click a field on the left to add a filter.</p>
+                                    <p>Pick a field to filter by.</p>
                                 </div>
                             )}
                         </div>

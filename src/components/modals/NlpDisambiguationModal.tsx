@@ -2,7 +2,6 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { HelpCircle } from 'lucide-react';
 
 interface NlpDisambiguationModalProps {
     isOpen: boolean;
@@ -20,8 +19,7 @@ export const NlpDisambiguationModal: React.FC<NlpDisambiguationModalProps> = ({ 
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <HelpCircle size={20} className="text-primary" />
+                    <DialogTitle>
                         Clarification needed
                     </DialogTitle>
                     <DialogDescription>

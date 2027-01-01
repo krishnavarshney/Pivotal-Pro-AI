@@ -10,8 +10,8 @@ export const UploadProgressModal: FC<{ progress: UploadProgress | null; onClose?
     const Icon = isError ? XCircle : FileSpreadsheet;
 
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/80 backdrop-blur-sm">
-            <div role={isError ? 'alertdialog' : 'status'} aria-label={progress.fileName} className="bg-card border border-border rounded-xl shadow-lg p-6 w-full max-w-md mx-4 space-y-4">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_58%,transparent)]">
+            <div role={isError ? 'alertdialog' : 'status'} aria-label={progress.fileName} className="bg-card border border-border rounded-2xl shadow-xl p-6 w-full max-w-md mx-4 space-y-4">
                 <div className="flex items-center gap-3">
                     <Icon size={24} className={cn('flex-shrink-0', isError ? 'text-destructive' : 'text-primary')} />
                     <h2 className="font-semibold text-foreground truncate">{progress.fileName}</h2>

@@ -77,7 +77,8 @@ export const DashboardView: React.FC = () => {
             <CommentOverlay />
 
             <div className="flex-grow flex flex-col min-w-0 min-h-0">
-                <div id="dashboard-header" className="flex-shrink-0">
+                {/* Above the layer that takes the clicks for comments, so that the mode can still be changed */}
+                <div id="dashboard-header" className={cn('flex-shrink-0', dashboardMode === 'comment' && 'relative z-[41]')}>
                     <DashboardHeader />
                     <GlobalFilterShelf />
                 </div>

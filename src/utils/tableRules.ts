@@ -18,7 +18,7 @@ export const RULE_KINDS: { kind: ColourRule['kind']; label: string; hasValue: bo
     { kind: 'equal', label: 'Equal to', hasValue: true },
     { kind: 'top', label: 'Highest %', hasValue: true },
     { kind: 'bottom', label: 'Lowest %', hasValue: true },
-    { kind: 'scale', label: 'Colour scale', hasValue: false },
+    { kind: 'scale', label: 'Color scale', hasValue: false },
 ];
 
 export const TONES: Record<RuleTone, { label: string; rgb: string; mark: string }> = {

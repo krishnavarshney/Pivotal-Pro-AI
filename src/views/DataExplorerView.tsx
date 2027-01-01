@@ -1,4 +1,4 @@
-import { FIELD_TYPE_NAMES } from '../utils/describeStep';
+import { FieldInfo } from '../components/ui/FieldInfoPopover';
 import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'react';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
@@ -13,12 +13,9 @@ import { cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import * as _ from 'lodash-es';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
-import { formatValue } from '../utils/dataProcessing/formatting';
-import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../utils/dataProcessing/statistics';
 import { applyFilters } from '../utils/dataProcessing/filtering';
-import { MiniBarList, MiniBars } from '../components/ui/MiniBars';
 import { motion, AnimatePresence } from 'motion/react';
-import { DataHeader } from '../components/common/DataHeader';
+import { DataTools } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
 import { Badge } from '../components/ui/Badge';
 
@@ -39,94 +36,7 @@ const SchemaField: FC<{
         >
             <span className="relative z-10"><FieldTypeIcon type={field.type} /></span>
             <span className="truncate flex-grow relative z-10">{field.simpleName}</span>
-            {isSelected && (
-                <motion.div 
-                    layoutId="active-field-indicator"
-                    className="absolute left-0 top-0 bottom-0 w-1 bg-primary"
-                />
-            )}
         </button>
-    );
-};
-
-const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
-    const columnData = useMemo(() => data.map(row => row[field.name]), [data, field.name]);
-    const stats = useMemo(() => field.type === FieldType.MEASURE ? calculateNumericStats(columnData) : calculateDimensionStats(columnData), [columnData, field.type]);
-    
-    const chartData = useMemo(() => {
-        if (!stats) return null;
-        if (field.type === FieldType.MEASURE) {
-            const histogram = createHistogramData(columnData as number[], 15);
-            return histogram.labels.map((label, i) => ({ name: label, value: histogram.data[i] }));
-        } else {
-            const topValues = (stats as any).topValues.slice(0, 8);
-            return topValues.map((item: any) => ({ name: formatValue(item.value, {maximumFractionDigits: 1}), value: item.count }));
-        }
-    }, [field, stats, columnData]);
-
-    if (!stats) return null;
-    const completeness = stats.count / (stats.count + stats.missing);
-
-    return (
-        <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-4 space-y-5 mt-2"
-        >
-            <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-muted-foreground">Distribution</h4>
-                <Badge variant="secondary" className={cn(
-                    "text-xs h-5 px-2 font-medium",
-                    field.type === FieldType.DIMENSION ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20" :
-                    field.type === FieldType.MEASURE ? "bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20" :
-                    "bg-secondary text-secondary-foreground"
-                )}>
-                    {FIELD_TYPE_NAMES[field.type]}
-                </Badge>
-            </div>
-            
-            {chartData && (field.type === FieldType.MEASURE
-                ? <MiniBars className="h-36" label="How the values are spread" ends={[formatValue((stats as any).min), formatValue((stats as any).max)]} bars={chartData} />
-                : <MiniBarList label="Most frequent values" bars={chartData} />)}
-
-            <div className="grid gap-3">
-                 <div className="bg-background/50 p-2.5 rounded-md transition-colors">
-                    <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-xs text-muted-foreground">Completeness</span>
-                        <span className="font-mono text-xs font-bold text-foreground">{formatValue(completeness * 100, { suffix: '%', decimalPlaces: 0 })}</span>
-                    </div>
-                    <div className="w-full bg-secondary rounded-full h-1.5 overflow-hidden">
-                        <motion.div 
-                            initial={{ width: 0 }}
-                            animate={{ width: `${completeness * 100}%` }}
-                            transition={{ duration: 0.8, ease: "easeOut" }}
-                            className={cn("h-1.5 rounded-full", completeness > 0.9 ? "bg-green-500" : completeness > 0.5 ? "bg-yellow-500" : "bg-red-500")}
-                        />
-                    </div>
-                </div>
-                 <div className="bg-background/50 p-2.5 rounded-md transition-colors flex flex-col justify-center">
-                    <span className="text-xs text-muted-foreground mb-0.5">Unique values</span>
-                    <span className="font-mono text-lg font-bold text-foreground leading-none">{formatValue((stats as any).unique)}</span>
-                </div>
-            </div>
-            
-            {field.type === FieldType.MEASURE && (
-                <div className="grid grid-cols-3 gap-2 pt-1">
-                    <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Min</div>
-                        <div className="font-mono text-xs font-semibold">{formatValue((stats as any).min)}</div>
-                    </div>
-                    <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Avg</div>
-                        <div className="font-mono text-xs font-semibold">{formatValue((stats as any).mean)}</div>
-                    </div>
-                    <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Max</div>
-                        <div className="font-mono text-xs font-semibold">{formatValue((stats as any).max)}</div>
-                    </div>
-                </div>
-            )}
-        </motion.div>
     );
 };
 
@@ -135,7 +45,6 @@ const SchemaPanel: FC<{
     visibleColumns: string[],
     onToggleColumn: (field: string) => void
 }> = ({ fields, visibleColumns, onToggleColumn }) => {
-    const { getRowsFor } = useDashboard();
     const [selectedField, setSelectedField] = useState<Field | null>(null);
     const [isManaging, setIsManaging] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -147,7 +56,7 @@ const SchemaPanel: FC<{
     }, [fields, searchTerm]);
 
     return (
-    <aside aria-label="Columns" className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
+    <aside aria-label="Columns" className="w-[260px] border-l border-border bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
         <div className="p-4 flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-bold text-foreground flex items-center gap-2">
@@ -181,7 +90,7 @@ const SchemaPanel: FC<{
                                     <AnimatePresence>
                                         {selectedField?.name === f.name && (
                                             <MotionDiv initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                                                <FieldProfile field={selectedField} data={getRowsFor(selectedField.name)} />
+                                                <div className="px-2.5 pb-4 pt-2"><FieldInfo field={selectedField} isBare /></div>
                                             </MotionDiv>
                                         )}
                                     </AnimatePresence>
@@ -209,7 +118,7 @@ const FiltersPanel: FC<{
 }> = ({ filters, onRemoveFilter, onEditFilter, onAddFilter }) => {
     const MotionDiv = motion.div as any;
     return (
-    <aside aria-label="Active filters" className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10">
+    <aside aria-label="Active filters" className="w-[260px] border-l border-border bg-card flex flex-col flex-shrink-0 z-10">
         <div className="p-4 flex-shrink-0">
             <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Filter size={16} className="text-primary" />
@@ -324,6 +233,8 @@ export const DataExplorerView: FC = () => {
 
     const editFilter = (pill: Pill) => openFilterConfigModal(pill, updated => setActiveFilters(f => f.map(p => (p.id === updated.id ? updated : p))));
 
+    const addFilter = () => openSelectFieldModal(pill => setActiveFilters(f => [...f, pill]));
+
     const schemaPanel = (
         <SchemaPanel
             fields={allFields} visibleColumns={visibleFields.map(f => f.name)}
@@ -334,28 +245,29 @@ export const DataExplorerView: FC = () => {
         <FiltersPanel
             filters={activeFilters} onEditFilter={editFilter}
             onRemoveFilter={id => setActiveFilters(f => f.filter(p => p.id !== id))}
-            onAddFilter={() => openSelectFieldModal(pill => setActiveFilters(f => [...f, pill]))}
+            onAddFilter={addFilter}
         />
     );
 
     return (
         <div className="flex flex-col h-full bg-background text-foreground">
-            <DataHeader>
+            <DataTools>
                 <DatasetSelector />
-                <SearchField className="flex-1 min-w-40 max-w-md" placeholder="Search all rows" value={searchTerm} onChange={setSearchTerm} />
+                <SearchField className="min-w-32 max-w-md flex-1" placeholder="Search all rows" value={searchTerm} onChange={setSearchTerm} />
+                {!isMobile && activeFilters.length === 0 && <Button variant="outline" onClick={addFilter}><Filter size={16} /> Add filter</Button>}
                 {isMobile && (
                     <>
                         <Button variant="outline" size="icon" onClick={() => setSchemaOpen(true)} aria-label="Fields"><List size={16} /></Button>
                         <Button variant="outline" size="icon" onClick={() => setFiltersOpen(true)} aria-label="Filters"><Filter size={16} /></Button>
                     </>
                 )}
-            </DataHeader>
+            </DataTools>
             <div className="flex-grow flex min-h-0">
                 {!isMobile && schemaPanel}
                 <div className="flex-grow min-w-0 flex flex-col bg-card">
                     <RowsTable fields={visibleFields} rows={filteredData} />
                 </div>
-                {!isMobile && filtersPanel}
+                {!isMobile && activeFilters.length > 0 && filtersPanel}
                 {isMobile && (
                     <>
                         <Sheet open={isSchemaOpen} onOpenChange={setSchemaOpen}><SheetContent side="left" className="w-[320px] p-0 flex flex-col">{schemaPanel}</SheetContent></Sheet>

@@ -38,10 +38,10 @@ const OwnHeader: FC = () => {
     const { isMobile } = useSidebar();
     
     return (
-        <div className="flex-shrink-0 flex items-center justify-between h-[65px] gap-3 px-4 sm:px-6 border-b border-border/50">
+        <div className="flex-shrink-0 flex items-center justify-between h-16 gap-3 border-b border-border px-4 sm:px-6">
             {/* Left: Page Name + Dataset Selector */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
-                {isMobile && <SidebarTrigger className="flex-shrink-0 -ml-2" />}
+                {isMobile && <SidebarTrigger className="flex-shrink-0" />}
                 <EditablePageName />
                 <div className="hidden lg:block flex-shrink-0">
                     <DatasetSelector />

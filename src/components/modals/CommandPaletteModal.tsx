@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, FC } from 'react';
 import * as _ from 'lodash-es';
 import { 
-    Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Command, Palette,
+    Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Palette,
     Home, Pencil, Upload, BrainCircuit, MessageSquare, ShieldCheck
 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -19,32 +19,6 @@ interface ItemGroup {
     title: SearchableItem['category'];
     items: SearchableItem[];
 }
-
-const CommandPalettePreview: FC<{ item: SearchableItem | null }> = ({ item }) => {
-    if (!item) {
-        return (
-            <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
-                <Command size={48} />
-                <p className="mt-4 text-sm">Details about the selected command will appear here.</p>
-            </div>
-        );
-    }
-
-    return (
-        <div className="p-6 flex flex-col h-full">
-            <div className="text-primary text-4xl mb-4">{item.icon}</div>
-            <h3 className="text-xl font-bold font-display text-foreground">{item.title}</h3>
-            {item.context && <p className="text-sm text-primary font-semibold mt-1">{item.context}</p>}
-            <p className="text-muted-foreground mt-3 flex-grow">{item.description}</p>
-            {item.shortcut && (
-                 <div className="mt-4 flex items-center gap-2">
-                    {item.shortcut.map(key => <Kbd key={key}>{key}</Kbd>)}
-                </div>
-            )}
-        </div>
-    );
-};
-
 
 export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { 
@@ -163,10 +137,10 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
             item.title.toLowerCase().includes(query.toLowerCase()) ||
             item.description?.toLowerCase().includes(query.toLowerCase()) ||
             item.context?.toLowerCase().includes(query.toLowerCase())
-        ) : allItems;
+        ) : allItems.filter(item => item.category !== 'Quick Settings'); // Themes and palettes only when asked for
 
         
-        const groupOrder = ['Actions', 'Quick Settings', 'Pages', 'Widgets', 'Navigation'] as const;
+        const groupOrder = ['Actions', 'Pages', 'Navigation', 'Widgets', 'Quick Settings'] as const;
         
         const grouped = _.groupBy(itemsToFilter, 'category') as { [key in SearchableItem['category']]?: SearchableItem[] };
         
@@ -215,12 +189,12 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogOverlay />
             <DialogContent
-                containerClassName="w-[95%] max-w-4xl max-h-[70vh] h-full top-[15vh] translate-y-0"
+                containerClassName="w-[95%] max-w-2xl max-h-[70vh] h-full top-[15vh] translate-y-0"
                 className="p-0 overflow-hidden shadow-2xl"
             >
                 <div className="w-full h-full flex">
                     <div className="w-full h-full flex">
-                        <div className="w-full md:w-1/2 flex flex-col border-r border-border/50">
+                        <div className="flex w-full flex-col">
                             <div className="flex items-center gap-3 p-4 border-b border-border/50 flex-shrink-0">
                                 <Search size={20} className="text-muted-foreground"/>
                                 <input ref={inputRef} type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Type a command or search..." className="w-full bg-transparent focus:outline-none text-base placeholder:text-muted-foreground"/>
@@ -248,13 +222,13 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                                                                 ref={isSelected ? activeItemRef : null}
                                                                 key={item.id}
                                                                 onClick={() => { item.action(); onClose(); }}
-                                                                className={cn('w-full flex justify-between items-center text-left p-3 rounded-lg transition-colors duration-100 relative', isSelected && 'bg-primary/10')}
+                                                                className={cn('w-full flex justify-between items-center text-left px-3 py-2 rounded-lg', isSelected && 'bg-primary/10')}
                                                             >
                                                                 <div className="flex items-center gap-3 truncate">
                                                                     <div className={cn("flex-shrink-0", isSelected ? 'text-primary' : 'text-muted-foreground')}>{item.icon}</div>
                                                                     <div className="truncate">
-                                                                        <p className={cn("truncate", isSelected ? "text-primary font-semibold" : "text-foreground")}>{item.title}</p>
-                                                                        {item.context && <p className="text-xs text-muted-foreground truncate">{item.context}</p>}
+                                                                        <p className={cn("truncate", isSelected ? "font-medium text-primary" : "text-foreground")}>{item.title}</p>
+                                                                        <p className="truncate text-xs text-muted-foreground">{item.context || item.description}</p>
                                                                     </div>
                                                                 </div>
                                                                 {isSelected && <div className="flex items-center gap-2 flex-shrink-0"><Kbd>↵</Kbd></div>}
@@ -267,9 +241,6 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                                     </MotionDiv>
                                 </AnimatePresence>
                             </div>
-                        </div>
-                         <div className="hidden md:block w-1/2">
-                            <CommandPalettePreview item={flatFilteredItems[activeIndex] || null} />
                         </div>
                     </div>
                 </div>

@@ -390,8 +390,8 @@ export const ConfigurationPanel: React.FC = () => {
     };
 
     const shelvesConfig = [
-        { id: 'category', title: 'Colour by', helpText: 'Use a category to colour bubbles or scatter points.', condition: () => isBubbleOrScatter, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.DIMENSION },
-        { id: 'columns', title: isBubbleOrScatter ? 'X axis (number)' : 'Columns', helpText: 'Each value becomes a column in a table, or a colour in a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
+        { id: 'category', title: 'Color by', helpText: 'Use a category to color bubbles or scatter points.', condition: () => isBubbleOrScatter, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.DIMENSION },
+        { id: 'columns', title: isBubbleOrScatter ? 'X axis (number)' : 'Columns', helpText: 'Each value becomes a column in a table, or a color in a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
         { id: 'rows', title: isBubbleOrScatter ? 'Y axis (number)' : 'Rows', helpText: 'Each value becomes a row in a table, or a place on the axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
         { id: 'values', title: isBubbleChart ? 'Bubble size (number)' : 'Values', helpText: 'What is measured, such as the height of a bar. Click a field to choose the total, the average or another way. A category is counted.', condition: () => !isScatterChart, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE || !needsNumbers(localWidget.chartType) },
         { id: 'values2', title: 'Second axis (numbers)', helpText: 'These get an axis of their own on the right, for numbers of a different size.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE || !needsNumbers(localWidget.chartType) },
@@ -552,7 +552,7 @@ export const ConfigurationPanel: React.FC = () => {
                     </>
                 )}
             </More>
-            <More title={canHaveGoal(localWidget) ? 'Goal and behaviour' : 'Behaviour'}>
+            <More title={canHaveGoal(localWidget) ? 'Goal and behavior' : 'Behavior'}>
                 <ToggleSwitch label="Clicking this chart filters the page" enabled={!!localWidget.isCrossFilterSource} onChange={val => handleUpdate({ isCrossFilterSource: val })} />
 
                 {localWidget.chartType === ChartType.KPI && localWidget.displayMode === 'chart' && (

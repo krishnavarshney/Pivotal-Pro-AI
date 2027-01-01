@@ -41,7 +41,7 @@ export const InputModal: FC<{ isOpen: boolean; onClose: () => void; title: strin
                     <Button variant="outline" onClick={onClose} disabled={isConfirming}>Cancel</Button>
                     <Button onClick={handleConfirm} disabled={isConfirming}>
                         {isConfirming && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2" />}
-                        {actionLabel || "Confirm"}
+                        {actionLabel || 'Save'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

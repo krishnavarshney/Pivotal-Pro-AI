@@ -4,7 +4,7 @@ import { cn } from './utils';
 export interface MiniBar { name: string; value: number }
 
 /** A few columns, without a chart library. The line below shows the ends and the highest, or the column under the pointer. */
-export const MiniBars: FC<{ bars: MiniBar[]; label: string; ends?: [string, string]; isBare?: boolean; className?: string }> = ({ bars, label, ends, isBare, className }) => {
+export const MiniBars: FC<{ bars: MiniBar[]; label: string; ends?: [string, string]; unit?: string; isBare?: boolean; className?: string }> = ({ bars, label, ends, unit, isBare, className }) => {
     const [pointed, setPointed] = useState(-1);
     if (bars.length === 0) return null;
     const highest = bars.reduce((most, bar) => (bar.value > most.value ? bar : most));
@@ -27,8 +27,8 @@ export const MiniBars: FC<{ bars: MiniBar[]; label: string; ends?: [string, stri
             {columns}
             <p className="flex justify-between gap-2 border-t border-border pt-1 text-xs tabular-nums text-muted-foreground">
                 {shown
-                    ? <><span className="truncate">{shown.name}</span><span className="font-semibold text-foreground">{shown.value.toLocaleString()}</span></>
-                    : <><span className="truncate">{first}</span><span className="whitespace-nowrap">Highest {highest.value.toLocaleString()}</span><span className="truncate">{last}</span></>}
+                    ? <><span className="truncate">{shown.name}</span><span className="font-semibold text-foreground">{shown.value.toLocaleString()} {unit}</span></>
+                    : <><span className="truncate">{first}</span><span className="whitespace-nowrap">{unit ? 'Up to' : 'Highest'} {highest.value.toLocaleString()} {unit}</span><span className="truncate">{last}</span></>}
             </p>
         </div>
     );

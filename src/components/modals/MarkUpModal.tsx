@@ -59,7 +59,7 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%]" className="max-h-[90vh]">
                 <DialogHeader>
-                    <DialogTitle>Notes and colours</DialogTitle>
+                    <DialogTitle>Notes and colors</DialogTitle>
                     <DialogDescription>{widget?.title}</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-6 overflow-y-auto p-4 md:p-6">
@@ -94,17 +94,17 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
                         )}
                         {chosenPart && (
                             <section className="space-y-3">
-                                <h3 className="font-semibold">Colours</h3>
-                                <label className="block space-y-1 text-sm"><span>What to colour</span>
+                                <h3 className="font-semibold">Colors</h3>
+                                <label className="block space-y-1 text-sm"><span>What to color</span>
                                     <select value={chosenPart.key} onChange={e => setPart(e.target.value)} className={inputClasses}>
                                         {parts.map(({ key, name, isPeriod }) => <option key={key} value={key}>{show(name, Boolean(isPeriod))}</option>)}
                                     </select>
                                 </label>
-                                <div role="group" aria-label="Colour" className="flex flex-wrap items-center gap-2">
+                                <div role="group" aria-label="Color" className="flex flex-wrap items-center gap-2">
                                     {getPalette(widget.colorPalette, themeConfig).map((option, i) => (
-                                        <button key={option} type="button" aria-label={`Colour ${i + 1}`} aria-pressed={colour === option} onClick={() => setColour(option)} style={{ backgroundColor: option }} className={cn('h-8 w-8 rounded-full', colour === option && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} />
+                                        <button key={option} type="button" aria-label={`Color ${i + 1}`} aria-pressed={colour === option} onClick={() => setColour(option)} style={{ backgroundColor: option }} className={cn('h-8 w-8 rounded-full', colour === option && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} />
                                     ))}
-                                    <input type="color" aria-label="Another colour" value={colour ?? '#888888'} onChange={e => setColour(e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent" />
+                                    <input type="color" aria-label="Another color" value={colour ?? '#888888'} onChange={e => setColour(e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent" />
                                     <Button type="button" variant="ghost" size="sm" disabled={!colour} onClick={() => setColour()}>As before</Button>
                                 </div>
                             </section>

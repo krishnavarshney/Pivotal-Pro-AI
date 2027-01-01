@@ -5,7 +5,6 @@ import { MoreVertical, FileText, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '../ui/utils';
 import { Popover } from '../ui/Popover';
 import { useSidebar } from '../ui/sidebar';
-import { motion, AnimatePresence } from 'motion/react';
 import { InlineEdit } from '../ui/InlineEdit';
 
 export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> = ({ page, onNavigate }) => {
@@ -14,7 +13,6 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
     const [isEditing, setIsEditing] = useState(false);
     const { isCollapsed } = useSidebar();
     const isActive = page.id === activePageId && currentView === 'dashboard';
-    const MotionDiv = motion.div as any;
 
     const handleSelectPage = () => {
         if (isEditing) return;
@@ -35,7 +33,7 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
     if (isEditing && !isCollapsed) {
         return (
             <div className={cn(
-                "w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-sm font-medium transition-colors relative",
+                "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors relative",
                 isActive ? "bg-accent" : "bg-transparent"
             )}>
                  <span className="inline-block w-5 h-5 flex-shrink-0 text-muted-foreground">
@@ -62,24 +60,14 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
                 aria-label={isCollapsed ? page.name : undefined}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                    "w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-sm font-medium transition-colors relative",
+                    "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors relative",
                     isActive 
                         ? "text-foreground bg-accent" 
                         : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                     isCollapsed ? "justify-center" : "justify-start pr-9"
                 )}
             >
-                <AnimatePresence>
-                    {isActive && (
-                        <MotionDiv
-                            layoutId="sidebar-active-indicator"
-                            className="absolute left-0 h-5 w-1 bg-[var(--highlight)] rounded-r-full"
-                            initial={false}
-                            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                        />
-                    )}
-                </AnimatePresence>
-                <span className="inline-block w-5 h-5 flex-shrink-0">
+                <span className={cn('flex w-5 flex-shrink-0 justify-center', isActive && 'text-primary')}>
                     <FileText size={16} />
                 </span>
                 {!isCollapsed && <span className="truncate">{page.name}</span>}

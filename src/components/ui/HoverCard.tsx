@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, useRef, useCallback, useEffect, FC, ReactNode, RefObject, CSSProperties } from 'react';
+import { createContext, useContext, useState, useRef, useCallback, useEffect, FC, FocusEvent, ReactNode, RefObject, CSSProperties } from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
+import { useEscape } from '../../hooks/useLayer';
 import { cn } from './utils';
 
 interface HoverCardContextProps {
@@ -27,12 +28,15 @@ export const HoverCard: FC<{ children: ReactNode; openDelay?: number; closeDelay
     const closeTimer = useRef<number | null>(null);
 
     const handleOpen = useCallback(() => {
+        // The pointer and the focus can both ask, and only one timer can be stopped later
+        if (openTimer.current) clearTimeout(openTimer.current);
         if (closeTimer.current) clearTimeout(closeTimer.current);
         openTimer.current = window.setTimeout(() => setIsOpen(true), openDelay);
     }, [openDelay]);
 
     const handleClose = useCallback(() => {
         if (openTimer.current) clearTimeout(openTimer.current);
+        if (closeTimer.current) clearTimeout(closeTimer.current);
         closeTimer.current = window.setTimeout(() => setIsOpen(false), closeDelay);
     }, [closeDelay]);
 
@@ -43,6 +47,8 @@ export const HoverCard: FC<{ children: ReactNode; openDelay?: number; closeDelay
         };
     }, []);
     
+    useEscape(isOpen, () => setIsOpen(false));
+
     const contextValue = { isOpen, triggerRef, contentRef, handleOpen, handleClose };
 
     return <HoverCardContext.Provider value={contextValue}>{children}</HoverCardContext.Provider>;
@@ -54,7 +60,8 @@ export const HoverCardTrigger: FC<{ children: ReactNode; asChild?: boolean; disa
     const eventHandlers = disabled ? {} : {
         onMouseEnter: handleOpen,
         onMouseLeave: handleClose,
-        onFocus: handleOpen,
+        // A click focuses too, and must not open it again
+        onFocus: (event: FocusEvent) => { if (event.target.matches(':focus-visible')) handleOpen(); },
         onBlur: handleClose,
     };
 
@@ -171,12 +178,12 @@ export const HoverCardContent: FC<{
                     ref={contentRef}
                     onMouseEnter={handleOpen}
                     onMouseLeave={handleClose}
-                    initial={{ opacity: 0, scale: 0.95 }}
+                    initial={{ opacity: 0, scale: 0.97 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                    exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
                     style={style}
-                    className={cn("z-50 rounded-lg border border-border dark:border-popover bg-popover p-4 text-popover-foreground shadow-md outline-none", className)}
+                    className={cn("z-50 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none", className)}
                 >
                     {children}
                 </MotionDiv>

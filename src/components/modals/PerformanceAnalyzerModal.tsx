@@ -2,7 +2,6 @@ import { FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { EmptyState } from '../arc/EmptyState';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
-import { Timer } from 'lucide-react';
 
 export const PerformanceAnalyzerModal: FC = () => {
     const {
@@ -19,8 +18,8 @@ export const PerformanceAnalyzerModal: FC = () => {
             <DialogOverlay />
             <DialogContent className="max-w-xl">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Timer size={20} /> Performance analyzer
+                    <DialogTitle>
+                        Performance analyzer
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[60vh] overflow-y-auto space-y-3">

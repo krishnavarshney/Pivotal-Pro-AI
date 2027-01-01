@@ -113,3 +113,10 @@
 **The sign-in page does not wait for the app.** It loads about 125 KB compressed instead of 340, and the rest arrives while somebody types. Opening a page directly needs as much as before, about 345 KB, plus the chart engine. `lodash-es` replaced `lodash`, so only the functions in use are sent.
 
 **The chart engine is connected by hand.** `echarts-for-react` lost a change of size that came while a chart was starting, which left charts at a third of their width on a phone, and failed when a chart closed before it was ready. Thirty lines replaced it.
+
+
+**The sidebar is the frame, and it is dark in every theme.** The sign-in page had a look of its own and the app behind it had none. `.ink` in `styles.css` sets the same colour names again for everything inside the frame, so no part of the sidebar knows that it is dark. The mark for "you are here" is the only bright colour in it.
+
+**The four Data tabs are one bar that stays.** Each screen used to draw its own, so the focus was lost on every click and the line could not move. Now the bar lives in `MainView`, and a screen hands over its buttons with `DataTools`. The source is picked with the same button in the same place on Clean and Browse. The numbers on the tabs count sources, cleaning steps and joins.
+
+**A card about a field opens beside the list, after a pause.** Over the list it hid the names somebody was reading. On a touch screen it does not open, because a tap ticks the field. A popup that fails says so and can be closed: one error in a card once took the whole app down.

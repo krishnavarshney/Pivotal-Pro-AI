@@ -1,5 +1,4 @@
 import { FC, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { AdminAuditLogs } from '../components/admin/AdminAuditLogs';
 import { AdminOverview } from '../components/admin/AdminOverview';
 import { AdminProviders } from '../components/admin/AdminProviders';
@@ -14,7 +13,7 @@ export const AdminView: FC = () => {
     const Content = TABS[active];
     return (
         <div className="h-full bg-background flex flex-col">
-            <ViewHeader icon={<ShieldCheck size={24} />} title="Admin" />
+            <ViewHeader title="Admin" />
             <nav className="flex gap-1 px-6 border-b border-border">
                 {(Object.keys(TABS) as (keyof typeof TABS)[]).map(tab => (
                     <button

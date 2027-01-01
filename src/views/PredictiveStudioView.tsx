@@ -45,19 +45,18 @@ const ModelTypeCard: FC<{
     <button
         onClick={onClick}
         disabled={isDisabled}
+        aria-pressed={isSelected}
         className={cn(
-            "w-full p-4 flex items-start gap-4 rounded-xl border-2 text-left transition-all",
-            isDisabled ? "bg-secondary/50 opacity-50 cursor-not-allowed" : "bg-card hover:border-primary/50",
-            isSelected ? "border-primary bg-primary/10" : "border-border"
+            'flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition-colors disabled:cursor-not-allowed',
+            isSelected ? 'border-primary bg-primary/10' : 'border-border bg-card enabled:hover:border-primary/50',
+            isDisabled && 'bg-transparent',
         )}
     >
-        <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0", isSelected ? "bg-primary/20 text-primary" : "bg-secondary text-secondary-foreground")}>
-            {icon}
-        </div>
-        <div>
-            <h3 className="font-semibold text-foreground">{title}</h3>
-            <p className="text-xs text-muted-foreground mt-1">{description}</p>
-        </div>
+        <span className={cn('mt-0.5 flex-shrink-0', isSelected ? 'text-primary' : 'text-muted-foreground')}>{icon}</span>
+        <span>
+            <span className={cn('block text-sm font-semibold', isDisabled ? 'text-muted-foreground' : 'text-foreground')}>{title}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{description}</span>
+        </span>
     </button>
 );
 
@@ -72,9 +71,7 @@ const ModelHistoryPanel: FC<{
             <h2 className="font-semibold">Saved models</h2>
         </div>
         <div className="flex-grow overflow-y-auto p-2 space-y-2">
-            {models.length === 0 ? (
-                <EmptyState isSmall title="No models yet">Each model you run is kept here.</EmptyState>
-            ) : (
+            {(
                 models.map(model => (
                     <button key={model.id} onClick={() => onSelectModel(model.id)} className={cn(
                         "w-full text-left p-3 rounded-lg border-2 transition-all",
@@ -338,15 +335,15 @@ export const PredictiveStudioView: FC = () => {
     
     const selectedModel = useMemo(() => predictiveModels.find(m => m.id === selectedModelId), [predictiveModels, selectedModelId]);
 
-    const modelOptions: {type: PredictiveModelType, icon: ReactNode, desc: string}[] = [
-        { type: PredictiveModelType.LINEAR_REGRESSION, icon: <TrendingUp size={20}/>, desc: "Predict a number from other fields." },
-        { type: PredictiveModelType.LOGISTIC_REGRESSION, icon: <ToggleLeft size={20}/>, desc: "Predict one of two outcomes, such as yes or no." },
-        { type: PredictiveModelType.TIME_SERIES_FORECASTING, icon: <Clock size={20}/>, desc: "Continue a number into the future." },
+    const modelOptions: {type: PredictiveModelType, icon: ReactNode, desc: string, needs: string}[] = [
+        { type: PredictiveModelType.LINEAR_REGRESSION, icon: <TrendingUp size={20}/>, desc: "Predict a number from other fields.", needs: "Needs a column with numbers." },
+        { type: PredictiveModelType.LOGISTIC_REGRESSION, icon: <ToggleLeft size={20}/>, desc: "Predict one of two outcomes, such as yes or no.", needs: "Needs a column with exactly two values, such as yes and no. This data has none." },
+        { type: PredictiveModelType.TIME_SERIES_FORECASTING, icon: <Clock size={20}/>, desc: "Continue a number into the future.", needs: "Needs a date column and a column with numbers." },
     ];
     
     return (
         <div className="h-full flex flex-col bg-background">
-            <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
+            <ViewHeader title="Predict" />
             <div className="flex-grow flex flex-col lg:flex-row min-h-0 max-lg:overflow-y-auto">
                 <aside aria-label="New model" className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
                     <Step step={1} title="Choose a model" isComplete={!!modelType} isEnabled={true}>
@@ -356,7 +353,7 @@ export const PredictiveStudioView: FC = () => {
                                     key={opt.type}
                                     icon={opt.icon}
                                     title={opt.type}
-                                    description={opt.desc}
+                                    description={availableModels[opt.type] ? opt.desc : opt.needs}
                                     onClick={() => handleModelTypeSelect(opt.type)}
                                     isSelected={modelType === opt.type}
                                     isDisabled={!availableModels[opt.type]}
@@ -383,7 +380,7 @@ export const PredictiveStudioView: FC = () => {
 
                     <Step step={3} title="What it depends on" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
                         <p className="text-muted-foreground mb-2">{isForecast ? 'Which date should it follow?' : 'What might influence it?'}</p>
-                        <div className="max-h-48 overflow-y-auto space-y-2 p-2 bg-secondary rounded-lg border">
+                        {targetVariable && <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
                             {targetVariable && availableFeatures.length === 0 && (
                                 <p className="p-1.5 text-sm text-muted-foreground">{targetVariable.simpleName} has no {isForecast ? 'date' : 'other field'} in its own source, so there is nothing to go by.</p>
                             )}
@@ -393,21 +390,21 @@ export const PredictiveStudioView: FC = () => {
                                     <span>{field.simpleName}</span>
                                 </label>
                             ))}
-                        </div>
+                        </div>}
                     </Step>
                     
-                    <div className="pt-6 border-t border-border flex-grow flex flex-col justify-end">
+                    <div className="flex flex-grow flex-col justify-end">
                         <Button
                             onClick={handleRunModel}
                             disabled={!targetVariable || featureVariables.length === 0 || isLoading}
-                            className="w-full text-lg h-12"
+                            size="lg" className="w-full"
                         >
                             {isLoading ? 'Running...' : 'Run model'}
                         </Button>
                     </div>
                 </aside>
 
-                <div className="flex-grow max-lg:flex-shrink-0 min-h-0">
+                <div className="flex flex-grow flex-col min-h-0 max-lg:flex-shrink-0">
                     {isLoading ? <div className="flex justify-center p-12"><TextShimmer className="text-base">Calculating the model...</TextShimmer></div> : selectedModel ? (
                         <ResultTabs key={selectedModel.id} model={selectedModel} />
                     ) : (
@@ -417,7 +414,7 @@ export const PredictiveStudioView: FC = () => {
                     )}
                 </div>
 
-                <ModelHistoryPanel models={predictiveModels} selectedModelId={selectedModelId} onSelectModel={setSelectedModelId} />
+                {predictiveModels.length > 0 && <ModelHistoryPanel models={predictiveModels} selectedModelId={selectedModelId} onSelectModel={setSelectedModelId} />}
             </div>
         </div>
     );

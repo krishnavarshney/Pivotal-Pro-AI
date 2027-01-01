@@ -28,7 +28,7 @@ export const Sheet: FC<{ open: boolean; onOpenChange: (open: boolean) => void; c
 export const SheetOverlay: FC = () => {
     const { onOpenChange } = useContext(SheetContext);
     const MotionDiv = motion.div as any;
-    return <MotionDiv className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:0.3}} onClick={() => onOpenChange(false)} />;
+    return <MotionDiv className="fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--ink)_58%,transparent)]" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:0.3}} onClick={() => onOpenChange(false)} />;
 };
 
 const sheetVariants = {

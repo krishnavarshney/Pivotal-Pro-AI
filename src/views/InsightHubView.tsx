@@ -2,6 +2,7 @@ import { FC, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, BarChart3, Bookmark, CircleDot, Lightbulb, LineChart, PieChart, Plus, X } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { ViewHeader } from '../components/common/ViewHeader';
+import { WidgetPreview } from '../components/dashboard/PagePreview';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { EmptyState } from '../components/arc/EmptyState';
 import { SegmentedControl } from '../components/arc/SegmentedControl';
@@ -19,25 +20,29 @@ const ICONS: Record<InsightType, typeof LineChart> = {
     [InsightType.CORRELATION]: ArrowLeftRight,
 };
 
+const NO_FILTERS = { globalFilters: [] };
+
 const Finding: FC<{ insight: Insight; source?: string; canChart: boolean; onDismiss: () => void }> = ({ insight, source, canChart, onDismiss }) => {
     const { updateInsightStatus, inspectInsight } = useDashboard();
     const Icon = ICONS[insight.type] ?? Lightbulb;
     const isSaved = insight.status === InsightStatus.SAVED;
+    const hasPicture = canChart && insight.widget !== undefined;
     return (
-        <li className="py-5 flex gap-4">
-            <Icon size={20} className="mt-0.5 flex-shrink-0 text-primary" aria-hidden />
-            <div className="min-w-0 flex-1">
-                <h3 className="font-semibold text-foreground break-words">{insight.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground leading-relaxed break-words">{insight.description}</p>
-                {source && <p className="mt-1 text-xs text-muted-foreground break-words">{source}</p>}
-                <div className="mt-3 flex flex-wrap gap-1 sm:gap-2">
-                    {canChart && <Button size="sm" variant="outline" onClick={() => void inspectInsight(insight)}><BarChart3 size={16} className="max-sm:hidden" /> Make a chart</Button>}
-                    <Button size="sm" variant="ghost" className="max-sm:px-2" onClick={() => updateInsightStatus(insight, isSaved ? InsightStatus.NEW : InsightStatus.SAVED)}>
+        <li className={cn('grid gap-x-8 gap-y-4 py-7', hasPicture && 'md:grid-cols-[minmax(0,1fr)_320px]')}>
+            <div className="flex min-w-0 flex-col">
+                <h3 className="flex items-start gap-2.5 break-words font-display text-xl font-bold leading-snug text-foreground"><Icon size={20} className="mt-1 flex-shrink-0 text-primary" aria-hidden /> {insight.title}</h3>
+                <p className="mt-2 max-w-prose break-words text-sm leading-relaxed text-muted-foreground">{insight.description}</p>
+                {source && <p className="mt-1 break-words text-xs text-muted-foreground">{source}</p>}
+                <div className="-ml-3 mt-3 flex flex-wrap">
+                    {canChart && <Button size="sm" variant="ghost" className="text-primary hover:text-primary" onClick={() => void inspectInsight(insight)}><BarChart3 size={16} /> Make a chart</Button>}
+                    <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => updateInsightStatus(insight, isSaved ? InsightStatus.NEW : InsightStatus.SAVED)}>
                         <Bookmark size={16} className={cn(isSaved && 'fill-current text-primary')} /> {isSaved ? 'Saved' : 'Save'}
                     </Button>
-                    <Button size="sm" variant="ghost" className="max-sm:px-2" onClick={onDismiss}><X size={16} className="max-sm:hidden" /> Dismiss</Button>
+                    <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={onDismiss}><X size={16} className="max-sm:hidden" /> Dismiss</Button>
                 </div>
             </div>
+            {/* The numbers behind the sentence. "Make a chart" opens the same one. */}
+            {hasPicture && <div aria-hidden className="h-[168px] w-full max-w-[320px] overflow-hidden rounded-xl border border-border bg-card p-2"><WidgetPreview widget={insight.widget!} page={NO_FILTERS} isSeen width={302} height={150} /></div>}
         </li>
     );
 };
@@ -91,11 +96,11 @@ export const InsightHubView: FC = () => {
 
     return (
         <div className="h-full flex flex-col bg-background">
-            <ViewHeader icon={<Lightbulb size={24} />} title="Find what changed">
+            <ViewHeader title="Find what changed">
                 <DatasetSelector />
             </ViewHeader>
             <div className="flex-1 overflow-y-auto px-6 py-4">
-                <div className="max-w-3xl mx-auto">
+                <div className="mx-auto max-w-4xl">
                     <div className="flex items-center justify-between gap-2">
                         <SegmentedControl label="Show" value={tab} onChange={setTab} options={[{ value: 'all', label: 'All', count: all.length }, { value: 'saved', label: 'Saved', count: saved.length }]} />
                         {isAiReady && activeDataset && broken.length === 0 && <Button size="sm" variant="secondary" onClick={() => void generateNewInsights()}>Ask AI for more</Button>}

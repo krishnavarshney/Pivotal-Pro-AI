@@ -16,7 +16,7 @@ export const ColourRules: FC<{ widget: WidgetState; onChange: (rules: ColourRule
 
     return (
         <section className="space-y-3 border-t border-border pt-4">
-            <h3 className="text-base font-semibold text-foreground">Colour rules</h3>
+            <h3 className="text-base font-semibold text-foreground">Color rules</h3>
             {fields.length === 0 ? <p className="text-sm text-muted-foreground">Add a number to Values first.</p> : <>
                 {rules.map((rule, i) => {
                     const hasValue = RULE_KINDS.find(({ kind }) => kind === rule.kind)!.hasValue;
@@ -34,7 +34,7 @@ export const ColourRules: FC<{ widget: WidgetState; onChange: (rules: ColourRule
                                     {RULE_KINDS.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
                                 </select>
                                 {hasValue && <NumberInput label="Limit" value={Number.isFinite(rule.value) ? rule.value : undefined} onChange={value => update(rule.id, { value: value ?? NaN })} className={cn(inputClasses, 'w-24 flex-shrink-0')} />}
-                                <select aria-label="Colour" value={rule.tone} onChange={event => update(rule.id, { tone: event.target.value as RuleTone })} className={cn(inputClasses, 'w-28 flex-shrink-0')}>
+                                <select aria-label="Color" value={rule.tone} onChange={event => update(rule.id, { tone: event.target.value as RuleTone })} className={cn(inputClasses, 'w-28 flex-shrink-0')}>
                                     {Object.entries(TONES).map(([tone, { label, mark }]) => <option key={tone} value={tone}>{rule.kind === 'scale' ? label : `${mark} ${label}`}</option>)}
                                 </select>
                             </div>

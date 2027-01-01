@@ -27,7 +27,8 @@ export const FirstSteps: FC = () => {
     const { isCollapsed, setMobileOpen } = useSidebar();
     // Remembered, because a step stays done when its filter is cleared or its page deleted
     const [{ done, isHidden }, setSaved] = usePreference<{ done: string[]; isHidden: boolean }>(`first-steps-${user?.id}`, { done: [], isHidden: false });
-    const [isOpen, setIsOpen] = useState(true);
+
+    const [choice, setIsOpen] = useState<boolean>();
 
     const pages = workspaces.flatMap(workspace => workspace.pages);
     const page = activePage?.widgets.length ? activePage : pages.find(({ widgets }) => widgets.length > 0);
@@ -51,16 +52,20 @@ export const FirstSteps: FC = () => {
 
     if (isCollapsed || isHidden || hadAll || isWorkspacesLoading) return null;
     const isComplete = reached.length === steps.length;
+    // Once there is a page the list has done its main job and makes room
+    const isOpen = choice ?? page === undefined;
+    const next = steps.find(step => !reached.includes(step.id));
     return (
         <section aria-label="First steps" className="mb-3 rounded-xl border border-border bg-card">
-            <div className="flex items-center gap-1 p-1">
-                <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-medium hover:bg-accent">
+            <div className="flex items-center p-1">
+                {/* Closed, the line is the next step itself and not a riddle about what opens */}
+                <button type="button" onClick={() => { if (isOpen || !next) return setIsOpen(!isOpen); setMobileOpen(false); next.go(); }} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-medium hover:bg-accent">
                     <Ring share={reached.length / steps.length} />
-                    <span className="flex-1 truncate">{isComplete ? 'All steps done' : 'First steps'}</span>
-                    <span className="text-xs tabular-nums text-muted-foreground">{reached.length} of {steps.length}</span>
-                    <ChevronDown size={14} aria-hidden="true" className={cn('text-muted-foreground transition-transform', !isOpen && '-rotate-90')} />
+                    <span className="flex-1 truncate">{isComplete ? 'All steps done' : isOpen || !next ? 'First steps' : next.label}</span>
+                    <span className={cn('text-xs tabular-nums text-muted-foreground', !isOpen && 'sr-only')}>{reached.length} of {steps.length}</span>
                 </button>
-                <button type="button" aria-label="Hide first steps" onClick={() => setSaved(saved => ({ ...saved, isHidden: true }))} className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={14} /></button>
+                <button type="button" aria-expanded={isOpen} aria-label="Show all first steps" onClick={() => setIsOpen(!isOpen)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><ChevronDown size={14} aria-hidden="true" className={cn('transition-transform', !isOpen && '-rotate-90')} /></button>
+                <button type="button" aria-label="Hide first steps" onClick={() => setSaved(saved => ({ ...saved, isHidden: true }))} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={14} /></button>
             </div>
             {isOpen && (
                 <ol className="px-1 pb-1">

@@ -1,6 +1,5 @@
 import { notificationService } from '../../services/notificationService';
 import React, { useState } from 'react';
-import { Puzzle as PuzzlePiece } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DashboardPage } from '../../utils/types';
 import { Button } from '../ui/Button';
@@ -32,25 +31,27 @@ export const CreateTemplateModal: React.FC<{
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><PuzzlePiece size={20}/> Save page as template</DialogTitle>
-                    <DialogDescription>Create a reusable template from the current page's layout and widget configuration.</DialogDescription>
+                    <DialogTitle>Save page as template</DialogTitle>
+                    <DialogDescription>Use this layout again, with other data.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">
+                    <label className="block space-y-1.5 text-sm font-medium"><span>Name</span>
                     <input
                         type="text"
-                        placeholder="Template name"
+                        placeholder="Such as Monthly report"
                         value={name}
                         onChange={e => setName(e.target.value)}
                         className={inputClasses}
                         autoFocus
-                    />
+                    /></label>
+                    <label className="block space-y-1.5 text-sm font-medium"><span>Description</span>
                     <textarea
-                        placeholder="Description"
+                        placeholder="What it is good for"
                         value={description}
                         onChange={e => setDescription(e.target.value)}
                         className={textareaClasses}
                         rows={3}
-                    />
+                    /></label>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>

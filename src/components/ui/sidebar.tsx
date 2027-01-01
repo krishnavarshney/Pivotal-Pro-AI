@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "motion/react"
 import { cn } from "./utils"
 import { useEscape } from "../../hooks/useLayer"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
-import { PanelRightClose, PanelRightOpen, X } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 
 // --- Context ---
 type SidebarContextProps = {
@@ -84,7 +84,7 @@ export const SidebarCollapseButton = () => {
     }
     return (
         <button onClick={() => setCollapsed(!isCollapsed)} aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground">
-            {isCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+            {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
         </button>
     )
 }
@@ -94,8 +94,8 @@ export const Sidebar = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>
         const { isCollapsed, isMobile, isMobileOpen, dismissMobile } = useSidebar();
         useEscape(isMobile && isMobileOpen, dismissMobile);
         const MotionDiv = motion.div as any;
-        const SIDEBAR_WIDTH = "18rem";
-        const SIDEBAR_COLLAPSED_WIDTH = "5rem";
+        const SIDEBAR_WIDTH = "16rem";
+        const SIDEBAR_COLLAPSED_WIDTH = "4.5rem";
 
         if (isMobile) {
             return (
@@ -116,7 +116,7 @@ export const Sidebar = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>
                                 animate={{ x: 0 }}
                                 exit={{ x: "-100%" }}
                                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                                className={cn("fixed top-0 left-0 z-50 h-full flex flex-col bg-background border-r border-border shadow-xl", className)}
+                                className={cn("fixed top-0 left-0 ink z-50 h-full flex flex-col shadow-xl", className)}
                                 style={{ width: SIDEBAR_WIDTH }}
                                 {...props}
                             >
@@ -133,7 +133,7 @@ export const Sidebar = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>
                 ref={ref}
                 animate={{ width: isCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className={cn("h-full bg-background border-r border-border flex flex-col flex-shrink-0", className)}
+                className={cn("ink h-full flex flex-col flex-shrink-0", className)}
                 {...props}
             >
                 {children}
@@ -144,7 +144,7 @@ export const Sidebar = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>
 Sidebar.displayName = "Sidebar";
 
 export const SidebarHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-    ({ className, ...props }, ref) => <div ref={ref} className={cn("flex min-h-[65px] items-center flex-shrink-0", className)} {...props} />
+    ({ className, ...props }, ref) => <div ref={ref} className={cn("flex min-h-16 items-center flex-shrink-0", className)} {...props} />
 );
 SidebarHeader.displayName = "SidebarHeader";
 
@@ -166,10 +166,10 @@ export const SidebarTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes
             <button
                 ref={ref}
                 onClick={event => { mobileTriggerRef.current = event.currentTarget; setMobileOpen(true); }}
-                className={cn("p-2 rounded-md hover:bg-accent", className)}
+                className={cn("-ml-2 rounded-lg p-2.5 hover:bg-accent", className)}
                 {...props}
             >
-                <PanelRightOpen size={24} />
+                <Menu size={20} />
                 <span className="sr-only">Open sidebar</span>
             </button>
         )
