@@ -387,11 +387,11 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                 <input type="text" value={story.title} onChange={e => updateStory(s => ({...s, title: e.target.value}))} className={cn(inputClasses, 'h-9 text-lg font-bold bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0')} />
                 <div className="flex-grow"></div>
                 <Button variant="outline" onClick={handleBack}><ArrowLeft size={16}/> Back</Button>
-                <Button onClick={() => void handleSave()} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save & close'}</Button>
+                <Button data-help="save-story" onClick={() => void handleSave()} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save & close'}</Button>
             </ViewHeader>
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-[280px,1fr,350px] min-h-0">
                 <aside className="border-r border-border flex flex-col p-4 gap-4">
-                    <Popover isOpen={isNewSlideMenuOpen} onClose={() => setIsNewSlideMenuOpen(false)} trigger={<Button className="w-full" onClick={() => setIsNewSlideMenuOpen(true)}><Plus/>Add slide</Button>} contentClassName="w-72 p-2">{({close}) => <NewSlideMenu onSelect={type => {addStoryPage(type); close();}} />}</Popover>
+                    <Popover isOpen={isNewSlideMenuOpen} onClose={() => setIsNewSlideMenuOpen(false)} trigger={<Button data-help="add-slide" className="w-full" onClick={() => setIsNewSlideMenuOpen(true)}><Plus/>Add slide</Button>} contentClassName="w-72 p-2">{({close}) => <NewSlideMenu onSelect={type => {addStoryPage(type); close();}} />}</Popover>
                     <div className="flex-grow overflow-y-auto space-y-2 -mr-2 pr-2">
                         <MotionReorder.Group axis="y" values={story.pages} onReorder={(pages: any) => updateStory(s => ({...s, pages}))} className="space-y-2">
                             {story.pages.map((page, index) => (
@@ -432,7 +432,7 @@ const EmptyState: FC = () => {
                     <h2 className="max-w-[14ch] font-display text-4xl font-bold leading-[1.08] text-foreground lg:text-5xl">Present your charts as a story</h2>
                     <p className="mt-4 max-w-md text-muted-foreground">Put your widgets on slides, write down what each one shows, and present them full screen. You can save the story as PowerPoint too.</p>
                     <div className="mt-7 flex flex-wrap gap-3">
-                        <Button size="lg" onClick={handleNewStory}><Plus size={18} /> New story</Button>
+                        <Button data-help="new-story" size="lg" onClick={handleNewStory}><Plus size={18} /> New story</Button>
                         {isAiReady && <Button size="lg" variant="outline" onClick={openGenerateStoryModal}><Sparkle size={18} /> Generate with AI</Button>}
                     </div>
                 </div>
@@ -474,7 +474,7 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
         <div className="h-full flex flex-col">
             <ViewHeader title="Stories">
                 {isAiReady && <Button variant="outline" onClick={openGenerateStoryModal}><Sparkle size={16}/> Generate with AI</Button>}
-                <Button onClick={handleNewStory}><Plus size={16} /> New story</Button>
+                <Button data-help="new-story" onClick={handleNewStory}><Plus size={16} /> New story</Button>
             </ViewHeader>
             <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -486,9 +486,9 @@ const StoryListView: FC<{ onEdit: (story: Story) => void, onPresent: (story: Sto
                                  <p className="text-xs text-muted-foreground mt-4">{story.pages.length} {story.pages.length === 1 ? 'slide' : 'slides'}</p>
                              </div>
                              <div className="p-3 border-t border-border flex items-center justify-between">
-                                 <Button variant="default" size="sm" onClick={() => onPresent(story)}><Presentation size={14}/> Present</Button>
+                                 <Button data-help="present" variant="default" size="sm" onClick={() => onPresent(story)}><Presentation size={14}/> Present</Button>
                                  <div className="flex items-center">
-                                     <Button variant="ghost" size="icon" title="Save as PowerPoint" aria-label={`Save ${story.title} as PowerPoint`} className="mr-1 h-8 w-8" disabled={story.pages.length === 0} onClick={() => void exportStory(story)}><Download size={14}/></Button>
+                                     <Button data-help="powerpoint" variant="ghost" size="icon" title="Save as PowerPoint" aria-label={`Save ${story.title} as PowerPoint`} className="mr-1 h-8 w-8" disabled={story.pages.length === 0} onClick={() => void exportStory(story)}><Download size={14}/></Button>
                                      <Button variant="secondary" size="sm" onClick={() => onEdit(story)}><Pencil size={14}/> Edit</Button>
                                      <Button variant="ghost" size="icon" aria-label="Delete story" className="h-8 w-8 ml-1" onClick={() => openConfirmationModal({title:"Delete story?", message:`Are you sure you want to delete "${story.title}"?`, onConfirm:() => removeStory(story.id) })}><Trash size={14}/></Button>
                                  </div>

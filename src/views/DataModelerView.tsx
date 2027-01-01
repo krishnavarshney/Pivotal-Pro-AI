@@ -282,7 +282,7 @@ export const DataModelerView: FC = () => {
             {/* The canvas needs a mouse, so a phone gets the form as the whole screen */}
             {isMobile ? <JoinPanel {...joinPanel} className="flex-1" /> : <div className="flex-grow flex min-h-0">
                 <ModelerSidebar allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />
-                <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
+                <div ref={canvasRef} data-help="canvas" className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
                             <div className="rounded-lg bg-card"><EmptyState icon={<Share2 size={28} />} title="No sources on the canvas">Add two sources from the Sources list to see how they fit together.</EmptyState></div>

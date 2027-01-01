@@ -1,14 +1,13 @@
 import { FC, useState } from 'react';
-import { ChevronDown, Eye, Pencil, MessageSquare, Info } from 'lucide-react';
+import { ChevronDown, Eye, Pencil, MessageSquare, CircleHelp } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Popover } from '../ui/Popover';
 import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
-import { Checkbox } from '../ui/Checkbox';
 import { cn } from '../ui/utils';
 
 export const DashboardModeSwitcher: FC = () => {
-    const { dashboardMode, setDashboardMode, isHelpModeActive, toggleHelpMode } = useDashboard();
+    const { dashboardMode, setDashboardMode, toggleHelpMode } = useDashboard();
     const [isOpen, setIsOpen] = useState(false);
 
     const modes = [
@@ -18,7 +17,6 @@ export const DashboardModeSwitcher: FC = () => {
     ];
 
     const activeMode = modes.find(m => m.id === dashboardMode) || modes[0];
-    const isSpecialModeActive = isHelpModeActive;
 
     return (
         <Popover
@@ -26,11 +24,8 @@ export const DashboardModeSwitcher: FC = () => {
             onClose={() => setIsOpen(false)}
             trigger={
                 <Tooltip content="Page mode" placement="bottom">
-                    <Button variant={dashboardMode === 'view' ? 'outline' : 'default'} onClick={() => setIsOpen(true)} className="h-9 gap-1.5 px-2.5" aria-label="Change page mode" aria-description={activeMode.short}>
-                        <span className="relative">
-                            {activeMode.icon}
-                            {isSpecialModeActive && <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
-                        </span>
+                    <Button data-help="mode" variant={dashboardMode === 'view' ? 'outline' : 'default'} onClick={() => setIsOpen(true)} className="h-9 gap-1.5 px-2.5" aria-label="Change page mode" aria-description={activeMode.short}>
+                        {activeMode.icon}
                         <span className="max-lg:hidden">{activeMode.short}</span> <ChevronDown size={14} className="max-sm:hidden" />
                     </Button>
                 </Tooltip>
@@ -51,16 +46,13 @@ export const DashboardModeSwitcher: FC = () => {
                         </button>
                     ))}
                     <div className="h-px bg-border my-1" />
-                    <label className="w-full text-left p-2 rounded text-sm hover:bg-accent flex items-center justify-between cursor-pointer">
-                        <div className="flex items-start gap-3">
-                            <div className="mt-0.5"><Info size={16}/></div>
-                            <div>
-                                <p className="font-medium">Help mode</p>
-                                <p className="text-xs text-muted-foreground">Display helpful tooltips.</p>
-                            </div>
+                    <button onClick={() => { close(); toggleHelpMode(); }} className="w-full text-left p-2 rounded text-sm hover:bg-accent flex items-start gap-3">
+                        <div className="mt-0.5"><CircleHelp size={16}/></div>
+                        <div>
+                            <p className="font-medium">Help mode</p>
+                            <p className="text-xs text-muted-foreground">See what each part of this page does.</p>
                         </div>
-                        <Checkbox checked={isHelpModeActive} onCheckedChange={() => { toggleHelpMode(); close(); }} />
-                    </label>
+                    </button>
                 </div>
             )}
         </Popover>

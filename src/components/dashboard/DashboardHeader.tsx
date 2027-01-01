@@ -51,6 +51,7 @@ const OwnHeader: FC = () => {
             {/* Center: Command Palette */}
             <div className="hidden md:flex flex-shrink-0">
                 <button 
+                    data-help="search"
                     onClick={openCommandPalette}
                     className="h-9 px-3 flex items-center gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -64,7 +65,7 @@ const OwnHeader: FC = () => {
             <div className="flex items-center justify-end gap-1 flex-shrink-0">
                  <div className="hidden lg:flex items-center gap-1 mr-3">
                     <Tooltip content="Undo">
-                        <Button variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-9 w-9">
+                        <Button data-help="undo" variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-9 w-9">
                             <Undo2 size={16}/>
                         </Button>
                     </Tooltip>

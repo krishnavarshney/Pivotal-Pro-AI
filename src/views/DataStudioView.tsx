@@ -182,7 +182,7 @@ const StudioSidebar: React.FC<{
     );
 
     return (
-        <div className="h-full lg:border-r border-border flex flex-col overflow-hidden">
+        <div data-help="steps" className="h-full lg:border-r border-border flex flex-col overflow-hidden">
             <div className="flex border-b border-border flex-shrink-0">
                 {tabButton('steps', <><List size={16}/> Steps</>)}
                 {tabButton('fields', <><ColumnsIcon size={16}/> Fields</>)}
@@ -233,7 +233,7 @@ const StudioSidebar: React.FC<{
                     </Button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'formula')}><Calculator/> Calculated field</Button>
+                    <Button data-help="calculate" variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'formula')}><Calculator/> Calculated field</Button>
                     <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Group values</Button>
                     <Button variant="outline" onClick={props.onFilterRows}><ListFilter/> Filter rows</Button>
                     <Button variant="outline" onClick={props.onMerge}><ArrowLeftRight/> Merge columns</Button>

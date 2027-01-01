@@ -22,6 +22,7 @@ export const FloatingActionButton: FC = () => {
                 >
                     <Tooltip content="New widget" placement="left">
                         <Button
+                            data-help="new-widget"
                             onClick={() => openWidgetEditorModal()}
                             aria-label="New widget"
                             className="h-14 w-14 rounded-full shadow-lg"

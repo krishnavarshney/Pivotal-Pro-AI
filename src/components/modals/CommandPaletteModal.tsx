@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, FC } from 'react';
 import * as _ from 'lodash-es';
 import { 
     Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Palette,
-    Home, Pencil, Upload, BrainCircuit, MessageSquare, ShieldCheck
+    Home, Pencil, Upload, BrainCircuit, MessageSquare, ShieldCheck, CircleHelp
 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -40,6 +40,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
         openParameterModal,
         openChatModal,
         isAiReady,
+        toggleHelpMode,
     } = useDashboard();
     const { user } = useAuth();
     
@@ -111,6 +112,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
             ...(user?.role === 'ADMIN' ? [
                 { id: 'view-admin', category: 'Navigation', title: 'Admin', description: 'Users, keys and the log.', icon: <ShieldCheck />, action: () => setView('admin') },
             ] satisfies SearchableItem[] : []),
+            { id: 'view-help', category: 'Navigation', title: 'Help', description: 'See what each part of this screen does.', icon: <CircleHelp />, action: toggleHelpMode },
             { id: 'view-settings', category: 'Navigation', title: 'Settings', description: 'Your profile, theme and defaults.', icon: <Settings />, action: () => setView('settings') },
         ];
         

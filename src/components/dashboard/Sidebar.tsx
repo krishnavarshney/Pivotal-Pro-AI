@@ -1,6 +1,6 @@
 import { useMemo, useState, ReactNode, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Plus, Database, Home, BookOpen, Settings, MessageSquare, BrainCircuit, Lightbulb, ChevronsUpDown, LogOut, ShieldCheck, BarChart3 } from 'lucide-react';
+import { Plus, Database, Home, BookOpen, Settings, MessageSquare, BrainCircuit, Lightbulb, ChevronsUpDown, LogOut, ShieldCheck, BarChart3, CircleHelp } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
 import { Popover } from '../ui/Popover';
@@ -78,6 +78,7 @@ const NavItem: FC<{ icon: ReactNode; label: string; isActive?: boolean; disabled
          <button
             onClick={onClick}
             disabled={disabled}
+            data-help={label}
             aria-label={isCollapsed ? label : undefined}
             aria-current={isActive ? 'page' : undefined}
             className={cn(
@@ -137,9 +138,10 @@ const SidebarInternalContent: FC = () => {
         openAddDataSourceModal,
         isAiReady,
         signOut,
+        toggleHelpMode,
     } = useDashboard();
     const { user } = useAuth();
-    const { isCollapsed, setMobileOpen } = useSidebar();
+    const { isCollapsed, isMobile, setMobileOpen, dismissMobile } = useSidebar();
     
     const activeWorkspace = useMemo(() => {
         return workspaces.find(ws => ws.pages.some(p => p.id === activePage?.id)) ?? workspaces[0];
@@ -190,6 +192,10 @@ const SidebarInternalContent: FC = () => {
                 </Group>
                 <Group title="Present">
                     <NavItem icon={<BookOpen size={18} />} label="Stories" onClick={() => handleNavigation('stories')} disabled={dataSources.size === 0} isActive={currentView === 'stories'} />
+                </Group>
+                <Group>
+                    {/* On a phone this button goes away with the menu, so the focus goes back to the one that opened it */}
+                    <NavItem icon={<CircleHelp size={18} />} label="Help" onClick={() => { if (isMobile) dismissMobile(); toggleHelpMode(); }} />
                 </Group>
                 {user?.role === 'ADMIN' && (
                     <Group>

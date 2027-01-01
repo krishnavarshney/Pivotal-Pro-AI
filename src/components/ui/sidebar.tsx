@@ -165,6 +165,7 @@ export const SidebarTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes
         return (
             <button
                 ref={ref}
+                data-help="menu"
                 onClick={event => { mobileTriggerRef.current = event.currentTarget; setMobileOpen(true); }}
                 className={cn("-ml-2 rounded-lg p-2.5 hover:bg-accent", className)}
                 {...props}
