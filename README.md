@@ -8,16 +8,16 @@
 
 Upload a file. Get a page of charts. See what changed, and where.
 
-![React 19](https://img.shields.io/badge/React-19-0f6b4f?style=flat-square&logo=react&logoColor=white)
-![TypeScript 5](https://img.shields.io/badge/TypeScript-5-0f6b4f?style=flat-square&logo=typescript&logoColor=white)
-![NestJS 11](https://img.shields.io/badge/NestJS-11-0f6b4f?style=flat-square&logo=nestjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0f6b4f?style=flat-square&logo=postgresql&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-2450e6?style=flat-square&logo=react&logoColor=white)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-2450e6?style=flat-square&logo=typescript&logoColor=white)
+![NestJS 11](https://img.shields.io/badge/NestJS-11-2450e6?style=flat-square&logo=nestjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-2450e6?style=flat-square&logo=postgresql&logoColor=white)
 
 [Website](https://krishnavarshney.github.io/Pivotal-Pro-AI/) · [Quick start](#quick-start) · [Features](#features) · [Publish it for free](#publish-it-for-free) · [Known limits](#known-limits)
 
 <a href="brag-output/brag.mp4"><img src="docs/images/film.gif" width="100%" alt="Short film: coffee sales crash in December, the file is uploaded, a click filters the page, and the app names the South region as the reason"></a>
 
-<sub><a href="brag-output/brag.mp4">Watch the full film with sound</a> (46 seconds)</sub>
+<sub><a href="brag-output/brag.mp4">Watch the film with sound</a> (1 minute) · <a href="brag-output/tour.mp4">See the app in use</a> (3 minutes)</sub>
 
 </div>
 
@@ -29,65 +29,96 @@ Pivotal Pro AI is for one person or a small group. It goes from file to charts, 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard.png" alt="A page made from a coffee sales file: two number cards with the change in December, revenue by month, revenue by channel and units by region">
+  <img src="docs/images/dashboard.png" alt="A page made from a coffee sales file: two number cards with the change in December, revenue by month and region, revenue by channel, units by region and revenue by product">
 </picture>
+
+This page came from one upload. The app reads the columns and picks charts that suit them: an area for months, a ring for shares, bars for a ranking, tiles for products.
+
+## See it in use
+
+<a href="brag-output/tour.mp4"><img src="docs/images/tour.gif" width="100%" alt="Screen recording: a click on South filters the page, then a new chart is built by ticking three fields and turned into a heatmap and a Sankey"></a>
+
+<sub><a href="brag-output/tour.mp4">Watch the whole walkthrough with captions and music</a> (3 minutes): upload, filter, explain, build, clean, join, predict, present, share and update.</sub>
 
 ## Features
 
-### Click a bar, the whole page follows
+[Find the reason](#find-the-reason) · [Build](#build-your-own-charts) · [Bring and clean data](#bring-your-data-and-clean-it) · [Predict and present](#predict-and-present) · [Share and keep](#share-it-keep-it)
 
-Click South and every other chart shows South only. The chart you clicked keeps all its bars, so you still see the comparison. Click again to undo.
+### Find the reason
+
+**Click, and the whole page follows.** Click South and every other chart shows South only. Bars, slices, tiles and table rows all work. The chart you clicked keeps everything and fades the rest, so you still see the comparison. South keeps its colour. Click again to undo.
 
 ![South is selected, and the cards and charts show only South](docs/images/click-to-filter.png)
 
-### Find what changed
+**Explain the change.** Pick it on a number or a month. It splits the difference by every category, shows which group moved most, then goes one level deeper. No AI.
 
-Big changes, groups that make up much of a total, unusual values and numbers that move together. Each finding comes with its numbers and can become a chart.
+![Revenue went down by 15,285 from November to December. South is -15,803, the other three regions hardly moved](docs/images/explain.png)
+
+**Find what changed.** It looks through the whole file for you: big changes, groups that make up much of a total, unusual values and numbers that move together. Each finding comes with its numbers and can become a chart.
 
 ![A list of findings. The second says revenue fell 36% and that South fell most, from 19,436 to 3,633](docs/images/find-what-changed.png)
 
-### 18 chart types
+### Build your own charts
 
-Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, dual axis, box plot, Sankey, slope, calendar, ridgeline and waffle. Plus pivot tables, number cards and filter controls.
+**Tick the fields, and the chart builds itself.** Change its shape with one click. Running totals, change from the month or year before, moving averages, ranks and goals are in the same window.
 
-![Twelve charts made from the same file](docs/images/charts.png)
+![The chart editor. Product, Channel and Revenue are ticked, and a bar chart is ready](docs/images/editor.png)
 
-### And the rest of the work
+**18 chart types.** Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, dual axis, box plot, Sankey, slope, calendar, ridgeline and waffle. Plus pivot tables, number cards and filter controls.
+
+![Eighteen charts made from the same file](docs/images/charts.png)
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/pivot.png" alt="Pivot table by region, product and channel"><br><b>Pivot tables</b><br>Rows, columns, subtotals and grand totals. Open and close groups.</td>
-<td width="50%" valign="top"><img src="docs/images/join.png" alt="Two files joined on Region"><br><b>Joins</b><br>Connect two files by a column. Repeated rows do not inflate your totals.</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean and map</b><br>Clean columns, take out rows that do not belong, add calculated fields, sort values into your own groups.</td>
-<td valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/images/story.png" alt="A slide called South is the reason, with a chart"><br><b>Stories</b><br>Slides with your charts on them. Present in the browser, or save as PowerPoint with charts you can edit there.</td>
-<td valign="top" align="center"><img src="docs/images/phone.png" width="200" alt="The same page on a phone"><br><b>On your phone</b><br>Pages work on small screens, in light and dark.</td>
+<td width="50%" valign="top"><img src="docs/images/pivot.png" alt="Pivot table by region, product and channel, with subtotals"><br><b>Pivot tables</b><br>Rows, columns, subtotals and grand totals. Open and close groups. Colour rules for cells.</td>
+<td width="50%" valign="top"><img src="docs/images/notes.png" alt="A note on December 2025 that says South fell 81%"><br><b>Notes and colours</b><br>Write down what happened, on the month where it happened. Give each name its own colour.</td>
 </tr>
 </table>
 
-### Next month, the same page
+### Bring your data, and clean it
 
-Give a source its newer file. It adds the new rows or replaces the old ones, skips rows you already have, and your pages stay as they are. Then it says what is new, and one click takes it back.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/add-data.png" alt="Add data: a file, a Google Sheet or a REST API"><br><b>Files, Google Sheets, web addresses</b><br>CSV, TSV, Excel and JSON. A shared Google Sheet by its link. A public API that answers with JSON or CSV, read page by page, and refreshed on a schedule while the app is open.</td>
+<td width="50%" valign="top"><img src="docs/images/months-to-rows.png" alt="Twelve month columns become a date column and a value column"><br><b>Month columns into rows</b><br>Many spreadsheets have a column per month, and no chart can use that. The app spots it and turns them into rows with one click.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean, group, calculate</b><br>Cleaning suggestions with before and after. Sort values into your own groups. Write formulas, also with totals per group.</td>
+<td valign="top"><img src="docs/images/join.png" alt="Two files joined on Region, with the number of rows that match"><br><b>Joins</b><br>Connect two files by a column. You see how many rows match before you trust the result, and repeated rows do not inflate your totals.</td>
+</tr>
+</table>
 
-### Why did it change?
+**Next month, the same page.** Give a source its newer file. It adds the new rows or replaces the old ones, skips rows you already have, and your pages stay as they are. Then it says what is new, and one click takes it back.
 
-Pick "Explain the change" on a number or a month. It splits the difference by every category and shows which group moved most, then goes one level deeper. No AI.
+![After adding January: 215 more rows, revenue up from 423,639 to 465,582](docs/images/what-is-new.png)
 
-### Share a page
+### Predict and present
 
-A link opens a copy of the page for anyone, without an account. They can filter it and change nothing. You see first which columns go along. The link ends on its date, or when you stop it.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
+<td width="50%" valign="top"><img src="docs/images/story.png" alt="A slide called South is the reason, with a chart"><br><b>Stories</b><br>Slides with your charts on them. Present in the browser, or save as PowerPoint with charts you can edit there.</td>
+</tr>
+</table>
+
+### Share it, keep it
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/share.png" alt="The share window lists the columns that everyone with the link can get"><br><b>Share a page</b><br>A link opens a copy of the page for anyone, without an account. They can filter it and change nothing. You see first which columns go along. The link ends on its date, or when you stop it.</td>
+<td width="50%" valign="top" align="center"><img src="docs/images/shared-phone.png" width="210" alt="The shared page on a phone"><br><b>On their phone</b><br>This is what they get. Your own pages work on a phone too.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/images/views.png" alt="The views menu with two saved views, Espresso Blend and Only South"><br><b>Views</b><br>Save the filters of a page and go back to them with one click. Export views to a file and import them elsewhere.</td>
+<td valign="top"><img src="docs/images/all-pages.png" alt="All pages, each with a small picture of its real charts"><br><b>All your pages, and a backup</b><br>Each page shows a small picture of what is on it. Pages move between accounts as a file. One backup holds pages, views, data, cleaning steps and stories. Keys are never in it.</td>
+</tr>
+</table>
 
 **Try it without an account.** The trial keeps its work in the browser and sends none of it anywhere. An account takes over what you made.
 
-### Keep it, move it
+![The sign-in page](docs/images/sign-in.png)
 
-Save the filters of a page as a view and go back to it with one click. Views and whole pages export to a file and open in another account. A backup holds everything: pages, views, data, cleaning steps and stories. Keys are never in it.
-
-**Also included:** Google Sheets by link, month columns turned into rows, totals per group in formulas, notes and colours on a chart, running totals, change from the month or year before, moving averages and ranks, goals on charts and cards, colour rules in tables, cleaning suggestions with before and after, Excel files with real numbers, dates and subtotals, CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, PDF export, and three themes or your own colours.
+**Also included:** Excel files with real numbers, dates and subtotals, PDF export, page templates that say how many charts fit your data, a summary after every upload, comments, light and dark, and three themes or your own colours.
 
 **AI is optional.** Chat, suggested charts and written summaries work with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer. Until one is set up, the app shows "Connect AI" instead of its AI buttons.
 
