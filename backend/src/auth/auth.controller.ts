@@ -19,6 +19,8 @@ import {
   AuthRegisterDto,
   ChangePasswordDto,
   CompleteProfileDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
   SendOtpDto,
   UpdateProfileDto,
   VerifyOtpDto,
@@ -75,8 +77,53 @@ export class AuthController {
   async changePassword(
     @UserId() userId: string,
     @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    await this.authService.changePassword(userId, dto);
+    this.startSession(
+      req,
+      res,
+      await this.authService.changePassword(userId, dto),
+    );
+    return { message: 'Password changed' };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  @Post('sign-out-others')
+  async signOutOthers(
+    @UserId() userId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.startSession(req, res, await this.authService.signOutOthers(userId));
+    return { message: 'Other devices are signed out' };
+  }
+
+  // Every email counts against a small free quota
+  @Throttle({ default: { limit: 3, ttl: 10 * 60_000 } })
+  @HttpCode(200)
+  @Post('forgot-password')
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    this.authService.sendResetLink(dto.email);
+    return {
+      message: 'If this address has an account, an email is on its way',
+    };
+  }
+
+  @AuthThrottle()
+  @HttpCode(200)
+  @Post('reset-password')
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.startSession(
+      req,
+      res,
+      await this.authService.resetPassword(dto.token, dto.password),
+    );
     return { message: 'Password changed' };
   }
 

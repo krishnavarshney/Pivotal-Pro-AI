@@ -38,6 +38,8 @@ jest.mock('../src/proxy/safe-fetch', () => {
 
 import { AiService } from '../src/ai/ai.service';
 import { AppModule } from '../src/app.module';
+import { AuthService } from '../src/auth/auth.service';
+import { MailService } from '../src/auth/mail.service';
 import { configureApp } from '../src/app.setup';
 import { DataSourcesService } from '../src/data-sources/data-sources.service';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -226,6 +228,158 @@ describe('API', () => {
         complete(cookie, 'sam2@example.com'),
       ]);
       expect(results.map((res) => res.status).sort()).toEqual([200, 403]);
+    });
+  });
+
+  describe('passwords and sessions', () => {
+    const reset = (token: string, password: string) =>
+      request(app.getHttpServer())
+        .post('/api/auth/reset-password')
+        .send({ token, password });
+    const logIn = async (password: string) => {
+      const agent = request.agent(app.getHttpServer());
+      await agent
+        .post('/api/auth/login')
+        .send({ email: 'rita@example.com', password })
+        .expect(200);
+      return agent;
+    };
+    let here: Agent;
+    let id: string;
+    beforeAll(async () => {
+      here = await signUp('rita');
+      id = (await here.get('/api/auth/profile')).body.id;
+    });
+    afterAll(() => prisma.user.delete({ where: { id } }));
+
+    it('signs out other devices, and a new password does too', async () => {
+      let other = await logIn('correct horse');
+      await here.post('/api/auth/sign-out-others').expect(200);
+      await other.get('/api/auth/profile').expect(401);
+      const profile = await here.get('/api/auth/profile').expect(200);
+      expect(profile.body).not.toHaveProperty('sessionVersion');
+
+      other = await logIn('correct horse');
+      await here
+        .post('/api/auth/password')
+        .send({
+          currentPassword: 'correct horse',
+          newPassword: 'second horse',
+        })
+        .expect(200);
+      await other.get('/api/auth/profile').expect(401);
+      await here.get('/api/auth/profile').expect(200);
+    });
+
+    it('resets with a link once, and the link is not a session', async () => {
+      const token = await app.get(AuthService).createResetToken(id);
+      await request(app.getHttpServer())
+        .get('/api/auth/profile')
+        .set('Cookie', `jwt=${token}`)
+        .expect(401);
+      await reset(token, 'short').expect(400);
+      const results = await Promise.all([
+        reset(token, 'third horse 1'),
+        reset(token, 'third horse 2'),
+      ]);
+      expect(results.map((res) => res.status).sort()).toEqual([200, 400]);
+      await here.get('/api/auth/profile').expect(401);
+
+      // Neither a session nor a link that is too old works as one
+      const jwt = app.get(JwtService);
+      await reset(jwt.sign({ sub: id, v: 3 }), 'fourth horse').expect(400);
+      const old = jwt.sign(
+        { sub: id, v: 3 },
+        { audience: 'password-reset', expiresIn: -1 },
+      );
+      await reset(old, 'fourth horse').expect(400);
+    });
+
+    it('sends the link to the address of the account, and answers the same for an unknown one', async () => {
+      const sent = jest
+        .spyOn(app.get(MailService), 'sendReset')
+        .mockResolvedValue();
+      const ask = (email: string) =>
+        request(app.getHttpServer())
+          .post('/api/auth/forgot-password')
+          .send({ email })
+          .expect(200);
+      const known = await ask('RITA@example.com');
+      const unknown = await ask('nobody@example.com');
+      expect(unknown.body).toEqual(known.body);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(sent.mock.calls.map(([to]) => to)).toEqual(['rita@example.com']);
+      await reset(sent.mock.calls[0][1], 'fifth horse').expect(200);
+      await logIn('fifth horse');
+      sent.mockRestore();
+    });
+  });
+
+  describe('sharing a page', () => {
+    const page = { name: 'Page 1', widgets: [] };
+    const url = `/api/pages/${pageId}/share`;
+    const share = (agent: Agent, days = 7, body = gz(page)) =>
+      agent
+        .put(`${url}?days=${days}`)
+        .set('Content-Type', 'application/gzip')
+        .send(body);
+    const visit = (token: string) =>
+      request(app.getHttpServer()).get(`/api/shared/${token}`);
+
+    it('can be read by anyone with the link until it is turned off', async () => {
+      expect((await alice.get(url).expect(200)).body.share).toBeNull();
+      const { token } = (await share(alice).expect(200)).body.share;
+      expect(token).toMatch(/^[\w-]{32}$/);
+      const res = await visit(token).expect(200);
+      expect(res.body).toEqual(page);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers['x-robots-tag']).toBe('noindex');
+
+      // Sharing again keeps the link
+      const changed = gz({ ...page, name: 'Changed' });
+      expect((await share(alice, 0, changed)).body.share).toMatchObject({
+        token,
+        expiresAt: null,
+      });
+      expect((await visit(token)).body.name).toBe('Changed');
+
+      await alice.delete(url).expect(204);
+      await visit(token).expect(404);
+    });
+
+    it('belongs to the owner of the page, and ends on time or with the account', async () => {
+      await mallory.get(url).expect(404);
+      await share(mallory).expect(404);
+      await mallory.delete(url).expect(404);
+      await request(app.getHttpServer()).get(url).expect(401);
+
+      const { token } = (await share(alice)).body.share;
+      const where = { email: 'alice@example.com' };
+      await prisma.user.update({ where, data: { suspended: true } });
+      await visit(token).expect(404);
+      await prisma.user.update({ where, data: { suspended: false } });
+      await visit(token).expect(200);
+      await prisma.pageShare.update({
+        where: { token },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      await visit(token).expect(404);
+      await alice.delete(url).expect(204);
+    });
+
+    it('refuses what is not a page or too large, and counts it as storage', async () => {
+      await share(alice, 7, gz([1])).expect(400);
+      await share(alice, 7, Buffer.from('no gzip')).expect(400);
+      await share(alice, -1).expect(400);
+      await share(alice, 7, randomBytes(3 * 1024 ** 2 + 1)).expect(413);
+      const noise = { text: randomBytes(300_000).toString('hex') };
+      const pages = async () =>
+        (await alice.get('/api/storage')).body.parts.pages as number;
+      const before = await pages();
+      await share(alice, 7, gz(noise)).expect(200);
+      expect((await pages()) - before).toBeGreaterThan(300_000);
+      await alice.delete(url).expect(204);
+      expect(await pages()).toBe(before);
     });
   });
 
@@ -1374,6 +1528,31 @@ describe('API', () => {
   describe('admin', () => {
     it('is closed to normal users', () =>
       alice.get('/api/admin/users').expect(403));
+
+    it('makes a link to reset a password, and writes it down', async () => {
+      const where = { email: 'mallory@example.com' };
+      const { id } = await prisma.user.findUniqueOrThrow({ where });
+      const url = `/api/admin/users/${id}/reset-link`;
+      await alice.post(url).expect(403);
+      await prisma.user.update({
+        where: { email: 'alice@example.com' },
+        data: { role: 'ADMIN' },
+      });
+      const { token } = (await alice.post(url).expect(201)).body;
+      await prisma.user.update({
+        where: { email: 'alice@example.com' },
+        data: { role: 'USER' },
+      });
+      expect(
+        await prisma.adminAudit.count({ where: { action: 'RESET_LINK' } }),
+      ).toBe(1);
+      // The same password, because later tests sign in with it
+      await mallory
+        .post('/api/auth/reset-password')
+        .send({ token, password: 'correct horse' })
+        .expect(200);
+      await prisma.adminAudit.deleteMany({ where: { action: 'RESET_LINK' } });
+    });
 
     it('suspends for real and can close sign-ups', async () => {
       const admin = request.agent(app.getHttpServer());

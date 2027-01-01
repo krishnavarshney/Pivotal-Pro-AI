@@ -108,6 +108,11 @@ export class AdminController {
     return this.admin.setSuspended(id, dto.suspended, adminId);
   }
 
+  @Post('users/:id/reset-link')
+  createResetLink(@Param('id') id: string, @UserId() adminId: string) {
+    return this.admin.createResetLink(id, adminId);
+  }
+
   @Get('audit')
   getAuditLogs(
     @Query('skip', ...page(0)) skip: number,

@@ -11,6 +11,7 @@ import { PagesModule } from './pages/pages.module';
 import { WidgetsModule } from './widgets/widgets.module';
 import { DataSourcesModule } from './data-sources/data-sources.module';
 import { AiModule } from './ai/ai.module';
+import { SharesModule } from './shares/shares.module';
 import { StoriesModule } from './stories/stories.module';
 import { AdminModule } from './admin/admin.module';
 import { ProxyController } from './proxy/proxy.controller';
@@ -31,6 +32,7 @@ import { HealthController } from './health/health.controller';
     DataSourcesModule,
     AiModule,
     StoriesModule,
+    SharesModule,
     AdminModule,
   ],
   controllers: [ProxyController, HealthController, StorageController],

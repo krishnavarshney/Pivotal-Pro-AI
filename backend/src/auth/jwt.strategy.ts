@@ -22,8 +22,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string }) {
-    const user = await this.prisma.user.findUnique({
+  async validate(payload: { sub: string; v?: number; aud?: string }) {
+    // A link to reset a password is signed too, and must not open the account
+    if (payload.aud) throw new UnauthorizedException();
+    const found = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       // Never select passwordHash or aiConfig: this object is returned by /auth/profile
       select: {
@@ -34,9 +36,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         suspended: true,
         createdAt: true,
+        sessionVersion: true,
       },
     });
-    if (!user || user.suspended) throw new UnauthorizedException();
+    if (!found) throw new UnauthorizedException();
+    const { sessionVersion, ...user } = found;
+    if (user.suspended || sessionVersion !== (payload.v ?? 0))
+      throw new UnauthorizedException();
     return user;
   }
 }
