@@ -122,3 +122,9 @@
 **A card about a field opens beside the list, after a pause.** Over the list it hid the names somebody was reading. On a touch screen it does not open, because a tap ticks the field. A popup that fails says so and can be closed: one error in a card once took the whole app down.
 
 **Predict answers at once, and keeps only what you save.** The screen used to ask for a model first and stay empty until a run, and every run was saved for good. Now it starts with a plain question and fields taken from the data, and the answer follows each change. The sentence on top says how far off it usually is next to guessing the average. Method names and the formula are under "How this was worked out". The stored model types keep their old names, because saved answers hold them.
+
+**Help is read, not hunted for.** Four dots on a dimmed page explained four things. Now "Help" in the sidebar goes through the screen you are on, one part at a time, and leaves out what is not there. The texts are in `helpSteps.ts`. A new or renamed part of a screen needs a look at them, because they promise what it does.
+
+**A chosen color fills, a readable one writes.** People can pick any primary color, also nearly black in dark mode. Buttons keep it as it is. Words, icons, lines and bars use `--primary-text`, which moves toward the text color until it reads. So `text-primary` is safe everywhere, and a bar without words on it is `bg-primary-mark`. The accent only tints the row that is pointed at.
+
+**On a phone, what came last lies on top.** A message used to cover the menu that was just opened. Now the menu covers the message, and the message waits with its time stopped, so "Undo" is still there when the menu closes.
