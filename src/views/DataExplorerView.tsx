@@ -56,9 +56,9 @@ const SchemaPanel: FC<{
     }, [fields, searchTerm]);
 
     return (
-    <aside aria-label="Columns" className="w-[260px] border-l border-border bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
+    <aside aria-label="Columns" className="w-[260px] max-lg:min-h-0 max-lg:w-full max-lg:flex-1 bg-card flex flex-col flex-shrink-0 z-10 border-r border-border max-lg:border-0">
         <div className="p-4 flex-shrink-0">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 max-lg:pr-10">
                 <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                     <List size={16} className="text-primary" />
                     Fields
@@ -118,7 +118,7 @@ const FiltersPanel: FC<{
 }> = ({ filters, onRemoveFilter, onEditFilter, onAddFilter }) => {
     const MotionDiv = motion.div as any;
     return (
-    <aside aria-label="Active filters" className="w-[260px] border-l border-border bg-card flex flex-col flex-shrink-0 z-10">
+    <aside aria-label="Active filters" className="w-[260px] max-lg:min-h-0 max-lg:w-full max-lg:flex-1 border-l border-border max-lg:border-0 bg-card flex flex-col flex-shrink-0 z-10">
         <div className="p-4 flex-shrink-0">
             <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Filter size={16} className="text-primary" />
@@ -132,7 +132,7 @@ const FiltersPanel: FC<{
                     <div onClick={() => onEditFilter(pill)} className="p-3 rounded-lg bg-secondary/50 cursor-pointer hover:bg-secondary transition-all group">
                         <div className="flex items-start justify-between">
                             <p className="font-semibold text-sm text-foreground">{pill.simpleName}</p>
-                            <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1.5 -m-0.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><X size={14}/></button>
+                            <button onClick={(e) => { e.stopPropagation(); onRemoveFilter(pill.id); }} className="p-1.5 -m-0.5 no-hover:-m-2 no-hover:p-3 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 transition-opacity" aria-label={`Remove filter on ${pill.simpleName}`}><X size={14}/></button>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground break-words">{describeFilter(pill)}</p>
                     </div>
@@ -253,7 +253,7 @@ export const DataExplorerView: FC = () => {
         <div className="flex flex-col h-full bg-background text-foreground">
             <DataTools>
                 <DatasetSelector />
-                <SearchField className="min-w-32 max-w-md flex-1" placeholder="Search all rows" value={searchTerm} onChange={setSearchTerm} />
+                <SearchField className="min-w-32 max-w-md flex-1 max-sm:order-last max-sm:basis-full" placeholder="Search all rows" value={searchTerm} onChange={setSearchTerm} />
                 {!isMobile && activeFilters.length === 0 && <Button data-help="add-filter" variant="outline" onClick={addFilter}><Filter size={16} /> Add filter</Button>}
                 {isMobile && (
                     <>

@@ -68,7 +68,7 @@ export const DataHeader: FC = () => {
                     );
                 })}
             </nav>
-            <div id={TOOLS} className="flex min-w-0 items-center gap-2 empty:hidden max-lg:w-full max-lg:py-2 lg:flex-1 lg:justify-end" />
+            <div id={TOOLS} className="flex min-w-0 items-center gap-2 empty:hidden max-sm:flex-wrap max-lg:w-full max-lg:py-2 lg:flex-1 lg:justify-end" />
         </header>
     );
 };

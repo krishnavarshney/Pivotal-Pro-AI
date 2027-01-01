@@ -165,10 +165,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             };
             setToastNotifications([newToast]);
             setAllNotifications(prev => [newToast, ...prev]);
-
-            setTimeout(() => {
-                setToastNotifications(prev => prev.filter(t => t.id !== newToast.id));
-            }, options.duration ?? 5000);
         });
     }, []);
 
