@@ -6,6 +6,7 @@ import { formatValue } from '../../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 import { MiniBarList, MiniBars } from './MiniBars';
 import { useDashboard } from '../../contexts/DashboardProvider';
+import { ErrorBoundary } from '../common/ErrorBoundary';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from './HoverCard';
 
 const FieldInfo: FC<{ field: Field }> = ({ field }) => {
@@ -86,6 +87,6 @@ const FieldInfo: FC<{ field: Field }> = ({ field }) => {
 export const FieldInfoPopover: FC<{ field: Field; children: ReactNode; isDragging?: boolean }> = ({ field, children, isDragging = false }) => (
     <HoverCard>
         <HoverCardTrigger disabled={isDragging} asChild>{children}</HoverCardTrigger>
-        <HoverCardContent className="w-auto p-4"><FieldInfo field={field} /></HoverCardContent>
+        <HoverCardContent className="w-auto p-4"><ErrorBoundary><FieldInfo field={field} /></ErrorBoundary></HoverCardContent>
     </HoverCard>
 );

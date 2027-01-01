@@ -1,13 +1,15 @@
 import { ComponentType, FC, lazy, Suspense } from 'react';
 import { DATA_FILES } from './data/FileDrop';
 import { useDashboard } from '../contexts/DashboardProvider';
+import { ErrorBoundary } from './common/ErrorBoundary';
 
 
 /** Each dialog is downloaded and mounted when it opens, so closed ones cost nothing and always start fresh.
+ *  One that breaks says so in its own box, and the page behind it stays.
  *  Each one waits by itself: with one wait for all, the dialog below would vanish and lose the focus. */
 const modal = <Name extends string, Props>(load: () => Promise<Record<Name, ComponentType<Props>>>, name: Name): FC<any> => {
     const Modal = lazy<ComponentType<any>>(async () => ({ default: (await load())[name] as ComponentType<any> }));
-    return props => <Suspense fallback={null}><Modal {...props} /></Suspense>;
+    return props => <ErrorBoundary onClose={props.onClose}><Suspense fallback={null}><Modal {...props} /></Suspense></ErrorBoundary>;
 };
 
 const FilterConfigModal = modal(() => import('./modals/FilterConfigModal'), 'FilterConfigModal');
@@ -106,12 +108,13 @@ export const ModalsContainer: FC = () => {
         nlpDisambiguationModalState,
         closeNlpDisambiguationModal,
         resolveNlpAmbiguity,
+        closeWidgetEditorModal, closePerformanceAnalyzer, closeDataLineageModal, setFocusedWidgetId, closeComment,
     } = useDashboard();
 
     return (
         <>
         <>
-            {isWidgetEditorModalOpen && <WidgetEditorModal />}
+            {isWidgetEditorModalOpen && <WidgetEditorModal onClose={closeWidgetEditorModal} />}
             {filterConfigModalState.isOpen && <FilterConfigModal 
                  isOpen={filterConfigModalState.isOpen}
                  onClose={closeFilterConfigModal}
@@ -169,7 +172,7 @@ export const ModalsContainer: FC = () => {
                 onBack={fieldMappingModalState.onBack}
             />}
             {isCommandPaletteOpen && <CommandPaletteModal isOpen={isCommandPaletteOpen} onClose={closeCommandPalette} />}
-            {activeComment && <CommentThreadModal key={activeComment.id} comment={activeComment} />}
+            {activeComment && <CommentThreadModal key={activeComment.id} comment={activeComment} onClose={closeComment} />}
             {splitColumnModalState?.isOpen && <SplitColumnModal
                 isOpen={splitColumnModalState?.isOpen ?? false}
                 onClose={closeSplitColumnModal}
@@ -211,9 +214,9 @@ export const ModalsContainer: FC = () => {
                 onClose={closeAiInsightStarterModal}
                 onConfirm={handleGenerateAiDashboard}
             />}
-            {isPerformanceAnalyzerOpen && <PerformanceAnalyzerModal />}
-            {dataLineageModalState.isOpen && <DataLineageModal />}
-            {focusedWidgetId && <FocusWidgetModal />}
+            {isPerformanceAnalyzerOpen && <PerformanceAnalyzerModal onClose={closePerformanceAnalyzer} />}
+            {dataLineageModalState.isOpen && <DataLineageModal onClose={closeDataLineageModal} />}
+            {focusedWidgetId && <FocusWidgetModal onClose={() => setFocusedWidgetId(null)} />}
             {isAddDataSourceModalOpen && <AddDataSourceModal isOpen={isAddDataSourceModalOpen} onClose={closeAddDataSourceModal} />}
             {dataSourceConnectionModalState.isOpen && <DataSourceConnectionModal
                 isOpen={dataSourceConnectionModalState.isOpen}

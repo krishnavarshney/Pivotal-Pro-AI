@@ -33,12 +33,7 @@ export const calculateDimensionStats = (data: any[]) => {
     const values = data.filter(v => v !== null && v !== undefined);
     const valueCounts = _.countBy(values.map(v => formatValue(v, {maximumFractionDigits: 2})));
     const uniqueCount = Object.keys(valueCounts).length;
-    const topValues = _.chain(valueCounts)
-        .toPairs()
-        .orderBy([1], ['desc'])
-        .take(10)
-        .map(([value, count]) => ({ value, count }))
-        .value();
+    const topValues = _.orderBy(Object.entries(valueCounts), [1], ['desc']).slice(0, 10).map(([value, count]) => ({ value, count }));
 
     return {
         count: values.length,
