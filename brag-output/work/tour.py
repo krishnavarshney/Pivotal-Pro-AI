@@ -1,5 +1,5 @@
 # Puts the walkthrough together: the camera eases in on each logged click and back out, with a line of text below.
-#   python3 tour.py plan | still 3,20.5 | video [workers]
+#   python3 tour.py plan | when filter | still 3,20.5 | video [workers]
 import cv2,json,math,sys,os,subprocess,numpy as np
 from functools import lru_cache
 from PIL import Image,ImageDraw,ImageFont
@@ -33,7 +33,7 @@ class Clip:
             nonlocal last
             a=max(a,last);b=max(b,a+10);mv.append((a,b,t));last=b
         for i,(kind,f,c) in enumerate(ev):
-            z=c.get('z',1.9);t=s.hold((c['x'],c['y'],z)) if z>1 else wide
+            z=c.get('z',1.9);t=s.hold((c.get('cx',c['x']),c.get('cy',c['y']),z)) if z>1 else wide
             if kind=='cam':move(f,f+24,t);continue
             move(f-20,f-3,t);out=f+c.get('hold',12)
             nxt=ev[i+1] if i+1<len(ev) else None;start=(nxt[1]-20 if nxt[0]=='click' else nxt[1]) if nxt else s.n+99
@@ -136,6 +136,7 @@ if __name__=='__main__':
     if m=='plan':
         for k,a,b,o in T:print(k,round(a/FPS,1),round(b/FPS,1),o[1].name if k=='clip' else PARTS[o][0] if k=='card' else '')
         ev=dict(total=TOTAL/FPS,cards=[a/FPS for k,a,b,o in T if k=='card'],end=T[-1][1]/FPS,clicks=[(a+q['f'])/FPS for k,a,b,o in T if k=='clip' for q in o[1].clicks],swaps=[a/FPS for j,(k,a,b,o) in enumerate(T) if k=='clip' and T[j-1][0]=='clip'],parts=[PARTS[o][0] for k,a,b,o in T if k=='card']);json.dump(ev,open('tour.json','w'))
+    elif m=='when':print(*[f'{a/FPS:.2f}-{b/FPS:.2f}' for k,a,b,o in T if k=='clip' and o[1].name==sys.argv[2]])
     elif m=='still':
         os.makedirs('ts',exist_ok=True)
         for t in sys.argv[2].split(','):Image.fromarray(np.clip(draw(int(float(t)*FPS)),0,255).astype(np.uint8)).save(f'ts/{float(t):06.1f}.jpg',quality=90)

@@ -16,7 +16,7 @@ const FIT=[];const fit=(e,w,px)=>{FIT.push([e,w,px]);wd(e,w);return e};const doF
 const wd=(e,w)=>e.style.fontStretch=w.toFixed(2)+'%';
 const rise=(e,t,a,b,st=.03,d=.55)=>{e.classList.add('m');e.L.forEach((l,i)=>{const k=expo(P(t,a+i*st,a+i*st+d)),o=inn(P(t,b+i*st*.4,b+i*st*.4+.25));l.style.transform=`translateY(${(1-k)*115-o*115}%)`});e.style.visibility=t<a||t>b+.6?'hidden':'visible'};
 // ---------- recordings ----------
-const cache=new Map();async function img(u){if(!cache.has(u)){if(cache.size>60)cache.delete(cache.keys().next().value);const i=new Image();i.src=u;await i.decode().catch(()=>{throw Error('missing '+u)});cache.set(u,i)}return cache.get(u)}
+const cache=new Map();async function img(u){if(!cache.has(u)){if(cache.size>16)cache.delete(cache.keys().next().value);const i=new Image();i.src=u;await i.decode().catch(()=>{throw Error('missing '+u)});cache.set(u,i)}return cache.get(u)}
 const rec=(c,n)=>img(`rec/${c}/${String(Math.round(n)).padStart(4,'0')}.jpg`),foot=(c,n)=>img(`foot/${c}/${String(Math.round(n)).padStart(3,'0')}.jpg`);
 // ---------- 3D ----------
 const R=new THREE.WebGLRenderer({canvas:$('gl'),alpha:true,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:true});R.setSize(1920,1080,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.setClearColor(0,0);R.toneMapping=THREE.NoToneMapping;
@@ -38,11 +38,11 @@ const shadow=(w,h,o=.5)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w*512/3
 const body=(w,h,r,d=.12,c=0xdfe3ec)=>{const g=new THREE.ExtrudeGeometry(rr(w+.06,h+.06,r+.03),{depth:d,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:3});const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.35,metalness:.5,envMap:ENV,envMapIntensity:.9}));m.position.z=-d-.03;return m};
 {const g=group('screen');const f=plate(8,4.5,.14);g.add(body(8,4.5,.14),f);const sh=shadow(8,4.5,.55);sh.position.set(.3,-.7,-1.6);g.add(sh);G.face=f;G.sh=sh}
 {const g=group('halves');for(const s of[-1,1]){const h=new THREE.Group(),f=plate(4,4.5,.1,s<0?[0,0,.5,1]:[.5,0,1,1]);h.add(body(4,4.5,.1),f);const sh=shadow(4,4.5,.45);sh.position.set(.2,-.6,-1.2);h.add(sh);g.add(h)}}
-{const g=group('tiles');const nx=8,ny=5;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const w=8/nx,h=4.5/ny,m=plate(w+.002,h+.002,.001,[.055+.89*x/nx,.085+.85*y/ny,.055+.89*(x+1)/nx,.085+.85*(y+1)/ny]);const b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x2450e6}));b.rotation.y=Math.PI;const t=new THREE.Group();t.add(m,b);t.position.set(-4+w*(x+.5),-2.25+h*(y+.5),0);t.k=(x+(ny-1-y))/(nx+ny);g.add(t)}}
-{const g=group('wall');for(let i=0;i<18;i++){const x=[312,763,1215][i%3],y=119+320*Math.floor(i/3),c=new THREE.Group(),f=plate(3.6,2.53,.1,[(x-1)/1680,1-(y+311)/2080,(x+442)/1680,1-(y-1)/2080],WX);const sh=shadow(3.6,2.53,.4);sh.position.set(.15,-.35,-.7);c.add(body(3.6,2.53,.1,.06),f,sh);g.add(c)}}
+{const g=group('tiles');const nx=8,ny=5;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const w=8/nx,h=4.5/ny,m=plate(w+.002,h+.002,.001,[.058+.884*x/nx,.076+.85*y/ny,.058+.884*(x+1)/nx,.076+.85*(y+1)/ny]);const b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x2450e6}));b.rotation.y=Math.PI;const t=new THREE.Group();t.add(m,b);t.position.set(-4+w*(x+.5),-2.25+h*(y+.5),0);t.k=(x+(ny-1-y))/(nx+ny);g.add(t)}}
+{const g=group('wall');for(let i=0;i<18;i++){const x=[280,742,1204][i%3],y=118+320*Math.floor(i/3),c=new THREE.Group(),f=plate(3.6,2.48,.1,[(x-1)/1680,1-(y+311)/2080,(x+453)/1680,1-(y-1)/2080],WX);const sh=shadow(3.6,2.48,.4);sh.position.set(.15,-.35,-.7);c.add(body(3.6,2.48,.1,.06),f,sh);g.add(c)}}
 // A table that turns tile by tile: the old one on the back, the new one on the front
 const TB=tex(),PX=tex(),VX=[tex(),tex(),tex()];
-{const g=group('flip'),nx=12,ny=6,u=[.5,.085,1,.94],W=8,H=5.06;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const w=W/nx,h=H/ny,q=(a,b)=>[mix(u[0],u[2],a/nx),mix(u[1],u[3],b/ny)],[a0,b0]=q(x,y),[a1,b1]=q(x+1,y+1),m=plate(w+.002,h+.002,.001,[a0,b0,a1,b1]),b=plate(w+.002,h+.002,.001,[a0,b0,a1,b1],TB);b.rotation.y=Math.PI;const t=new THREE.Group();t.add(m,b);t.position.set(-W/2+w*(x+.5),-H/2+h*(y+.5),0);t.k=(x/nx+(ny-1-y)/ny)/2;g.add(t)}const sh=shadow(8,5,.45);sh.position.set(.2,-.6,-1.4);g.add(sh);G.fsh=sh}
+{const g=group('flip'),nx=12,ny=6,u=[.484,.345,1,.921],W=8,H=5.06;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const w=W/nx,h=H/ny,q=(a,b)=>[mix(u[0],u[2],a/nx),mix(u[1],u[3],b/ny)],[a0,b0]=q(x,y),[a1,b1]=q(x+1,y+1),m=plate(w+.002,h+.002,.001,[a0,b0,a1,b1]),b=plate(w+.002,h+.002,.001,[a0,b0,a1,b1],TB);b.rotation.y=Math.PI;const t=new THREE.Group();t.add(m,b);t.position.set(-W/2+w*(x+.5),-H/2+h*(y+.5),0);t.k=(x/nx+(ny-1-y)/ny)/2;g.add(t)}const sh=shadow(8,5,.45);sh.position.set(.2,-.6,-1.4);g.add(sh);G.fsh=sh}
 {const g=group('deck');for(let i=0;i<3;i++){const c=new THREE.Group(),sh=shadow(8,4.5,.5);sh.position.set(.2,-.5,-.35);c.add(body(8,4.5,.14,.05),plate(8,4.5,.14,[0,0,1,1],VX[i]),sh);g.add(c)}}
 {const g=group('phone');const sh=shadow(2,4.2,.6);sh.position.set(.25,-.5,-.9);g.add(body(2,4.26,.26,.16,0x10131c),plate(1.9,1.9*844/390,.2,[0,0,1,1],PX),sh)}
 // The hall: one tower a month, height is the real revenue
@@ -68,4 +68,5 @@ function draw3D(t,s,n){for(const g of['screen','halves','tiles','wall','hall','f
   const F=cam.foc.clone().sub(cam.position).dot(z),c=cam.position.clone().addScaledVector(z,F);cam.position.addScaledVector(x,dx*cam.ap).addScaledVector(y,dy*cam.ap);cam.up.copy(y);cam.lookAt(c);cam.setViewOffset(1920,1080,jx,jy,1920,1080);cam.updateMatrixWorld();
   R.setRenderTarget(RT);R.clear();R.render(S,cam);R.setRenderTarget(AC);R.autoClear=false;addQ.u.w.value=1/n;R.render(addQ,OC);R.autoClear=true;cam.clearViewOffset()}
  R.setRenderTarget(null);outQ.u.film.value=film;R.render(outQ,OC)}
-const setTex=(T,i)=>{if(T.image!==i){T.image=i;T.needsUpdate=true}};
+// A texture keeps the size of its first picture, so another size needs a new one
+const setTex=(T,i)=>{if(T.image!==i){const q=i.width+'x'+i.height;if(T.q!==q){T.dispose();T.q=q}T.image=i;T.needsUpdate=true}};
