@@ -439,17 +439,17 @@ const EmptyState: FC = () => {
                 <motion.div variants={itemVariants} className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
                     <div className="bg-card p-4 rounded-lg border border-border">
                         <PencilLine className="text-primary mb-2" />
-                        <h4 className="font-semibold">Add context</h4>
+                        <h3 className="font-semibold">Add context</h3>
                         <p className="text-xs text-muted-foreground">Write annotations for each visualization to explain key findings.</p>
                     </div>
                     <div className="bg-card p-4 rounded-lg border border-border">
                         <Presentation className="text-primary mb-2" />
-                        <h4 className="font-semibold">Narrative flow</h4>
+                        <h3 className="font-semibold">Narrative flow</h3>
                         <p className="text-xs text-muted-foreground">Arrange your widgets in a logical sequence to tell a clear story.</p>
                     </div>
                      <div className="bg-card p-4 rounded-lg border border-border">
                         <Share2 className="text-primary mb-2" />
-                        <h4 className="font-semibold">Present & share</h4>
+                        <h3 className="font-semibold">Present & share</h3>
                         <p className="text-xs text-muted-foreground">Enter presentation mode for a clean, full-screen experience.</p>
                     </div>
                 </motion.div>

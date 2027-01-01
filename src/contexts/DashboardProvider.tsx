@@ -95,7 +95,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const { state, setState: setUndoableState, rewriteHistory, undo, redo, canUndo, canRedo } = useHistoryState(EMPTY_STATE);
     const { workspaces } = state;
     const { activeWorkspaceId, activePageId, setActivePageId, setWorkspaces, isWorkspacesLoading, loadError, reload } =
-        useDashboardWorkspaces(currentUser?.id, workspaces, setUndoableState, openWorkspace);
+        useDashboardWorkspaces(currentUser?.id, workspaces, setUndoableState, openWorkspace, currentUser?.kind === 'visitor');
 
     const [aiConfigError, setAiConfigError] = useState('');
     const loadAiConfig = () => {
@@ -336,8 +336,8 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     // --- Other Methods ---
-    const signOut = async () => {
-        const leave = () => logout().catch(error => notificationService.error('You are still signed in.', { description: (error as Error).message }));
+    const signOut: DashboardContextProps['signOut'] = async next => {
+        const leave = () => logout(next).catch(error => notificationService.error('You are still signed in.', { description: (error as Error).message }));
         if (await flushPendingSaves()) return leave();
         modalManager.openConfirmationModal({
             title: 'Sign out and lose your last changes?',

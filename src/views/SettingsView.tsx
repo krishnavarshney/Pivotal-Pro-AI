@@ -2,6 +2,7 @@ import { FC, ReactNode } from 'react';
 import { Palette, Bot, BarChart, Settings, AlertTriangle, User } from 'lucide-react';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { cn } from '../components/ui/utils';
+import { useAuth } from '../contexts/AuthProvider';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { SettingsTab } from '../utils/types';
 import { AnimatePresence, motion } from 'motion/react';
@@ -24,7 +25,11 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
 ];
 
 export const SettingsView: FC = () => {
-    const { settingsTab: activeTab, setView } = useDashboard();
+    const { settingsTab, setView } = useDashboard();
+    const { user } = useAuth();
+    // Both need an account
+    const tabs = user?.kind === 'guest' ? TABS.filter(tab => tab.id !== 'profile' && tab.id !== 'ai') : TABS;
+    const activeTab = (tabs.find(tab => tab.id === settingsTab) ?? tabs[0]).id;
 
     const renderContent = () => {
         switch (activeTab) {
@@ -43,9 +48,11 @@ export const SettingsView: FC = () => {
             <div className="flex-grow flex flex-col md:flex-row min-h-0">
                 <aside className="w-full md:w-64 flex-shrink-0 bg-background/50 border-b md:border-b-0 md:border-r border-border p-4">
                     <nav className="flex flex-row md:flex-col gap-1">
-                        {TABS.map(tab => (
+                        {tabs.map(tab => (
                             <button
                                 key={tab.id}
+                                aria-current={activeTab === tab.id ? 'page' : undefined}
+                                aria-label={tab.label}
                                 onClick={() => setView('settings', { tab: tab.id })}
                                 className={cn(
                                     'w-full flex items-center justify-center md:justify-start gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors',

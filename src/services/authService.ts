@@ -24,11 +24,20 @@ export const updateName = (name: string) => api('/auth/profile', { method: 'PATC
 
 export const changePassword = (currentPassword: string, newPassword: string) => api('/auth/password', { method: 'POST', body: { currentPassword, newPassword } });
 
+export const signOutOthers = () => api('/auth/sign-out-others', { method: 'POST' });
+
+export const forgotPassword = (email: string) => api('/auth/forgot-password', { method: 'POST', body: { email } });
+
+export const resetPassword = async (token: string, password: string): Promise<User> => {
+    await api('/auth/reset-password', { method: 'POST', body: { token, password } });
+    return getMe();
+};
+
 export const deleteAccount = () => api('/auth/account', { method: 'DELETE' });
 
 // --- Sign-in by phone, only when the server has an SMS provider ---
 
-export const getPublicConfig = () => api<{ otpEnabled: boolean }>('/config');
+export const getPublicConfig = () => api<{ otpEnabled: boolean; mailEnabled: boolean }>('/config');
 
 export const sendOtp = (phoneNumber: string) => api('/auth/send-otp', { method: 'POST', body: { phoneNumber } });
 

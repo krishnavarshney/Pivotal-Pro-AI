@@ -4,6 +4,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { useLoad } from '../../hooks/useLoad';
 import * as adminService from '../../services/adminService';
 import { notificationService } from '../../services/notificationService';
+import { CopyField } from '../common/CopyField';
 import { Section } from '../common/Section';
 import { Button } from '../ui/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/Table';
@@ -24,12 +25,24 @@ export const AdminUsers: FC = () => {
         openConfirmationModal({ title: `Suspend ${user.name}?`, message: 'They are signed out and cannot sign in until you lift it. Their data stays.', onConfirm: change });
     };
 
+    const [resetLink, setResetLink] = useState<{ name: string; url: string } | null>(null);
+    const createLink = ({ id, name }: adminService.AdminUser) => openConfirmationModal({
+        title: `New password for ${name}?`,
+        message: 'This makes a link that works once, for 24 hours. Whoever has it can choose a new password and open the account, so send it only to its owner.',
+        confirmLabel: 'Create link',
+        onConfirm: () => adminService.createResetLink(id).then(
+            ({ token }) => setResetLink({ name, url: `${window.location.origin}/reset#${token}` }),
+            (e: Error) => notificationService.error(e.message),
+        ),
+    });
+
     return (
         <Section
             title="Users"
             action={<input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Search name or email" aria-label="Search users" className={`${inputClasses} max-w-xs`} />}
         >
             {error && <p className="text-sm text-destructive">{error}</p>}
+            {resetLink && <div className="mb-4" role="status"><CopyField key={resetLink.url} label={`Link for ${resetLink.name}, works once within 24 hours`} value={resetLink.url} /></div>}
             <Table>
                 <TableHeader>
                     <TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Joined</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
@@ -41,7 +54,8 @@ export const AdminUsers: FC = () => {
                             <TableCell>{user.email}</TableCell>
                             <TableCell>{user.createdAt && new Date(user.createdAt).toLocaleDateString()}</TableCell>
                             <TableCell>{user.suspended ? 'Suspended' : user.role === 'ADMIN' ? 'Admin' : 'Active'}</TableCell>
-                            <TableCell className="text-right">
+                            <TableCell className="text-right whitespace-nowrap space-x-2">
+                                <Button size="sm" variant="outline" onClick={() => createLink(user)}>New password</Button>
                                 {user.id !== me?.id && <Button size="sm" variant="outline" onClick={() => setSuspended(user)}>{user.suspended ? 'Lift suspension' : 'Suspend'}</Button>}
                             </TableCell>
                         </TableRow>

@@ -2,6 +2,7 @@ import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect,
 import _ from 'lodash';
 import { v4 as newId } from 'uuid';
 import { Check, ChevronRight, Filter, FilterX, Home, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { AggregationType, ChartType, ContextMenuItem, FieldType, FilterCondition, Pill, ProcessedData, TableRow, WidgetState } from '../../utils/types';
@@ -108,6 +109,8 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
         parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, setWidgetPerformance, activePage, currentView, setExplainRequest, setFocusedWidgetId,
     } = useDashboard();
 
+    const isVisitor = useAuth().user?.kind === 'visitor';
+
     // The page filter that a click on this widget set. It marks the clicked part here, and filters every other widget
     const ownFilter = crossFilter?.sourceWidgetId === widget.id ? crossFilter.filter : null;
     const pageFilter = ownFilter ? null : crossFilter;
@@ -185,7 +188,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
         setFocusedWidgetId(null);
         setExplainRequest({ widget, ...request });
     };
-    const canExplainHere = currentView === 'dashboard' && findExplainable(widget).length > 0;
+    const canExplainHere = currentView === 'dashboard' && !isVisitor && findExplainable(widget).length > 0;
 
     const handleChartClick = useStableCallback((index: number | null) => toggleCrossFilter(readPoint(index)));
 
@@ -205,9 +208,10 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             },
             ...(canExplainHere && before && data.type === 'chart' && data.labels.includes(before) ? [{ label: `Explain change from ${formatPeriod(before)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: pill.name, from: before, to: value }) }] : []),
             ...(canExplainHere && data.type === 'chart' && data.periods ? [{ label: `Explain change from ${formatPeriod(data.periods.from)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: data.periods!.field, from: data.periods!.from, to: data.periods!.to }) }] : []),
-            { label: '---', onClick: () => {} },
+            // A visitor has no editor to take these out again
+            ...(isVisitor ? [] : [{ label: '---', onClick: () => {} },
             { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
-            { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) },
+            { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) }]),
         ];
         openContextMenu(event.clientX, event.clientY, items);
     });

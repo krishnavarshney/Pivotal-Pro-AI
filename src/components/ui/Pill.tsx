@@ -103,7 +103,17 @@ export const ShelfPill: FC<{
         <div ref={dragRef} onClick={onClick} onContextMenu={onContextMenu} className={cn(isNew && 'animate-highlight-pulse rounded-lg')}>
             <Badge variant={pill.type === 'dimension' ? 'dimension' : pill.type === 'measure' ? 'measure' : 'datetime'} className={cn("cursor-grab rounded-lg", isDragging ? 'opacity-30' : '')}>
                 {icon}
-                <span className="truncate">{getPillDisplay()}</span>
+                {/* Not a button element: some browsers do not start a drag from one */}
+                <span
+                    role="button" tabIndex={0} aria-haspopup="menu" className="truncate rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onKeyDown={e => { 
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        const { left, bottom } = e.currentTarget.getBoundingClientRect();
+                        // With a position, because its menu opens where the click was
+                        e.currentTarget.dispatchEvent(new window.MouseEvent('click', { bubbles: true, clientX: left, clientY: bottom + 4 }));
+                    }}
+                >{getPillDisplay()}</span>
                 <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove ${pill.simpleName}`} className="ml-1.5 rounded-full hover:bg-black/20 p-1">
                     <X size={12} />
                 </button>

@@ -76,13 +76,13 @@ export const FieldsPanel: FC = () => {
             <div className="flex-grow p-4 overflow-y-auto space-y-4">
                 {filteredFields.dimensions.length > 0 && (
                     <div>
-                        <h4 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Categories</h4>
+                        <h3 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Categories</h3>
                         <div className="space-y-2">{filteredFields.dimensions.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
                     </div>
                 )}
                  {filteredFields.measures.length > 0 && (
                     <div>
-                        <h4 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Numbers</h4>
+                        <h3 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Numbers</h3>
                         <div className="space-y-2">{filteredFields.measures.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
                     </div>
                 )}

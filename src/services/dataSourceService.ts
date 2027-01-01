@@ -1,14 +1,11 @@
 import { ConnectionDetails, DataSource, Transformation } from '../utils/types';
 import { ApiAnswer, ApiPage, loadPages } from '../utils/apiPages';
 import { findList } from '../utils/importData';
+import { compress } from './compress';
 import { api, ApiError, request } from './http';
 
 type Row = Record<string, any>;
 type NewSource = Pick<DataSource, 'name' | 'type' | 'fields' | 'connectionDetails'>;
-
-/** Rows travel and are stored gzipped, which is 5 to 10 times smaller for typical tables. */
-const compress = (rows: Row[]): Promise<Blob> =>
-    new Response(new Blob([JSON.stringify(rows)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 
 const saveRows = async (id: string, rows: Row[]): Promise<DataSource> => {
     const body = await compress(rows);

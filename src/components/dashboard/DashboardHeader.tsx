@@ -1,6 +1,7 @@
 import { FC } from 'react';
-import { Search, Undo2, Redo2 } from 'lucide-react';
+import { Moon, Search, Sun, Undo2, Redo2 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
+import { useAuth } from '../../contexts/AuthProvider';
 import { useSidebar, SidebarTrigger } from '../ui/sidebar';
 import { Kbd, MOD_KEY } from '../ui/Kbd';
 import { Button } from '../ui/Button';
@@ -13,7 +14,26 @@ import { UserMenu } from './UserMenu';
 import { DatasetSelector } from './DatasetSelector';
 import { EditablePageName } from './EditablePageName';
 
-export const DashboardHeader: FC = () => {
+/** For somebody who opened a shared link. */
+const SharedHeader: FC = () => {
+    const { activePage, themeConfig, toggleThemeMode } = useDashboard();
+    const { sharedPage } = useAuth();
+    const savedAt = new Date(sharedPage?.savedAt ?? '');
+    return (
+        <div className="flex min-h-[65px] items-center justify-between gap-3 border-b border-border/50 px-4 py-2 sm:px-6">
+            <div className="min-w-0">
+                <h1 className="truncate text-xl font-bold font-display lg:text-2xl">{activePage!.name}</h1>
+                {!Number.isNaN(savedAt.getTime()) && <p className="text-xs text-muted-foreground">Shared copy from {savedAt.toLocaleDateString(undefined, { dateStyle: 'long' })}</p>}
+            </div>
+            <div className="flex flex-shrink-0 items-center gap-2">
+                <a href="/" className="text-sm text-primary hover:underline max-sm:hidden">Made with Pivotal Pro</a>
+                <Button variant="ghost" size="icon" onClick={toggleThemeMode} aria-label="Switch between light and dark">{themeConfig.mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</Button>
+            </div>
+        </div>
+    );
+};
+
+const OwnHeader: FC = () => {
     const { openCommandPalette, undo, redo, canUndo, canRedo } = useDashboard();
     const { isMobile } = useSidebar();
     
@@ -64,3 +84,5 @@ export const DashboardHeader: FC = () => {
         </div>
     );
 };
+
+export const DashboardHeader: FC = () => (useAuth().user?.kind === 'visitor' ? <SharedHeader /> : <OwnHeader />);

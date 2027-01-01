@@ -3,9 +3,12 @@ import { DATA_FILES } from './data/FileDrop';
 import { useDashboard } from '../contexts/DashboardProvider';
 
 
-/** Each dialog is downloaded and mounted when it opens, so closed ones cost nothing and always start fresh. */
-const modal = <Name extends string, Props>(load: () => Promise<Record<Name, ComponentType<Props>>>, name: Name) =>
-    lazy<ComponentType<any>>(async () => ({ default: (await load())[name] as ComponentType<any> }));
+/** Each dialog is downloaded and mounted when it opens, so closed ones cost nothing and always start fresh.
+ *  Each one waits by itself: with one wait for all, the dialog below would vanish and lose the focus. */
+const modal = <Name extends string, Props>(load: () => Promise<Record<Name, ComponentType<Props>>>, name: Name): FC<any> => {
+    const Modal = lazy<ComponentType<any>>(async () => ({ default: (await load())[name] as ComponentType<any> }));
+    return props => <Suspense fallback={null}><Modal {...props} /></Suspense>;
+};
 
 const FilterConfigModal = modal(() => import('./modals/FilterConfigModal'), 'FilterConfigModal');
 const SelectFieldForFilterModal = modal(() => import('./modals/SelectFieldForFilterModal'), 'SelectFieldForFilterModal');
@@ -105,7 +108,7 @@ export const ModalsContainer: FC = () => {
 
     return (
         <>
-        <Suspense fallback={null}>
+        <>
             {isWidgetEditorModalOpen && <WidgetEditorModal />}
             {filterConfigModalState.isOpen && <FilterConfigModal 
                  isOpen={filterConfigModalState.isOpen}
@@ -220,7 +223,7 @@ export const ModalsContainer: FC = () => {
                 term={nlpDisambiguationModalState.term}
                 fields={nlpDisambiguationModalState.fields}
             />}
-        </Suspense>
+        </>
             <input type="file" accept={DATA_FILES} onChange={(e) => handleImportDashboard(e)} ref={importInputRef} className="hidden" />
         </>
     );

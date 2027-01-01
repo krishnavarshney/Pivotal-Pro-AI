@@ -27,7 +27,7 @@ const Step: FC<{ step: number; title: string; children: React.ReactNode; isCompl
             {isComplete ? <Check size={20}/> : step}
         </div>
         <div className="pl-4 pt-1">
-            <h3 className="font-semibold text-foreground">{title}</h3>
+            <h2 className="font-semibold text-foreground">{title}</h2>
             <div className="mt-2 text-sm">{children}</div>
         </div>
         <div className={cn("absolute left-[15px] top-8 h-full border-l-2 border-dashed", isComplete ? "border-primary" : "border-border")} />
@@ -55,7 +55,7 @@ const ModelTypeCard: FC<{
             {icon}
         </div>
         <div>
-            <h4 className="font-semibold text-foreground">{title}</h4>
+            <h3 className="font-semibold text-foreground">{title}</h3>
             <p className="text-xs text-muted-foreground mt-1">{description}</p>
         </div>
     </button>
@@ -66,10 +66,10 @@ const ModelHistoryPanel: FC<{
     selectedModelId: string | null;
     onSelectModel: (id: string) => void;
 }> = ({ models, selectedModelId, onSelectModel }) => (
-    <aside className="w-full lg:w-72 flex-shrink-0 bg-background/50 border-l border-border flex flex-col">
+    <aside aria-label="Saved models" className="w-full lg:w-72 flex-shrink-0 bg-background/50 border-l border-border flex flex-col">
         <div className="p-4 border-b border-border flex items-center gap-2">
             <History size={18} />
-            <h3 className="font-semibold">Saved models</h3>
+            <h2 className="font-semibold">Saved models</h2>
         </div>
         <div className="flex-grow overflow-y-auto p-2 space-y-2">
             {models.length === 0 ? (
@@ -182,7 +182,7 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
                 {model.performanceMetrics.map(metric => (
                     <div key={metric.name}>
                         <div className="flex justify-between items-baseline">
-                            <h4 className="font-semibold">{metric.name}</h4>
+                            <h3 className="font-semibold">{metric.name}</h3>
                             <p className="font-mono text-lg font-bold text-primary">{formatValue(metric.value, {decimalPlaces: 3})}</p>
                         </div>
                         <p className="text-xs text-muted-foreground">{metric.interpretation}</p>
@@ -348,7 +348,7 @@ export const PredictiveStudioView: FC = () => {
         <div className="h-full flex flex-col bg-background">
             <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
             <div className="flex-grow flex flex-col lg:flex-row min-h-0 max-lg:overflow-y-auto">
-                <aside className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
+                <aside aria-label="New model" className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
                     <Step step={1} title="Choose a model" isComplete={!!modelType} isEnabled={true}>
                         <div className="space-y-3">
                             {modelOptions.map(opt => (

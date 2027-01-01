@@ -108,7 +108,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                     <DialogTitle className="flex items-center gap-2"><Funnel size={20} /> Page filters</DialogTitle>
                 </DialogHeader>
 
-                <main className="flex-grow flex flex-col md:flex-row gap-6 p-6 min-h-0 overflow-y-auto">
+                <div className="flex-grow flex flex-col md:flex-row gap-6 p-6 min-h-0 overflow-y-auto">
                     {/* Left Panel: Available Fields */}
                     <div className="flex flex-col border border-border bg-secondary/30 rounded-xl p-3 md:w-1/2">
                         <h3 className="font-semibold text-foreground px-1 pb-2 flex-shrink-0">Available fields</h3>
@@ -143,7 +143,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                             )}
                         </div>
                     </div>
-                </main>
+                </div>
 
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>

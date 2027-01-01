@@ -19,14 +19,14 @@ const Eye: FC<{ isSlashed: boolean }> = ({ isSlashed }) => {
 };
 
 /** A password that can be shown. With `minLength` it also says how much is missing while typing. */
-export const PasswordField: FC<Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'value'> & { id: string; value: string }> = ({ minLength, ...props }) => {
+export const PasswordField: FC<Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'value'> & { id: string; value: string; label?: string }> = ({ minLength, label = 'Password', ...props }) => {
     const [isShown, setIsShown] = useState(false);
     const missing = Math.max(0, (minLength ?? 0) - props.value.length);
     const isMet = missing === 0;
     const rule = `${props.id}-rule`;
     return (
         <div className="arc">
-            <Label htmlFor={props.id}>Password</Label>
+            <Label htmlFor={props.id}>{label}</Label>
             <div className="relative mt-1.5">
                 <input {...props} type={isShown ? 'text' : 'password'} minLength={minLength} autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-describedby={minLength ? rule : undefined} className={`${inputClasses} h-12 pr-12`} />
                 <button type="button" onClick={() => setIsShown(!isShown)} aria-label="Show password" aria-pressed={isShown} aria-controls={props.id} className="absolute inset-y-1 right-1 grid w-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground"><Eye isSlashed={isShown} /></button>

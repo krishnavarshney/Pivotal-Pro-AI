@@ -51,7 +51,7 @@ export const ProfileSettings: FC = () => {
                         await authService.changePassword(currentPassword, newPassword);
                         setCurrentPassword('');
                         setNewPassword('');
-                    }, 'Password changed.')}
+                    }, 'Password changed. Your other devices are signed out.')}
                 >
                     <div>
                         <Label htmlFor="current-password">Current password</Label>
@@ -63,6 +63,9 @@ export const ProfileSettings: FC = () => {
                     </div>
                     <Button type="submit" disabled={isBusy}>Change password</Button>
                 </form>
+            </Section>
+            <Section title="Other devices" description="Signs you out everywhere except here. Do this if you lost a phone or left a shared computer signed in.">
+                <form onSubmit={submit(authService.signOutOthers, 'Your other devices are signed out.')}><Button type="submit" variant="outline" disabled={isBusy}>Sign out other devices</Button></form>
             </Section>
         </div>
     );

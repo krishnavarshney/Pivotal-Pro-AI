@@ -25,9 +25,9 @@ const ModelerSidebar: FC<{
     canvasSourceIds: string[];
     onAddSource: (id: string) => void;
 }> = ({ allSources, canvasSourceIds, onAddSource }) => (
-    <aside className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
+    <aside aria-label="Sources" className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
         <div className="p-4 border-b border-border flex-shrink-0">
-            <h3 className="text-base font-bold text-foreground">Sources</h3>
+            <h2 className="text-base font-bold text-foreground">Sources</h2>
             <p className="text-sm text-muted-foreground">Add sources to the canvas to join them.</p>
         </div>
         <div className="flex-grow overflow-y-auto">

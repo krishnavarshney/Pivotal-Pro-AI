@@ -9,6 +9,24 @@ const isPoints = (type: ChartType) => type === ChartType.SCATTER || type === Cha
 /** These draw every single number, so a count has nothing to show. */
 export const needsNumbers = (type: ChartType) => isPoints(type) || type === ChartType.BOXPLOT || type === ChartType.RIDGELINE;
 
+const pillsOf = ({ shelves }: WidgetState) => Object.entries(shelves).filter(([id]) => id !== 'filters').flatMap(([, pills]) => pills ?? []);
+
+/** Nothing to draw and nothing to set before the first field. */
+export const hasFields = (widget: WidgetState) => pillsOf(widget).length > 0;
+
+/** The charts that say something about the chosen fields, the best one first. */
+export const suggestCharts = (widget: WidgetState): ChartType[] => {
+    const count = (type: FieldType) => new Set(pillsOf(widget).filter(pill => pill.type === type).map(pill => pill.name)).size;
+    const [dates, names, numbers] = [count(FieldType.DATETIME), count(FieldType.DIMENSION), count(FieldType.MEASURE)];
+    // A name on Values is counted, and a count is a number too
+    const isCounted = [...(widget.shelves.values || []), ...(widget.shelves.values2 || [])].some(pill => pill.type !== FieldType.MEASURE);
+    if (numbers === 0 && !isCounted) return [ChartType.TABLE];
+    if (dates + names === 0) return [ChartType.KPI, ChartType.TABLE, ...(numbers > 1 ? [ChartType.SCATTER] : [])];
+    if (dates > 0) return [ChartType.LINE, ChartType.BAR, ...(names > 0 ? [ChartType.HEATMAP] : numbers > 1 ? [ChartType.DUAL_AXIS] : [ChartType.CALENDAR]), ChartType.TABLE];
+    if (names > 1) return [ChartType.BAR, ChartType.HEATMAP, ChartType.SANKEY, ChartType.TABLE];
+    return [ChartType.BAR, ...(numbers > 1 ? [ChartType.DUAL_AXIS, ChartType.SCATTER] : [ChartType.PIE, ChartType.TREEMAP]), ChartType.TABLE];
+};
+
 /** Switches the chart type and moves the fields to where that type looks for them. */
 export const switchChartType = (widget: WidgetState, chartType: ChartType): WidgetState => {
     const { shelves } = widget;

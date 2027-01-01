@@ -7,17 +7,23 @@ export class ApiError extends Error {
     }
 }
 
-interface RequestOptions {
+export interface RequestOptions {
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     /** Sent as JSON, unless it is a Blob. */
     body?: unknown;
     headers?: Record<string, string>;
 }
 
+/** Answers in place of the server, for the trial and for a shared page. Accounts and links stay with the real one. */
+let localServer: ((path: string, options: RequestOptions) => Promise<Response>) | null = null;
+export const setLocalServer = (server: typeof localServer) => { localServer = server; };
+const isForServer = (path: string) => /^\/(auth|config|shared)\b/.test(path);
+
 // Browsers refuse a keepalive request with more than 64 KB in flight
 const KEEPALIVE_LIMIT = 60_000;
 
 export const request = async (path: string, { method = 'GET', body, headers }: RequestOptions = {}): Promise<Response> => {
+    if (localServer && !isForServer(path)) return localServer(path, { method, body, headers });
     const isBlob = body instanceof Blob;
     const payload = body === undefined ? undefined : isBlob ? body : JSON.stringify(body);
     const response = await fetch(`/api${path}`, {

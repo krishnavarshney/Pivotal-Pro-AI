@@ -273,7 +273,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
 
     return (
         <div className="flex flex-col h-full">
-            <main className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,320px] min-h-0">
+            <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,320px] min-h-0">
                 <div className="flex flex-col p-4 md:p-6 gap-4 border-b md:border-b-0 md:border-r border-border">
                     <input type="text" placeholder="New field name" value={fieldName} onChange={e => setFieldName(e.target.value)} className={inputClasses}/>
                     <div className="h-full flex flex-col relative border border-input rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-ring">
@@ -367,7 +367,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                         </AnimatePresence>
                     </div>
                 </div>
-            </main>
+            </div>
             <DialogFooter className="flex-shrink-0">
                 <Button variant="outline" onClick={onBack}><ArrowLeft/> Back</Button>
                 <div className="flex-grow flex items-center gap-2 text-sm">

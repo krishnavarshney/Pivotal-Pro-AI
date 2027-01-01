@@ -40,10 +40,11 @@ const App: FC = () => {
         openWidgetEditorForNewWidget,
         setView
     } = useDashboard();
-    const { isAuthenticated, isLoading } = useAuth();
+    const { user, isAuthenticated, isLoading, sharedPage } = useAuth();
+    const isVisitor = user?.kind === 'visitor';
 
     useEffect(() => {
-        if (!isAuthenticated) return;
+        if (!isAuthenticated || isVisitor) return;
         const handler = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement;
             const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
@@ -74,7 +75,7 @@ const App: FC = () => {
         return () => {
             window.removeEventListener('keydown', handler);
         };
-    }, [isAuthenticated, openCommandPalette, openWidgetEditorForNewWidget, setView]);
+    }, [isAuthenticated, isVisitor, openCommandPalette, openWidgetEditorForNewWidget, setView]);
 
     useEffect(() => {
         const body = document.body;
@@ -96,11 +97,21 @@ const App: FC = () => {
         return <LoadingOverlay message="Loading..." />;
     }
 
+    if (sharedPage?.error) {
+        return (
+            <main className="flex h-[100dvh] flex-col items-center justify-center gap-4 p-6 text-center">
+                <h1 className="text-xl font-semibold">This page cannot be opened</h1>
+                <p className="max-w-md text-muted-foreground">{sharedPage.error}</p>
+                <a href="/" className="text-primary hover:underline">Go to Pivotal Pro</a>
+            </main>
+        );
+    }
+
     return (
         <>
             {isAuthenticated ? <MainView /> : <AuthView />}
             {isAuthenticated && <ModalsContainer />}
-            <FileDropLayer />
+            {!isVisitor && <FileDropLayer />}
             <UIManagers />
         </>
     );

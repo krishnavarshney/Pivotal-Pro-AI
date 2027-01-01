@@ -1,7 +1,8 @@
-import { ComponentType, FC, lazy, Suspense } from 'react';
+import { ComponentType, FC, lazy, Suspense, useEffect, useRef } from 'react';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { DATA_VIEWS } from '../components/common/DataHeader';
 import { AppSidebar } from '../components/dashboard/Sidebar';
+import { CurrentView } from '../utils/types';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthProvider';
 import { TextShimmer } from '../components/arc/TextShimmer';
@@ -25,6 +26,11 @@ const VIEWS: Record<string, ComponentType> = {
     insightHub: lazy(() => import('./InsightHubView').then(m => ({ default: m.InsightHubView }))),
 };
 
+const NAMES: Record<CurrentView, string> = {
+    dashboard: 'All pages', explorer: 'Browse data', studio: 'Clean data', modeler: 'Join data', datasources: 'Data', summary: 'Data summary', stories: 'Stories',
+    settings: 'Settings', admin: 'Admin', templates: 'Templates', predictive: 'Predict', insightHub: 'Find what changed',
+};
+
 const Spinner: FC = () => (
     <div className="h-full min-h-40 flex items-center justify-center">
         <TextShimmer>Loading...</TextShimmer>
@@ -34,6 +40,14 @@ const Spinner: FC = () => (
 export const MainView: FC = () => {
     const { currentView, dataSources, workspaces, activePage, isWorkspacesLoading, isDataSourcesLoading, loadError, reload } = useDashboard();
     const { user } = useAuth();
+    const name = currentView === 'dashboard' && activePage ? activePage.name : NAMES[currentView];
+    const main = useRef<HTMLElement>(null);
+    useEffect(() => {
+        document.title = `${name} - Pivotal Pro`;
+        // The button that led here may be gone. The Tab key then goes on from the new view, not from the top.
+        if (document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+        return () => { document.title = 'Pivotal Pro'; };
+    }, [name]);
 
     if (loadError) {
         return (
@@ -56,8 +70,10 @@ export const MainView: FC = () => {
 
     return (
         <div className="flex h-screen bg-background">
-            <AppSidebar />
-            <main className="flex-1 min-w-0 relative overflow-hidden">
+            {user?.kind !== 'visitor' && <AppSidebar />}
+            {/* A screen reader says where a click led */}
+            <p role="status" className="sr-only">{name}</p>
+            <main ref={main} tabIndex={-1} aria-label={name} className="outline-none flex-1 min-w-0 relative overflow-hidden">
                 <div key={`${currentView}-${activePage?.id || 'no-page'}`} className="absolute inset-0">
                     <ErrorBoundary><Suspense fallback={<Spinner />}><View /></Suspense></ErrorBoundary>
                 </div>

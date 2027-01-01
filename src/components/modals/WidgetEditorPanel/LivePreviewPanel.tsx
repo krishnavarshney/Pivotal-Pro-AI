@@ -1,17 +1,17 @@
 import { FC } from 'react';
-import _ from 'lodash';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { DataProcessor } from '../../common/DataProcessor';
 import { EmptyState } from '../../arc/EmptyState';
-import { Eye } from 'lucide-react';
+import { hasFields } from '../../../utils/chartShelves';
+import { MousePointerClick } from 'lucide-react';
 
 export const LivePreviewPanel: FC = () => {
     const { editingWidgetState } = useDashboard();
 
-    if (!editingWidgetState || (_.isEmpty(editingWidgetState.shelves.rows) && _.isEmpty(editingWidgetState.shelves.columns) && _.isEmpty(editingWidgetState.shelves.values))) {
+    if (!editingWidgetState || !hasFields(editingWidgetState)) {
         return (
             <div className="w-full h-full flex items-center justify-center">
-                <EmptyState icon={<Eye size={28} />} title="Nothing to preview yet">Pick fields first. Your widget then shows here.</EmptyState>
+                <EmptyState icon={<MousePointerClick size={28} />} title="Pick your fields">Tick a category, such as a region, and a number, such as sales. The chart builds itself.</EmptyState>
             </div>
         );
     }

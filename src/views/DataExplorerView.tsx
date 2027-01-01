@@ -147,13 +147,13 @@ const SchemaPanel: FC<{
     }, [fields, searchTerm]);
 
     return (
-    <aside className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
+    <aside aria-label="Columns" className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
         <div className="p-4 flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                     <List size={16} className="text-primary" />
                     Fields
-                </h3>
+                </h2>
                 <Badge variant="outline" className="font-mono text-xs">{fields.length}</Badge>
             </div>
             <SearchField placeholder="Search fields..." value={searchTerm} onChange={setSearchTerm} />
@@ -209,12 +209,12 @@ const FiltersPanel: FC<{
 }> = ({ filters, onRemoveFilter, onEditFilter, onAddFilter }) => {
     const MotionDiv = motion.div as any;
     return (
-    <aside className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10">
+    <aside aria-label="Active filters" className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10">
         <div className="p-4 flex-shrink-0">
-            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Filter size={16} className="text-primary" />
                 Active filters
-            </h3>
+            </h2>
         </div>
         <div className="flex-grow overflow-y-auto p-3 space-y-2">
             <AnimatePresence>

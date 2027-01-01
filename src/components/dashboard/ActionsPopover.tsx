@@ -1,9 +1,10 @@
 import { FC, useState } from 'react';
-import { Save, Upload, Download, Timer, Trash2, MoreVertical } from 'lucide-react';
+import { Link, Save, Upload, Download, Timer, Trash2, MoreVertical } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Popover } from '../ui/Popover';
 import { cn } from '../ui/utils';
+import { ShareDialog } from './ShareDialog';
 
 export const ActionsPopover: FC = () => {
     const { 
@@ -15,10 +16,12 @@ export const ActionsPopover: FC = () => {
         resetDashboard,
     } = useDashboard();
     const [isOpen, setIsOpen] = useState(false);
+    const [isSharing, setIsSharing] = useState(false);
 
     if (!activePage) return null;
 
     const actions = [
+        ...(activePage.widgets.length > 0 ? [{ label: 'Share page', icon: <Link size={16} />, onClick: () => setIsSharing(true) }] : []),
         { label: 'Save page as template', icon: <Save size={16} />, onClick: () => openCreateTemplateModal(activePage) },
         { label: '---', onClick: () => {} },
         { label: 'Add data', icon: <Upload size={16} />, onClick: openAddDataSourceModal },
@@ -29,6 +32,8 @@ export const ActionsPopover: FC = () => {
     ];
 
     return (
+        <>
+        {isSharing && <ShareDialog onClose={() => setIsSharing(false)} />}
         <Popover
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
@@ -59,5 +64,6 @@ export const ActionsPopover: FC = () => {
                 </div>
             )}
         </Popover>
+        </>
     );
 };

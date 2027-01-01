@@ -9,6 +9,7 @@ import { LivePreviewPanel } from './WidgetEditorPanel/LivePreviewPanel';
 import { X } from 'lucide-react';
 import { cn } from '../ui/utils';
 import { WidgetState } from '../../utils/types';
+import { hasFields } from '../../utils/chartShelves';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AiPromptBar } from './WidgetEditorPanel/AiPromptBar';
 
@@ -32,7 +33,8 @@ const DesktopLayout: FC = () => {
             <section className="w-[300px] flex-shrink-0 bg-secondary/50 border-r border-border flex flex-col">
                 <FieldsPanel />
             </section>
-            <section className="w-[384px] flex-shrink-0 border-r border-border flex flex-col">
+            {/* Mounted from the start, because the title and the chart follow the fields from in there */}
+            <section className={cn('w-[384px] flex-shrink-0 border-r border-border flex-col', editingWidgetState && hasFields(editingWidgetState) ? 'flex' : 'hidden')}>
                 <ConfigurationPanel />
             </section>
             <section className="flex-grow min-w-0 bg-background">

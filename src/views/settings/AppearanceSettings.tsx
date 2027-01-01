@@ -80,13 +80,13 @@ export const AppearanceSettings: React.FC = () => {
                     </SheetHeader>
                     <div className="p-6 space-y-6 overflow-y-auto">
                          <div className="space-y-4">
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Primary color</label><ColorPicker color={themeConfig.custom?.primary} onChange={c => handleCustomThemeChange('primary', c)} /></div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Accent color</label><ColorPicker color={themeConfig.custom?.accent} onChange={c => handleCustomThemeChange('accent', c)} /></div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Background color</label><ColorPicker color={themeConfig.custom?.background} onChange={c => handleCustomThemeChange('background', c)} /></div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card background</label><ColorPicker color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} />
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Primary color</label><ColorPicker label="Primary color" color={themeConfig.custom?.primary} onChange={c => handleCustomThemeChange('primary', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Accent color</label><ColorPicker label="Accent color" color={themeConfig.custom?.accent} onChange={c => handleCustomThemeChange('accent', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Background color</label><ColorPicker label="Background color" color={themeConfig.custom?.background} onChange={c => handleCustomThemeChange('background', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card background</label><ColorPicker label="Card background" color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} />
                                 {isCardUnused(themeConfig.custom) && <p role="status" className="text-sm text-muted-foreground mt-2">Not used: the text colour cannot be read on this card.</p>}
                             </div>
-                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Foreground color</label><ColorPicker color={themeConfig.custom?.foreground} onChange={c => handleCustomThemeChange('foreground', c)} /></div>
+                            <div><label className="block text-sm font-medium text-muted-foreground mb-2">Foreground color</label><ColorPicker label="Foreground color" color={themeConfig.custom?.foreground} onChange={c => handleCustomThemeChange('foreground', c)} /></div>
                         </div>
                         <div className="space-y-4">
                             <div>

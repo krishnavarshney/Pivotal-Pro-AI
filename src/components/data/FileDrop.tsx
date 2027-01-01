@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useFileDrop, useFileTarget } from '../../hooks/useFileDrop';
@@ -8,13 +8,23 @@ import { DropSheets } from '../arc/DropSheets';
 /** Every file input that brings in data takes these. */
 export const DATA_FILES = '.csv,.tsv,.txt,.xlsx,.xls,.json';
 
+/** Dropped on the sign-in page. It waits here while the trial opens, because that starts the app anew. */
+let waitingFile: File | null = null;
+
 /** Lies over the window while a file is held above it. */
 export const FileDropLayer: FC = () => {
-    const { isAuthenticated } = useAuth();
-    const { addDataSourceFromFile } = useDashboard();
+    const { isAuthenticated, user, startTrial } = useAuth();
+    const { addDataSourceFromFile, workspaces, isWorkspacesLoading, isDataSourcesLoading } = useDashboard();
+    const isOpen = workspaces.length > 0 && !isWorkspacesLoading && !isDataSourcesLoading;
+    useEffect(() => {
+        if (!waitingFile || user?.kind !== 'guest' || !isOpen) return;
+        void addDataSourceFromFile(waitingFile);
+        waitingFile = null;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user, isOpen]);
     useFileTarget(isAuthenticated
         ? { label: 'Drop to add it as data', onFile: file => void addDataSourceFromFile(file) }
-        : { label: 'Sign in first, then drop it', onFile: () => notificationService.info('Sign in first, then drop the file again.') });
+        : { label: 'Drop to try it, without an account', onFile: file => { waitingFile = file; startTrial().catch((e: Error) => notificationService.error(e.message)); } });
     const label = useFileDrop();
     if (!label) return null;
     return (

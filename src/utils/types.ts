@@ -340,7 +340,8 @@ export interface User {
     email: string;
     initials: string;
     role: 'USER' | 'ADMIN';
-    password?: string; // Only for mock service, don't expose to client
+    /** Tries the app without an account, or looks at a page someone shared. Both work on a local server. */
+    kind?: 'guest' | 'visitor';
     createdAt?: string;
     lastLogin?: string;
 }
@@ -782,9 +783,16 @@ export interface AuthContextProps {
     isLoading: boolean;
     login: (email: string, password: string) => Promise<void>;
     signup: (name: string, email: string, password: string) => Promise<void>;
-    logout: () => Promise<void>;
+    /** A guest leaves the trial, which stays in the browser. `next` is the form shown after it. */
+    logout: (next?: 'login' | 'signup') => Promise<void>;
     deleteAccount: () => Promise<void>;
-    revalidate: () => Promise<void>;
+    revalidate: (isNewAccount?: boolean) => Promise<void>;
+    resetPassword: (token: string, password: string) => Promise<void>;
+    startTrial: () => Promise<void>;
+    firstForm: 'login' | 'signup';
+    /** The account is there, but the work of the trial did not get into it. */
+    moveProblem: { message: string; retry: () => Promise<void>; skip: () => Promise<void> } | null;
+    sharedPage: { savedAt?: string; error?: string } | null;
 }
 
 
@@ -1091,7 +1099,7 @@ export interface DashboardContextProps extends DataContextProps {
     openValueFormatModal: (pill: Pill, onSave: (f: ValueFormat) => void) => void;
     closeValueFormatModal: () => void;
     openConfirmationModal: (config: Confirmation) => void;
-    signOut: () => Promise<void>;
+    signOut: (next?: 'login' | 'signup') => Promise<void>;
     closeConfirmationModal: () => void;
     openInputModal: (config: { title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string; }) => void;
     closeInputModal: () => void;

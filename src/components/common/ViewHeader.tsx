@@ -25,7 +25,7 @@ export const ViewHeader: FC<ViewHeaderProps> = ({ icon, title, children, showBac
                 )}
                 <div className="flex items-center gap-3">
                     <span className="text-primary">{icon}</span>
-                    <h2 className="text-xl font-bold font-display text-foreground truncate">{title}</h2>
+                    <h1 className="text-xl font-bold font-display text-foreground truncate">{title}</h1>
                 </div>
             </div>
             <div className="flex items-center gap-2">
