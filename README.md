@@ -46,7 +46,7 @@ This page came from one upload. The app reads the columns and picks charts that 
 
 ### Find the reason
 
-**Click, and the whole page follows.** Click South and every other chart shows South only. Bars, slices, tiles and table rows all work. The chart you clicked keeps everything and fades the rest, so you still see the comparison. South keeps its colour. Click again to undo.
+**Click, and the whole page follows.** Click South and every other chart shows South only. Bars, slices, tiles and table rows all work. The chart you clicked keeps everything and fades the rest, so you still see the comparison. South keeps its color. Click again to undo.
 
 ![South is selected, and the cards and charts show only South](docs/images/click-to-filter.png)
 
@@ -54,9 +54,9 @@ This page came from one upload. The app reads the columns and picks charts that 
 
 ![Revenue went down by 15,285 from November to December. South is -15,803, the other three regions hardly moved](docs/images/explain.png)
 
-**Find what changed.** It looks through the whole file for you: big changes, groups that make up much of a total, unusual values and numbers that move together. Each finding comes with its numbers and can become a chart.
+**Find what changed.** It looks through the whole file for you: big changes, groups that make up much of a total, unusual values and numbers that move together. Each finding comes with its numbers and its chart, and can go on your page.
 
-![A list of findings. The second says revenue fell 36% and that South fell most, from 19,436 to 3,633](docs/images/find-what-changed.png)
+![A list of findings, each with a small chart. The second says revenue fell 36% and that South fell most, from 19,436 to 3,633](docs/images/find-what-changed.png)
 
 ### Build your own charts
 
@@ -70,8 +70,8 @@ This page came from one upload. The app reads the columns and picks charts that 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/pivot.png" alt="Pivot table by region, product and channel, with subtotals"><br><b>Pivot tables</b><br>Rows, columns, subtotals and grand totals. Open and close groups. Colour rules for cells.</td>
-<td width="50%" valign="top"><img src="docs/images/notes.png" alt="A note on December 2025 that says South fell 81%"><br><b>Notes and colours</b><br>Write down what happened, on the month where it happened. Give each name its own colour.</td>
+<td width="50%" valign="top"><img src="docs/images/pivot.png" alt="Pivot table by region, product and channel, with subtotals"><br><b>Pivot tables</b><br>Rows, columns, subtotals and grand totals. Open and close groups. Color rules for cells.</td>
+<td width="50%" valign="top"><img src="docs/images/notes.png" alt="A note on December 2025 that says South fell 81%"><br><b>Notes and colors</b><br>Write down what happened, on the month where it happened. Give each name its own color.</td>
 </tr>
 </table>
 
@@ -96,7 +96,7 @@ This page came from one upload. The app reads the columns and picks charts that 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
+<td width="50%" valign="top"><img src="docs/images/predict.png" alt="The question What explains a number? and its answer: an estimate of revenue is usually off by about 11.3, guessing the average by about 99.1"><br><b>Predict</b><br>Ask what comes next, what explains a number, or which of two outcomes to expect. The answer is a sentence with its usual error, next to that of a plain guess. In this file, the fields explain revenue well. A forecast is no better than a guess, and the app says so.</td>
 <td width="50%" valign="top"><img src="docs/images/story.png" alt="A slide called South is the reason, with a chart"><br><b>Stories</b><br>Slides with your charts on them. Present in the browser, or save as PowerPoint with charts you can edit there.</td>
 </tr>
 </table>
@@ -114,11 +114,14 @@ This page came from one upload. The app reads the columns and picks charts that 
 </tr>
 </table>
 
-**Try it without an account.** The trial keeps its work in the browser and sends none of it anywhere. An account takes over what you made.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/sign-in.png" alt="The sign-in page, with a button to try the app without an account"><br><b>Try it without an account</b><br>The trial keeps its work in the browser and sends none of it anywhere. An account takes over what you made.</td>
+<td width="50%" valign="top"><img src="docs/images/help.png" alt="Help points at the menu of a chart and says how to find out why a number changed. Step 5 of 15"><br><b>Help on every screen</b><br>Click Help in the sidebar. It goes through the screen you are on, one step at a time.</td>
+</tr>
+</table>
 
-![The sign-in page](docs/images/sign-in.png)
-
-**Also included:** Excel files with real numbers, dates and subtotals, PDF export, page templates that say how many charts fit your data, a summary after every upload, comments, light and dark, and three themes or your own colours.
+**Also included:** Excel files with real numbers, dates and subtotals, PDF export, page templates that say how many charts fit your data, a summary after every upload, comments, light and dark, and three themes or your own colors.
 
 **AI is optional.** Chat, suggested charts and written summaries work with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer. Until one is set up, the app shows "Connect AI" instead of its AI buttons.
 
@@ -197,7 +200,7 @@ flowchart LR
 - A connected address refreshes by hand, or every 15 minutes, hour or day while the app is open. Nothing runs when it is closed: a free server sleeps, and calculations are done in the browser.
 - An address that sends its rows in pages is read to the end, up to 100 pages. When the app cannot get the rest, or the API counts more than it gives, the app says so.
 - On a phone, sources are joined with a form. The canvas with the lines between them needs a larger screen.
-- Excel files leave the app without bold headers or cell colours. The free version of the library cannot write them.
+- Excel files leave the app without bold headers or cell colors. The free version of the library cannot write them.
 - In PowerPoint, bar, line, area and pie charts can be edited. Other chart types, and charts with a goal line, are pictures.
 - A shared page is a copy, up to 3 MB compressed. It holds every row of the columns it uses, also rows that a filter hides. Fields made with a formula arrive as plain values.
 - The trial lives in one browser. Clearing the browser's data deletes it. Connected addresses and AI need an account.
@@ -206,11 +209,11 @@ flowchart LR
 
 | | |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | How the code is organised and its rules |
+| [AGENTS.md](AGENTS.md) | How the code is organized and its rules |
 | [DECISIONS.md](DECISIONS.md) | Why it is built this way |
 | [WORKFLOWS.md](WORKFLOWS.md) | How to make a change |
 | [PRODUCT.md](PRODUCT.md) | Who it is for, and what it will not do |
 
-## Licence
+## License
 
-Free for personal use. No open-source licence has been chosen yet.
+Free for personal use. No open-source license has been chosen yet.
