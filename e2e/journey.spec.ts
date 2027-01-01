@@ -1358,7 +1358,7 @@ test('help goes past the parts of a screen one by one, on every screen, and give
 
     await test.step('from the sidebar on the other screens', async () => {
         const button = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Help' });
-        for (const [screen, first] of [['All pages', 'All pages'], ['Data', 'Add data'], ['Clean', 'Source'], ['Join', 'Joins'], ['Browse', 'Dataset'], ['Find what changed', 'Dataset'], ['Predict', 'Make a prediction'], ['Stories', 'New story']]) {
+        for (const [screen, first] of [['All pages', 'All pages'], ['Data', 'Add data'], ['Clean', 'Source'], ['Join', 'Joins'], ['Browse', 'Dataset'], ['Find what changed', 'Dataset'], ['Predict', 'Pick a question'], ['Stories', 'New story']]) {
             await open(page, screen);
             await expect(page.getByRole('main').getByText('Loading...')).toHaveCount(0);
             await button.click();
@@ -1386,4 +1386,55 @@ test('help goes past the parts of a screen one by one, on every screen, and give
         expect(titles).not.toContain('Undo');
         await expect(menu).toBeFocused();
     });
+});
+
+for (const who of ['a guest', 'an account']) test(`Predict answers ${who} at once, and keeps the answer that is saved until it is deleted`, async ({ page }) => {
+    if (who === 'an account') await signUp(page);
+    else {
+        await page.goto('/');
+        await page.getByRole('button', { name: 'Try it without an account' }).click();
+        await expect(page.getByText('Start with some data')).toBeVisible();
+    }
+    const lines = Array.from({ length: 60 }, (_v, i) => `2024-${String((i % 12) + 1).padStart(2, '0')}-10,${i % 2 ? 'Lamp' : 'Desk'},${i % 7},${100 + (i % 12) * 20 + (i % 7) * 3}`);
+    await upload(page, csv('sales.csv', `Date,Product,Visits,Sales\n${lines.join('\n')}\n`));
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    await open(page, 'Predict');
+
+    // A question, a field and an answer are there before anything is clicked
+    const main = page.getByRole('main');
+    await expect(page.getByRole('radio', { name: 'What comes next?' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Which of two outcomes?' })).toBeEnabled();
+    await expect(page.getByLabel('Which number?')).toHaveValue(/Sales$/);
+    await expect(main.getByRole('heading', { name: /Sales is likely to be about .* in Jan 2025/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Save answer' }).click();
+    await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
+
+    await page.getByRole('radio', { name: 'What explains a number?' }).check();
+    await expect(main.getByRole('heading', { name: /An estimate of Sales from these fields is usually off by/ })).toBeVisible();
+    for (const field of ['Product', 'Visits']) await page.getByLabel(field, { exact: true }).first().uncheck();
+    await expect(page.getByText('Tick at least one field')).toBeVisible();
+
+    // A saved answer opens next to the question, and closes again
+    await page.getByRole('complementary', { name: 'Saved answers' }).getByRole('button', { name: /^Sales/ }).click();
+    await expect(main.getByRole('heading', { name: /in Jan 2025/ })).toBeVisible();
+    await page.getByText('How this was worked out').click();
+    await expect(page.getByText('Time series forecast', { exact: true }).last()).toBeVisible();
+    await page.getByRole('button', { name: 'Close saved answer' }).click();
+    await expect(page.getByText('Tick at least one field')).toBeVisible();
+
+    // Deleting can be taken back, and is still done after a reload
+    const remove = page.getByRole('button', { name: 'Delete saved answer: What comes next? Sales' });
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(remove).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await open(page, 'Predict');
+    await remove.click();
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await open(page, 'Predict');
+    await expect(page.getByRole('button', { name: 'Save answer' })).toBeEnabled();
+    await expect(remove).toHaveCount(0);
 });

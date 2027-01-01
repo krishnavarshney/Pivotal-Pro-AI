@@ -129,7 +129,7 @@ export const summarize = (source: DataSource): DataSummary => {
     };
 };
 
-const MAIN_WORDS = ['sales', 'revenue', 'amount', 'total', 'value'];
+export const MAIN_WORDS = ['sales', 'revenue', 'amount', 'total', 'value'];
 const MAX_BARS = 12;
 /** More slices or layers than this are hard to tell apart. */
 const MAX_PARTS = 5;

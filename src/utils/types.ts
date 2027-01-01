@@ -856,6 +856,8 @@ export interface ModelSummary {
     modelType: PredictiveModelType;
     aiSummary: string;
     formula: string; // e.g., "12.34 + 5.67 * [Ad Spend] - 2.1 * [Discount]"
+    /** The two values it tells apart. Its coefficients count toward the second. Models saved earlier do not have it. */
+    outcomes?: [string, string];
 }
 
 export interface PredictiveModelResult {
@@ -1068,7 +1070,9 @@ export interface DashboardContextProps extends DataContextProps {
     createPageFromTemplate: (template: Template, mappings: Map<string, string>) => void;
     createTemplateFromPage: (page: DashboardPage, templateDetails: Omit<Template, 'id' | 'page' | 'requiredFields'>) => void;
     handleGenerateAiDashboard: () => Promise<void>;
-    addPredictiveModel: (model: PredictiveModelResult) => void;
+    /** `index` puts a deleted one back in its place. */
+    addPredictiveModel: (model: PredictiveModelResult, index?: number) => void;
+    deletePredictiveModel: (id: string) => void;
     openWidgetEditorModal: (widgetId?: string | null) => void;
     openEditorWith: (widget: WidgetState) => void;
     openWidgetEditorForNewWidget: (chartType?: ChartType) => void;

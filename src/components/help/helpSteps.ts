@@ -102,9 +102,10 @@ const STEPS: Partial<Record<CurrentView, HelpStep[]>> = {
         { target: '[aria-label="Show"]', title: 'Saved findings', text: 'Save a finding and it stays under Saved. Dismiss hides one you do not need.' },
     ],
     predictive: [
-        { target: '[aria-label="New model"]', title: 'Make a prediction', text: 'Work from top to bottom: choose a model, what to predict and what it depends on. Then run it.' },
-        { target: '[aria-label="Field to predict"]', title: 'What to predict', text: 'The number or outcome you want to know, such as sales.' },
-        { target: '[aria-label="Saved models"]', title: 'Saved models', text: 'Each model you run is kept here, so you can compare the results.' },
+        { target: '[aria-label="Question"] fieldset', title: 'Pick a question', text: 'Choose what you want to know. A question your data cannot answer says what is missing.' },
+        { target: '[aria-label="Question"] select', title: 'The number or outcome', text: 'What the answer is about, such as sales. The answer changes at once.' },
+        { target: at('answer'), title: 'The answer', text: 'The first line says what to expect and how far off it usually is. The line below says whether that is better than a guess.' },
+        { target: '[aria-label="Saved answers"]', title: 'Saved answers', text: 'The answers you saved. Open one again, or delete it.' },
     ],
     stories: [
         { target: at('new-story'), title: 'New story', text: 'A story is a set of slides with your widgets on them. Start one here.' },

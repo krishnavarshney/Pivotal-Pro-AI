@@ -419,9 +419,10 @@ export const useDashboardAI = ({
         }
     };
 
-    const addPredictiveModel = (model: PredictiveModelResult) => {
-        setPredictiveModels(prev => [...prev, model]);
+    const addPredictiveModel = (model: PredictiveModelResult, index?: number) => {
+        setPredictiveModels(prev => [...prev.slice(0, index), model, ...(index === undefined ? [] : prev.slice(index))]);
     };
+    const deletePredictiveModel = (id: string) => setPredictiveModels(prev => prev.filter(model => model.id !== id));
 
     const discussSelectedWithAI = async () => {
         if (!activePage || selectedWidgetIds.length === 0) return;
@@ -477,7 +478,7 @@ export const useDashboardAI = ({
         runWidgetAnalysis,
         generateStoryFromPage,
         handleGenerateAiDashboard,
-        addPredictiveModel,
+        addPredictiveModel, deletePredictiveModel,
         discussSelectedWithAI,
         addSelectedToStory,
         createWidgetFromSuggestionObject,
