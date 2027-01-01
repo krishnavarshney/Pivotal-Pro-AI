@@ -49,7 +49,7 @@ export const describeAnswer = (model: PredictiveModelResult): { answer: string; 
         const right = metric(model, ACCURACY) ?? NaN;
         const guess = metric(model, ACCURACY_OF_GUESS) ?? NaN;
         return {
-            answer: `Guesses ${outcomes ? `whether ${target} is ${outcomes[0]} or ${outcomes[1]}` : target} correctly for ${outOf100(right)} of 100 rows.`,
+            answer: `Gets ${target} right${outcomes ? ` (${outcomes[0]} or ${outcomes[1]})` : ''} for ${outOf100(right)} of 100 rows.`,
             verdict: `Always giving the most common answer would be right for ${outOf100(guess)}, so ${right > guess + 0.02 ? 'these fields help.' : 'these fields do not help. Try other fields.'}`,
         };
     }
@@ -73,17 +73,23 @@ export const describeAnswer = (model: PredictiveModelResult): { answer: string; 
     };
 };
 
+/** A linear model worked out for chosen values. A date counts in days. A category that is not given stays at its most common value. */
+export const estimate = (model: PredictiveModelResult, values: Record<string, number>): number =>
+    _.sumBy(model.coefficients, ({ feature, coefficient }) => coefficient * (feature === INTERCEPT ? 1 : values[feature] ?? 0));
+
 /** What goes with the target, strongest first. `dates` are the fields that count in days. */
 export const describeEffects = (model: PredictiveModelResult, dates: Set<string>): { name: string; effect: string; share: number }[] => {
-    const { featureVariables, targetVariable, outcomes, modelType } = model.summary;
+    const { featureVariables, targetVariable, outcomes, modelType, formula } = model.summary;
     const isOutcome = modelType === PredictiveModelType.LOGISTIC_REGRESSION;
+    // A model saved earlier names its outcome only in the formula
+    const outcome = outcomes?.[1] ?? /^log-odds\((.*?)\) = /.exec(formula)?.[1] ?? 'the second outcome';
     const slopes = new Map(model.coefficients.filter(item => item.feature !== INTERCEPT).map(item => [item.feature, item.coefficient]));
     return _.orderBy(model.featureImportance, 'importance', 'desc').map(({ feature, importance }) => {
         const slope = slopes.get(feature) ?? 0;
         // A category has one line for each value, such as "Region = South"
         const field = featureVariables.includes(feature) ? undefined : featureVariables.find(name => feature.startsWith(`${name} = `));
         const wording = (): string => {
-            if (isOutcome) return `${field ? 'Makes' : dates.has(feature) ? 'A later day makes' : 'A higher number makes'} ${outcomes?.[1] ?? 'the second outcome'} ${slope >= 0 ? 'more' : 'less'} likely${field ? `, compared with the most common ${field}` : ''}`;
+            if (isOutcome) return `${field ? 'Makes' : dates.has(feature) ? 'A later day makes' : 'A higher number makes'} ${outcome} ${slope >= 0 ? 'more' : 'less'} likely${field ? `, compared with the most common ${field}` : ''}`;
             const size = `about ${about(Math.abs(slope))} ${slope >= 0 ? 'more' : 'less'} ${targetVariable}`;
             return field ? `${_.upperFirst(size)} than the most common ${field}` : `For each ${dates.has(feature) ? 'day later' : '1 more'}, ${size}`;
         };

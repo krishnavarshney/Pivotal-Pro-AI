@@ -1070,7 +1070,9 @@ export interface DashboardContextProps extends DataContextProps {
     createPageFromTemplate: (template: Template, mappings: Map<string, string>) => void;
     createTemplateFromPage: (page: DashboardPage, templateDetails: Omit<Template, 'id' | 'page' | 'requiredFields'>) => void;
     handleGenerateAiDashboard: () => Promise<void>;
-    addPredictiveModel: (model: PredictiveModelResult) => void;
+    /** `index` puts a deleted one back in its place. */
+    addPredictiveModel: (model: PredictiveModelResult, index?: number) => void;
+    deletePredictiveModel: (id: string) => void;
     openWidgetEditorModal: (widgetId?: string | null) => void;
     openEditorWith: (widget: WidgetState) => void;
     openWidgetEditorForNewWidget: (chartType?: ChartType) => void;

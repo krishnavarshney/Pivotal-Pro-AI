@@ -1318,10 +1318,13 @@ test('pointing at a field in the editor shows what is in it, and the card goes a
     expect(problems).toEqual([]);
 });
 
-test('Predict answers a question from the data at once, and keeps the answer that is saved', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Try it without an account' }).click();
-    await expect(page.getByText('Start with some data')).toBeVisible();
+for (const who of ['a guest', 'an account']) test(`Predict answers ${who} at once, and keeps the answer that is saved until it is deleted`, async ({ page }) => {
+    if (who === 'an account') await signUp(page);
+    else {
+        await page.goto('/');
+        await page.getByRole('button', { name: 'Try it without an account' }).click();
+        await expect(page.getByText('Start with some data')).toBeVisible();
+    }
     const lines = Array.from({ length: 60 }, (_v, i) => `2024-${String((i % 12) + 1).padStart(2, '0')}-10,${i % 2 ? 'Lamp' : 'Desk'},${i % 7},${100 + (i % 12) * 20 + (i % 7) * 3}`);
     await upload(page, csv('sales.csv', `Date,Product,Visits,Sales\n${lines.join('\n')}\n`));
     await page.getByRole('button', { name: 'Create this page' }).click();
@@ -1342,10 +1345,26 @@ test('Predict answers a question from the data at once, and keeps the answer tha
     await expect(page.getByText('Tick at least one field')).toBeVisible();
 
     // A saved answer opens next to the question, and closes again
-    await page.getByRole('complementary', { name: 'Saved answers' }).getByRole('button', { name: /Sales/ }).click();
+    await page.getByRole('complementary', { name: 'Saved answers' }).getByRole('button', { name: /^Sales/ }).click();
     await expect(main.getByRole('heading', { name: /in Jan 2025/ })).toBeVisible();
     await page.getByText('How this was worked out').click();
     await expect(page.getByText('Time series forecast', { exact: true }).last()).toBeVisible();
     await page.getByRole('button', { name: 'Close saved answer' }).click();
     await expect(page.getByText('Tick at least one field')).toBeVisible();
+
+    // Deleting can be taken back, and is still done after a reload
+    const remove = page.getByRole('button', { name: 'Delete saved answer: What comes next? Sales' });
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(remove).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await open(page, 'Predict');
+    await remove.click();
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await open(page, 'Predict');
+    await expect(page.getByRole('button', { name: 'Save answer' })).toBeEnabled();
+    await expect(remove).toHaveCount(0);
 });

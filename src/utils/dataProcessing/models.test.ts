@@ -52,6 +52,12 @@ describe('runPredictiveModel', () => {
         expect(forecast!.find(p => p.actual === null)!.label).toBe('2026-01');
     });
 
+    it('takes rows from every group of a long table that repeats', () => {
+        const long = Array.from({ length: 200_000 }, (_v, i) => ({ ads: i % 97, won: i % 10 < 6 ? 'yes' : 'no' }));
+        const [, guess] = runPredictiveModel(PredictiveModelType.LOGISTIC_REGRESSION, field('won', FieldType.DIMENSION), [field('ads', FieldType.MEASURE)], long).performanceMetrics;
+        expect(guess.value).toBeCloseTo(0.6, 1);
+    });
+
     it('refuses too little data', () => {
         expect(() => runPredictiveModel(PredictiveModelType.LINEAR_REGRESSION, field('sales', FieldType.MEASURE), [field('ads', FieldType.MEASURE)], rows.slice(0, 5))).toThrow('too few');
     });

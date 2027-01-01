@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runPredictiveModel } from './dataProcessing/models';
-import { describeAnswer, describeEffects, pickFields, pickNumber } from './predictions';
+import { describeAnswer, estimate, describeEffects, pickFields, pickNumber } from './predictions';
 import { Field, FieldType, PredictiveModelResult, PredictiveModelType } from './types';
 
 const field = (name: string, type = FieldType.MEASURE): Field => ({ name, simpleName: name, type });
@@ -32,8 +32,11 @@ describe('the answer in words', () => {
 
     it('names both outcomes, and says which one a field makes more likely', () => {
         const model = runPredictiveModel(PredictiveModelType.LOGISTIC_REGRESSION, field('late', FieldType.DIMENSION), [field('units')], rows);
-        expect(describeAnswer(model).answer).toContain('whether late is no or yes correctly');
+        expect(describeAnswer(model).answer).toContain('Gets late right (no or yes) for');
         expect(describeEffects(model, new Set())[0].effect).toBe('A higher number makes yes more likely');
+        const old = { ...model, summary: { ...model.summary, outcomes: undefined } };
+        expect(describeAnswer(old).answer).toMatch(/^Gets late right for/);
+        expect(describeEffects(old, new Set())[0].effect).toBe('A higher number makes yes more likely');
     });
 
     it('does not call a forecast likely when guessing does as well', () => {
@@ -42,6 +45,13 @@ describe('the answer in words', () => {
         const { answer, verdict } = describeAnswer(model);
         expect(answer).toMatch(/^The trend puts sales at about .* in Nov 2024, but/);
         expect(verdict).toContain('no better than a guess');
+    });
+
+    it('counts a date in days when it works out an estimate', () => {
+        const days = Array.from({ length: 200 }, (_v, i) => ({ day: new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10), ads: (i * 7) % 20, sales: 100 + 2 * i + 5 * ((i * 7) % 20) }));
+        const model = runPredictiveModel(PredictiveModelType.LINEAR_REGRESSION, field('sales'), [field('ads'), field('day', FieldType.DATETIME)], days);
+        const last = Date.UTC(2024, 0, 200) / 86_400_000;
+        expect(estimate(model, { ads: 10, day: last })).toBeCloseTo(100 + 2 * 199 + 50, 0);
     });
 
     it('reads a model saved before there was a guess to compare with', () => {

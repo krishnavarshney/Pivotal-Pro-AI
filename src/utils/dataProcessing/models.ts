@@ -7,8 +7,8 @@ import { toTime } from './periods';
 
 type Row = Record<string, any>;
 
-/** Enough for stable coefficients. More rows only make the page slower. */
-const MAX_ROWS = 50_000;
+/** Enough for stable coefficients. Predict answers on every change, and more rows would freeze the page. */
+const MAX_ROWS = 20_000;
 /** Points kept for the plots, because results are saved with the workspace. */
 const MAX_PLOT_POINTS = 300;
 const MAX_CATEGORIES = 8;
@@ -20,7 +20,11 @@ export const ERROR_OF_AVERAGE = 'Mean absolute error of the average';
 export const ACCURACY = 'Accuracy';
 export const ACCURACY_OF_GUESS = 'Accuracy of always guessing the most common value';
 
-const sample = <T>(items: T[], max: number): T[] => (items.length <= max ? items : Array.from({ length: max }, (_v, i) => items[Math.floor((i * items.length) / max)]));
+/** From 0 to 1, and the same each time, so the same data gives the same answer. */
+const scatter = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+
+/** One from each stretch, at no fixed distance. Every tenth row of a table that repeats after ten holds only one of its groups. */
+const sample = <T>(items: T[], max: number): T[] => (items.length <= max ? items : Array.from({ length: max }, (_v, i) => items[Math.floor(((i + scatter(i)) * items.length) / max)]));
 
 const isNumber = (value: any): value is number => typeof value === 'number' && Number.isFinite(value);
 
@@ -204,9 +208,9 @@ export const runPredictiveModel = (type: PredictiveModelType, target: Field, fea
     }
     if (y.length < Math.max(MIN_ROWS, columns.length + 2)) throw new Error(`Only ${y.length} rows have a value for every field you chose. That is too few.`);
 
-    // Every fifth row is held back, so the score says how the model does on new data
+    // One of every five rows is held back, so the score says how the model does on new data
     const canHoldOut = y.length >= 30;
-    const pick = <T>(items: T[], isTest: boolean) => (canHoldOut ? items.filter((_v, i) => (i % 5 === 4) === isTest) : items);
+    const pick = <T>(items: T[], isTest: boolean) => (canHoldOut ? items.filter((_v, i) => (i % 5 === Math.floor(scatter(Math.floor(i / 5)) * 5)) === isTest) : items);
     const model = fit(pick(x, false), pick(y, false), columns.map(c => c.label), isLogistic);
     const actual = pick(y, true);
     const predicted = pick(x, true).map(model.predict);
@@ -230,7 +234,7 @@ export const runPredictiveModel = (type: PredictiveModelType, target: Field, fea
             targetVariable: target.simpleName,
             featureVariables: features.map(f => f.simpleName),
             modelType: type,
-            aiSummary: `Based on ${y.length.toLocaleString()} rows. ${canHoldOut ? 'Every fifth row was kept apart to test it.' : 'That is too few to keep some apart for a test, so new rows will be further off.'} This shows what moves together, not what causes what.`,
+            aiSummary: `Based on ${y.length.toLocaleString()}${rows.length > MAX_ROWS ? ` of ${rows.length.toLocaleString()}` : ''} rows. ${canHoldOut ? 'One in five was kept apart to test it.' : 'That is too few to keep some apart for a test, so new rows will be further off.'} This shows what moves together, not what causes what.`,
             ...(isLogistic && { outcomes: outcomes as [string, string] }),
             formula: isLogistic ? `log-odds(${outcomes[1]}) = ${toFormula(model.coefficients)}` : toFormula(model.coefficients),
         },
@@ -244,22 +248,36 @@ export const runPredictiveModel = (type: PredictiveModelType, target: Field, fea
 
 /** Total per day or month, fitted with a straight trend and, given two years of data, a pattern per month. */
 const runForecast = (target: Field, dateField: Field, rows: Row[]): PredictiveModelResult => {
-    const points = rows.flatMap(row => {
-        // Dates are stored as text. Read as a moment, the first of a month falls in the month before for anyone west of London.
-        const day = toGroupValue(row[dateField.name]);
-        const time = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}/.test(day) ? toTime(day.slice(0, 10)) : day == null ? NaN : new Date(day).getTime();
-        return !Number.isNaN(time) && isNumber(row[target.name]) ? [{ date: new Date(time), value: row[target.name] as number }] : [];
-    });
-    if (points.length === 0) throw new Error('No row has both a date and a value.');
-    const times = points.map(p => p.date.getTime());
-    const isMonthly = (_.max(times)! - _.min(times)!) / 86_400_000 > 120;
-    const indexOf = (date: Date) => (isMonthly ? date.getUTCFullYear() * 12 + date.getUTCMonth() : Math.floor(date.getTime() / 86_400_000));
+    // Many rows share a date, and reading one is slow
+    const known = new Map<unknown, number>();
+    const dayOf = (value: unknown): number => {
+        let day = known.get(value);
+        if (day === undefined) {
+            // Dates are stored as text. Read as a moment, the first of a month falls in the month before for anyone west of London.
+            const date = toGroupValue(value);
+            const time = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date) ? toTime(date.slice(0, 10)) : date == null ? NaN : new Date(date).getTime();
+            known.set(value, (day = Math.floor(time / 86_400_000)));
+        }
+        return day;
+    };
+    const days = new Map<number, number>();
+    for (const row of rows) {
+        const value = row[target.name];
+        const day = dayOf(row[dateField.name]);
+        if (!Number.isNaN(day) && isNumber(value)) days.set(day, (days.get(day) || 0) + value);
+    }
+    if (days.size === 0) throw new Error('No row has both a date and a value.');
+    const isMonthly = _.max([...days.keys()])! - _.min([...days.keys()])! > 120;
+    const indexOf = (day: number) => {
+        const date = new Date(day * 86_400_000);
+        return isMonthly ? date.getUTCFullYear() * 12 + date.getUTCMonth() : day;
+    };
     const labelOf = (index: number) => {
         if (isMonthly) return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
         return new Date(index * 86_400_000).toISOString().slice(0, 10);
     };
     const totals = new Map<number, number>();
-    for (const { date, value } of points) totals.set(indexOf(date), (totals.get(indexOf(date)) || 0) + value);
+    for (const [day, value] of days) totals.set(indexOf(day), (totals.get(indexOf(day)) || 0) + value);
     const first = _.min([...totals.keys()])!;
     const last = _.max([...totals.keys()])!;
     // A period without rows had no sales, it is not unknown

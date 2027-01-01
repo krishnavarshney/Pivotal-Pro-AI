@@ -337,7 +337,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     const {
-        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, inspectInsight, runAdvancedAnalysis, getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
+        sendAiChatMessage, handleNlpFilterQuery, resolveNlpAmbiguity, generateNewInsights, updateInsightStatus, inspectInsight, runAdvancedAnalysis, getWidgetAnalysisText, runWidgetAnalysis, generateStoryFromPage, handleGenerateAiDashboard, addPredictiveModel, deletePredictiveModel, discussSelectedWithAI, addSelectedToStory, createWidgetFromSuggestionObject
     } = useDashboardAI({
         activePage, workspaces, selectedWidgetIds, widgets, globalFilters, crossFilter, controlFilters, dataContext, aiConfig,
         aiChatHistory, setAiChatHistory, modalManager, deselectAllWidgets, createStory, currentUser,
@@ -699,7 +699,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         createPageFromTemplate,
         createTemplateFromPage,
         handleGenerateAiDashboard,
-        addPredictiveModel,
+        addPredictiveModel, deletePredictiveModel,
         openWidgetEditorModal,
         openEditorWith,
         openWidgetEditorForNewWidget,

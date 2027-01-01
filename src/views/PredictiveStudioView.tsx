@@ -1,7 +1,8 @@
-import { FC, ReactNode, useEffect, useMemo, useState } from 'react';
+import { FC, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import * as _ from 'lodash-es';
-import { ChevronRight, Plus, X } from 'lucide-react';
+import { ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
+import { notificationService } from '../services/notificationService';
 import { Field, FieldType, PredictiveModelResult, PredictiveModelType, ChartType, WidgetState } from '../utils/types';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
@@ -9,9 +10,9 @@ import { Button } from '../components/ui/Button';
 import { cn, inputClasses } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
-import { INTERCEPT, runPredictiveModel } from '../utils/dataProcessing/models';
+import { runPredictiveModel } from '../utils/dataProcessing/models';
 import { formatPeriod } from '../utils/dataProcessing/periods';
-import { about, describeAnswer, describeEffects, pickFields, pickNumber, QUESTIONS } from '../utils/predictions';
+import { about, describeAnswer, describeEffects, estimate, pickFields, pickNumber, QUESTIONS } from '../utils/predictions';
 import { EChartsComponent } from '../components/charts/EChartsComponent';
 import { Slider } from '../components/arc/Slider';
 import { EmptyState } from '../components/arc/EmptyState';
@@ -81,7 +82,6 @@ const Effects: FC<{ model: PredictiveModelResult }> = ({ model }) => {
 const Simulator: FC<{ model: PredictiveModelResult }> = ({ model }) => {
     const { blendedFields, getRowsFor } = useDashboard();
     const { featureVariables, targetVariable } = model.summary;
-    const coefficient = (name: string) => model.coefficients.find(c => c.feature === name)?.coefficient || 0;
     const { numbers, days } = useMemo(() => {
         const used = [...blendedFields.dimensions, ...blendedFields.measures].filter(f => featureVariables.includes(f.simpleName));
         // Without one of its fields, the estimate would be wrong
@@ -99,7 +99,7 @@ const Simulator: FC<{ model: PredictiveModelResult }> = ({ model }) => {
 
     if (numbers.length === 0) return null;
     const valueOf = (f: typeof numbers[number]) => values[f.name] ?? (f.min + f.max) / 2;
-    const predicted = coefficient(INTERCEPT) + _.sumBy(numbers, f => coefficient(f.name) * valueOf(f)) + _.sumBy(days, f => coefficient(f.name) * f.last);
+    const predicted = estimate(model, Object.fromEntries([...numbers.map(f => [f.name, valueOf(f)]), ...days.map(f => [f.name, f.last])]));
     const isPart = featureVariables.length > numbers.length;
     return (
         <Block title="Try your own numbers" note={isPart ? `Every other field stays at its most common value${days.length > 0 ? ', and dates at the last one' : ''}.` : undefined}>
@@ -210,7 +210,7 @@ const Answer: FC<{ model: PredictiveModelResult; action: ReactNode }> = ({ model
 };
 
 export const PredictiveStudioView: FC = () => {
-    const { activeDataset, blendedFields, getRowsFor, addPredictiveModel, predictiveModels, openAddDataSourceModal } = useDashboard();
+    const { activeDataset, blendedFields, getRowsFor, addPredictiveModel, deletePredictiveModel, predictiveModels, openAddDataSourceModal } = useDashboard();
     // What was picked. Until then, and when a pick does not fit, the data decides.
     const [pickedQuestion, setPickedQuestion] = useState<PredictiveModelType | null>(null);
     const [pickedTarget, setPickedTarget] = useState('');
@@ -278,6 +278,16 @@ export const PredictiveStudioView: FC = () => {
     };
     const toggle = ({ name }: Field) => ask(() => setPickedFields(_.xor(chosen.map(f => f.name), [name])));
 
+    const screen = useRef<HTMLDivElement>(null);
+    const remove = (model: PredictiveModelResult) => {
+        const index = predictiveModels.indexOf(model);
+        deletePredictiveModel(model.id);
+        if (model.id === savedId) setSavedId(null);
+        // The button that had the focus is gone
+        screen.current?.focus();
+        notificationService.success('Saved answer deleted.', { duration: 10_000, action: { label: 'Undo', onClick: () => addPredictiveModel(model, index) } });
+    };
+
     const saved = predictiveModels.find(model => model.id === savedId);
     const isKept = result?.model && predictiveModels.some(model => model.id === result.model!.id);
 
@@ -304,7 +314,7 @@ export const PredictiveStudioView: FC = () => {
     return (
         <div className="flex h-full flex-col bg-background">
             <ViewHeader title="Predict"><DatasetSelector /></ViewHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div ref={screen} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
                 <div className={cn('grid min-h-full content-start', (question || predictiveModels.length > 0) && 'lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]')}>
                     {question && target && (
                         <form aria-label="Question" onSubmit={event => event.preventDefault()} className={cn('space-y-5 border-border p-4 max-lg:border-b sm:p-6 lg:border-r', predictiveModels.length === 0 && 'lg:row-span-2')}>
@@ -361,17 +371,23 @@ export const PredictiveStudioView: FC = () => {
                     <div className="min-w-0 p-4 sm:p-6 lg:-col-end-1 lg:row-span-2 lg:row-start-1 lg:px-8"><div className="mx-auto max-w-4xl">{answer()}</div></div>
 
                     {predictiveModels.length > 0 && (
-                        <aside aria-label="Saved answers" className="border-border p-4 max-lg:border-t sm:p-6 lg:col-start-1 lg:border-r">
+                        <aside aria-label="Saved answers" className={cn('border-border p-4 max-lg:border-t sm:p-6 lg:col-start-1 lg:border-r', !question && 'lg:row-span-2')}>
                             <h2 className={heading}>Saved answers</h2>
                             <ul className="-mx-2 mt-1">
-                                {[...predictiveModels].reverse().map(({ id, summary, timestamp }) => (
-                                    <li key={id}>
-                                        <button aria-pressed={id === savedId} onClick={() => setSavedId(id)} className={cn('w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-accent', id === savedId && 'bg-primary/10')}>
+                                {[...predictiveModels].reverse().map(model => {
+                                    const { id, summary, timestamp } = model;
+                                    const title = QUESTIONS[summary.modelType]?.title ?? summary.modelType;
+                                    return (
+                                    <li key={id} className={cn('flex items-center rounded-lg hover:bg-accent', id === savedId && 'bg-primary/10')}>
+                                        <button aria-pressed={id === savedId} onClick={() => setSavedId(id)} className="min-w-0 flex-1 rounded-lg px-2 py-2 text-left text-sm">
                                             <span className="block truncate font-medium">{summary.targetVariable}</span>
-                                            <span className="block text-xs text-muted-foreground">{QUESTIONS[summary.modelType]?.title ?? summary.modelType} {new Date(timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                                            <span className="block text-xs text-muted-foreground">{title}</span>
+                                            <span className="block text-xs text-muted-foreground">{new Date(timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
                                         </button>
+                                        <Button variant="ghost" size="icon" aria-label={`Delete saved answer: ${title} ${summary.targetVariable}`} className="text-muted-foreground" onClick={() => remove(model)}><Trash2 size={16} /></Button>
                                     </li>
-                                ))}
+                                    );
+                                })}
                             </ul>
                         </aside>
                     )}
