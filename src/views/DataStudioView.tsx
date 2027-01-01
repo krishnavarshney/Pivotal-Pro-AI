@@ -3,7 +3,9 @@ import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import _ from 'lodash';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Transformation, TransformationType, Field, FieldType, ContextMenuItem, AiDataSuggestion, DataSource } from '../utils/types';
+import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
+import { TextShimmer } from '../components/arc/TextShimmer';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn, inputClasses } from '../components/ui/utils';
 import { X, Calculator, Replace, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
@@ -239,7 +241,7 @@ const StudioSidebar: React.FC<{
                                         </Reorder.Item>
                                     ))}
                                 </Reorder.Group>
-                                {!isGenerating && transformations.length === 0 && aiSuggestions.length === 0 && <p className="text-center text-muted-foreground text-sm p-4">No cleaning steps yet.</p>}
+                                {!isGenerating && transformations.length === 0 && aiSuggestions.length === 0 && <EmptyState isSmall title="No cleaning steps yet">Each change you make to a column is listed here.</EmptyState>}
                             </div>
                         )}
                     </MotionDiv>
@@ -248,7 +250,7 @@ const StudioSidebar: React.FC<{
             <div className="p-4 border-t border-border flex-shrink-0 space-y-2">
                 {isAiReady && (
                     <Button variant="outline" className="w-full" onClick={handleGenerateSuggestions} disabled={isGenerating}>
-                        <Lightbulb size={16} /> {isGenerating ? 'Analyzing...' : 'Get AI suggestions'}
+                        <Lightbulb size={16} /> {isGenerating ? <TextShimmer>Analyzing...</TextShimmer> : 'Get AI suggestions'}
                     </Button>
                 )}
                 <div className="grid grid-cols-2 gap-2">

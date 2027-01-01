@@ -286,10 +286,3 @@ html, body {
 @keyframes rolling-up { from { transform: translateY(0); } to { transform: translateY(calc(var(--steps) / (var(--steps) + 1) * -100%)); } }
 @keyframes rolling-down { from { transform: translateY(calc(var(--steps) / (var(--steps) + 1) * -100%)); } to { transform: translateY(0); } }
 
-/* Sliders come in the pale blue of their library, which fits no theme and has too little contrast */
-.rc-slider .rc-slider-rail { background-color: color-mix(in oklab, var(--foreground) 16%, transparent); }
-.rc-slider .rc-slider-track { background-color: var(--primary); }
-.rc-slider .rc-slider-handle { width: 18px; height: 18px; margin-top: -7px; border: 2px solid var(--primary); background-color: var(--card); opacity: 1; }
-.rc-slider .rc-slider-handle:hover, .rc-slider .rc-slider-handle:active, .rc-slider .rc-slider-handle-dragging.rc-slider-handle-dragging { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 22%, transparent); }
-.rc-slider .rc-slider-handle:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
-.rc-slider-disabled.rc-slider-disabled { background-color: transparent; opacity: 0.5; }

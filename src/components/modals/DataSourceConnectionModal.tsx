@@ -3,6 +3,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { ApiTest, testApi } from '../../services/dataSourceService';
 import { ConnectionDetails, Connector } from '../../utils/types';
 import { JsonTree } from '../arc/JsonTree';
+import { Checkbox } from '../ui/Checkbox';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
 import { Label } from '../ui/Label';
@@ -93,7 +94,7 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
                             </>
                         )}
                         <label className="flex items-start gap-2 text-sm text-muted-foreground">
-                            <input type="checkbox" className="mt-0.5 accent-primary" checked={!details.firstPageOnly} onChange={e => { setDetails({ ...details, firstPageOnly: !e.target.checked }); setResult(null); }} />
+                            <Checkbox className="mt-0.5" checked={!details.firstPageOnly} onCheckedChange={checked => { setDetails({ ...details, firstPageOnly: !checked }); setResult(null); }} />
                             <span><span className="text-foreground">Load all pages</span><br />Many APIs send long lists in parts. Turn this off to keep only the first part.</span>
                         </label>
                     </div>

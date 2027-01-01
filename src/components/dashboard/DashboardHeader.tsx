@@ -2,6 +2,7 @@ import { FC } from 'react';
 import { Search, Undo2, Redo2 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useSidebar, SidebarTrigger } from '../ui/sidebar';
+import { Kbd, MOD_KEY } from '../ui/Kbd';
 import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
 import { DashboardModeSwitcher } from './DashboardModeSwitcher';
@@ -35,9 +36,7 @@ export const DashboardHeader: FC = () => {
                 >
                     <Search size={16} className="flex-shrink-0" />
                     <span className="truncate">Search</span>
-                    <kbd className="pointer-events-none select-none font-sans text-xs flex-shrink-0">
-                        ⌘K
-                    </kbd>
+                    <Kbd>{MOD_KEY} K</Kbd>
                 </button>
             </div>
             

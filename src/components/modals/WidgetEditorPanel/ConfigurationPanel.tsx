@@ -4,7 +4,7 @@ import _ from 'lodash';
 import { Settings, Paintbrush, Sliders, Columns, List, Hash, Filter, Check, Copy, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings, Calculation } from '../../../utils/types';
-import { inputClasses, labelClasses, segmentClasses } from '../../ui/utils';
+import { inputClasses, labelClasses } from '../../ui/utils';
 import { ChartTypeSelector } from '../../ui/ChartTypeSelector';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
 import { Shelf } from '../../ui/Shelf';
@@ -18,7 +18,8 @@ import { EditorTabButton } from './EditorTabButton';
 import { motion, AnimatePresence } from 'motion/react';
 import { switchChartType } from '../../../utils/chartShelves';
 import { generateTitle } from '../../../utils/dataProcessing/widgetProcessor';
-import Slider from 'rc-slider';
+import { SegmentedControl } from '../../arc/SegmentedControl';
+import { Slider } from '../../arc/Slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/Select';
 import { Label } from '../../ui/Label';
 
@@ -60,23 +61,15 @@ const SectionSettingsPanel: React.FC = () => {
                     </div>
                     <div>
                         <label className={labelClasses}>Font size ({settings.fontSize || 18}px)</label>
-                        <Slider min={12} max={48} step={1} value={settings.fontSize || 18} onChange={v => handleSettingsChange({ fontSize: v as number })} />
+                        <Slider label="Font size" min={12} max={48} step={1} value={settings.fontSize || 18} onChange={v => handleSettingsChange({ fontSize: v })} />
                     </div>
                     <div>
                         <label className={labelClasses}>Font weight</label>
-                        <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg mt-1">
-                            {([['normal', 'Normal'], ['bold', 'Bold']] as const).map(([value, label]) => (
-                                <button key={value} aria-pressed={(settings.fontWeight ?? 'normal') === value} onClick={() => handleSettingsChange({ fontWeight: value })} className={segmentClasses((settings.fontWeight ?? 'normal') === value)}>{label}</button>
-                            ))}
-                        </div>
+                        <SegmentedControl isWide className="mt-1" label="Font weight" value={settings.fontWeight ?? 'normal'} onChange={fontWeight => handleSettingsChange({ fontWeight })} options={[{ value: 'normal', label: 'Normal' }, { value: 'bold', label: 'Bold' }]} />
                     </div>
                     <div>
                         <label className={labelClasses}>Text align</label>
-                        <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg mt-1">
-                            {([['left', 'Left'], ['center', 'Center'], ['right', 'Right']] as const).map(([value, label]) => (
-                                <button key={value} aria-pressed={(settings.textAlign ?? 'left') === value} onClick={() => handleSettingsChange({ textAlign: value })} className={segmentClasses((settings.textAlign ?? 'left') === value)}>{label}</button>
-                            ))}
-                        </div>
+                        <SegmentedControl isWide className="mt-1" label="Text align" value={settings.textAlign ?? 'left'} onChange={textAlign => handleSettingsChange({ textAlign })} options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' }]} />
                     </div>
                     <div>
                         <label className={labelClasses}>Text color</label>
@@ -94,11 +87,11 @@ const SectionSettingsPanel: React.FC = () => {
                     </div>
                     <div>
                         <label className={labelClasses}>Border radius ({settings.borderRadius ?? 12}px)</label>
-                        <Slider min={0} max={32} step={1} value={settings.borderRadius ?? 12} onChange={v => handleSettingsChange({ borderRadius: v as number })} />
+                        <Slider label="Border radius" min={0} max={32} step={1} value={settings.borderRadius ?? 12} onChange={v => handleSettingsChange({ borderRadius: v })} />
                     </div>
                     <div>
                         <label className={labelClasses}>Vertical padding ({settings.paddingY ?? 8}px)</label>
-                        <Slider min={0} max={32} step={1} value={settings.paddingY ?? 8} onChange={v => handleSettingsChange({ paddingY: v as number })} />
+                        <Slider label="Vertical padding" min={0} max={32} step={1} value={settings.paddingY ?? 8} onChange={v => handleSettingsChange({ paddingY: v })} />
                     </div>
                     <div>
                         <label className={labelClasses}>Shadow</label>
@@ -500,7 +493,7 @@ export const ConfigurationPanel: React.FC = () => {
                                             <div><label className={labelClasses}>Grid color</label><ColorPicker color={localWidget.tableSettings?.gridColor} onChange={c => handleTableSettingsUpdate({ gridColor: c })} /></div>
                                             <div>
                                                 <label className={labelClasses}>Header font size ({localWidget.tableSettings?.headerFontSize || 12}px)</label>
-                                                <Slider min={10} max={20} step={1} value={localWidget.tableSettings?.headerFontSize || 12} onChange={v => handleTableSettingsUpdate({ headerFontSize: v as number })} />
+                                                <Slider label="Header font size" min={10} max={20} step={1} value={localWidget.tableSettings?.headerFontSize || 12} onChange={v => handleTableSettingsUpdate({ headerFontSize: v })} />
                                             </div>
                                             <div>
                                                 <label className={labelClasses}>Grid style</label>

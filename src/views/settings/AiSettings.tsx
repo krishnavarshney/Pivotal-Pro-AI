@@ -1,3 +1,4 @@
+import { TextShimmer } from '../../components/arc/TextShimmer';
 import { FC, useEffect, useState } from 'react';
 import { Section } from '../../components/common/Section';
 import { Button } from '../../components/ui/Button';
@@ -38,7 +39,7 @@ export const AiSettings: FC = () => {
             <Button variant="outline" onClick={reloadAiConfig}>Try again</Button>
         </div>
     );
-    if (!draft) return <p className="text-muted-foreground">Loading...</p>;
+    if (!draft) return <TextShimmer>Loading...</TextShimmer>;
 
     const provider = draft.providers[active];
     const update = (changes: Partial<typeof provider>) => setDraft({ ...draft, providers: { ...draft.providers, [active]: { ...provider, ...changes } } });

@@ -7,7 +7,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cn } from '../ui/utils';
-import { Tooltip } from '../ui/Tooltip';
+import { SegmentedControl } from '../arc/SegmentedControl';
 import { ChartIcon } from '../ui/chartIcons';
 import { Popover } from '../ui/Popover';
 import { DataProcessor } from '../common/DataProcessor';
@@ -105,18 +105,10 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                 </div>
                 
                 <div className={cn("absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-card nodrag transition-opacity", !isTouch && !isMenuOpen && !isChartTypePopoverOpen && 'opacity-0 focus-within:opacity-100 group-hover/widget:opacity-100')}>
-                     {hasChartType && !isTouch && <div className="p-0.5 bg-secondary rounded-lg flex items-center">
-                        <Tooltip content="Chart view">
-                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('chart'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'chart' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-background/50')} aria-pressed={widget.displayMode === 'chart'} aria-label="Switch to chart view">
-                                <BarChart size={16} />
-                            </button>
-                        </Tooltip>
-                         <Tooltip content="Table view">
-                            <button onClick={(e) => { e.stopPropagation(); handleViewToggle('table'); }} className={cn("p-1.5 rounded-md cursor-pointer", widget.displayMode === 'table' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-background/50')} aria-pressed={widget.displayMode === 'table'} aria-label="Switch to table view">
-                                <Table size={16} />
-                            </button>
-                        </Tooltip>
-                    </div>}
+                     {hasChartType && !isTouch && <SegmentedControl
+                        className="p-0.5" label="Show as" value={widget.displayMode === 'table' ? 'table' : 'chart'} onChange={handleViewToggle}
+                        options={[{ value: 'chart', label: 'Chart view', isIconOnly: true, icon: <BarChart size={16} /> }, { value: 'table', label: 'Table view', isIconOnly: true, icon: <Table size={16} /> }]}
+                    />}
                     <AnimatePresence>
                         {hasChartType && !isTouch && widget.displayMode === 'chart' && (
                             <MotionDiv initial={{opacity:0, width:0}} animate={{opacity:1, width:'auto'}} exit={{opacity:0, width:0}}>

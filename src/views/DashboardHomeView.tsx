@@ -5,6 +5,7 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { Home, MoreVertical, Edit, Copy, Trash2, LayoutGrid, FileText, Plus } from 'lucide-react';
 import { DashboardPage, WidgetState, Workspace, WidgetLayout } from '../utils/types';
 import { Responsive, WidthProvider } from 'react-grid-layout';
+import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/DropdownMenu';
 
@@ -134,7 +135,7 @@ export const DashboardHomeView: FC = () => {
             </ViewHeader>
             <div className="flex-grow p-6 overflow-y-auto bg-secondary/30">
                 <div className="space-y-8">
-                    {allPagesWithWorkspaces.length === 0 && <p className="text-muted-foreground">No pages yet. Make one to put your charts on.</p>}
+                    {allPagesWithWorkspaces.length === 0 && <EmptyState icon={<FileText size={28} />} title="No pages yet" action={<Button onClick={handleNewPage}><Plus size={16} /> New page</Button>}>Make one to put your charts on.</EmptyState>}
                     {_.map(_.groupBy(allPagesWithWorkspaces, 'workspace.name'), (pages, workspaceName) => (
                         <div key={workspaceName}>
                             <h2 className="text-xl font-bold mb-4 font-display text-foreground">{workspaceName}</h2>

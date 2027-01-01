@@ -9,7 +9,7 @@ import { useFileTarget } from '../../hooks/useFileDrop';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { segmentClasses } from '../ui/utils';
+import { SegmentedControl } from '../arc/SegmentedControl';
 import { DATA_FILES } from './FileDrop';
 
 const MODES: [UpdateMode, string][] = [['replace', 'Replace all rows'], ['append', 'Add rows']];
@@ -76,9 +76,7 @@ const UpdateDialog: FC<{ source: DataSource; onClose: () => void }> = ({ source,
                     <DialogDescription>Your pages, joins and cleaning steps stay. Columns are matched by name.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 overflow-y-auto p-4 md:p-6">
-                    <div role="group" aria-label="What to do with the file" className="flex gap-2 rounded-lg bg-secondary p-1">
-                        {MODES.map(([value, label]) => <button key={value} aria-pressed={mode === value} onClick={() => setMode(value)} className={segmentClasses(mode === value)}>{label}</button>)}
-                    </div>
+                    <SegmentedControl isWide label="What to do with the file" value={mode} onChange={setMode} options={MODES.map(([value, label]) => ({ value, label }))} />
                     <div className="flex flex-wrap items-center gap-3">
                         <Button variant="outline" onClick={() => input.current!.click()} disabled={busy !== null}><FileUp size={16} /> {file ? 'Choose another file' : 'Choose a file'}</Button>
                         <span className="min-w-0 truncate text-sm text-muted-foreground">{busy === 'reading' ? 'Reading the file...' : file?.name ?? 'or drop one here. CSV, TSV, Excel or JSON'}</span>

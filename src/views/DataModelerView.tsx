@@ -10,6 +10,7 @@ import { Database, Share2, GitBranch, Trash2 } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
 import { Relationship, DataSource, Field, DND_ITEM_TYPE, RelationshipFieldDragItem } from '../utils/types';
+import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn } from '../components/ui/utils';
@@ -315,11 +316,7 @@ export const DataModelerView: FC = () => {
                 <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
-                            <div className="text-center p-8 bg-card rounded-lg">
-                                 <Share2 size={48} className="mx-auto text-primary" strokeWidth={1} />
-                                <h2 className="mt-4 text-xl font-bold font-display text-foreground">No sources on the canvas</h2>
-                                <p className="mt-2 max-w-sm mx-auto text-muted-foreground">Add two sources from the Sources list to see how they fit together.</p>
-                            </div>
+                            <div className="rounded-lg bg-card"><EmptyState icon={<Share2 size={28} />} title="No sources on the canvas">Add two sources from the Sources list to see how they fit together.</EmptyState></div>
                         </div>
                     ) : (
                         <>

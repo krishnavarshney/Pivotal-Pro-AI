@@ -4,6 +4,7 @@ import { DATA_VIEWS } from '../components/common/DataHeader';
 import { AppSidebar } from '../components/dashboard/Sidebar';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthProvider';
+import { TextShimmer } from '../components/arc/TextShimmer';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { DashboardHomeView } from './DashboardHomeView';
 import { DashboardView } from './DashboardView';
@@ -25,8 +26,8 @@ const VIEWS: Record<string, ComponentType> = {
 };
 
 const Spinner: FC = () => (
-    <div className="h-full min-h-40 flex items-center justify-center" role="status" aria-label="Loading">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
+    <div className="h-full min-h-40 flex items-center justify-center">
+        <TextShimmer>Loading...</TextShimmer>
     </div>
 );
 

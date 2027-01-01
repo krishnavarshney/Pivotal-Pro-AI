@@ -279,6 +279,10 @@ test('work is never lost: comments, deleted widgets, bookmarks and stories', asy
         await page.getByRole('button', { name: 'Open sidebar' }).click();
         await page.getByRole('button', { name: 'Menu for New page 1' }).click();
         await page.getByRole('button', { name: 'Rename' }).click();
+        await page.keyboard.type('A mistake');
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await page.getByRole('button', { name: 'Menu for New page 1' }).click();
+        await page.getByRole('button', { name: 'Rename' }).click();
         await page.keyboard.type('Renamed');
         await page.keyboard.press('Enter');
         await expect(page.getByRole('button', { name: 'Renamed', exact: true })).toBeVisible();
@@ -775,6 +779,20 @@ test('a date and a number filter show the data they filter', async ({ page }) =>
         await expect(highest).toHaveAttribute('aria-valuetext', '1');
         await card('1');
         await page.keyboard.press('End');
+        await card('1,830');
+        const handle = (await highest.boundingBox())!;
+        await page.mouse.move(handle.x + 9, handle.y + 9);
+        await page.mouse.down();
+        await page.mouse.move(handle.x - 2000, handle.y + 9, { steps: 4 });
+        await card('1,830'); // Only when it is let go
+        await page.mouse.up();
+        await card('1');
+        // Both handles lie on the lowest row now. The pull says which one is meant.
+        const stacked = (await highest.boundingBox())!;
+        await page.mouse.move(stacked.x + 7, stacked.y + 9);
+        await page.mouse.down();
+        await page.mouse.move(stacked.x + 2000, stacked.y + 9, { steps: 4 });
+        await page.mouse.up();
         await card('1,830');
     });
 });

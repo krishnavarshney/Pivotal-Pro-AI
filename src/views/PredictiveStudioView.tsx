@@ -12,7 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { ListOrdered as ListNumbers, ToggleLeft, Brain, Info, SlidersHorizontal, LineChart, History, TrendingUp, Clock, Check } from 'lucide-react';
 import { runPredictiveModel } from '../utils/dataProcessing/models';
 import { EChartsComponent } from '../components/charts/EChartsComponent';
-import Slider from 'rc-slider';
+import { Slider } from '../components/arc/Slider';
+import { EmptyState } from '../components/arc/EmptyState';
+import { TextShimmer } from '../components/arc/TextShimmer';
+import { Checkbox } from '../components/ui/Checkbox';
 import { formatValue } from '../utils/dataProcessing/formatting';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -70,7 +73,7 @@ const ModelHistoryPanel: FC<{
         </div>
         <div className="flex-grow overflow-y-auto p-2 space-y-2">
             {models.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground p-4">No models yet.</p>
+                <EmptyState isSmall title="No models yet">Each model you run is kept here.</EmptyState>
             ) : (
                 models.map(model => (
                     <button key={model.id} onClick={() => onSelectModel(model.id)} className={cn(
@@ -111,7 +114,7 @@ const Simulator: FC<{ model: PredictiveModelResult }> = ({ model }) => {
                             <span className="font-medium">{f.name}</span>
                             <span className="tabular-nums">{formatValue(valueOf(f), { decimalPlaces: 2 })}</span>
                         </div>
-                        <Slider min={f.min} max={f.max} step={(f.max - f.min) / 100 || 1} value={valueOf(f)} ariaLabelForHandle={f.name} onChange={value => setValues(v => ({ ...v, [f.name]: value as number }))} />
+                        <Slider label={f.name} min={f.min} max={f.max} step={(f.max - f.min) / 100 || 1} value={valueOf(f)} format={value => formatValue(value, { decimalPlaces: 2 })} onChange={value => setValues(v => ({ ...v, [f.name]: value }))} />
                     </div>
                 ))}
             </div>
@@ -387,12 +390,7 @@ export const PredictiveStudioView: FC = () => {
                             )}
                             {availableFeatures.map(field => (
                                 <label key={field.name} className="flex items-center gap-2 p-1.5 rounded hover:bg-background cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={featureVariables.some(f => f.name === field.name)}
-                                        onChange={() => toggleFeature(field)}
-                                        className="h-4 w-4 rounded border-border text-primary focus:ring-ring"
-                                    />
+                                    <Checkbox checked={featureVariables.some(f => f.name === field.name)} onCheckedChange={() => toggleFeature(field)} />
                                     <span>{field.simpleName}</span>
                                 </label>
                             ))}
@@ -405,21 +403,17 @@ export const PredictiveStudioView: FC = () => {
                             disabled={!targetVariable || featureVariables.length === 0 || isLoading}
                             className="w-full text-lg h-12"
                         >
-                            {isLoading ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current"></div> : <>Run model</>}
+                            {isLoading ? 'Running...' : 'Run model'}
                         </Button>
                     </div>
                 </aside>
 
                 <div className="flex-grow max-lg:flex-shrink-0 min-h-0">
-                    {selectedModel ? (
+                    {isLoading ? <div className="flex justify-center p-12"><TextShimmer className="text-base">Calculating the model...</TextShimmer></div> : selectedModel ? (
                         <ResultTabs key={selectedModel.id} model={selectedModel} />
                     ) : (
                         <div className="flex-grow flex items-center justify-center text-center p-8">
-                            <div>
-                                <Brain size={48} className="text-primary mx-auto mb-4" />
-                                <h2 className="text-xl font-bold font-display">No model yet</h2>
-                                <p className="text-muted-foreground mt-2 max-w-sm">Configure your model on the left to get started. Once you run a model, the results will appear here.</p>
-                            </div>
+                            <EmptyState icon={<Brain size={28} />} title="No model yet">Choose what to predict and what it depends on. The result appears here.</EmptyState>
                         </div>
                     )}
                 </div>

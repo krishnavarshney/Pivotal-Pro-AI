@@ -2,9 +2,9 @@ import { useState, useMemo, useEffect, FC } from 'react';
 import { FieldTypeIcon } from '../../../components/ui/FieldTypeIcon';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { Field, DND_ITEM_TYPE, FieldDragItem } from '../../../utils/types';
-import { Search } from 'lucide-react';
 import { FieldInfoPopover } from '../../ui/FieldInfoPopover';
-import { inputClasses, cn } from '../../ui/utils';
+import { cn } from '../../ui/utils';
+import { SearchField } from '../../arc/SearchField';
 import { Checkbox } from '../../ui/Checkbox';
 import { useDrag } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
@@ -71,7 +71,7 @@ export const FieldsPanel: FC = () => {
     return (
         <div className="flex flex-col h-full bg-secondary/50">
             <div className="p-4 border-b border-border">
-                <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><input type="text" placeholder="Search fields..." value={fieldSearch} onChange={e => setFieldSearch(e.target.value)} className={`${inputClasses} pl-8 h-9`} /></div>
+                <SearchField placeholder="Search fields..." value={fieldSearch} onChange={setFieldSearch} />
             </div>
             <div className="flex-grow p-4 overflow-y-auto space-y-4">
                 {filteredFields.dimensions.length > 0 && (

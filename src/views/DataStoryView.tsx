@@ -5,7 +5,7 @@ import { useDashboard } from '../contexts/DashboardProvider';
 import { useAuth } from '../contexts/AuthProvider';
 import { Story, StoryPage, StoryPageType, WidgetState } from '../utils/types';
 import { Button } from '../components/ui/Button';
-import { textareaClasses, inputClasses, segmentClasses, cn } from '../components/ui/utils';
+import { textareaClasses, inputClasses, cn } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 // FIX: Replaced missing lucide-react icons with their correct counterparts.
 import { Download, Plus, Presentation, Pencil, Trash, X, ArrowLeft, ArrowRight, BookOpen, Sparkle, Image as ImageIcon, Layout as LayoutIcon, Text, FileText, Expand, Shrink, PencilLine, Share2 } from 'lucide-react';
@@ -13,6 +13,7 @@ import { SelectWidgetForStoryModal } from '../components/modals/SelectWidgetForS
 import { DataProcessor } from '../components/common/DataProcessor';
 import { motion, AnimatePresence, Reorder, type Variants } from 'motion/react';
 import { ViewHeader } from '../components/common/ViewHeader';
+import { SegmentedControl } from '../components/arc/SegmentedControl';
 import { Popover } from '../components/ui/Popover';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 import { useEscape } from '../hooks/useLayer';
@@ -370,7 +371,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
                 {selectedPage.type === 'insight' && (
                      <div className="space-y-2">
                         {isAiReady && <Button size="sm" variant="outline" onClick={handleGenerateAnnotation} className="w-full"><Sparkle size={14}/> Generate annotation with AI</Button>}
-                        <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg"><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'left'} : p)}))} aria-pressed={selectedPage.insightLayout !== 'right'} className={segmentClasses(selectedPage.insightLayout !== 'right')}>Left</button><button onClick={() => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, insightLayout: 'right'} : p)}))} aria-pressed={selectedPage.insightLayout === 'right'} className={segmentClasses(selectedPage.insightLayout === 'right')}>Right</button></div>
+                        <SegmentedControl isWide label="Side of the chart" value={selectedPage.insightLayout === 'right' ? 'right' : 'left'} onChange={insightLayout => updateStory(s => ({ ...s, pages: s.pages.map(p => (p.id === selectedPageId ? { ...p, insightLayout } : p)) }))} options={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} />
                     </div>
                 )}
                 <div className="pt-4 border-t"><h4 className="text-sm font-semibold text-muted-foreground mb-2">Presenter notes</h4><textarea value={selectedPage.presenterNotes || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, presenterNotes: e.target.value} : p)}))} placeholder="Notes for the presenter (not visible on slide)..." className={cn(textareaClasses, "h-24")} /></div>

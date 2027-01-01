@@ -1,3 +1,4 @@
+import { TextShimmer } from '../arc/TextShimmer';
 import { FC } from 'react';
 import { useLoad } from '../../hooks/useLoad';
 import * as adminService from '../../services/adminService';
@@ -14,7 +15,7 @@ const Usage: FC<{ title: string; dataKey: 'newUsers' | 'tokens'; days: adminServ
 
 export const AdminOverview: FC = () => {
     const { data, error, reload } = useLoad(() => Promise.all([adminService.getOverview(), adminService.getUsage(), adminService.getSettings()]));
-    if (!data) return <p className="text-muted-foreground">{error || 'Loading...'}</p>;
+    if (!data) return error ? <p className="text-muted-foreground">{error}</p> : <TextShimmer>Loading...</TextShimmer>;
     const [overview, usage, settings] = data;
 
     const stats: [string, string][] = [

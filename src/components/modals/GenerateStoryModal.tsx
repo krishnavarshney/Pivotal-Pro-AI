@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { StoryTone } from '../../utils/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay, DialogFooter } from '../ui/Dialog';
+import { SegmentedControl } from '../arc/SegmentedControl';
 import { Button } from '../ui/Button';
 import { Sparkles as Sparkle } from 'lucide-react';
 import { cn, inputClasses } from '../ui/utils';
@@ -62,19 +63,8 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
                         </select>
                     </div>
                     <div>
-                        <label className="text-sm font-medium">Narrative tone</label>
-                        <div className="flex items-center gap-2 mt-1">
-                            {(['Executive', 'Detailed', 'Casual'] as StoryTone[]).map(t => (
-                                <button
-                                    key={t}
-                                    aria-pressed={tone === t}
-                                    onClick={() => setTone(t)}
-                                    className={`flex-1 p-2 rounded-md text-sm font-semibold border ${tone === t ? 'bg-primary/10 border-primary text-primary' : 'bg-secondary hover:bg-accent'}`}
-                                >
-                                    {t}
-                                </button>
-                            ))}
-                        </div>
+                        <span className="text-sm font-medium">Narrative tone</span>
+                        <SegmentedControl isWide className="mt-1" label="Narrative tone" value={tone} onChange={setTone} options={(['Executive', 'Detailed', 'Casual'] as StoryTone[]).map(value => ({ value, label: value }))} />
                     </div>
                 </div>
                 <DialogFooter>

@@ -10,7 +10,6 @@ import { AuthProvider, useAuth } from './src/contexts/AuthProvider';
 import { DataProvider } from './src/contexts/DataProvider';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
-import 'rc-slider/assets/index.css';
 import './src/styles.css';
 
 /** The key drops everything held in memory when somebody signs out or another account signs in. */

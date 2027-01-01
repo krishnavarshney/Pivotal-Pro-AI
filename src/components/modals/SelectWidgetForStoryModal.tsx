@@ -1,5 +1,6 @@
 import { useMemo, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
+import { EmptyState } from '../arc/EmptyState';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { WidgetState } from '../../utils/types';
 
@@ -27,7 +28,7 @@ export const SelectWidgetForStoryModal: FC<{ isOpen: boolean; onClose: () => voi
                             {widget.title}
                         </button>
                     ))}
-                    {allWidgets.length === 0 && <p className="text-muted-foreground text-center">No widgets available to add.</p>}
+                    {allWidgets.length === 0 && <EmptyState isSmall title="No widgets yet">Put a chart on a page first, then add it here.</EmptyState>}
                 </div>
             </DialogContent>
         </Dialog>

@@ -2,6 +2,7 @@ import { FC, useState } from 'react';
 import { Bookmark, Trash2 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Bookmark as BookmarkType } from '../../utils/types';
+import { EmptyState } from '../arc/EmptyState';
 import { Button } from '../ui/Button';
 import { Popover } from '../ui/Popover';
 
@@ -41,7 +42,7 @@ export const BookmarkMenu: FC = () => {
                                 <button onClick={() => removeBookmark(bm.id)} className="p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 text-muted-foreground hover:text-destructive" aria-label={`Delete bookmark ${bm.name}`}><Trash2 size={14}/></button>
                             </div>
                         ))}
-                         {bookmarks.length === 0 && <p className="text-center text-sm text-muted-foreground p-4">No bookmarks yet.</p>}
+                         {bookmarks.length === 0 && <EmptyState isSmall title="No bookmarks yet">A bookmark keeps the filters as they are now.</EmptyState>}
                     </div>
                     <div className="mt-2 pt-2 border-t border-border">
                         <Button size="sm" className="w-full" onClick={handleAddBookmark}>Create bookmark from current state</Button>

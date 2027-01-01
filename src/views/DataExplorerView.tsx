@@ -2,10 +2,13 @@ import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'reac
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Field, FieldType, Pill } from '../utils/types';
-import { Search, Filter, X, Check, List, Columns } from 'lucide-react';
+import { Filter, X, Check, List, Columns } from 'lucide-react';
 import { describeFilter } from '../utils/describeFilter';
+import { EmptyState } from '../components/arc/EmptyState';
+import { SearchField } from '../components/arc/SearchField';
+import { Checkbox } from '../components/ui/Checkbox';
 import { Button } from '../components/ui/Button';
-import { inputClasses, cn } from '../components/ui/utils';
+import { cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import _ from 'lodash';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
@@ -70,9 +73,9 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             className="p-4 space-y-5 mt-2"
         >
             <div className="flex items-center justify-between">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Distribution</h4>
+                <h4 className="text-xs font-bold text-muted-foreground">Distribution</h4>
                 <Badge variant="secondary" className={cn(
-                    "text-[10px] h-5 px-2 font-medium uppercase tracking-wider",
+                    "text-xs h-5 px-2 font-medium capitalize",
                     field.type === FieldType.DIMENSION ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20" :
                     field.type === FieldType.MEASURE ? "bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20" :
                     "bg-secondary text-secondary-foreground"
@@ -88,7 +91,7 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             <div className="grid gap-3">
                  <div className="bg-background/50 p-2.5 rounded-md transition-colors">
                     <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Completeness</span>
+                        <span className="text-xs text-muted-foreground">Completeness</span>
                         <span className="font-mono text-xs font-bold text-foreground">{formatValue(completeness * 100, { suffix: '%', decimalPlaces: 0 })}</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-1.5 overflow-hidden">
@@ -101,7 +104,7 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
                     </div>
                 </div>
                  <div className="bg-background/50 p-2.5 rounded-md transition-colors flex flex-col justify-center">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">Unique values</span>
+                    <span className="text-xs text-muted-foreground mb-0.5">Unique values</span>
                     <span className="font-mono text-lg font-bold text-foreground leading-none">{formatValue((stats as any).unique)}</span>
                 </div>
             </div>
@@ -109,15 +112,15 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             {field.type === FieldType.MEASURE && (
                 <div className="grid grid-cols-3 gap-2 pt-1">
                     <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Min</div>
+                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Min</div>
                         <div className="font-mono text-xs font-semibold">{formatValue((stats as any).min)}</div>
                     </div>
                     <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Avg</div>
+                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Avg</div>
                         <div className="font-mono text-xs font-semibold">{formatValue((stats as any).mean)}</div>
                     </div>
                     <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Max</div>
+                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Max</div>
                         <div className="font-mono text-xs font-semibold">{formatValue((stats as any).max)}</div>
                     </div>
                 </div>
@@ -150,12 +153,9 @@ const SchemaPanel: FC<{
                     <List size={16} className="text-primary" />
                     Fields
                 </h3>
-                <Badge variant="outline" className="font-mono text-[10px]">{fields.length}</Badge>
+                <Badge variant="outline" className="font-mono text-xs">{fields.length}</Badge>
             </div>
-            <div className="relative">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} pl-8 h-9`} />
-            </div>
+            <SearchField placeholder="Search fields..." value={searchTerm} onChange={setSearchTerm} />
         </div>
         <div className="flex-grow overflow-y-auto p-2">
             <AnimatePresence mode="wait">
@@ -167,7 +167,7 @@ const SchemaPanel: FC<{
                         <div className="space-y-1 p-1.5">
                             {fields.map(f => (
                                 <label key={f.name} className="flex items-center gap-3 p-2 rounded-md hover:bg-accent cursor-pointer transition-colors">
-                                    <input type="checkbox" checked={visibleColumns.includes(f.name)} onChange={() => onToggleColumn(f.name)} className="h-4 w-4 rounded text-primary focus:ring-ring" />
+                                    <Checkbox checked={visibleColumns.includes(f.name)} onCheckedChange={() => onToggleColumn(f.name)} />
                                     <span className="text-sm">{f.simpleName}</span>
                                 </label>
                             ))}
@@ -230,15 +230,7 @@ const FiltersPanel: FC<{
             ))}
             </AnimatePresence>
             {filters.length === 0 && (
-                <div className="flex flex-col items-center justify-center h-40 text-center p-4">
-                    <div className="w-12 h-12 rounded-full bg-secondary/50 flex items-center justify-center mb-3">
-                        <Filter size={20} className="text-muted-foreground/50" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">No active filters</p>
-                    <Button variant="link" size="sm" onClick={onAddFilter} className="mt-2 text-primary">
-                        Add filter
-                    </Button>
-                </div>
+                <EmptyState isSmall icon={<Filter size={20} />} title="No active filters">Add one to see only some of the rows.</EmptyState>
             )}
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
@@ -287,7 +279,7 @@ const RowsTable: FC<{ fields: Field[]; rows: any[] }> = ({ fields, rows }) => {
                         ))}
                     </tbody>
                 </table>
-                {rows.length === 0 && <p className="p-6 text-muted-foreground">No rows match.</p>}
+                {rows.length === 0 && <EmptyState title="No rows match">Change the search or a filter to see rows again.</EmptyState>}
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-2 border-t border-border text-sm text-muted-foreground">
                 <span>{rows.length.toLocaleString()} rows</span>
@@ -349,10 +341,7 @@ export const DataExplorerView: FC = () => {
         <div className="flex flex-col h-full bg-background text-foreground">
             <DataHeader>
                 <DatasetSelector />
-                <div className="relative flex-1 min-w-40 max-w-md">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input type="search" placeholder="Search all rows" aria-label="Search all rows" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} pl-9 h-9`} />
-                </div>
+                <SearchField className="flex-1 min-w-40 max-w-md" placeholder="Search all rows" value={searchTerm} onChange={setSearchTerm} />
                 {isMobile && (
                     <>
                         <Button variant="outline" size="icon" onClick={() => setSchemaOpen(true)} aria-label="Fields"><List size={16} /></Button>

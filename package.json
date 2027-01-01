@@ -30,7 +30,6 @@
     "motion": "^11.18.2",
     "papaparse": "^5.5.3",
     "pptxgenjs": "4.0.1",
-    "rc-slider": "^10.6.2",
     "react": "^19.1.0",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",

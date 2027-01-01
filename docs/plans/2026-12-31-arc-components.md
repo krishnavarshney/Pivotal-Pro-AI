@@ -1,6 +1,6 @@
 # Arc components: what to use and where
 
-> **Status, 31 December 2026:** all four steps are built. Changes on the way: from the file dropzone only the drawing was used, the password field has no strength meter, the date picker shows one month in our own popover, the slider under the bars is still `rc-slider`, the storage meter is on the Data screen instead of in the settings, and the strip under a long chart with several lines is empty, since it could show only one of them. `DECISIONS.md` says why.
+> **Status, 31 December 2026:** all four steps are built. Changes on the way: from the file dropzone only the drawing was used, the password field has no strength meter, the date picker shows one month in our own popover, the slider under the bars was `rc-slider` until the second round below, the storage meter is on the Data screen instead of in the settings, and the strip under a long chart with several lines is empty, since it could show only one of them. `DECISIONS.md` says why.
 
 [Arc](https://uiarc.dev) is a React library with motion built in. 124 components and 15 blocks are free under MIT, which fits this public repository as long as the notice comes along. The rest is Arc Pro and stays out: its licence does not allow sharing the source.
 
@@ -56,6 +56,22 @@ Not planned: streamgraph. It looks good and is hard to read, since nothing start
 2. **Filters:** 2, 3 and 5.
 3. **Data and first use:** 4, 6 and 7.
 4. **Charts:** 9, 10, 13, then 11 and 12.
+
+## Second round, 1 January 2027: every free part against the app
+
+All 124 free components and 15 free blocks, compared with what we have. "Used" means their look and behaviour in our code, with our themes and icons.
+
+| Verdict | Parts |
+| --- | --- |
+| **Used now** | segmented-control, slider, search-field, empty-state, empty-states, text-shimmer, switch, checkbox, kbd, theme-switch |
+| **Used before** | file-dropzone, password-field, date-range-picker, range-histogram-slider, json-viewer, animated-counter, usage-meter, onboarding-checklist, slope-chart, activity-heatmap, ridgeline, waffle-chart, brush-chart |
+| **We have it, and a swap gains nothing** | button, action-button, input, textarea, form-field, tabs, dialog, drawer, popover, hover-card, tooltip, dropdown-menu, context-menu, user-menu, toast, toast-stack, card, badge, avatar, metric-card, page-header, command-palette, notification-center, login-centered, signup-form, copy-button, inline-edit, color-picker, calendar, radio-cards, multi-select, chip-group, filter-toolbar, sortable-data-table, reorderable-list, pagination, line-chart, bar-chart, donut-chart, gauge, treemap, sparkline, chat-thread, skeleton, alert, breadcrumb |
+| **Worse here than what we have** | select, combobox, morph-select, number-field, date-picker, radio-group (the browser's own work better on a phone and with a screen reader), confirm-morph, hold-to-confirm, swipe-actions (our questions say what gets lost, a button that changes its text cannot) |
+| **Fits, not worth its size today** | bottom-sheet, scroll-area, resizable-panels, tree-view, tree-table, timeline, stepper, progress, split-button, button-group, toggle-group, tag-input, accordion, expandable-text, text-morph, icon-morph, action-swap |
+| **A second look for the same thing** | theme-switch-split, theme-switch-rise, elastic-slider, ruler-slider, scrub-input, expanding-search, floating-button-group, expandable-card, input-group, password-strength, slot-text, status-dot, streamgraph |
+| **No place in a data tool** | reactions, money-input, phone-input, mention-input, shortcut-recorder, billing-toggle, rating, time-picker, rich-text-editor, signature-pad, announcement-bar, cookie-consent, countdown, avatar-group, plan-matrix, code-block, image-compare, carousel, card-stack, text-reveal, in-view-title, wave-text, logo-marquee, plan-comparison, otp-input, site-footer, faq-section, contact-section, comparison-table, stats-band, cta-section |
+
+What changed for people: one look for every choice of two to five, with arrow keys. Every search can be cleared with one press. Empty lists say what fills them. Loading is a line of text with light running over it, not five kinds of spinner. Two loading screens that only waited for a timer are gone. Light and dark grow out of the button. The search key says Ctrl on Windows and not ⌘. Cancel on a renamed field no longer saves it.
 
 ## Done when
 

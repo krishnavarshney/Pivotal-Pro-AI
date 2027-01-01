@@ -1,3 +1,5 @@
+import { TextShimmer } from '../arc/TextShimmer';
+import { EmptyState } from '../arc/EmptyState';
 import { FC } from 'react';
 import _ from 'lodash';
 import { useLoad } from '../../hooks/useLoad';
@@ -9,7 +11,7 @@ export const AdminAuditLogs: FC = () => {
     const { data, error } = useLoad(adminService.getAuditLogs);
     return (
         <Section title="Log" description="The last 100 changes made by admins.">
-            {!data ? <p className="text-sm text-muted-foreground">{error || 'Loading...'}</p> : data.length === 0 ? <p className="text-sm text-muted-foreground">Nothing yet.</p> : (
+            {!data ? (error ? <p className="text-sm text-muted-foreground">{error}</p> : <TextShimmer>Loading...</TextShimmer>) : data.length === 0 ? <EmptyState isSmall title="Nothing yet">What admins change is listed here.</EmptyState> : (
                 <Table>
                     <TableHeader><TableRow><TableHead>When</TableHead><TableHead>Who</TableHead><TableHead>What</TableHead><TableHead>Details</TableHead></TableRow></TableHeader>
                     <TableBody>

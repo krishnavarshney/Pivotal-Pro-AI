@@ -4,6 +4,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { DataProcessor } from '../common/DataProcessor';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Sparkle, Table, Settings, Download, RefreshCw, FileText, Image as ImageIcon } from 'lucide-react';
+import { TextShimmer } from '../arc/TextShimmer';
 import { Button } from '../ui/Button';
 import { Pill, WidgetState } from '../../utils/types';
 import { cn } from '../ui/utils';
@@ -47,8 +48,7 @@ const AiSummaryTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center text-muted-foreground p-8 space-y-2">
-                <RefreshCw size={24} className="animate-spin text-primary" />
-                <p className="font-semibold">AI is analyzing...</p>
+                <TextShimmer>AI is analyzing...</TextShimmer>
             </div>
         );
     }
@@ -157,7 +157,7 @@ const PropertiesTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
                 if (!pills || pills.length === 0) return null;
                 return (
                     <div key={shelfId}>
-                        <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">{shelfId}</h4>
+                        <h4 className="text-sm font-semibold text-muted-foreground capitalize mb-2">{shelfId}</h4>
                         <div className="flex flex-col gap-2">
                             {pills.map(pill => <PillDisplay key={pill.id} pill={pill} />)}
                         </div>

@@ -62,16 +62,22 @@ export const InlineEdit: React.FC<InlineEditProps> = ({
                 placeholder={placeholder}
             />
             <button
+                type="button"
+                // Keeps the focus in the field. Leaving it saves, so Cancel saved too.
+                onMouseDown={e => e.preventDefault()}
                 onClick={(e) => { e.stopPropagation(); handleSave(); }}
                 className="p-1 rounded hover:bg-green-500/10 text-green-500 hover:text-green-600 transition-colors"
-                title="Save"
+                aria-label="Save"
             >
                 <Check size={14} />
             </button>
             <button
+                type="button"
+                // Keeps the focus in the field. Leaving it saves, so Cancel saved too.
+                onMouseDown={e => e.preventDefault()}
                 onClick={(e) => { e.stopPropagation(); onCancel(); }}
                 className="p-1 rounded hover:bg-red-500/10 text-red-500 hover:text-red-600 transition-colors"
-                title="Cancel"
+                aria-label="Cancel"
             >
                 <X size={14} />
             </button>

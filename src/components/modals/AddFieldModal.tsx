@@ -1,7 +1,7 @@
 import { v4 as newId } from 'uuid';
 import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import React, { useState, useMemo, useEffect, useRef, FC, useCallback } from 'react';
-import { Calculator, Sparkle, Search, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Calculator, Sparkle, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
@@ -9,6 +9,8 @@ import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, Dialog
 import { inputClasses, cn } from '../ui/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { Checkbox } from '../ui/Checkbox';
+import { SearchField } from '../arc/SearchField';
+import { SegmentedControl } from '../arc/SegmentedControl';
 import { Badge } from '../ui/Badge';
 import { evaluateFormula, FORMULA_FUNCTION_DEFINITIONS } from '../../utils/dataProcessing/formulaEngine';
 import * as aiService from '../../services/aiService';
@@ -346,7 +348,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
 
                                             return (
                                                 <div key={category} className="mb-1">
-                                                    <button onClick={() => toggleCategory(category)} className="w-full flex justify-between items-center font-semibold text-xs text-muted-foreground uppercase tracking-wider px-2 py-2 hover:bg-accent rounded">
+                                                    <button onClick={() => toggleCategory(category)} className="w-full flex justify-between items-center font-semibold text-xs text-muted-foreground px-2 py-2 hover:bg-accent rounded">
                                                         <span>{category}</span>
                                                         <ChevronDown className={`transition-transform ${openCategories.includes(category) ? 'rotate-180' : ''}`} size={16} />
                                                     </button>
@@ -388,7 +390,7 @@ const ValueListItem: FC<{ value: any; isSelected: boolean; onToggle: () => void;
 
     return (
         <div ref={drag as any} className={cn("flex items-center gap-3 p-1.5 rounded-md text-sm", isDragging ? 'opacity-30' : 'opacity-100', isSelected && 'bg-primary/10')}>
-            <Checkbox checked={isSelected} onCheckedChange={onToggle} />
+            <Checkbox aria-label={String(value)} checked={isSelected} onCheckedChange={onToggle} />
             <span className="truncate">{String(value)}</span>
         </div>
     );
@@ -500,10 +502,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
         <div className="flex flex-col h-full">
             <div className="p-4 md:p-6 border-b border-border flex-shrink-0 space-y-4">
                 <input type="text" placeholder="New field name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
-                 <div className="flex items-center gap-2 p-1 bg-secondary rounded-lg">
-                    <button onClick={() => setActiveTab('mapping')} aria-pressed={activeTab === 'mapping'} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'mapping' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>By value mapping</button>
-                    <button onClick={() => setActiveTab('rules')} aria-pressed={activeTab === 'rules'} className={`flex-1 text-center py-2 px-4 rounded-md text-sm font-semibold transition-all ${activeTab === 'rules' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>By rules</button>
-                </div>
+                 <SegmentedControl isWide label="How to group" value={activeTab} onChange={setActiveTab} options={[{ value: 'mapping', label: 'By value mapping' }, { value: 'rules', label: 'By rules' }]} />
             </div>
             <div className="flex-grow min-h-0 overflow-hidden">
             <AnimatePresence mode="wait">
@@ -529,7 +528,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                             <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,1fr] gap-6 md:min-h-0">
                                 <div className="border border-border rounded-lg bg-background overflow-hidden flex flex-col max-md:max-h-80">
                                     <div className="p-3 border-b border-border font-semibold text-sm flex-shrink-0">Available values ({ungroupedValues.length})</div>
-                                    <div className="p-2 border-b border-border relative"><Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" /><input type="text" placeholder="Search values..." value={ungroupedSearch} onChange={e => setUngroupedSearch(e.target.value)} className="w-full bg-transparent focus:outline-none text-sm pl-8 h-7" /></div>
+                                    <div className="p-2 border-b border-border"><SearchField placeholder="Search values..." value={ungroupedSearch} onChange={setUngroupedSearch} /></div>
                                     <div className="overflow-y-auto p-1">{ungroupedValues.map(v => <ValueListItem key={String(v)} value={v} isSelected={selectedUngrouped.has(v)} onToggle={() => setSelectedUngrouped(s => { const newSet = new Set(s); if(newSet.has(v)) newSet.delete(v); else newSet.add(v); return newSet; })} />)}</div>
                                     <div className="p-2 border-t mt-auto border-border flex-shrink-0">
                                         <Button onClick={() => handleMoveToGroup(activeGroup!, Array.from(selectedUngrouped))} disabled={selectedUngrouped.size === 0 || !activeGroup} className="w-full">
