@@ -1,7 +1,21 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { RefObject, useEffect, useRef, useSyncExternalStore } from 'react';
 
 type Layer = { current: () => void };
 const layers: Layer[] = [];
+
+let state = { opened: 0, isOpen: false };
+const watchers = new Set<() => void>();
+const change = (opened: number) => {
+    state = { opened, isOpen: layers.length > 0 };
+    watchers.forEach(watcher => watcher());
+};
+const watch = (watcher: () => void) => {
+    watchers.add(watcher);
+    return () => { watchers.delete(watcher); };
+};
+
+/** How many layers were opened so far, and whether one is open now. A higher count means that a newer layer came on top. */
+export const useLayers = () => useSyncExternalStore(watch, () => state);
 
 // One listener for all layers, so that Escape closes what is on top and nothing below it
 document.addEventListener('keydown', event => {
@@ -21,7 +35,11 @@ export const useEscape = (isOpen: boolean, onClose: () => void) => {
     useEffect(() => {
         if (!isOpen) return;
         layers.push(layer);
-        return () => { layers.splice(layers.indexOf(layer), 1); };
+        change(state.opened + 1);
+        return () => {
+            layers.splice(layers.indexOf(layer), 1);
+            change(state.opened);
+        };
     }, [isOpen]);
 };
 

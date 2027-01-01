@@ -10,7 +10,7 @@ export const ToggleSwitch: FC<{ label: ReactNode; enabled: boolean; onChange: (e
         <button
             type="button"
             onClick={() => onChange(!enabled)}
-            className={cn('group inline-flex h-6 w-[42px] shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50', enabled ? 'bg-primary' : 'bg-muted-foreground/70')}
+            className={cn('group relative inline-flex after:absolute after:-inset-2 after:content-[""] h-6 w-[42px] shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50', enabled ? 'bg-primary' : 'bg-muted-foreground/70')}
             role="switch"
             aria-labelledby={id}
             aria-checked={enabled}

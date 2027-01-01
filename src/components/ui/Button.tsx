@@ -10,11 +10,12 @@ const buttonVariants = {
       ghost: "hover:bg-accent hover:text-accent-foreground",
       link: "text-primary underline-offset-4 hover:underline",
     },
+    // A finger needs 40 px, also where a smaller size is asked for
     size: {
-      default: "h-10 px-4 py-2 [&>svg]:h-4 [&>svg]:w-4",
-      sm: "h-9 rounded-lg px-3 [&>svg]:h-4 [&>svg]:w-4",
+      default: "h-10 no-hover:min-h-10 px-4 py-2 [&>svg]:h-4 [&>svg]:w-4",
+      sm: "h-9 no-hover:min-h-10 rounded-lg px-3 [&>svg]:h-4 [&>svg]:w-4",
       lg: "h-11 rounded-lg px-8",
-      icon: "h-10 w-10",
+      icon: "h-10 w-10 no-hover:min-h-10 no-hover:min-w-10",
     },
 };
 

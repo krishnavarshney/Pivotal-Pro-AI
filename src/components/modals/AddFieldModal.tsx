@@ -368,15 +368,15 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                     </div>
                 </div>
             </div>
-            <DialogFooter className="flex-shrink-0">
+            <DialogFooter className="flex-shrink-0 max-sm:grid max-sm:grid-cols-2">
                 <Button variant="outline" onClick={onBack}><ArrowLeft/> Back</Button>
-                <div className="flex-grow flex items-center gap-2 text-sm">
+                <div className="flex-grow flex items-center gap-2 text-sm max-sm:order-first max-sm:col-span-2 max-sm:empty:hidden">
                     {/* Nothing is wrong before something is written */}
                     {(fieldName || formula) && <>{validation.isValid ? <CheckCircle className="text-green-500"/> : <AlertCircle className="text-destructive"/>}
                     <span className={validation.isValid ? 'text-green-700 dark:text-green-400' : 'text-destructive'}>{validation.message}</span></>}
                 </div>
                 <Button variant="outline" onClick={onClose}>Cancel</Button>
-                <Button onClick={handleSave} disabled={!validation.isValid}>Create field</Button>
+                <Button className="max-sm:order-first max-sm:col-span-2" onClick={handleSave} disabled={!validation.isValid}>Create field</Button>
             </DialogFooter>
         </div>
     );
@@ -390,10 +390,10 @@ const ValueListItem: FC<{ value: any; isSelected: boolean; onToggle: () => void;
     }));
 
     return (
-        <div ref={drag as any} className={cn("flex items-center gap-3 p-1.5 rounded-md text-sm", isDragging ? 'opacity-30' : 'opacity-100', isSelected && 'bg-primary/10')}>
+        <label ref={drag as any} className={cn("flex items-center gap-3 p-1.5 no-hover:min-h-10 rounded-md text-sm", isDragging ? 'opacity-30' : 'opacity-100', isSelected && 'bg-primary/10')}>
             <Checkbox aria-label={String(value)} checked={isSelected} onCheckedChange={onToggle} />
             <span className="truncate">{String(value)}</span>
-        </div>
+        </label>
     );
 };
 
@@ -562,11 +562,11 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                 </MotionDiv>
             </AnimatePresence>
             </div>
-            <DialogFooter className="flex-shrink-0">
+            <DialogFooter className="flex-shrink-0 max-sm:grid max-sm:grid-cols-2">
                 <Button variant="outline" onClick={onBack}><ArrowLeft/> Back</Button>
-                <div className="flex-grow"></div>
+                <div className="flex-grow max-sm:hidden"></div>
                 <Button variant="outline" onClick={onClose}>Cancel</Button>
-                <Button onClick={handleSave}>Create field</Button>
+                <Button className="max-sm:order-first max-sm:col-span-2" onClick={handleSave}>Create field</Button>
             </DialogFooter>
         </div>
     );

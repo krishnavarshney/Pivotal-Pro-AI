@@ -14,10 +14,6 @@
 .sheet[data-sheet="front"] { color: var(--primary); }
 .sheet[data-sheet="back"] { --r: -5deg; --x: -4px; --y: 1px; }
 .sheet[data-sheet="side"] { --r: 5deg; --x: 4px; --y: 1px; }
-@media (hover: hover) and (pointer: fine) {
-  :global(.group):hover .sheet[data-sheet="back"] { --r: -14deg; --x: -12px; }
-  :global(.group):hover .sheet[data-sheet="side"] { --r: 14deg; --x: 12px; }
-}
 .sheets[data-open="true"] .sheet[data-sheet="back"] { --r: -22deg; --x: -20px; --y: -2px; }
 .sheets[data-open="true"] .sheet[data-sheet="side"] { --r: 22deg; --x: 20px; --y: -2px; }
 .sheets[data-open="true"] .sheet[data-sheet="front"] { --y: -8px; }

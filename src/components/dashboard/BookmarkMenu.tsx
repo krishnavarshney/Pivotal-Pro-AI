@@ -6,7 +6,7 @@ import { EmptyState } from '../arc/EmptyState';
 import { Button } from '../ui/Button';
 import { Popover } from '../ui/Popover';
 
-const iconButton = 'rounded p-1.5 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 no-hover:opacity-100';
+const iconButton = 'flex items-center justify-center rounded p-1.5 no-hover:min-w-10 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 no-hover:opacity-100';
 
 /** A view is a name for the filters of a page, as they were at one moment. */
 export const BookmarkMenu: FC = () => {

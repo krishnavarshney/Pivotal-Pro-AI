@@ -183,7 +183,7 @@ const StudioSidebar: React.FC<{
 
     return (
         <div className="h-full lg:border-r border-border flex flex-col overflow-hidden">
-            <div className="flex border-b border-border flex-shrink-0">
+            <div className="flex border-b border-border flex-shrink-0 max-lg:pr-12">
                 {tabButton('steps', <><List size={16}/> Steps</>)}
                 {tabButton('fields', <><ColumnsIcon size={16}/> Fields</>)}
             </div>

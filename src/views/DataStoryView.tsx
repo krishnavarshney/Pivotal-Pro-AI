@@ -150,15 +150,15 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
             switch (page.type) {
                 case 'title':
                     return (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-center p-12 bg-transparent">
-                            <h1 className="text-6xl md:text-8xl font-black font-display text-primary leading-tight">{page.title}</h1>
-                            {page.subtitle && <h2 className="text-3xl md:text-4xl font-display text-foreground mt-6 leading-snug">{page.subtitle}</h2>}
+                        <div className="w-full h-full flex flex-col items-center justify-center text-center p-12 max-sm:p-2 bg-transparent">
+                            <h1 className="max-w-full break-words text-4xl sm:text-6xl md:text-8xl font-black font-display text-primary leading-tight">{page.title}</h1>
+                            {page.subtitle && <h2 className="text-2xl sm:text-3xl md:text-4xl font-display text-foreground mt-6 leading-snug">{page.subtitle}</h2>}
                             {page.annotation && <div className="mt-12 max-w-3xl"><FormattedInsight text={page.annotation}/></div>}
                         </div>
                     );
                 case 'text':
                     return (
-                        <div className="w-full h-full flex flex-col justify-center p-12 bg-card rounded-xl overflow-y-auto">
+                        <div className="w-full h-full flex flex-col justify-center p-12 max-sm:p-6 bg-card rounded-xl overflow-y-auto">
                             <h2 className="text-4xl font-bold font-display text-primary mb-6">{page.title}</h2>
                             <FormattedInsight text={page.annotation || ''} />
                         </div>
@@ -251,7 +251,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                         animate={{ y: "0%" }}
                         exit={{ y: "100%" }}
                         transition={{ duration: 0.3, ease: 'easeInOut' }}
-                        className="absolute bottom-0 left-0 right-0 h-1/3 bg-card border-t border-border/50 shadow-2xl flex flex-col"
+                        className="absolute bottom-0 left-0 right-0 z-10 h-1/3 bg-card border-t border-border/50 shadow-2xl flex flex-col"
                     >
                         <header className="p-3 border-b border-border/50 flex items-center justify-between">
                             <h4 className="font-semibold text-sm flex items-center gap-2"><FileText /> Presenter notes</h4>
@@ -384,9 +384,9 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
     return (
         <div className="h-full flex flex-col bg-background text-foreground">
             <ViewHeader title="Edit story">
-                <input type="text" value={story.title} onChange={e => updateStory(s => ({...s, title: e.target.value}))} className={cn(inputClasses, 'h-9 text-lg font-bold bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0')} />
+                <input type="text" value={story.title} onChange={e => updateStory(s => ({...s, title: e.target.value}))} aria-label="Story title" className={cn(inputClasses, 'h-9 max-sm:w-44 max-sm:px-1 text-lg font-bold bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0')} />
                 <div className="flex-grow"></div>
-                <Button variant="outline" onClick={handleBack}><ArrowLeft size={16}/> Back</Button>
+                <Button variant="outline" onClick={handleBack} className="max-sm:w-10 max-sm:px-0"><ArrowLeft size={16}/> <span className="max-sm:sr-only">Back</span></Button>
                 <Button onClick={() => void handleSave()} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save & close'}</Button>
             </ViewHeader>
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-[280px,1fr,350px] min-h-0">

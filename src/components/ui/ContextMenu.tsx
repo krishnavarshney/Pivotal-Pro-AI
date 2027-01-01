@@ -77,7 +77,7 @@ export const ContextMenu: FC<{ x: number, y: number, items: ContextMenuItem[], o
                         tabIndex={-1}
                         onClick={() => { item.onClick(); onClose(); }}
                         disabled={item.disabled}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md text-left hover:bg-accent focus:bg-accent focus:outline-none disabled:opacity-50 disabled:pointer-events-none"
+                        className="w-full flex items-center gap-2 px-2 py-1.5 no-hover:min-h-10 text-sm rounded-md text-left hover:bg-accent focus:bg-accent focus:outline-none disabled:opacity-50 disabled:pointer-events-none"
                     >
                         {item.icon}
                         {item.label}

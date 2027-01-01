@@ -316,8 +316,9 @@ test('work is never lost: comments, deleted widgets, views and stories', async (
         await page.keyboard.type('Renamed');
         await page.keyboard.press('Enter');
         await expect(page.getByRole('button', { name: 'Renamed', exact: true })).toBeVisible();
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
+        // The sidebar lies over the message, which waits below it
         await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect(page.getByRole('heading', { name: 'Renamed' })).toBeVisible();
         await expect(grid.getByRole('heading', { name: title, exact: true })).toBeVisible();
         await total(page, '60');
@@ -389,6 +390,31 @@ test.describe('on a phone', () => {
         await expect(joins.getByText('Together: 4 rows')).toBeVisible();
         await joins.getByRole('button', { name: 'Join', exact: true }).click();
         await expect(joins.getByRole('heading', { name: 'Join details' })).toBeVisible();
+    });
+
+    test('a message covers neither a menu nor a dialog', async ({ page }) => {
+        await signUp(page);
+        await upload(page, ORDERS);
+        await page.getByRole('button', { name: 'Create this page' }).click();
+        const message = (text: string) => page.getByRole('status').getByText(text);
+
+        await page.getByRole('button', { name: 'Open views menu' }).click();
+        await page.getByRole('button', { name: 'Save this view' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+        await expect(message('View "View 1" saved.')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Change page mode' }).click();
+        // The message lies where the first line of the menu opens. It has to be on top while the message is still there.
+        await page.getByText('View mode').click({ trial: true, timeout: 2000 });
+        await expect(message('View "View 1" saved.')).toBeVisible();
+        await page.keyboard.press('Escape');
+
+        await page.getByRole('button', { name: 'Open page actions menu' }).click();
+        await page.getByRole('button', { name: 'Save page as template' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Save page as template' });
+        await dialog.getByRole('button', { name: 'Save template' }).click();
+        const box = (await message('Enter a template name.').boundingBox())!;
+        expect(box.y + box.height).toBeLessThan((await dialog.boundingBox())!.y);
     });
 
     test('make a widget in three steps and see it on the page', async ({ page }) => {

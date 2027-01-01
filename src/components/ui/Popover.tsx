@@ -45,7 +45,8 @@ export const Popover: React.FC<{
                 left: triggerRect.left,
                 right: window.innerWidth - triggerRect.right,
             };
-            const placements: ('top' | 'bottom' | 'left' | 'right')[] = ['top', 'bottom', 'left', 'right'];
+            // Below first: above the tools of a screen there are only the header and its tabs, and it would cover them
+            const placements: ('top' | 'bottom' | 'left' | 'right')[] = ['bottom', 'top', 'left', 'right'];
             effectivePlacement = placements.find(p => {
                 if (p === 'top' || p === 'bottom') return space[p] > contentRect.height + offset;
                 if (p === 'left' || p === 'right') return space[p] > contentRect.width + offset;
@@ -152,7 +153,7 @@ export const Popover: React.FC<{
                             exit={{ opacity: 0, scale: 0.95 }}
                             transition={{ type: "spring", stiffness: 300, damping: 30 }}
                             style={style as any}
-                            className={cn("z-50 outline-none rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none", contentClassName)}
+                            className={cn("z-50 rounded-lg no-hover:[&_button]:min-h-10 border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none", contentClassName)}
                         >
                             {typeof children === 'function' ? children({ close: onClose }) : children}
                         </MotionDiv>
