@@ -107,6 +107,17 @@ describe('suggestPage', () => {
         expectSound(source);
     });
 
+    it('draws different questions as different charts when there are enough rows', async () => {
+        const rows = Array.from({ length: 120 }, (_v, i) => `2024-${String((i % 12) + 1).padStart(2, '0')}-05,${['East', 'West', 'North'][i % 3]},${['Lamp', 'Desk'][i % 2]},${['A', 'B', 'C', 'D'][i % 4]},${i + 0.5},${i % 7}`).join('\n');
+        const source = await fromCsv(`Day,Region,Product,Team,Sales,Quantity\n${rows}\n`, 'orders.csv');
+        expect(suggestPage(source).widgets.map(w => w.chartType)).toEqual([ChartType.KPI, ChartType.KPI, ChartType.AREA, ChartType.PIE, ChartType.BAR, ChartType.TREEMAP]);
+        expectSound(source);
+        // Shares of a total with a minus in it do not exist
+        const refunds = await fromCsv(`Day,Region,Product,Team,Sales,Quantity\n${rows}\n2024-12-06,East,Lamp,A,-5.5,1\n`, 'orders.csv');
+        expect(suggestPage(refunds).widgets.slice(2).map(w => w.chartType)).toEqual([ChartType.LINE, ChartType.BAR, ChartType.BAR]);
+        expectSound(refunds);
+    });
+
     it('lets a click on a bar or a table row filter the page', async () => {
         const filters = (source: DataSource) => suggestPage(source).widgets.filter(w => w.isCrossFilterSource).map(w => w.chartType);
         expect(filters(await fromCsv(ORDERS, 'orders.csv'))).toEqual([ChartType.BAR, ChartType.BAR]);

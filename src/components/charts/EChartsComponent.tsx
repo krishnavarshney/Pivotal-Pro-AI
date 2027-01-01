@@ -49,8 +49,11 @@ const roundUp = (value: number) => {
     return (Math.floor((value * 1.02) / step) + 1) * step;
 };
 
-/** `isAlone`: a picture without the page around it, so the notes stand in the chart instead of below it. */
-export const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig, { isAlone = false } = {}) => {
+/**
+ * `isAlone`: a picture without the page around it, so the notes stand in the chart instead of below it.
+ * `places`: which colour each name had before. With it, a filter does not give South the colour of East.
+ */
+export const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig, { isAlone = false, places = new Map() }: { isAlone?: boolean; places?: Map<string, number> } = {}) => {
     const { mode, colors } = chartSurface(themeConfig);
     const isDark = mode === 'dark';
     const { chartType, chartSettings, shelves } = widget;
@@ -62,8 +65,12 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
         textStyle: { color: theme.text, fontFamily: 'Inter, system-ui, sans-serif' },
         tooltip: { show: chartSettings?.showTooltip !== false, confine: true, backgroundColor: theme.panel, borderColor: theme.line, textStyle: { color: theme.text } },
     };
+    const colourOf = (name: string) => {
+        if (!places.has(name)) places.set(name, places.size);
+        return base.color[places.get(name)! % base.color.length];
+    };
     if (data.type === 'sankey') {
-        return { ...base, series: [{ type: 'sankey', data: data.nodes, links: data.links, emphasis: { focus: 'adjacency' }, label: { color: theme.text }, lineStyle: { color: 'gradient', curveness: 0.5 } }] };
+        return { ...base, series: [{ type: 'sankey', data: data.nodes.map(node => ({ ...node, itemStyle: { color: colourOf(node.name) } })), links: data.links, emphasis: { focus: 'adjacency' }, label: { color: theme.text }, lineStyle: { color: 'gradient', curveness: 0.5 } }] };
     }
 
     const { hasDates, goal } = data;
@@ -131,8 +138,9 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
 
     const largest = _.max(datasets.flatMap(ds => ds.data.map((d: any) => (typeof d === 'number' ? d : d?.r)))) || 1;
     const colours = widget.colours ?? {};
-    const withColour = (item: object, key: string) => (colours[key] ? { ...item, itemStyle: { color: colours[key] } } : item);
-    const named = (values: any[]) => labels.map((name, i) => withColour({ name: String(name), value: values[i] }, String(data.labels[i])));
+    const withColour = (item: object, key: string, usual?: string) => (colours[key] ?? usual ? { ...item, itemStyle: { color: colours[key] ?? usual } } : item);
+    const named = (values: any[]) => labels.map((name, i) => withColour({ name: String(name), value: values[i] }, String(data.labels[i]), colourOf(String(data.labels[i]))));
+    const isSplit = Boolean(shelves.columns?.length);
     const series = datasets.map((ds, index) => {
         const format = formatFor(index);
         const common = { name: ds.label, emphasis: { focus: 'series' }, ...(isStacked && { stack: 'total' }), label: { show: showLabels, color: theme.text, formatter: (p: any) => format(p.value) } };
@@ -151,7 +159,11 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
                 };
             case ChartType.PIE: return { name: ds.label, type: 'pie', radius: ['40%', '70%'], label: { show: showLabels, color: theme.text }, data: named(ds.data) };
             case ChartType.FUNNEL: return { name: ds.label, type: 'funnel', left: '10%', width: '80%', top: 10, bottom: 40, max: largest, label: { position: 'inside', color: '#fff', textBorderColor: 'rgba(0,0,0,0.45)', textBorderWidth: 2, formatter: (p: any) => `${p.name}: ${format(p.value)}` }, data: named(ds.data) };
-            case ChartType.TREEMAP: return { name: ds.label, type: 'treemap', roam: false, label: { formatter: '{b}' }, upperLabel: { show: true, height: 20 }, itemStyle: { borderColor: theme.panel, gapWidth: 1 }, data: ds.data };
+            case ChartType.TREEMAP: return { name: ds.label, type: 'treemap', roam: false, label: { formatter: '{b}' }, itemStyle: { borderColor: theme.panel, gapWidth: 1 }, left: 12, right: 12, top: 4, fadedText: theme.text,
+                // One level has nothing to open, and so no way back to show
+                ...(shelves.rows.length + (shelves.columns?.length ?? 0) > 1 ? { upperLabel: { show: true, height: 20 }, bottom: 32 } : { nodeClick: false, breadcrumb: { show: false }, bottom: 12 }),
+                data: ds.data.map((tile: any) => ({ ...tile, itemStyle: { color: colourOf(tile.name) } })),
+            };
             case ChartType.BOXPLOT: return { name: ds.label, type: 'boxplot', data: ds.data.map((d: any) => (d ? [d.min, d.q1, d.median, d.q3, d.max] : [])) };
             case ChartType.GAUGE: {
                 // Room above the value, at a round number
@@ -166,7 +178,7 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
             }
             default: return { ...common, type: 'bar', data: datasets.length > 1 ? ds.data : ds.data.map((value: any, i: number) => (colours[String(data.labels[i])] ? withColour({ value }, String(data.labels[i])) : value)), barMaxWidth: 60 };
         }
-    }).map((one, index) => (canHaveColours(widget) ? withColour(one, seriesKey(datasets[index].label)) : one));
+    }).map((one, index) => (canHaveColours(widget) ? withColour(one, seriesKey(datasets[index].label), isSplit && chartType !== ChartType.PIE && chartType !== ChartType.FUNNEL ? colourOf(datasets[index].label) : undefined) : one));
 
     const notes = canHaveNotes(widget) ? placeNotes(widget.notes, data) : [];
     if (notes.length > 0 && series[0]) {
@@ -271,7 +283,11 @@ export const drawPreview = (widget: WidgetState, data: ChartProps['data'], theme
 export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, selected = -1, onElementClick, onElementContextMenu }) => {
     const { themeConfig } = useDashboard();
 
-    const option = useMemo(() => buildOption(widget, data, themeConfig), [widget, data, themeConfig]);
+    const fields = [...(widget.shelves.rows ?? []), ...(widget.shelves.columns ?? [])].map(pill => pill.name).join('|');
+    // Other fields bring other names, which start again at the first colour
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const places = useMemo(() => new Map<string, number>(), [fields, widget.chartType]);
+    const option = useMemo(() => buildOption(widget, data, themeConfig, { places }), [widget, data, themeConfig, places]);
 
     const handledEvent = useRef<unknown>(null);
     const indexOf = (params: any): number | null => {

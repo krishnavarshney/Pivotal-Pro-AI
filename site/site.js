@@ -28,13 +28,13 @@ function layout(){ // where each row lies on the sheet, in its month, and in Sou
     r.B=[l+(r.m+.5)*cw,base-(top[r.m]+v/2)*k1,bw,v*k1+.35];top[r.m]+=v;
     if(r.s===0){r.C=[r.B[0],base-(sTop[r.m]+v/2)*k2,bw,v*k2+.35];sTop[r.m]+=v}else r.C=[r.B[0],r.B[1]+H*.55,bw,r.B[3]]}
   geo.top=top;geo.sTop=sTop}
-const rgb=c=>c.match(/\w\w/g).map(h=>parseInt(h,16)),CR=rgb('f3efe4'),RE=rgb('ff5a3c'),YE=rgb('ffd65a'),GR=rgb('0f6b4f'),IN=rgb('0d1a15'),blend=(a,b,k)=>`rgb(${a.map((x,i)=>Math.round(mix(x,b[i],k)))})`;
+const rgb=c=>c.match(/\w\w/g).map(h=>parseInt(h,16)),CR=rgb('f3efe4'),RE=rgb('ff5a3c'),YE=rgb('ffd65a'),BL=rgb('2450e6'),IN=rgb('0b1026'),blend=(a,b,k)=>`rgb(${a.map((x,i)=>Math.round(mix(x,b[i],k)))})`;
 const stick=$('#story .stick');
 function rows(p,now){
   if(still)p=p<.12?0:p<.45?.35:p<.7?.57:1;
   for(const c of chs){const i=c.a<0?1:part(p,c.a,c.a+.05),o=c.b>1?1:1-part(p,c.b-.045,c.b),v=Math.min(i,o);c.e.style.visibility=v>.01?'visible':'hidden';c.e.style.opacity=v;c.e.style.transform=still?'none':`translateY(${(1-smooth(i))*70-(1-smooth(o))*110}px)`}
   if(!geo)return;
-  const night=part(p,.42,.5);stick.style.backgroundColor=blend(GR,IN,night);
+  const night=part(p,.42,.5);stick.style.backgroundColor=blend(BL,IN,night);
   const dpr=Math.min(devicePixelRatio||1,2);g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
   const T=1-io(part(p,.05,.3)),idle=still?0:T,A=(-.42+tx*.09)*T,B=(1.02+ty*.06)*T,ca=Math.cos(A),sa=Math.sin(A),cb=Math.cos(B),sb=Math.sin(B),F=Math.max(W,H)*.95,cx=W/2,cy=H/2,drop=H*(W<800?.36:.3)*T,slide=idle*((now*.012)%1e6);
   const red=part(p,.43,.47),yel=part(p,.64,.7),paths=new Map();
@@ -64,7 +64,7 @@ function fly(p){ // first past the camera, then each one lands in its place
   const c=$('.count');c.style.zIndex=land&&p>.8?2:0;c.style.opacity=land?Math.max(1-part(p,.62,.67),part(p,.87,.94)):1;c.style.transform=`scale(${land?1:mix(.82,1,p/.62)})`;$('#n').textContent=still?18:Math.max(1,Math.round(18*part(p,.02,.58)))}
 
 // ---------- the scroll, eased a little ----------
-const secs=[{e:$('#story'),pin:1,f:rows},{e:$('#say'),f:p=>{const n=words.length,k=part(p,.14,.48)*(n+6);words.forEach((w,i)=>{const a=cl((k-i)/4);w.style.opacity=still?1:.16+.84*a;if(w.classList.contains('hl')){const h=still?1:cl((part(p,.32,.54)*18-(i-n+10)));w.style.setProperty('--k',h*100+'%');w.style.setProperty('--hc',h>.5?'#0d1a15':'#f3efe4')}})}},
+const secs=[{e:$('#story'),pin:1,f:rows},{e:$('#say'),f:p=>{const n=words.length,k=part(p,.14,.48)*(n+6);words.forEach((w,i)=>{const a=cl((k-i)/4);w.style.opacity=still?1:.16+.84*a;if(w.classList.contains('hl')){const h=still?1:cl((part(p,.32,.54)*18-(i-n+10)));w.style.setProperty('--k',h*100+'%');w.style.setProperty('--hc',h>.5?'#0b1026':'#f3efe4')}})}},
  {e:$('#tilt'),f:p=>{if(still)return;const k=smooth(part(p,.1,.58));$('.floor img').style.transform=`rotateX(${mix(48,0,k)}deg) scale(${mix(.8,1,k)}) translateY(${mix(60,0,k)}px)`}},
  {e:$('#fly'),pin:1,f:fly},
  {e:$('#film'),f:p=>{if(still)return;const k=smooth(part(p,.12,.56));$('.frame').style.transform=`scale(${mix(.52,1,k)}) rotate(${mix(-5,0,k)}deg)`;$('.frame video').style.borderRadius=mix(40,0,k)+'px'}},

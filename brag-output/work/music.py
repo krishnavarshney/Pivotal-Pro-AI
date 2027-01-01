@@ -1,5 +1,5 @@
 import numpy as np,wave
-SR=48000;DUR=46.0;N=int(SR*DUR);B=.5;rng=np.random.default_rng(3)
+SR=48000;DUR=61.0;N=int(SR*DUR);B=.5;rng=np.random.default_rng(3)
 f=lambda m:440*2**((m-69)/12)
 bus={k:np.zeros((N,2)) for k in('pad','plk','bas','drm','fx')}
 def add(k,t,x,g=1,pan=0):
@@ -13,7 +13,7 @@ def tone(m,d,harm,dec,att=.004):
 def noise(d,lo,hi):
     n=int(d*SR);X=np.fft.rfft(rng.standard_normal(n));q=np.fft.rfftfreq(n,1/SR);X*=np.exp(-(np.maximum(0,lo-q)/(lo*.3+1))**2)*np.exp(-(np.maximum(0,q-hi)/(hi*.3))**2);x=np.fft.irfft(X,n);return x/np.abs(x).max()
 CH=[(45,[57,60,64,67,71]),(41,[57,60,64,65,69]),(48,[55,60,64,67,74]),(43,[55,59,62,67,69])]
-S=lambda t:'warm' if t<4 else 'dread' if t<7 else 'void' if t<10.5 else 'light' if t<16 else 'full' if t<21.5 else 'void' if t<23.5 else 'full' if t<33.5 else 'air' if t<36.5 else 'full' if t<38 else 'warm' if t<41 else 'full' if t<44 else 'end'
+S=lambda t:'warm' if t<4 else 'dread' if t<7 else 'void' if t<10.5 else 'light' if t<16 else 'full' if t<21.5 else 'void' if t<23.5 else 'full' if t<40 else 'air' if t<43 else 'full' if t<50.5 else 'air' if t<53 else 'warm' if t<56 else 'full' if t<59 else 'end'
 def kick(t0,g=.42):
     t=T(.32);k=np.sin(2*np.pi*(47*t+(105/28)*(1-np.exp(-28*t))))*np.exp(-t*11)*np.minimum(1,t/.001);k*=np.minimum(1,(.32-t)/.02);add('drm',t0,k,g)
 def hat(t0,g):
@@ -35,9 +35,9 @@ def click(t0):
     t=T(.03);add('fx',t0,noise(.03,1800,7000)*np.exp(-t*220),.24)
 def run(t0,st,ns,g=.06,dc=10):
     for i,n in enumerate(ns):add('fx',t0+i*st,tone(n,.45,[(1,1),(2,.25)],dc),g,(-1)**i*.45)
-for b in range(23):
+for b in range(31):
     t0=b*2.;r,c=CH[b%4]
-    if b>=21:r,c=CH[2]
+    if b>=28:r,c=CH[2]
     s=S(t0+.01);d=2.5;t=T(d)
     lv={'warm':.9,'dread':.5,'void':0,'light':.8,'full':1,'air':1.1,'end':1}[s]
     if t0 in(6,8):lv=0
@@ -69,15 +69,24 @@ click(11.65);run(11.7,.0625,[72,76,79,84],.05);click(12.35);whoosh(12.5,.09);run
 whoosh(15.2,.08);riser(15,16,.09);click(16);boom(16,.5,1.2);whoosh(17,.09);click(18);run(18.03,.0833,[76,79,84],.07)
 whoosh(19.05,.1);run(19.6,.125,[72,76,79,84,88],.06)
 boom(21.5,.85,1.6);braam(21.5,33,.13,1.0);run(22.4,.05,[79,76,74,72,69,67,64,62,60,57,55],.05,14);boom(23,.5,.5);riser(22.6,23.5,.09)
-for u in(23.5,25.5,27.5,29.5,31.5,33.5):whoosh(u+.05,.11);boom(u,.3,.8)
-boom(26,.5,.8);click(26)
-for i in range(13):add('fx',27.6+i*.045,tone(60+[0,3,5,7,10][i%5]+12*(i//5),.2,[(1,1)],18),.05,(-1)**i*.5)
-run(30.2,.125,[69,72,76,79,81,84,88],.055,7)
-riser(35,36.5,.12);boom(36.5,.8,1.8);braam(36.5,36,.1,1.4);run(36.5,.04,[60,64,67,72,76,79,84,88],.05,8)
-riser(39.8,41,.08);boom(41,.85,2.6);braam(41,36,.08,1.8);boom(44,.5,1.9)
-for i,mm in enumerate([72,76,79,84]):add('plk',44+i*.125,tone(mm,1.8,[(1,1),(2,.3),(3,.1)],1.9),.12,(i-1.5)*.3)
+for u in(23.5,27,30,32,34,36,38,40):whoosh(u+.05,.11);boom(u,.3,.8)
+boom(32.5,.5,.8);click(32.5)
+# the note is typed, the tiles turn, three views land, the link arrives, the lights go out
+click(24.1);click(24.6)
+for i in range(14):click(24.95+i*.055)
+click(25.75);run(26.2,.0625,[72,76,79,84],.06)
+for i in range(16):add('fx',28.05+i*.06,tone(57+[0,3,5,7,10][i%5]+12*(i//5),.25,[(1,1),(2,.2)],14),.05,(-1)**i*.5)
+run(28.9,.0625,[76,81,84,88],.06)
+for i in range(3):whoosh(44.65+i*.5,.11);boom(44.85+i*.5,.32,.6);run(44.85+i*.5,.05,[69+i*3,76+i*3],.06)
+whoosh(47.05,.1);click(47.75);boom(48.6,.4,.9);run(48.65,.0833,[76,79,84,88],.07)
+whoosh(50.55,.08);click(51.5);boom(51.5,.7,2.2);braam(51.5,33,.07,1.5)
+for i in range(13):add('fx',34.1+i*.045,tone(60+[0,3,5,7,10][i%5]+12*(i//5),.2,[(1,1)],18),.05,(-1)**i*.5)
+run(36.7,.125,[69,72,76,79,81,84,88],.055,7)
+riser(41.5,43,.12);boom(43,.8,1.8);braam(43,36,.1,1.4);run(43,.04,[60,64,67,72,76,79,84,88],.05,8)
+riser(54.8,56,.08);boom(56,.85,2.6);braam(56,36,.08,1.8);boom(59,.5,1.9)
+for i,mm in enumerate([72,76,79,84]):add('plk',59+i*.125,tone(mm,1.8,[(1,1),(2,.3),(3,.1)],1.9),.12,(i-1.5)*.3)
 # sidechain
-t=np.arange(N)/SR;duck=np.ones(N);on=((t>=16)&(t<21.5))|((t>=23.5)&(t<33.5))|((t>=41)&(t<44));duck[on]=1-.42*np.exp(-((t[on]%B))*9)
+t=np.arange(N)/SR;duck=np.ones(N);on=((t>=16)&(t<21.5))|((t>=23.5)&(t<40))|((t>=43)&(t<50.5))|((t>=56)&(t<59));duck[on]=1-.42*np.exp(-((t[on]%B))*9)
 bus['pad']*=duck[:,None];bus['bas']*=(.35+.65*duck)[:,None]
 dry=sum(bus.values());send=bus['pad']*.45+bus['plk']*.6+bus['fx']*.45+bus['drm']*.05
 L=int(2.2*SR);ti=np.arange(L)/SR;M=1<<int(np.ceil(np.log2(N+L)));wet=np.zeros((N,2))
@@ -88,4 +97,4 @@ x=dry+wet*.42;x-=x.mean(0);x=np.tanh(x*1.5/np.percentile(np.abs(x),99.9)*.62)
 x*=np.minimum(1,t/.02)[:,None]*np.clip((DUR-t)/1.3,0,1)[:,None]**1.3;x*=.84/np.abs(x).max()
 w=wave.open('music.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((x*32767).astype('<i2').tobytes())
 r=lambda a,b:20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean()))
-print([(a,float(round(r(a,a+2),1))) for a in range(0,46,2)])
+print([(a,float(round(r(a,a+2),1))) for a in range(0,61,2)])

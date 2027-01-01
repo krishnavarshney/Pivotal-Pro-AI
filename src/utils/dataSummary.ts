@@ -131,6 +131,10 @@ export const summarize = (source: DataSource): DataSummary => {
 
 const MAIN_WORDS = ['sales', 'revenue', 'amount', 'total', 'value'];
 const MAX_BARS = 12;
+/** More slices or layers than this are hard to tell apart. */
+const MAX_PARTS = 5;
+/** With fewer rows, a stacked area is mostly gaps and a plain page reads better. */
+const ROWS_FOR_SHAPES = 50;
 
 interface Group {
     field: Field;
@@ -201,7 +205,7 @@ export const suggestPage = (source: DataSource): Pick<DashboardPage, 'name' | 'w
             shelves: { columns: [], rows: [], values: [], filters: [], ...shelves },
             subtotalSettings: { rows: false, columns: false, grandTotal: true },
             // A click filters the page. A line has no points to click, and a number has no parts
-            ...((chartType === ChartType.BAR || chartType === ChartType.TABLE) && { isCrossFilterSource: true }),
+            ...(chartType !== ChartType.LINE && chartType !== ChartType.AREA && chartType !== ChartType.KPI && { isCrossFilterSource: true }),
             ...extra,
         };
         list.push({ ...widget, title: generateTitle(widget) });
@@ -241,22 +245,31 @@ export const suggestPage = (source: DataSource): Pick<DashboardPage, 'name' | 'w
     // More rows are neither good nor bad
     if (!main) add(kpis, ChartType.KPI, { values: [measure(undefined)] }, { kpiSettings: { riseIs: 'neutral', ...(date && { dateField: toPill(date).name }) } });
 
-    if (date) add(charts, ChartType.LINE, { rows: [toPill(date)], values: [measure(main, date)] });
+    /** Shares and layers only add up for totals without a minus. */
+    const hasParts = (number: Field | undefined) => rows.length >= ROWS_FOR_SHAPES && (!number || (isTotal(number) && ranged.some(({ field, range }) => field === number && range.min >= 0)));
+    const findBest = (number: Field | undefined, options: Group[]): Group | undefined =>
+        (number && _.maxBy(options, ({ field }) => explains(rows, field.name, number.name))) || options[0];
 
-    const addBars = (number: Field | undefined, options: Group[]): Field | undefined => {
-        const best = number ? _.maxBy(options, ({ field }) => explains(rows, field.name, number.name)) ?? options[0] : options[0];
-        if (!best) return undefined;
-        const value = measure(number, best.field);
+    // Each category once, as long as there is another
+    const first = findBest(main, few);
+    const rest = few.filter(group => group !== first);
+    const next = rest.length > 0 ? { group: findBest(second ?? main, rest)!, number: second ?? main } : first && second ? { group: first, number: second } : undefined;
+    const third = hasParts(main) ? findBest(main, rest.filter(group => group !== next?.group)) : undefined;
+
+    const layers = hasParts(main) ? [next?.group, first].find(group => group && group.size <= MAX_PARTS) : undefined;
+    if (date) add(charts, layers ? ChartType.AREA : ChartType.LINE, { rows: [toPill(date)], columns: layers ? [toPill(layers.field)] : [], values: [measure(main, date)] });
+
+    const addGroup = (chartType: ChartType, number: Field | undefined, { field }: Group) => {
+        const value = measure(number, field);
         // Years and other numbers keep their own order
-        const isOrdered = typeof rows.find(row => !isBlank(row[best.field.name]))![best.field.name] === 'number';
-        add(charts, ChartType.BAR, { rows: [toPill(best.field)], values: [value] }, isOrdered ? {} : { sort: [{ fieldName: value.name, order: 'desc' }] });
-        return best.field;
+        const isOrdered = typeof rows.find(row => !isBlank(row[field.name]))![field.name] === 'number';
+        add(charts, chartType, { rows: [toPill(field)], values: [value] }, isOrdered ? {} : { sort: [{ fieldName: value.name, order: 'desc' }] });
     };
-    const used = addBars(main, few);
-    if (used) {
-        const rest = few.filter(({ field }) => field !== used);
-        if (rest.length > 0) addBars(second ?? main, rest);
-        else if (second) addBars(second, few);
+    if (first) {
+        // Not every question is a row of bars: shares as a ring, a ranking as bars, a third category as areas
+        addGroup(next && next.group !== first && hasParts(main) && first.size <= MAX_PARTS ? ChartType.PIE : ChartType.BAR, main, first);
+        if (next) addGroup(ChartType.BAR, next.number, next.group);
+        if (third) addGroup(ChartType.TREEMAP, main, third);
     } else if (many.length > 0 && fields.length > 1) {
         const { field } = _.minBy(many, 'size')!;
         const value = measure(main, field);

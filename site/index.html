@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pivotal Pro AI. Your spreadsheet, explained.</title>
 <meta name="description" content="Upload a spreadsheet, get a page of charts, and see what changed and where. Free for personal use.">
-<meta name="theme-color" content="#0f6b4f">
+<meta name="theme-color" content="#2450e6">
 <meta property="og:title" content="Pivotal Pro AI. Your spreadsheet, explained.">
 <meta property="og:description" content="Upload a file. Get a page of charts. See what changed, and where.">
 <meta property="og:image" content="https://krishnavarshney.github.io/Pivotal-Pro-AI/img/share.jpg">
@@ -48,7 +48,7 @@
 <!-- The real product tilts up out of the page -->
 <section class="tilt" id="tilt" data-p>
   <h2 class="split">Drop in a file. Get this.</h2>
-  <div class="floor"><img src="img/dashboard.webp" width="1800" height="1013" alt="A page made from the coffee file: revenue and units with their change in December, revenue by month, by channel, and units by region" loading="lazy"></div>
+  <div class="floor"><img src="img/dashboard.webp" width="1800" height="1013" alt="A page made from the coffee file: revenue and units with their change in December, revenue by month and region, by channel and by product, and units by region" loading="lazy"></div>
 </section>
 
 <!-- A working piece -->
@@ -76,16 +76,16 @@
 <!-- Full screens that stack on each other -->
 <section class="stack" id="stack">
   <h2 class="sr">Everything after the first chart</h2>
-  <article style="--bg:#0f6b4f;--fg:#ffd65a;--tx:#f3efe4"><h3>Pivot</h3><img src="img/pivot.webp" width="1800" height="1013" alt="Pivot table by region, product and channel with subtotals" loading="lazy"><p>Rows, columns, subtotals and grand totals. Open the groups you care about.</p></article>
-  <article style="--bg:#d9731c;--fg:#f3efe4;--tx:#0d1a15"><h3>Join</h3><img src="img/join.webp" width="1800" height="1013" alt="Two files connected by the Region column" loading="lazy"><p>Connect a second file by a column. Repeated rows don't inflate your totals.</p></article>
-  <article style="--bg:#ffd65a;--fg:#0d1a15;--tx:#0d1a15"><h3>Map</h3><img src="img/map-values.webp" width="1800" height="1013" alt="Products sorted into the groups Hot and Iced" loading="lazy"><p>Clean columns, add your own formulas, and sort values into your own groups.</p></article>
-  <article style="--bg:#0d1a15;--fg:#ff9a47;--f:21.8vw;--tx:#f3efe4"><h3>Predict</h3><img src="img/forecast.webp" width="1800" height="1013" alt="Monthly revenue with a three month forecast" loading="lazy"><p>Forecasts and what-if sliders, tested on rows the model hasn't seen.</p></article>
-  <article style="--bg:#f3efe4;--fg:#e2452b;--f:20vw;--tx:#0d1a15"><h3>Present</h3><img src="img/story.webp" width="1800" height="1013" alt="A slide called South is the reason, with a chart by region" loading="lazy"><p>Put the answer on slides with live charts, and show it in the browser.</p></article>
+  <article style="--bg:#2450e6;--fg:#ffd65a;--tx:#f3efe4"><h3>Pivot</h3><img src="img/pivot.webp" width="1800" height="1013" alt="Pivot table by region, product and channel with subtotals" loading="lazy"><p>Rows, columns, subtotals and grand totals. Open the groups you care about.</p></article>
+  <article style="--bg:#f2600c;--fg:#f3efe4;--tx:#0b1026"><h3>Join</h3><img src="img/join.webp" width="1800" height="1013" alt="Two files connected by the Region column" loading="lazy"><p>Connect a second file by a column. Repeated rows don't inflate your totals.</p></article>
+  <article style="--bg:#ffd65a;--fg:#0b1026;--tx:#0b1026"><h3>Map</h3><img src="img/map-values.webp" width="1800" height="1013" alt="Products sorted into the groups Hot and Iced" loading="lazy"><p>Clean columns, add your own formulas, and sort values into your own groups.</p></article>
+  <article style="--bg:#0b1026;--fg:#ff9a47;--f:21.8vw;--tx:#f3efe4"><h3>Predict</h3><img src="img/forecast.webp" width="1800" height="1013" alt="Monthly revenue with a three month forecast" loading="lazy"><p>Forecasts and what-if sliders, tested on rows the model hasn't seen.</p></article>
+  <article style="--bg:#f3efe4;--fg:#e2452b;--f:20vw;--tx:#0b1026"><h3>Present</h3><img src="img/story.webp" width="1800" height="1013" alt="A slide called South is the reason, with a chart of revenue by region" loading="lazy"><p>Put the answer on slides with live charts, and show it in the browser.</p></article>
 </section>
 
 <section class="film" id="film" data-p>
-  <div class="frame"><video id="video" src="film.mp4" poster="img/film.webp" preload="none" playsinline aria-label="Product film, 46 seconds, with music"></video>
-  <button id="play" type="button"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Play the film, 46 seconds</button></div>
+  <div class="frame"><video id="video" src="film.mp4" poster="img/film.webp" preload="none" playsinline aria-label="Product film, one minute, with music"></video>
+  <button id="play" type="button"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Play the film, one minute</button></div>
 </section>
 
 <section class="plain" id="plain">
@@ -95,7 +95,7 @@
     <dl>
       <div class="rise"><dt>Your rows are worked out in your browser.</dt><dd>100,000 rows pivot in about 0.1 seconds. The server only stores them.</dd></div>
       <div class="rise"><dt>AI is optional.</dt><dd>Add your own Gemini, OpenAI or Anthropic key, or use Ollama on your computer. Without one, the AI buttons stay hidden.</dd></div>
-      <div class="rise"><dt>It has limits.</dt><dd>Files up to 10 MB compressed. No links to company databases. No password reset by email yet. <a href="https://github.com/krishnavarshney/Pivotal-Pro-AI#known-limits">All known limits</a></dd></div>
+      <div class="rise"><dt>It has limits.</dt><dd>Files up to 10 MB compressed. No links to company databases. <a href="https://github.com/krishnavarshney/Pivotal-Pro-AI#known-limits">All known limits</a></dd></div>
     </dl>
   </div>
 </section>
@@ -106,7 +106,7 @@
 cd Pivotal-Pro-AI
 echo "JWT_SECRET=$(openssl rand -hex 32)" &gt; .env
 docker compose up --build</pre><button id="copy" type="button">Copy</button></div>
-  <p class="rise">Open localhost:3000, make an account and drop in a file. You need Docker. To put it online for free with Render and Neon, follow <a href="https://github.com/krishnavarshney/Pivotal-Pro-AI#publish-it-for-free">these four steps</a>.</p>
+  <p class="rise">Open localhost:3000, choose "Try it without an account" and drop in a file. You need Docker. To put it online for free with Render and Neon, follow <a href="https://github.com/krishnavarshney/Pivotal-Pro-AI#publish-it-for-free">these four steps</a>.</p>
 </section>
 </main>
 

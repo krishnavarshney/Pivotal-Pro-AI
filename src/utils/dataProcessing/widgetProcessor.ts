@@ -525,10 +525,12 @@ const processTreemap = (rows: Row[], widget: WidgetState): ProcessedData => {
                 ...(children.length > 0 && { children }),
             };
         });
+    const tiles = nest(rows, 0);
     return {
         type: 'chart',
-        labels: [],
-        datasets: [{ label: valuePill.simpleName, data: nest(rows, 0), valuePillName: valuePill.name }],
+        // With one field a tile is one group, so a click on it can filter
+        ...(pills.length === 1 ? { labels: [...groupRows(rows, row => row[pills[0].name]).keys()], axisField: pills[0].name } : { labels: [] }),
+        datasets: [{ label: valuePill.simpleName, data: pills.length === 1 ? tiles.map((tile, index) => ({ ...tile, index })) : tiles, valuePillName: valuePill.name }],
         chartType: ChartType.TREEMAP,
     };
 };

@@ -28,15 +28,15 @@ const FormulaEditorSyntaxHighlight: FC<{ formula: string, allFields: string[], a
         const tokenizer = new RegExp(`('([^']*)')|(\\[([^\\]]+)\\])|\\b(${functionNames})\\b(?=\\s*\\()|(\\b\\d+(\\.\\d+)?\\b)|([+\\-*/=<>!(),])`, 'gi');
         
         const highlighted = escapedFormula.replace(tokenizer, (match, g1, _g2, g3, g4, g5, g6, _g7, g8) => {
-            if (g1) return `<span class="text-amber-400">${g1}</span>`; // String
+            if (g1) return `<span class="text-amber-700 dark:text-amber-400">${g1}</span>`; // String
             if (g3) { // Field
                 const fieldName = g4;
                 const isValid = allFields.includes(fieldName);
-                return isValid ? `<span class="text-sky-300">${g3}</span>` : `<span class="text-red-400 underline decoration-wavy">${g3}</span>`;
+                return isValid ? `<span class="text-blue-700 dark:text-sky-300">${g3}</span>` : `<span class="text-red-700 dark:text-red-400 underline decoration-wavy">${g3}</span>`;
             }
-            if (g5) return `<span class="text-sky-400">${g5}</span>`; // Function
-            if (g6) return `<span class="text-cyan-400">${g6}</span>`; // Number
-            if (g8) return `<span class="text-rose-400">${g8}</span>`; // Operator
+            if (g5) return `<span class="text-violet-700 dark:text-sky-400">${g5}</span>`; // Function
+            if (g6) return `<span class="text-teal-700 dark:text-cyan-400">${g6}</span>`; // Number
+            if (g8) return `<span class="text-rose-700 dark:text-rose-400">${g8}</span>`; // Operator
             return match;
         });
         return highlighted.replace(/\n/g, '<br />');
