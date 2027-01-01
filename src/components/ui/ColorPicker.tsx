@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, FC, ChangeEvent } from 'react';
 import { Check } from 'lucide-react';
+import { textOn } from '../../utils/theme';
 import { inputClasses } from './utils';
 
 export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: string) => void; }> = ({ label, color, onChange }) => {
@@ -32,7 +33,7 @@ export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: 
     
     return (
         <div role="group" aria-label={label} className="flex items-center flex-wrap gap-4">
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-6 gap-2">
                 {colors.map(c => (
                     <button
                         key={c}
@@ -42,7 +43,7 @@ export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: 
                         style={{ backgroundColor: c }}
                         title={c}
                     >
-                        {color === c && <Check size={14} className={c === '#ffffff' || c === '#e2e8f0' ? 'text-black' : 'text-white'} />}
+                        {color === c && <Check size={14} className={textOn(c) === '#000000' ? 'text-black' : 'text-white'} />}
                     </button>
                 ))}
             </div>
@@ -53,9 +54,10 @@ export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: 
                         style={{ backgroundColor: color || 'transparent' }}
                         onClick={() => colorInputRef.current?.click()}
                     ></div>
-                    <input 
+                    <input
                         ref={colorInputRef}
-                        type="color" 
+                        type="color"
+                        aria-label={`${label}, any color`}
                         value={color || '#000000'}
                         onChange={handleNativePickerChange}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
@@ -63,6 +65,7 @@ export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: 
                 </div>
                 <input
                     type="text"
+                    aria-label={`${label} as a code`}
                     value={inputValue}
                     onChange={handleInputChange}
                     className={`${inputClasses} w-24 p-1 text-sm h-8`}
