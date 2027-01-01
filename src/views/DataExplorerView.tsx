@@ -11,7 +11,7 @@ import { Checkbox } from '../components/ui/Checkbox';
 import { Button } from '../components/ui/Button';
 import { cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { formatValue } from '../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../utils/dataProcessing/statistics';

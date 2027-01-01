@@ -1,9 +1,8 @@
 import { FC, memo, useEffect, useMemo, useRef } from 'react';
-import _ from 'lodash';
-import ReactECharts from 'echarts-for-react/lib/core';
+import * as _ from 'lodash-es';
 import * as echarts from 'echarts/core';
 import { BarChart, BoxplotChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart } from 'echarts/charts';
-import { CalendarComponent, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent, VisualMapContinuousComponent } from 'echarts/components';
+import { CalendarComponent, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, MarkPointComponent, RadarComponent, TooltipComponent, VisualMapContinuousComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { getPalette } from '../../utils/chartColors';
@@ -12,13 +11,14 @@ import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { isHorizontalBar } from '../../utils/chartShelves';
 import { fadeOthers } from '../../utils/chartSelection';
 import { useStableCallback } from '../../hooks/useStableCallback';
+import { canHaveColours, canHaveNotes, placeNotes, seriesKey } from '../../utils/markUp';
 import { chartSurface } from '../../utils/theme';
 import { ChartType, ProcessedData, ThemeConfig, WidgetState } from '../../utils/types';
 import { drawExtra, EXTRA_CHARTS } from './extraCharts';
 
 echarts.use([
     BarChart, BoxplotChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, TreemapChart,
-    CalendarComponent, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TooltipComponent, VisualMapContinuousComponent, CanvasRenderer,
+    CalendarComponent, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, MarkPointComponent, RadarComponent, TooltipComponent, VisualMapContinuousComponent, CanvasRenderer,
 ]);
 
 interface ChartProps {
@@ -27,7 +27,7 @@ interface ChartProps {
     /** The clicked item, which filters the page. -1 when there is none. */
     selected?: number;
     onElementClick: (index: number | null) => void;
-    onElementContextMenu: (event: globalThis.MouseEvent, index?: number) => void;
+    onElementContextMenu: (event: globalThis.MouseEvent, index?: number, seriesIndex?: number) => void;
 }
 
 const WITHOUT_AXES = [ChartType.PIE, ChartType.TREEMAP, ChartType.FUNNEL, ChartType.SANKEY, ChartType.GAUGE, ChartType.RADAR];
@@ -49,7 +49,8 @@ const roundUp = (value: number) => {
     return (Math.floor((value * 1.02) / step) + 1) * step;
 };
 
-export const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig) => {
+/** `isAlone`: a picture without the page around it, so the notes stand in the chart instead of below it. */
+export const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig, { isAlone = false } = {}) => {
     const { mode, colors } = chartSurface(themeConfig);
     const isDark = mode === 'dark';
     const { chartType, chartSettings, shelves } = widget;
@@ -129,7 +130,9 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
     }
 
     const largest = _.max(datasets.flatMap(ds => ds.data.map((d: any) => (typeof d === 'number' ? d : d?.r)))) || 1;
-    const named = (values: any[]) => labels.map((name, i) => ({ name: String(name), value: values[i] }));
+    const colours = widget.colours ?? {};
+    const withColour = (item: object, key: string) => (colours[key] ? { ...item, itemStyle: { color: colours[key] } } : item);
+    const named = (values: any[]) => labels.map((name, i) => withColour({ name: String(name), value: values[i] }, String(data.labels[i])));
     const series = datasets.map((ds, index) => {
         const format = formatFor(index);
         const common = { name: ds.label, emphasis: { focus: 'series' }, ...(isStacked && { stack: 'total' }), label: { show: showLabels, color: theme.text, formatter: (p: any) => format(p.value) } };
@@ -161,9 +164,29 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
                     axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, pointer: { show: false },
                 };
             }
-            default: return { ...common, type: 'bar', data: ds.data, barMaxWidth: 60 };
+            default: return { ...common, type: 'bar', data: datasets.length > 1 ? ds.data : ds.data.map((value: any, i: number) => (colours[String(data.labels[i])] ? withColour({ value }, String(data.labels[i])) : value)), barMaxWidth: 60 };
         }
-    });
+    }).map((one, index) => (canHaveColours(widget) ? withColour(one, seriesKey(datasets[index].label)) : one));
+
+    const notes = canHaveNotes(widget) ? placeNotes(widget.notes, data) : [];
+    if (notes.length > 0 && series[0]) {
+        // Of a chart with two axes, the pin goes by the first one
+        const onFirstAxis = chartType === ChartType.DUAL_AXIS ? datasets.slice(0, (shelves.values || []).length) : datasets;
+        const top = (index: number) => {
+            const values = onFirstAxis.map(ds => Number(ds.data[index]) || 0);
+            return isStacked ? _.sum(values.filter(value => value > 0)) : Math.max(...values);
+        };
+        const atPlace = _.groupBy(notes, 'index');
+        Object.assign(series[0], {
+            markPoint: {
+                silent: true, animation: false, symbol: 'circle', symbolSize: 18, symbolOffset: isHorizontal ? [14, 0] : [0, -14], itemStyle: { color: theme.text, opacity: 1 },
+                data: Object.values(atPlace).map(([{ index, number, text }, ...others]) => ({
+                    coord: isHorizontal ? [top(index), index] : [index, top(index)],
+                    label: isAlone ? { position: 'right', color: theme.text, formatter: _.truncate([text, ...others.map(note => note.text)].join(', '), { length: 40 }) } : { color: theme.panel, fontSize: 11, fontWeight: 600, formatter: others.length > 0 ? `${number}+` : String(number) },
+                })),
+            },
+        });
+    }
 
     if (goal !== undefined && hasAxes && !isPoints && series[0]) {
         Object.assign(series[0], {
@@ -206,7 +229,7 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
     return {
         ...base, tooltip, legend, ...axes, series,
         ...(hasAxes && {
-            grid: { top: 16 + legendSpace('top'), right: 16 + legendSpace('right') + (hasZoom && isHorizontal ? 24 : 0), left: 8 + legendSpace('left') + (isPoints ? 24 : 0), bottom: 8 + legendSpace('bottom') + (hasZoom && !isHorizontal ? stripHeight + 14 : 0) + (isPoints ? 24 : 0), containLabel: true },
+            grid: { top: 16 + (notes.length > 0 && !isHorizontal ? 14 : 0) + legendSpace('top'), right: 16 + (notes.length > 0 && isHorizontal ? 14 : 0) + legendSpace('right') + (hasZoom && isHorizontal ? 24 : 0), left: 8 + legendSpace('left') + (isPoints ? 24 : 0), bottom: 8 + legendSpace('bottom') + (hasZoom && !isHorizontal ? stripHeight + 14 : 0) + (isPoints ? 24 : 0), containLabel: true },
         }),
         ...(hasZoom && {
             dataZoom: [{
@@ -226,8 +249,20 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
 export const drawPicture = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig, width: number, height: number): string => {
     const chart = echarts.init(document.createElement('div'), null, { width, height });
     try {
-        chart.setOption({ ...buildOption(widget, data, themeConfig), animation: false } as any);
+        chart.setOption({ ...buildOption(widget, data, themeConfig, { isAlone: true }), animation: false } as any);
         return chart.getDataURL({ type: 'png', pixelRatio: 3, backgroundColor: '#ffffff' });
+    } finally {
+        chart.dispose();
+    }
+};
+
+/** A chart for the card of a page: on no background, and without what is too small to read there. */
+export const drawPreview = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig, width: number, height: number): string => {
+    const chart = echarts.init(document.createElement('div'), null, { width, height });
+    try {
+        const chartSettings = { ...widget.chartSettings, showLegend: false, showLabels: false };
+        chart.setOption({ ...buildOption({ ...widget, chartSettings, notes: [] }, data, themeConfig), animation: false } as any);
+        return chart.getDataURL({ type: 'png', pixelRatio: 1 });
     } finally {
         chart.dispose();
     }
@@ -238,32 +273,57 @@ export const EChartsComponent: FC<ChartProps> = memo(({ widget, data, selected =
 
     const option = useMemo(() => buildOption(widget, data, themeConfig), [widget, data, themeConfig]);
 
-    const onEvents = useMemo(() => {
-        const indexOf = (params: any): number | null => {
-            // One shape per measure, so a click does not say which category
-            if (widget.chartType === ChartType.RADAR) return null;
-            // Points and squares have one series per category, every other chart has one item per category
-            if ([ChartType.SCATTER, ChartType.BUBBLE, ChartType.WAFFLE].includes(widget.chartType)) return params.seriesIndex;
-            // The days of a calendar are spread over its years
-            return params.data?.index ?? params.dataIndex;
-        };
-        return {
-            click: (params: any) => onElementClick(indexOf(params)),
-            contextmenu: (params: any) => {
-                params.event.event.preventDefault();
-                onElementContextMenu(params.event.event, indexOf(params) ?? undefined);
-            },
-        };
-    }, [widget.chartType, onElementClick, onElementContextMenu]);
-
-    // Changes only the series, so the chart stays where it was scrolled to
-    const chart = useRef<echarts.ECharts | null>(null);
-    const showSelection = useStableCallback(() => {
-        chart.current?.setOption({ series: fadeOthers(option.series, selected) } as any);
+    const handledEvent = useRef<unknown>(null);
+    const indexOf = (params: any): number | null => {
+        // One shape per measure, so a click does not say which category
+        if (widget.chartType === ChartType.RADAR) return null;
+        // Points and squares have one series per category, every other chart has one item per category
+        if ([ChartType.SCATTER, ChartType.BUBBLE, ChartType.WAFFLE].includes(widget.chartType)) return params.seriesIndex;
+        // The days of a calendar are spread over its years
+        return params.data?.index ?? params.dataIndex;
+    };
+    const onClick = useStableCallback((params: any) => onElementClick(indexOf(params)));
+    const onContextMenu = useStableCallback((params: any) => {
+        const index = indexOf(params) ?? undefined;
+        // On a line between two points: the handler below finds the nearest
+        if (index === undefined) return;
+        params.event.event.preventDefault();
+        handledEvent.current = params.event.event;
+        onElementContextMenu(params.event.event, index, params.seriesIndex);
     });
-    useEffect(showSelection, [option, selected, showSelection]);
 
-    return (
-        <ReactECharts onChartReady={(instance: echarts.ECharts) => { chart.current = instance; showSelection(); }} echarts={echarts} option={option as any} style={{ height: '100%', width: '100%' }} notMerge lazyUpdate onEvents={onEvents} />
-    );
+    /** Beside a bar or a line, the menu is about the date or the group at that place. */
+    const openNearest = useStableCallback((instance: echarts.ECharts, { offsetX, offsetY, event }: { offsetX: number; offsetY: number; event: unknown }) => {
+        if (handledEvent.current === event || !canHaveNotes(widget) || !instance.containPixel('grid', [offsetX, offsetY])) return;
+        const [x, y] = instance.convertFromPixel('grid', [offsetX, offsetY]);
+        const isHorizontal = (instance.getOption() as any).yAxis[0].type === 'category';
+        (event as globalThis.MouseEvent).preventDefault();
+        onElementContextMenu(event as globalThis.MouseEvent, Math.round(isHorizontal ? y : x));
+    });
+
+    const box = useRef<HTMLDivElement>(null);
+    const chart = useRef<echarts.ECharts | null>(null);
+    useEffect(() => {
+        const element = box.current!;
+        const instance = echarts.init(element);
+        chart.current = instance;
+        instance.on('click', onClick);
+        instance.on('contextmenu', onContextMenu);
+        instance.getZr().on('contextmenu', (event: any) => openNearest(instance, event));
+        // Only on a real change, because a resize cuts off the first movement
+        const observer = new ResizeObserver(() => {
+            if (element.clientWidth !== instance.getWidth() || element.clientHeight !== instance.getHeight()) instance.resize();
+        });
+        observer.observe(element);
+        return () => {
+            observer.disconnect();
+            instance.dispose();
+            chart.current = null;
+        };
+    }, [onClick, onContextMenu, openNearest]);
+    useEffect(() => { chart.current?.setOption(option as any, { notMerge: true }); }, [option]);
+    // Changes only the series, so the chart stays where it was scrolled to
+    useEffect(() => { chart.current?.setOption({ series: fadeOthers(option.series, selected) } as any); }, [option, selected]);
+
+    return <div ref={box} className="h-full w-full" />;
 });

@@ -1,5 +1,5 @@
 import { useState, FC, KeyboardEvent, useRef } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogOverlay } from '../ui/Dialog';

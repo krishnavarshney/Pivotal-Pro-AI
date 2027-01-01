@@ -1,17 +1,10 @@
 import { ControlFilterState, CrossFilterState, DashboardPage, DataContextProps, FieldType, Pill, ProcessedData, Story, ThemeConfig, WidgetState } from '../../utils/types';
 import { Grid, toGrid } from '../../utils/widgetGrid';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
+import { download } from '../../utils/download';
 import { notificationService } from '../../services/notificationService';
 
 const MARGIN = 10;
-
-const download = (content: BlobPart, type: string, name: string) => {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([content], { type }));
-    link.download = name;
-    link.click();
-    URL.revokeObjectURL(link.href);
-};
 
 const toFileName = (name: string) => name.replace(/[\\/:*?"<>|]/g, ' ').trim();
 

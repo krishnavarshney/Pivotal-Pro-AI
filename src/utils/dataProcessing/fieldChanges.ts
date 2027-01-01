@@ -1,8 +1,8 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { DashboardPage, DataSource, PredictiveModelResult, Transformation, TransformationType, WidgetState } from '../types';
 import { Dataset } from './blending';
 import { renameInFormula } from './formulaEngine';
-import { namesAddedBy } from './transformations';
+import { columnsToTurn, namesAddedBy } from './transformations';
 import { generateTitle } from './widgetProcessor';
 
 /** Old name to new name. */
@@ -22,6 +22,7 @@ const findOrigins = (source: DataSource, steps: Transformation[]): Map<string, s
         namesAddedBy(type, payload).forEach((name, i) => { if (!origins.has(name)) origins.set(name, `step ${id} ${i}`); });
         if (type === TransformationType.DELETE_FIELD) origins.delete(payload.name);
         if (type === TransformationType.MERGE_COLUMNS && payload.deleteOriginals) payload.columnsToMerge.forEach((name: string) => origins.delete(name));
+        if (type === TransformationType.UNPIVOT) columnsToTurn(payload, [...origins.keys()]).forEach(name => origins.delete(name));
     }
     return origins;
 };
@@ -66,6 +67,9 @@ const renameInSteps = (steps: Transformation[], from: string, to: string): Trans
             case TransformationType.MERGE_COLUMNS:
                 isGone = payload.deleteOriginals && payload.columnsToMerge.includes(from);
                 return { ...step, payload: { ...payload, columnsToMerge: payload.columnsToMerge.map(swap) } };
+            case TransformationType.UNPIVOT:
+                isGone = payload.columns.includes(from);
+                return { ...step, payload: { ...payload, columns: payload.columns.map(swap) } };
             case TransformationType.REMOVE_DUPLICATES:
                 return step;
             default:
@@ -78,6 +82,7 @@ const renameInSteps = (steps: Transformation[], from: string, to: string): Trans
 const namesFreedBy = ({ type, payload }: Transformation): string[] => {
     if (type === TransformationType.RENAME_FIELD) return [payload.oldName];
     if (type === TransformationType.DELETE_FIELD) return [payload.name];
+    if (type === TransformationType.UNPIVOT) return payload.columns;
     return type === TransformationType.MERGE_COLUMNS && payload.deleteOriginals ? payload.columnsToMerge : [];
 };
 
@@ -95,7 +100,7 @@ export const withoutStep = (steps: Transformation[], id: string): { steps: Trans
 };
 
 /** Copies only what changes. `done` keeps parts that are shared, such as a page in several undo steps, shared. */
-const replaceNames = (value: any, renames: Renames, done: WeakMap<object, any>): any => {
+export const replaceNames = (value: any, renames: Renames, done: WeakMap<object, any>): any => {
     if (typeof value === 'string') {
         if (renames.has(value)) return renames.get(value);
         // A cell of a pivot table is `field|column`, and a calculated value `field#runningTotal`

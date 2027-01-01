@@ -1,4 +1,5 @@
 import { FC, useState } from 'react';
+import * as _ from 'lodash-es';
 import { ArrowLeft } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { FieldType, Template } from '../../utils/types';
@@ -8,8 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { inputClasses } from '../ui/utils';
 
 export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; template: Template | null; onBack?: () => void }> = ({ isOpen, onClose, template, onBack }) => {
-    const { blendedFields, createPageFromTemplate } = useDashboard();
-    const fields = [...blendedFields.dimensions, ...blendedFields.measures];
+    const { blendedFields, datasets, createPageFromTemplate } = useDashboard();
+    const needed = new Set(template?.requiredFields.map(({ id }) => id));
+    // A page made from data that is here finds its own fields, also when they are in several tables
+    const others = datasets.flatMap(dataset => [...dataset.fields.dimensions, ...dataset.fields.measures]).filter(field => needed.has(field.name));
+    const fields = _.uniqBy([...blendedFields.dimensions, ...blendedFields.measures, ...others], 'name');
     const [mappings, setMappings] = useState(() => (template ? suggestMappings(template, fields) : new Map<string, string>()));
     if (!template) return null;
 
@@ -42,7 +46,7 @@ export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; templ
                             <div>
                                 <select id={`map-${id}`} value={mappings.get(id) || ''} onChange={e => change(id, e.target.value)} className={inputClasses} aria-describedby={mappings.has(id) ? undefined : `map-${id}-empty`}>
                                     <option value="">Empty</option>
-                                    {(type === FieldType.MEASURE ? blendedFields.measures : blendedFields.dimensions).map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
+                                    {fields.filter(field => (field.type === FieldType.MEASURE) === (type === FieldType.MEASURE)).map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
                                 </select>
                                 {!mappings.has(id) && <p id={`map-${id}-empty`} className="mt-1 text-xs font-medium">Still empty. Its charts are left out.</p>}
                             </div>

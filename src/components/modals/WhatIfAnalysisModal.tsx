@@ -1,5 +1,5 @@
 import { FC, useEffect, useMemo, useState } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { Slider } from '../arc/Slider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { formatValue } from '../../utils/dataProcessing/formatting';

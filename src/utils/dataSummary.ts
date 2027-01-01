@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AggregationType, ChartType, DashboardPage, DataSource, Field, FieldType, Pill, WidgetLayout, WidgetState } from './types';
 import { accumulate, Accumulator, createAccumulator, toGroupValue } from './dataProcessing/aggregation';
 import { suggestGrain, toPeriod } from './dataProcessing/periods';

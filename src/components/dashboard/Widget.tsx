@@ -88,6 +88,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                     {isEditingTitle ? (
                         <input
                             type="text"
+                            aria-label="Title"
                             value={tempTitle}
                             onChange={e => setTempTitle(e.target.value)}
                             onBlur={handleTitleSave}
@@ -101,7 +102,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                             <h2 className="font-semibold text-foreground text-sm truncate">
                                 {widget.title}
                             </h2>
-                            {!isTouch && !isVisitor && <Pencil size={14} className="opacity-0 group-hover/title:opacity-100 text-muted-foreground flex-shrink-0" />}
+                            {!isVisitor && <button type="button" aria-label={`Rename ${widget.title}`} className={cn('flex-shrink-0 rounded p-0.5 text-muted-foreground', isTouch ? 'sr-only' : 'opacity-0 focus-visible:opacity-100 group-hover/title:opacity-100')}><Pencil size={14} /></button>}
                         </div>
                     )}
                 </div>

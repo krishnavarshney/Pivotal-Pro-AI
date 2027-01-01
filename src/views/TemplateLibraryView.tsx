@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { List as ListBullets } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Template } from '../utils/types';

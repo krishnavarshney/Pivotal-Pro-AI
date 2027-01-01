@@ -2,7 +2,7 @@ import { v4 as newId } from 'uuid';
 import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import React, { useState, useMemo, useEffect, useRef, FC, useCallback } from 'react';
 import { Calculator, Sparkle, CheckCircle, AlertCircle, Braces, ArrowLeft, ArrowRight, Trash, Plus, ChevronDown, SlidersHorizontal } from 'lucide-react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
@@ -74,7 +74,7 @@ const InitialStep: FC<{ onSelectFormula: () => void; onSelectGrouping: () => voi
 const tryFormula = (formula: string, rows: any[], parameters: Parameter[]): { error?: string; fieldType: FieldType } => {
     const results = evaluateFormula(formula, rows.slice(0, 200), parameters).filter(result => result !== null);
     const error = results.find(result => typeof result === 'string' && result.startsWith('#ERROR'));
-    if (error) return { error: 'This formula cannot be read. Check the signs, quotes and commas.', fieldType: FieldType.MEASURE };
+    if (error) return { error: error.replace('#ERROR: ', ''), fieldType: FieldType.MEASURE };
     if (results.every(result => typeof result === 'number')) return { fieldType: FieldType.MEASURE };
     return { fieldType: results.every(result => /^\d{4}-\d{2}-\d{2}/.test(String(result))) ? FieldType.DATETIME : FieldType.DIMENSION };
 };
@@ -275,9 +275,9 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
         <div className="flex flex-col h-full">
             <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,320px] min-h-0">
                 <div className="flex flex-col p-4 md:p-6 gap-4 border-b md:border-b-0 md:border-r border-border">
-                    <input type="text" placeholder="New field name" value={fieldName} onChange={e => setFieldName(e.target.value)} className={inputClasses}/>
+                    <input type="text" placeholder="New field name" aria-label="Field name" value={fieldName} onChange={e => setFieldName(e.target.value)} className={inputClasses}/>
                     <div className="h-full flex flex-col relative border border-input rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-ring">
-                        <textarea ref={textareaRef} value={formula} onChange={e => { setFormula(e.target.value); updateSuggestions(); }} onScroll={handleTextareaScroll} placeholder="e.g., [Sales] - [Profit]" className="absolute inset-0 w-full h-full p-3 font-mono text-sm tracking-wider bg-transparent text-transparent caret-foreground resize-none leading-relaxed focus:outline-none z-10" spellCheck="false" onKeyDown={handleKeyDown} onBlur={() => setTimeout(() => setSuggestionPos(null), 150)} onClick={updateSuggestions} />
+                        <textarea ref={textareaRef} aria-label="Formula" value={formula} onChange={e => { setFormula(e.target.value); updateSuggestions(); }} onScroll={handleTextareaScroll} placeholder="e.g., [Sales] - [Profit]" className="absolute inset-0 w-full h-full p-3 font-mono text-sm tracking-wider bg-transparent text-transparent caret-foreground resize-none leading-relaxed focus:outline-none z-10" spellCheck="false" onKeyDown={handleKeyDown} onBlur={() => setTimeout(() => setSuggestionPos(null), 150)} onClick={updateSuggestions} />
                         <div ref={highlightRef} className="absolute inset-0 w-full h-full overflow-auto bg-background pointer-events-none">
                             <FormulaEditorSyntaxHighlight formula={formula} allFields={allFieldNames} allFunctions={allFunctionNames} />
                         </div>
@@ -501,7 +501,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
     return (
         <div className="flex flex-col h-full">
             <div className="p-4 md:p-6 border-b border-border flex-shrink-0 space-y-4">
-                <input type="text" placeholder="New field name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
+                <input type="text" placeholder="New field name" aria-label="Field name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
                  <SegmentedControl isWide label="How to group" value={activeTab} onChange={setActiveTab} options={[{ value: 'mapping', label: 'By value' }, { value: 'rules', label: 'By rules' }]} />
             </div>
             <div className="flex-grow min-h-0 overflow-hidden">

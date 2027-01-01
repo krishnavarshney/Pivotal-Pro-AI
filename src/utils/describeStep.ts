@@ -17,6 +17,7 @@ const NAMES: Record<T, string> = {
     [T.SPLIT_COLUMN]: 'Split column',
     [T.MERGE_COLUMNS]: 'Merge columns',
     [T.CONVERT_TO_DATETIME]: 'Convert to date',
+    [T.UNPIVOT]: 'Columns into rows',
 };
 
 export const FIELD_TYPE_NAMES: Record<FieldType, string> = { [FieldType.MEASURE]: 'Number', [FieldType.DIMENSION]: 'Category', [FieldType.DATETIME]: 'Date' };
@@ -28,6 +29,9 @@ export const stepName = ({ type, payload }: Pick<Transformation, 'type' | 'paylo
 
 export const describeRowFilter = ({ fieldName, fieldType, mode, condition, values }: FilterRowsPayload): string =>
     `${mode === 'keep' ? 'Keep' : 'Remove'} rows where ${fieldName} ${describeFilter({ id: '', name: fieldName, simpleName: fieldName, type: fieldType, aggregation: AggregationType.COUNT, filter: { condition, values } })}`;
+
+/** A year of months would fill the card. */
+export const listColumns = (columns: string[]) => (columns.length > 3 ? `${columns[0]} to ${columns.at(-1)}` : columns.join(', '));
 
 /** What a step does, with the names of its fields. */
 export const describeStep = ({ type, payload }: Pick<Transformation, 'type' | 'payload'>): string => {
@@ -46,6 +50,7 @@ export const describeStep = ({ type, payload }: Pick<Transformation, 'type' | 'p
         case T.SPLIT_COLUMN: return `${payload.fieldName} into ${payload.newColumnNames.join(' and ')}`;
         case T.MERGE_COLUMNS: return `${payload.columnsToMerge.join(' and ')} into ${payload.newFieldName}`;
         case T.CONVERT_TO_DATETIME: return payload.fieldName;
+        case T.UNPIVOT: return `${listColumns(payload.columns)} into ${payload.nameField} and ${payload.valueField}`;
         default: return '';
     }
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useContext, useCallback, ReactNode, FC } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
 import { findNews } from '../utils/whatIsNew';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
@@ -26,6 +26,9 @@ import { useDashboardWorkspaces } from '../hooks/dashboard/useDashboardWorkspace
 import { useDashboardPages } from '../hooks/dashboard/useDashboardPages';
 import { useDashboardWidgets } from '../hooks/dashboard/useDashboardWidgets';
 import { useFieldChanges } from '../hooks/dashboard/useFieldChanges';
+import { DEFAULT_THEME, THEME_KEY } from '../hooks/useThemeOnPage';
+import { useWorkFiles } from '../hooks/dashboard/useWorkFiles';
+import { isWorkFile } from '../utils/download';
 import { useDashboardExport } from '../hooks/dashboard/useDashboardExport';
 import { useDashboardAI } from '../hooks/dashboard/useDashboardAI';
 import { getAiConfig, saveAiConfig as saveAiConfigService } from '../services/aiService';
@@ -44,7 +47,7 @@ const EMPTY_STATE: UndoableState = {
     workspaces: [],
     activeWorkspaceId: null,
     activePageId: null,
-    themeConfig: { name: 'pivotal-pro', mode: 'light' },
+    themeConfig: DEFAULT_THEME,
     dashboardDefaults: { colorPalette: 'Pivotal Pro', chartType: ChartType.BAR },
 };
 
@@ -63,7 +66,7 @@ export const useDashboard = (): DashboardContextProps => {
 export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const { user: currentUser, logout } = useAuth();
     const dataContext = useData();
-    const { blendedFields, getWidgetDataset, setActiveDataset } = dataContext;
+    const { getWidgetDataset, setActiveDataset } = dataContext;
     const modalManager = useModalManager();
 
     const [aiConfig, setAiConfig] = useState<AIConfig | null>(null);
@@ -112,7 +115,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     // --- UI State ---
-    const [savedTheme, setThemeConfig] = usePreference<ThemeConfig>('pivotalProTheme', EMPTY_STATE.themeConfig);
+    const [savedTheme, setThemeConfig] = usePreference<ThemeConfig>(THEME_KEY, DEFAULT_THEME);
     const themeConfig = useMemo(() => resolveTheme(savedTheme), [savedTheme]);
     const [dashboardDefaults, setDashboardDefaults] = usePreference<DashboardDefaults>('pivotalProDefaults', EMPTY_STATE.dashboardDefaults);
     const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: ContextMenuItem[] } | null>(null);
@@ -211,7 +214,13 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         if (sourceId) setView('summary', { sourceId });
         return sourceId;
     };
-    const addDataSourceFromFile = async (file: File) => showSummary(await dataContext.addDataSourceFromFile(file));
+    const addDataSourceFromFile = async (file: File) => {
+        // Dropped where data goes, but it holds work from this app
+        if (!isWorkFile(file)) return showSummary(await dataContext.addDataSourceFromFile(file));
+        modalManager.closeAddDataSourceModal();
+        await workFiles.openWorkFile(file);
+        return null;
+    };
 
     const [lastUpdate, setLastUpdate] = useState<DashboardContextProps['lastUpdate']>(null);
     const updateDataSource: DashboardContextProps['updateDataSource'] = async (id, table, { isQuiet = false } = {}) => {
@@ -293,6 +302,15 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             fail(error);
         }
     };
+
+    const workFiles = useWorkFiles({
+        dataContext, activeWorkspaceId, workspaces, setWorkspaces, activePage, updatePage, setStories, setInsights, setUserTemplates, setPredictiveModels, setLoadingState,
+        stories: storyDraft ? [...stories.filter(story => story.id !== storyDraft.id), storyDraft] : stories,
+        settings: { insights, userTemplates, predictiveModels },
+        openConfirmationModal: modalManager.openConfirmationModal,
+        openFieldMappingModal: modalManager.openFieldMappingModal,
+        showAllPages: () => { setActivePageId(null); setView('dashboard'); },
+    });
 
     useAutoRefresh(dataContext.dataSources, dataContext.isDataSourcesLoading || Boolean(editingStory), source => refreshApiDataSource(source, { isQuiet: true }));
 
@@ -572,12 +590,14 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         });
     };
 
+    const allFields = dataContext.datasets.flatMap(({ fields }) => [...fields.dimensions, ...fields.measures]);
+
     const createPageFromTemplate = (template: Template, mappings: Map<string, string>) => {
-        addNewPage(fillTemplate({ ...template.page, name: template.name }, mappings, [...blendedFields.dimensions, ...blendedFields.measures]));
+        addNewPage(fillTemplate({ ...template.page, name: template.name }, mappings, allFields));
     };
 
     const createTemplateFromPage = (page: DashboardPage, details: Omit<Template, 'id' | 'page' | 'requiredFields'>) => {
-        setUserTemplates(prev => [...prev, { id: newId(), ...details, ...extractTemplate(page) }]);
+        setUserTemplates(prev => [...prev, { id: newId(), ...details, ...extractTemplate(page, allFields) }]);
         notificationService.success(`Template "${details.name}" created.`);
     };
 
@@ -591,7 +611,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
             controlFilters: _.cloneDeep(controlFilters)
         };
         updatePage(activePageId, p => ({ ...p, bookmarks: [...(p.bookmarks || []), newBookmark] }));
-        notificationService.success(`Bookmark "${name}" added.`);
+        notificationService.success(`View "${name}" saved.`);
     };
 
     const applyBookmark = (bookmark: Bookmark) => {
@@ -599,7 +619,13 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         updatePage(activePageId, { globalFilters: bookmark.globalFilters });
         setCrossFilter(bookmark.crossFilter || null);
         setControlFilters(bookmark.controlFilters || {});
-        notificationService.success(`Bookmark "${bookmark.name}" applied.`);
+        notificationService.success(`View "${bookmark.name}" is on.`);
+    };
+
+    const updateBookmark = ({ id, name }: Bookmark) => {
+        if (!activePageId) return;
+        updatePage(activePageId, p => ({ ...p, bookmarks: p.bookmarks.map(view => (view.id === id ? { ...view, ..._.cloneDeep({ globalFilters, crossFilter, controlFilters }) } : view)) }));
+        notificationService.success(`View "${name}" has the filters as they are now.`);
     };
 
     const removeBookmark = (id: string) => {
@@ -649,7 +675,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         removeStory,
         undo, redo,
         importInputRef, handleImportDashboard, resetDashboard, addNewPage, fillPage,
-        setUserTemplates, addBookmark, applyBookmark, removeBookmark,
+        setUserTemplates, addBookmark, applyBookmark, updateBookmark, removeBookmark, ...workFiles,
         isRowCollapsed: path => collapsedRows.includes(path),
         toggleRowCollapse: path => { if(activePageId) updatePage(activePageId, { collapsedRows: collapsedRows.includes(path) ? collapsedRows.filter(p => p !== path) : [...collapsedRows, path] }); },
         expandAllRows: () => { if(activePageId) updatePage(activePageId, { collapsedRows: [] })},

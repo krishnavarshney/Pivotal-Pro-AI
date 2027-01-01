@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { v4 as newId } from 'uuid';
 import { WidgetState, WidgetLayout, DashboardPage } from '../../utils/types';
 import { notificationService } from '../../services/notificationService';

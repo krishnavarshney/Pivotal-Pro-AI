@@ -1,7 +1,7 @@
 import { TextShimmer } from '../arc/TextShimmer';
 import { EmptyState } from '../arc/EmptyState';
 import { FC } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useLoad } from '../../hooks/useLoad';
 import * as adminService from '../../services/adminService';
 import { Section } from '../common/Section';

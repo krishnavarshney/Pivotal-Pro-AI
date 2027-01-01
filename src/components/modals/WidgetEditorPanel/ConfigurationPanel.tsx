@@ -1,7 +1,7 @@
 import { v4 as newId } from 'uuid';
 import React, { useEffect, useRef } from 'react';
 import { useDragLayer } from 'react-dnd';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { ChevronRight, Columns, List, Hash, Filter, Check, Copy, MousePointerClick, Plus, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings, Calculation, DND_ITEM_TYPE } from '../../../utils/types';

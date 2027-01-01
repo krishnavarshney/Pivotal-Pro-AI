@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { UndoableState } from '../utils/types';
 
 export const useHistoryState = <T extends UndoableState>(initialState: T, maxHistory = 50) => {

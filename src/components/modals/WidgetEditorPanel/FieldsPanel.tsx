@@ -8,7 +8,7 @@ import { SearchField } from '../../arc/SearchField';
 import { Checkbox } from '../../ui/Checkbox';
 import { useDrag } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
     const { editingWidgetState, toggleFieldInEditorShelves } = useDashboard();

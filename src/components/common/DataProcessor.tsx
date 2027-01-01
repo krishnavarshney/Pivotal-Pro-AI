@@ -1,7 +1,7 @@
 import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useDeferredValue, useMemo } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { v4 as newId } from 'uuid';
-import { Check, ChevronRight, Filter, FilterX, Home, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronRight, Filter, FilterX, Home, MessageSquarePlus, Palette, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
@@ -10,6 +10,7 @@ import { formatValue } from '../../utils/dataProcessing/formatting';
 import { describeChart } from '../../utils/describeChart';
 import { ExplainRequest, findExplainable } from '../../utils/dataProcessing/explain';
 import { formatPeriod, previousPeriod } from '../../utils/dataProcessing/periods';
+import { canHaveColours, canHaveNotes, findColourParts, placeNotes, seriesKey } from '../../utils/markUp';
 import { showValues } from '../../utils/dataProcessing/calculations';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, TableCell } from '../ui/Table';
@@ -106,7 +107,7 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
 const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
     const {
         saveWidget, crossFilter, setCrossFilter, toggleRowCollapse, collapseAllRows, expandAllRows, globalFilters, controlFilters,
-        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, setWidgetPerformance, activePage, currentView, setExplainRequest, setFocusedWidgetId,
+        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, setWidgetPerformance, activePage, currentView, setExplainRequest, setMarkUpRequest, setFocusedWidgetId,
     } = useDashboard();
 
     const isVisitor = useAuth().user?.kind === 'visitor';
@@ -188,17 +189,23 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
         setFocusedWidgetId(null);
         setExplainRequest({ widget, ...request });
     };
-    const canExplainHere = currentView === 'dashboard' && !isVisitor && findExplainable(widget).length > 0;
+    const isOnPage = currentView === 'dashboard' && !isVisitor;
+    const canExplainHere = isOnPage && findExplainable(widget).length > 0;
 
     const handleChartClick = useStableCallback((index: number | null) => toggleCrossFilter(readPoint(index)));
 
-    const handleChartContextMenu = useStableCallback((event: MouseEvent, index?: number) => {
+    const handleChartContextMenu = useStableCallback((event: MouseEvent, index?: number, seriesIndex?: number) => {
         event.preventDefault();
         const point = readPoint(index);
         if (!point) return;
         const { pill, value } = point;
         const shown = data.type === 'chart' && data.hasDates ? formatPeriod(value) : value;
         const before = data.type === 'chart' && data.hasDates ? previousPeriod(value) : null;
+        const markUp = (colourKey?: string) => { setFocusedWidgetId(null); setMarkUpRequest({ widgetId: widget.id, label: String(value), colourKey }); };
+        const series = data.type === 'chart' && seriesIndex !== undefined ? data.datasets[seriesIndex] : undefined;
+        const colourKey = data.type === 'chart' ? findColourParts(widget, data).find(({ key }) => key === String(value) || (series && key === seriesKey(series.label) && data.datasets.length > 1))?.key : undefined;
+        const canSort = data.type === 'chart' && !data.hasDates && canHaveColours(widget) && dimensions.length - drillDepth === 1 && data.datasets.length === 1;
+        const sortBy = (fieldName: string, order: 'asc' | 'desc') => saveWidget({ ...widget, sort: [{ fieldName, order }] });
         const addFilter = (condition: FilterCondition) =>
             saveWidget({ ...widget, shelves: { ...widget.shelves, filters: [...(widget.shelves.filters || []), filterOn(pill, condition, value)] } });
         const items: ContextMenuItem[] = [
@@ -209,7 +216,15 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             ...(canExplainHere && before && data.type === 'chart' && data.labels.includes(before) ? [{ label: `Explain change from ${formatPeriod(before)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: pill.name, from: before, to: value }) }] : []),
             ...(canExplainHere && data.type === 'chart' && data.periods ? [{ label: `Explain change from ${formatPeriod(data.periods.from)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: data.periods!.field, from: data.periods!.from, to: data.periods!.to }) }] : []),
             // A visitor has no editor to take these out again
-            ...(isVisitor ? [] : [{ label: '---', onClick: () => {} },
+            ...(isVisitor ? [] : [
+            ...(isOnPage && (canHaveNotes(widget) || colourKey) ? [{ label: '---', onClick: () => {} }] : []),
+            ...(isOnPage && canHaveNotes(widget) ? [{ label: `Add a note to "${shown}"`, icon: <MessageSquarePlus size={16} />, onClick: () => markUp(colourKey) }] : []),
+            ...(isOnPage && colourKey ? [{ label: 'Change the colour', icon: <Palette size={16} />, onClick: () => markUp(colourKey) }] : []),
+            ...(canSort ? [
+                { label: 'Largest first', icon: <ArrowDownWideNarrow size={16} />, onClick: () => sortBy(data.datasets[0].label, 'desc') },
+                { label: 'Smallest first', icon: <ArrowUpNarrowWide size={16} />, onClick: () => sortBy(data.datasets[0].label, 'asc') },
+            ] : []),
+            { label: '---', onClick: () => {} },
             { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
             { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) }]),
         ];
@@ -242,6 +257,8 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
 
     // Values under their own key and name, so that drawing does not need to know about calculations
     const shown = useMemo(() => showValues(widget), [widget]);
+
+    const placedNotes = data.type === 'chart' && canHaveNotes(widget) ? placeNotes(widget.notes, data) : [];
 
     const renderContent = () => {
         if (rows.length === 0 && isDataSourcesLoading) return <WidgetSkeleton />;
@@ -276,6 +293,11 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
         <div className="h-full w-full flex flex-col relative">
             <DrilldownBreadcrumb widget={widget} onDrillUp={level => saveWidget({ ...widget, drillPath: widget.drillPath?.slice(0, level + 1) })} />
             <div className="flex-grow min-h-0">{renderContent()}</div>
+            {placedNotes.length > 0 && (
+                <ol aria-label="Notes" className="max-h-16 flex-shrink-0 overflow-y-auto px-4 pb-1 text-xs">
+                    {placedNotes.map(note => <li key={note.id}><span className="tabular-nums">{note.number}</span> <strong>{data.type === 'chart' && data.hasDates ? formatPeriod(note.label) : note.label}</strong> {note.text}</li>)}
+                </ol>
+            )}
             {'notes' in data && data.notes?.map(note => <p key={note} className="px-4 pb-1 text-xs text-muted-foreground">{note}</p>)}
             {data.type === 'chart' && data.sampledFrom && (
                 <p className="px-4 pb-1 text-xs text-muted-foreground text-right">Showing a sample of {data.sampledFrom.toLocaleString()} points</p>

@@ -1,6 +1,6 @@
 import { v4 as newId } from 'uuid';
 import { useState, useEffect, useMemo, useRef, FC, ReactElement } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { useAuth } from '../contexts/AuthProvider';
 import { Story, StoryPage, StoryPageType, WidgetState } from '../utils/types';

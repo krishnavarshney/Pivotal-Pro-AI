@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../contexts/DashboardProvider';
 
 export const distinctValues = (rows: any[], fieldName: string): any[] => {

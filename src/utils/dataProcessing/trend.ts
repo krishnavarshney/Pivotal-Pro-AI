@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AggregationType, DateGrain } from '../types';
 import { Accumulator, accumulateField, CountedPill, createAccumulator, isZeroWhenEmpty, resolveAggregate, toGroupValue } from './aggregation';
 import { fillPeriods, suggestGrain, toPeriod, toTime } from './periods';

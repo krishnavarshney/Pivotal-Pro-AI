@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AggregationType, ChartType, DateGrain, Field, FieldType, Insight, InsightType, Pill, WidgetState } from './types';
 import { toGroupValue } from './dataProcessing/aggregation';
 import { formatValue } from './dataProcessing/formatting';

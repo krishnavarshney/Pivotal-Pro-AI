@@ -6,7 +6,6 @@ import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
 import { inputClasses } from '../../components/ui/utils';
 import { resetToken, useAuth } from '../../contexts/AuthProvider';
-import { useDashboard } from '../../contexts/DashboardProvider';
 import { useLoad } from '../../hooks/useLoad';
 import * as authService from '../../services/authService';
 import { findTrial } from '../../services/trial';
@@ -26,9 +25,8 @@ const ACTIONS: Record<Mode, string> = { login: 'Sign in', signup: 'Create accoun
 
 const EMPTY = { name: '', email: '', password: '', phone: '', code: '' };
 
-export const AuthView: FC = () => {
+export const AuthView: FC<{ isDark: boolean; onToggleMode: () => void }> = ({ isDark, onToggleMode }) => {
     const { login, signup, revalidate, resetPassword, startTrial, firstForm, moveProblem } = useAuth();
-    const { themeConfig, toggleThemeMode } = useDashboard();
     const { data: config } = useLoad(authService.getPublicConfig);
     const { data: trial } = useLoad(findTrial);
     const [mode, setMode] = useState<Mode>(resetToken() === null ? firstForm : 'reset');
@@ -127,7 +125,7 @@ export const AuthView: FC = () => {
                 <AuthStage />
                 <span className="absolute left-5 top-5 flex items-center gap-2 font-semibold text-[#eef2ff] sm:left-10 lg:left-14 lg:top-10"><BarChart3 size={20} aria-hidden className="text-[#ff8a3d]" /> Pivotal Pro</span>
                 <main className="relative flex justify-center px-6 py-7 sm:items-center sm:px-10 sm:py-10 lg:overflow-y-auto">
-                    <Button variant="ghost" size="icon" className="absolute right-4 top-4" onClick={toggleThemeMode} aria-label="Switch between light and dark">{themeConfig.mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</Button>
+                    <Button variant="ghost" size="icon" className="absolute right-4 top-4" onClick={onToggleMode} aria-label="Switch between light and dark">{isDark ? <Sun size={18} /> : <Moon size={18} />}</Button>
                     {problem || <MotionDiv key={mode} className="my-auto w-full max-w-sm" initial="hidden" animate="shown" transition={{ staggerChildren: 0.07 }}>
                         <MotionDiv variants={RISE}><h1 ref={title} tabIndex={-1} aria-describedby={note ? 'auth-note' : undefined} className="auth-title outline-none">{TITLES[mode]}</h1></MotionDiv>
                         {note && <MotionDiv variants={RISE}><p id="auth-note" className="mt-3 text-sm text-muted-foreground">{note}</p></MotionDiv>}

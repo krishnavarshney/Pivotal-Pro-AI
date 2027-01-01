@@ -1,5 +1,5 @@
 import { FC, useState } from 'react';
-import { Link, Save, Upload, Download, Timer, Trash2, MoreVertical } from 'lucide-react';
+import { FileDown, Link, Save, Upload, Download, Timer, Trash2, MoreVertical } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Popover } from '../ui/Popover';
@@ -14,6 +14,7 @@ export const ActionsPopover: FC = () => {
         handleExportDashboard,
         openPerformanceAnalyzer,
         resetDashboard,
+        exportPage,
     } = useDashboard();
     const [isOpen, setIsOpen] = useState(false);
     const [isSharing, setIsSharing] = useState(false);
@@ -26,6 +27,7 @@ export const ActionsPopover: FC = () => {
         { label: '---', onClick: () => {} },
         { label: 'Add data', icon: <Upload size={16} />, onClick: openAddDataSourceModal },
         { label: 'Export page as PDF', icon: <Download size={16} />, onClick: handleExportDashboard },
+        { label: 'Export page to a file', icon: <FileDown size={16} />, onClick: () => void exportPage(activePage) },
         { label: '---', onClick: () => {} },
         { label: 'Performance', icon: <Timer size={16} />, onClick: openPerformanceAnalyzer },
         { label: 'Delete all pages', icon: <Trash2 size={16} />, onClick: resetDashboard, isDestructive: true },

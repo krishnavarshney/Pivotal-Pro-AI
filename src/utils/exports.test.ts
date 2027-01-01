@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as XLSX from '@e965/xlsx';
 import JSZip from 'jszip';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { processWidgetData } from './dataProcessing/widgetProcessor';
 import { toNumberFormat, toWorkbook } from './excel';

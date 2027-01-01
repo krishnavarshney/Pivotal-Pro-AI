@@ -45,7 +45,7 @@ export const ContextMenu: FC<{ x: number, y: number, items: ContextMenuItem[], o
             const menuHeight = menuRef.current.offsetHeight;
             const newStyle: CSSProperties = { top: y, left: x };
             if (x + menuWidth > window.innerWidth) {
-                newStyle.left = x - menuWidth;
+                newStyle.left = Math.max(8, x - menuWidth);
             }
             if (y + menuHeight > window.innerHeight) {
                 newStyle.top = Math.max(8, y - menuHeight);

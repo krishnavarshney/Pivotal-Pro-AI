@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { ProcessedData, WidgetState } from './types';
 import { formatPeriod } from './dataProcessing/periods';
 import { formatValue } from './dataProcessing/formatting';

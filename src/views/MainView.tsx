@@ -8,8 +8,9 @@ import { useAuth } from '../contexts/AuthProvider';
 import { TextShimmer } from '../components/arc/TextShimmer';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { DashboardHomeView } from './DashboardHomeView';
-import { DashboardView } from './DashboardView';
 import { EmptyStateView } from './EmptyStateView';
+
+const DashboardView = lazy(() => import('./DashboardView').then(m => ({ default: m.DashboardView })));
 
 /** Loaded on first use, so opening a page does not download the other screens. */
 const VIEWS: Record<string, ComponentType> = {

@@ -1,6 +1,6 @@
 import React, { useEffect, useCallback } from 'react';
 import { Responsive, WidthProvider } from 'react-grid-layout';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AnimatePresence } from 'motion/react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { WidgetLayout } from '../utils/types';

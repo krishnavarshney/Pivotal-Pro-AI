@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, FC, ReactNode } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
 import { Field, FieldType, PredictiveModelResult, PredictiveModelType, ChartType, WidgetState } from '../utils/types';

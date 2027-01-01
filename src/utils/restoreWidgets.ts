@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { bottomOf } from '../services/workspaceService';
 import { DashboardPage, WidgetLayout } from './types';
 

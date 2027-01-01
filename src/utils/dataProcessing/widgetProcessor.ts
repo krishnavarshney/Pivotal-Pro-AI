@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AggregationType, DateGrain, FieldType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
 import { Accumulator, AGGREGATIONS, accumulateField, CountedPill, createAccumulator, isZeroWhenEmpty, resolveAggregate, toGroupValue } from './aggregation';
 import { getFieldFacts } from './blending';

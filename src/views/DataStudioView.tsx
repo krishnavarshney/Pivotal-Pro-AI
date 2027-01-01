@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Transformation, TransformationType, Field, FieldType, ContextMenuItem, AiDataSuggestion, DataSource } from '../utils/types';
 import { EmptyState } from '../components/arc/EmptyState';
@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { TextShimmer } from '../components/arc/TextShimmer';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn, inputClasses } from '../components/ui/utils';
-import { X, Calculator, ListFilter, Replace, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
+import { X, Calculator, ListFilter, Replace, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Rows3, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'motion/react';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
 import { findCleaning } from '../utils/cleaning';
@@ -33,6 +33,7 @@ const getTransformIcon = (type: TransformationType): React.ReactElement => {
         case TransformationType.HANDLE_NULLS: return <CircleSlash size={16} />;
         case TransformationType.SPLIT_COLUMN: return <ColumnsIcon size={16} />;
         case TransformationType.MERGE_COLUMNS: return <ArrowLeftRight size={16} />;
+        case TransformationType.UNPIVOT: return <Rows3 size={16} />;
         case TransformationType.CONVERT_TO_DATETIME: return <Clock size={16} />;
         case TransformationType.DUPLICATE_FIELD: return <Copy size={16} />;
         default: return <Settings size={16} />;
@@ -71,7 +72,7 @@ const TransformationCard: React.FC<{ transform: Transformation; onRemove: (id: s
 /** Closed for as long as the tab is open */
 const dismissed = new Set<string>();
 
-const CleaningSuggestions: React.FC<{ sourceId: string; rows: any[]; fields: DataSource['fields'] }> = ({ sourceId, rows, fields }) => {
+const CleaningSuggestions: React.FC<{ sourceId: string; rows: any[]; fields: DataSource['fields']; onUnpivot: () => void }> = ({ sourceId, rows, fields, onUnpivot }) => {
     const { addTransformation } = useDashboard();
     const [, refresh] = useState(0);
     const all = useMemo(() => findCleaning(rows, fields), [rows, fields]);
@@ -92,7 +93,7 @@ const CleaningSuggestions: React.FC<{ sourceId: string; rows: any[]; fields: Dat
                                 {examples.map(({ before, after }) => <li key={before} className="break-words"><span className="text-muted-foreground line-through decoration-muted-foreground/50">{before}</span> <span aria-hidden>→</span><span className="sr-only">becomes</span> <span className="font-medium">{after}</span></li>)}
                             </ul>
                             {note && <p className="text-xs text-muted-foreground">{note}</p>}
-                            <Button variant="outline" size="sm" className="max-w-full" onClick={() => addTransformation(sourceId, type, payload)}><span className="truncate">{label}</span></Button>
+                            <Button variant="outline" size="sm" className="max-w-full" onClick={() => (type === TransformationType.UNPIVOT ? onUnpivot() : addTransformation(sourceId, type, payload))}><span className="truncate">{label}</span></Button>
                         </div>
                     ))}
                 </div>
@@ -140,6 +141,7 @@ const StudioSidebar: React.FC<{
     openFieldContextMenu: (e: React.MouseEvent, field: Field) => void;
     onMerge: () => void;
     onFilterRows: () => void;
+    onUnpivot: () => void;
 }> = (props) => {
     const { addTransformation, openAddFieldModal, aiConfig, isAiReady } = useDashboard();
     const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms } = props;
@@ -204,7 +206,7 @@ const StudioSidebar: React.FC<{
                                 )}
                             </div>
                         )}
-                        {activeTab === 'steps' && <CleaningSuggestions key={source.id} sourceId={source.id} rows={props.rows} fields={transformedFields} />}
+                        {activeTab === 'steps' && <CleaningSuggestions key={source.id} sourceId={source.id} rows={props.rows} fields={transformedFields} onUnpivot={props.onUnpivot} />}
                         {activeTab === 'steps' && (
                              <div className="space-y-2 p-4 pl-8">
                                 {isGenerating && <><AiSuggestionSkeleton /><AiSuggestionSkeleton /></>}
@@ -234,6 +236,7 @@ const StudioSidebar: React.FC<{
                     <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Group values</Button>
                     <Button variant="outline" onClick={props.onFilterRows}><ListFilter/> Filter rows</Button>
                     <Button variant="outline" onClick={props.onMerge}><ArrowLeftRight/> Merge columns</Button>
+                    <Button variant="outline" className="col-span-2" onClick={props.onUnpivot}><Rows3/> Columns into rows</Button>
                 </div>
             </div>
         </div>
@@ -321,7 +324,7 @@ export const DataStudioView: React.FC = () => {
         openInputModal, 
         openSplitColumnModal, 
         openMergeColumnsModal, 
-        openFilterRowsModal,
+        openFilterRowsModal, setUnpivotRequest,
         parameters, 
         openParameterModal,
     } = useDashboard();
@@ -356,6 +359,12 @@ export const DataStudioView: React.FC = () => {
         rows: cleanedData,
         firstField,
         onConfirm: payload => addTransformation(activeSource.id, TransformationType.FILTER_ROWS, payload),
+    });
+
+    const openUnpivot = () => setUnpivotRequest({
+        availableFields: allTransformedFields,
+        rows: cleanedData,
+        onConfirm: payload => addTransformation(activeSource.id, TransformationType.UNPIVOT, payload),
     });
 
     const openFieldContextMenu = (e: React.MouseEvent, field: Field) => {
@@ -413,6 +422,7 @@ export const DataStudioView: React.FC = () => {
             onRemoveTransform={(id) => removeTransformation(activeSource.id, id)}
             onMerge={() => openMerge()}
             onFilterRows={() => openFilterRows()}
+            onUnpivot={openUnpivot}
             onReorderTransforms={(newTransforms) => reorderTransformations(activeSource.id, newTransforms)}
             openFieldContextMenu={openFieldContextMenu}
         />

@@ -99,3 +99,17 @@
 **The widget editor starts with fields.** Empty places for rows, columns, values and filters asked for a decision before there was anything to see. Now one tick draws a chart, up to four fitting charts are buttons and the rest is one click away. Empty places only show while something is dragged. Every place also has a button, for the keyboard and for touch. The chart follows the fields until somebody picks one.
 
 **Checked with a screen reader, not only with a checklist.** Orca in Chromium read the trial, the widget editor, a page, sharing, the data table, sign-in and reset. An automatic check found missing labels and headings. Only listening showed the rest: four buttons in a row all called "Open widget menu", silence after every change of screen, and a lost place after each dialog. Now a widget is a named group, a new screen says its name, and the focus goes back to where it was or to the page itself. Not checked: NVDA, VoiceOver and TalkBack. A bar cannot be clicked with the keyboard, page filters do the same.
+
+**A backup adds, it never replaces.** One `.pivotal` file, gzipped lines of JSON, holds the whole account, one page or the views of a page. Everything in it is read by name and checked, because a file can come from anyone. Keys are not in it, so an address that needs one comes back as plain data until it is connected again. If one part cannot be saved, what was already added is taken out again.
+
+**What were bookmarks are views.** The same thing under the name people look for. An imported view keeps the filters whose fields the page has and says which it left out.
+
+**A Google Sheet is an address like any other.** The link becomes Google's own CSV export and goes through the same guarded fetch. Google sign-in would need an app that Google has reviewed, so the sheet has to be open to anyone with the link, and the app says so.
+
+**A note belongs to a month or a bar, not to a place on the screen.** So it stays right after a filter, a new file or a change from months to quarters, and waits in the list when its bar is gone. The numbers on the chart lead to a list below it, which a screen reader and a phone can read. Notes go along with a shared page, and the dialog says so.
+
+**The cards on "All pages" draw the page itself.** One chart after the other, only when the card is in view and the browser is idle, and kept until the numbers change. Above 300,000 rows only the title shows.
+
+**The sign-in page does not wait for the app.** It loads about 125 KB compressed instead of 340, and the rest arrives while somebody types. Opening a page directly needs as much as before, about 345 KB, plus the chart engine. `lodash-es` replaced `lodash`, so only the functions in use are sent.
+
+**The chart engine is connected by hand.** `echarts-for-react` lost a change of size that came while a chart was starting, which left charts at a third of their width on a phone, and failed when a chart closed before it was ready. Thirty lines replaced it.

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, FC } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { 
     Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Command, Palette,
     Home, Pencil, Upload, BrainCircuit, MessageSquare, ShieldCheck

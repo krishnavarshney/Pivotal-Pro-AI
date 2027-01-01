@@ -65,7 +65,7 @@ const Content: FC<{ page: DashboardPage; onClose: () => void }> = ({ page, onClo
                 </div>
                 <div className="text-sm">
                     <h3 className="font-medium">What everyone with the link can get</h3>
-                    <p className="mt-1 text-muted-foreground">The page, and every row of the columns it uses. Rows that a filter hides are in there too, because visitors can change the page filters. Comments stay here.</p>
+                    <p className="mt-1 text-muted-foreground">The page, and every row of the columns it uses. Rows that a filter hides are in there too, because visitors can change the page filters. Notes on the charts go along. Comments stay here.</p>
                     <ul className="mt-3 space-y-2">
                         {shared.sources.map(({ id, name, fields, data }) => (
                             <li key={id}>

@@ -22,6 +22,8 @@ const TemplatePreviewModal = modal(() => import('./modals/TemplatePreviewModal')
 const CommentThreadModal = modal(() => import('./modals/CommentThreadModal'), 'CommentThreadModal');
 const SplitColumnModal = modal(() => import('./modals/SplitColumnModal'), 'SplitColumnModal');
 const MergeColumnsModal = modal(() => import('./modals/MergeColumnsModal'), 'MergeColumnsModal');
+const MarkUpModal = modal(() => import('./modals/MarkUpModal'), 'MarkUpModal');
+const UnpivotModal = modal(() => import('./modals/UnpivotModal'), 'UnpivotModal');
 const FilterRowsModal = modal(() => import('./modals/FilterRowsModal'), 'FilterRowsModal');
 const FieldMappingModal = modal(() => import('./modals/FieldMappingModal'), 'FieldMappingModal');
 const CommandPaletteModal = modal(() => import('./modals/CommandPaletteModal'), 'CommandPaletteModal');
@@ -75,7 +77,7 @@ export const ModalsContainer: FC = () => {
         closeSplitColumnModal,
         mergeColumnsModalState,
         closeMergeColumnsModal,
-        filterRowsModalState,
+        filterRowsModalState, unpivotRequest, setUnpivotRequest,
         closeFilterRowsModal,
         fieldMappingModalState,
         closeFieldMappingModal,
@@ -89,7 +91,7 @@ export const ModalsContainer: FC = () => {
         closeCreateTemplateModal,
         whatIfConfigModalState,
         closeWhatIfConfigModal,
-        explainRequest, setExplainRequest,
+        explainRequest, setExplainRequest, markUpRequest, setMarkUpRequest,
         isGenerateStoryModalOpen,
         closeGenerateStoryModal,
         isAiInsightStarterModalOpen,
@@ -175,6 +177,7 @@ export const ModalsContainer: FC = () => {
                 onConfirm={splitColumnModalState?.onConfirm || (() => {})}
             />}
             {mergeColumnsModalState && <MergeColumnsModal {...mergeColumnsModalState} onClose={closeMergeColumnsModal} />}
+            {unpivotRequest && <UnpivotModal {...unpivotRequest} onClose={() => setUnpivotRequest(null)} />}
             {filterRowsModalState && <FilterRowsModal {...filterRowsModalState} onClose={closeFilterRowsModal} />}
             {advancedAnalysisModalState.isOpen && <AdvancedAnalysisModal
                 isOpen={advancedAnalysisModalState.isOpen}
@@ -197,6 +200,7 @@ export const ModalsContainer: FC = () => {
                 onClose={closeWhatIfConfigModal}
                 widgetId={whatIfConfigModalState.widgetId}
             />}
+            {markUpRequest && <MarkUpModal request={markUpRequest} onClose={() => setMarkUpRequest(null)} />}
             {explainRequest && <ExplainModal request={explainRequest} onClose={() => setExplainRequest(null)} />}
             {isGenerateStoryModalOpen && <GenerateStoryModal 
                 isOpen={isGenerateStoryModalOpen}

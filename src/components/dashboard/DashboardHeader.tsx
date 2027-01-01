@@ -76,7 +76,7 @@ const OwnHeader: FC = () => {
                 </div>
 
                 <DashboardModeSwitcher />
-                <div className="max-sm:hidden"><BookmarkMenu /></div>
+                <BookmarkMenu />
                 <ActionsPopover />
                 <div className="max-sm:hidden"><NotificationBell /></div>
                 <div className="ml-2"><UserMenu /></div>

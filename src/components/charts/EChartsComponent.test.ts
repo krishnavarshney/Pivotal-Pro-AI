@@ -24,4 +24,19 @@ describe('buildOption', () => {
         expect(html).toContain(SAFE_IMAGE);
         expect(html).not.toMatch(/<img|<b>1/);
     });
+
+    it('puts notes above their bars and gives a bar its own colour', () => {
+        const widget: any = {
+            chartType: ChartType.BAR, displayMode: 'chart', isStacked: true, shelves: { columns: [], rows: [], values: [{}] },
+            notes: [{ id: 'n', label: '2024-02', text: 'Price increase' }, { id: 'gone', label: '2020-01', text: 'x' }], colours: { '2024-01': '#ff0000', 'series:B': '#00ff00' },
+        };
+        const data = (count: number): any => ({ type: 'chart', labels: ['2024-01', '2024-02'], hasDates: true, datasets: [{ label: 'A', data: [1, 2] }, { label: 'B', data: [3, 4] }].slice(0, count) });
+        const theme: any = { name: 'pivotal-pro', mode: 'light' };
+        const stacked: any = buildOption(widget, data(2), theme);
+        expect(stacked.series[0].markPoint.data).toMatchObject([{ coord: [1, 6], label: { formatter: '1' } }]);
+        expect(stacked.series.map((one: any) => one.itemStyle?.color)).toEqual([undefined, '#00ff00']);
+        const single: any = buildOption(widget, data(1), theme, { isAlone: true });
+        expect(single.series[0].data).toEqual([{ value: 1, itemStyle: { color: '#ff0000' } }, 2]);
+        expect(single.series[0].markPoint.data[0].label.formatter).toBe('Price increase');
+    });
 });

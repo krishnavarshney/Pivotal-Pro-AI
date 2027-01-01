@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { ControlFilterState, WidgetState } from './types';
 
 /** Leaves out the filters of controls that are not among these widgets. Returns the same object when all are there. */

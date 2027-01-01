@@ -1,6 +1,7 @@
 import { createContext, useState, useContext, useEffect, useCallback, FC, ReactNode } from 'react';
 import { withTransition } from '../utils/viewTransition';
 import { User, AuthContextProps } from '../utils/types';
+import { loadWorkspace, rememberSignedIn, wasSignedIn } from '../loadWorkspace';
 import * as authService from '../services/authService';
 import { SESSION_EXPIRED } from '../services/http';
 import { openShared, sharedToken } from '../services/sharing';
@@ -36,6 +37,8 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const enter = useCallback(async (next: User, { isNew = false, show = liftCurtain }: { isNew?: boolean; show?: (update: () => void) => unknown } = {}) => {
         const open = async () => {
             setMoveProblem(null);
+            await loadWorkspace();
+            rememberSignedIn(true);
             await show(() => setUser(next));
         };
         try {
@@ -55,7 +58,8 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     }, []);
 
     const startTrial = useCallback(async () => {
-        await trial.startTrial();
+        await Promise.all([trial.startTrial(), loadWorkspace()]);
+        rememberSignedIn(true);
         await liftCurtain(() => setUser(GUEST));
     }, []);
 
@@ -63,7 +67,8 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
         const token = sharedToken();
         if (token) {
             try {
-                setSharedPage(await openShared(token));
+                const [page] = await Promise.all([openShared(token), loadWorkspace()]);
+                setSharedPage(page);
                 setUser(VISITOR);
             } catch (error) {
                 setSharedPage({ error: (error as Error).message });
@@ -80,7 +85,9 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     }, [enter, startTrial]);
 
     useEffect(() => {
-        void revalidate();
+        // Beside the question who is signed in, not after it
+        if (wasSignedIn()) void loadWorkspace().catch(() => undefined);
+        void revalidate().catch(() => setUser(null)).finally(() => setIsLoading(false));
         const onExpired = () => setUser(null);
         window.addEventListener(SESSION_EXPIRED, onExpired);
         return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
@@ -97,6 +104,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
         if (user?.kind === 'guest') trial.pauseTrial();
         else await authService.logout();
         setFirstForm(next);
+        rememberSignedIn(false);
         setUser(null);
     };
     const deleteAccount = async () => {
@@ -105,6 +113,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
             await trial.deleteTrial();
         } else await authService.deleteAccount();
         setFirstForm('login');
+        rememberSignedIn(false);
         setUser(null);
     };
 

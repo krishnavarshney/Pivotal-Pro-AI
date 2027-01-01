@@ -1,8 +1,9 @@
 import type { ExplainRequest } from '../utils/dataProcessing/explain';
 import { v4 as newId } from 'uuid';
 import { useState, useMemo } from 'react';
-import { Pill, ValueFormat, Field, MergeColumnsRequest, FilterRowsRequest, Template, DashboardPage, AdvancedAnalysisResult, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
-import _ from 'lodash';
+import type { UnpivotRequest } from '../components/modals/UnpivotModal';
+import { MarkUpRequest, Pill, ValueFormat, Field, MergeColumnsRequest, FilterRowsRequest, Template, DashboardPage, AdvancedAnalysisResult, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
+import * as _ from 'lodash-es';
 
 export const useModalManager = () => {
     // --- Modal States ---
@@ -26,8 +27,10 @@ export const useModalManager = () => {
     const [addToStoryModalState, setAddToStoryModalState] = useState<{ isOpen: boolean; widgetId: string | null }>({ isOpen: false, widgetId: null });
     const [splitColumnModalState, setSplitColumnModalState] = useState<{ isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void }>({ isOpen: false, field: null, onConfirm: () => { } });
     const [filterRowsModalState, setFilterRowsModalState] = useState<FilterRowsRequest | null>(null);
+    const [unpivotRequest, setUnpivotRequest] = useState<UnpivotRequest | null>(null);
     const [mergeColumnsModalState, setMergeColumnsModalState] = useState<MergeColumnsRequest | null>(null);
     const [advancedAnalysisModalState, setAdvancedAnalysisModalState] = useState<{ isOpen: boolean; result: AdvancedAnalysisResult | null; title: string }>({ isOpen: false, result: null, title: '' });
+    const [markUpRequest, setMarkUpRequest] = useState<MarkUpRequest | null>(null);
     const [explainRequest, setExplainRequest] = useState<ExplainRequest | null>(null);
     const [whatIfConfigModalState, setWhatIfConfigModalState] = useState<{ isOpen: boolean, widgetId: string | null }>({ isOpen: false, widgetId: null });
     const [isGenerateStoryModalOpen, setGenerateStoryModalOpen] = useState(false);
@@ -110,10 +113,10 @@ export const useModalManager = () => {
         isCommandPaletteOpen,
         addToStoryModalState,
         splitColumnModalState,
-        mergeColumnsModalState, filterRowsModalState,
+        mergeColumnsModalState, filterRowsModalState, unpivotRequest, setUnpivotRequest,
         advancedAnalysisModalState,
         whatIfConfigModalState,
-        explainRequest, setExplainRequest,
+        explainRequest, setExplainRequest, markUpRequest, setMarkUpRequest,
         isGenerateStoryModalOpen,
         focusedWidgetId,
         dataLineageModalState,
@@ -219,7 +222,7 @@ export const useModalManager = () => {
         selectFieldModalState, isChatModalOpen, addFieldModalState, valueFormatModalState, confirmationModalState,
         inputModalState, isParameterModalOpen, isAddControlModalOpen, templatePreviewModalState,
         fieldMappingModalState, createTemplateModalState, isCommandPaletteOpen, addToStoryModalState, splitColumnModalState,
-        mergeColumnsModalState, filterRowsModalState, advancedAnalysisModalState, whatIfConfigModalState, explainRequest, isGenerateStoryModalOpen,
+        mergeColumnsModalState, filterRowsModalState, unpivotRequest, advancedAnalysisModalState, whatIfConfigModalState, explainRequest, markUpRequest, isGenerateStoryModalOpen,
         focusedWidgetId, dataLineageModalState, isPerformanceAnalyzerOpen, isAiInsightStarterModalOpen, isAddDataSourceModalOpen,
         dataSourceConnectionModalState, nlpDisambiguationModalState
     ]);

@@ -16,7 +16,7 @@ export interface SharedPage {
 const allFields = ({ fields }: { fields: { dimensions: Field[]; measures: Field[] } }) => [...fields.dimensions, ...fields.measures];
 
 /** Every field a page names, wherever it does: on a shelf, in a filter, a goal or a colour rule. */
-const findFields = (value: unknown, known: Set<string>, found = new Set<string>()): Set<string> => {
+export const findFields = (value: unknown, known: Set<string>, found = new Set<string>()): Set<string> => {
     if (typeof value === 'string') {
         if (known.has(value)) found.add(value);
     } else if (value && typeof value === 'object') Object.values(value).forEach(part => findFields(part, known, found));

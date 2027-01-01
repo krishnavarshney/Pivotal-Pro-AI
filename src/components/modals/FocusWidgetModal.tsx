@@ -11,7 +11,7 @@ import { Pill, WidgetState } from '../../utils/types';
 import { cn } from '../ui/utils';
 import { FormattedInsight } from '../ui/FormattedInsight';
 import { applyFilters } from '../../utils/dataProcessing/filtering';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 
 const InspectorTabButton: FC<{ icon: React.ReactNode; label: string; isActive: boolean; onClick: () => void; }> = ({ icon, label, isActive, onClick }) => (

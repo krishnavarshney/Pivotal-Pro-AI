@@ -1,5 +1,5 @@
 import { CSSProperties, FC, memo, MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDrag, useDrop } from 'react-dnd';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
 import { DND_ITEM_TYPE, HeaderCell, Pill, ProcessedData, SortConfig, TableRow, WidgetState } from '../../utils/types';

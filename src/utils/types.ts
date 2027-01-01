@@ -4,6 +4,8 @@ import type { Layout } from 'react-grid-layout';
 import type { Dataset } from './dataProcessing/blending';
 import type { ExplainRequest } from './dataProcessing/explain';
 import type { ImportedTable } from './importData';
+import type { UnpivotRequest } from '../components/modals/UnpivotModal';
+import type { BackupSource } from './workFile';
 import type { NewsItem } from './whatIsNew';
 
 export const DashboardContext = createContext<DashboardContextProps | null>(null);
@@ -194,6 +196,15 @@ export interface ChartSettings {
     animation?: boolean;
 }
 
+export interface ChartNote {
+    id: string;
+    /** The value on the axis, such as "2024-03" */
+    label: string;
+    text: string;
+}
+
+export interface MarkUpRequest { widgetId: string; label?: string; colourKey?: string }
+
 export interface SortConfig {
     fieldName: string;
     order: 'asc' | 'desc';
@@ -273,6 +284,10 @@ export interface WidgetState {
     /** For tables. The first rule that fits a cell counts. */
     colourRules?: ColourRule[];
     goal?: Goal;
+    /** Tied to a bar or a date, so they stay there when the numbers change. */
+    notes?: ChartNote[];
+    /** By the keys of `findColourParts`. Everything else takes its colour from the palette. */
+    colours?: Record<string, string>;
     controlSettings?: {
         display: 'list' | 'dropdown' | 'tabs' | 'range' | 'datepicker';
     };
@@ -361,6 +376,20 @@ export enum TransformationType {
     SPLIT_COLUMN = 'Split Column',
     MERGE_COLUMNS = 'Merge Columns',
     CONVERT_TO_DATETIME = 'Convert to Date/Time',
+    UNPIVOT = 'Columns to Rows',
+}
+
+export interface UnpivotPayload {
+    columns: string[];
+    nameField: string;
+    valueField: string;
+    /** Every column with something in it holds numbers. A month without values yet looks like text. */
+    isNumber: boolean;
+    /** The column names are periods and become dates. `year` is for names such as "Jan" that have none. */
+    periods?: { year?: number };
+    /** A newer file can have one more month. Set when every period column was chosen. */
+    takesNew?: boolean;
+    keepEmpty?: boolean;
 }
 
 export interface CategoricalRule {
@@ -844,7 +873,7 @@ export interface PredictiveModelResult {
 
 export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub' | 'summary';
 
-export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'danger';
+export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'backup' | 'danger';
 
 export type DashboardMode = 'view' | 'comment' | 'edit';
 
@@ -892,6 +921,8 @@ export interface DataContextProps {
     replaceRows: (source: DataSource, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
     setRelationships: Dispatch<SetStateAction<Relationship[]>>;
+    setParameters: Dispatch<SetStateAction<Parameter[]>>;
+    restoreSources: (sources: BackupSource[], onProgress: (done: number) => void) => Promise<Map<string, string>>;
     setDataModelerLayout: Dispatch<SetStateAction<DataModelerLayout>>;
     setDataStudioCanvasLayout: Dispatch<SetStateAction<DataStudioCanvasLayout>>;
     getTransformationsForSource: (sourceId: string) => Transformation[];
@@ -1004,7 +1035,14 @@ export interface DashboardContextProps extends DataContextProps {
     setUserTemplates: Dispatch<SetStateAction<Template[]>>;
     addBookmark: (name: string) => void;
     applyBookmark: (bookmark: Bookmark) => void;
+    /** Saves the filters as they are now under the name of this view. */
+    updateBookmark: (bookmark: Bookmark) => void;
     removeBookmark: (bookmarkId: string) => void;
+    exportBackup: () => Promise<void>;
+    exportPage: (page: DashboardPage) => Promise<void>;
+    exportViews: () => Promise<void>;
+    /** Opens a backup, a page or views, whichever the file holds. */
+    openWorkFile: (file: Blob) => Promise<void>;
     isRowCollapsed: (path: string) => boolean;
     toggleRowCollapse: (path: string) => void;
     expandAllRows: () => void;
@@ -1070,6 +1108,8 @@ export interface DashboardContextProps extends DataContextProps {
     splitColumnModalState: { isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void };
     mergeColumnsModalState: MergeColumnsRequest | null;
     filterRowsModalState: FilterRowsRequest | null;
+    unpivotRequest: UnpivotRequest | null;
+    setUnpivotRequest: (request: UnpivotRequest | null) => void;
     advancedAnalysisModalState: { isOpen: boolean; result: AdvancedAnalysisResult | null; title: string };
     /** The comment in the open window. Only comments of the page on screen. */
     activeComment: DashboardComment | undefined;
@@ -1128,6 +1168,8 @@ export interface DashboardContextProps extends DataContextProps {
     openComment: (commentId: string) => void;
     closeComment: () => void;
     explainRequest: ExplainRequest | null;
+    markUpRequest: MarkUpRequest | null;
+    setMarkUpRequest: (request: MarkUpRequest | null) => void;
     /** Null closes it */
     setExplainRequest: (request: ExplainRequest | null) => void;
     openWhatIfConfigModal: (widgetId: string) => void;

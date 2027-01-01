@@ -1,40 +1,26 @@
 import { FC, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { useFileDrop, useFileTarget } from '../../hooks/useFileDrop';
-import { notificationService } from '../../services/notificationService';
+import { useFileTarget } from '../../hooks/useFileDrop';
 import { DropSheets } from '../arc/DropSheets';
+import { DropLayer, waitingFile } from './DropLayer';
 
 /** Every file input that brings in data takes these. */
 export const DATA_FILES = '.csv,.tsv,.txt,.xlsx,.xls,.json';
 
-/** Dropped on the sign-in page. It waits here while the trial opens, because that starts the app anew. */
-let waitingFile: File | null = null;
-
-/** Lies over the window while a file is held above it. */
 export const FileDropLayer: FC = () => {
-    const { isAuthenticated, user, startTrial } = useAuth();
+    const { user } = useAuth();
     const { addDataSourceFromFile, workspaces, isWorkspacesLoading, isDataSourcesLoading } = useDashboard();
     const isOpen = workspaces.length > 0 && !isWorkspacesLoading && !isDataSourcesLoading;
     useEffect(() => {
-        if (!waitingFile || user?.kind !== 'guest' || !isOpen) return;
-        void addDataSourceFromFile(waitingFile);
-        waitingFile = null;
+        const file = waitingFile.current;
+        if (!file || user?.kind !== 'guest' || !isOpen) return;
+        waitingFile.current = null;
+        void addDataSourceFromFile(file);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user, isOpen]);
-    useFileTarget(isAuthenticated
-        ? { label: 'Drop to add it as data', onFile: file => void addDataSourceFromFile(file) }
-        : { label: 'Drop to try it, without an account', onFile: file => { waitingFile = file; startTrial().catch((e: Error) => notificationService.error(e.message)); } });
-    const label = useFileDrop();
-    if (!label) return null;
-    return (
-        <div className="file-drop pointer-events-none fixed inset-0 z-[190] bg-background/85 p-4">
-            <div className="flex h-full flex-col items-center justify-center gap-4 rounded-2xl border-2 border-primary">
-                <DropSheets isOpen />
-                <p role="status" className="text-2xl font-semibold tracking-tight">{label}</p>
-            </div>
-        </div>
-    );
+    useFileTarget({ label: 'Drop to add it as data', onFile: file => void addDataSourceFromFile(file) });
+    return <DropLayer />;
 };
 
 /** The place to choose a file. The drop itself works in the whole window. */

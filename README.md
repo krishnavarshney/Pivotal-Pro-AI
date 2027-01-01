@@ -83,7 +83,11 @@ A link opens a copy of the page for anyone, without an account. They can filter 
 
 **Try it without an account.** The trial keeps its work in the browser and sends none of it anywhere. An account takes over what you made.
 
-**Also included:** running totals, change from the month or year before, moving averages and ranks, goals on charts and cards, colour rules in tables, cleaning suggestions with before and after, Excel files with real numbers, dates and subtotals, CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, bookmarks, PDF export, and three themes or your own colours.
+### Keep it, move it
+
+Save the filters of a page as a view and go back to it with one click. Views and whole pages export to a file and open in another account. A backup holds everything: pages, views, data, cleaning steps and stories. Keys are never in it.
+
+**Also included:** Google Sheets by link, month columns turned into rows, totals per group in formulas, notes and colours on a chart, running totals, change from the month or year before, moving averages and ranks, goals on charts and cards, colour rules in tables, cleaning suggestions with before and after, Excel files with real numbers, dates and subtotals, CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, PDF export, and three themes or your own colours.
 
 **AI is optional.** Chat, suggested charts and written summaries work with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer. Until one is set up, the app shows "Connect AI" instead of its AI buttons.
 

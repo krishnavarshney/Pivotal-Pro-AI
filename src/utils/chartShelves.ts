@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { ChartType, FieldType, Pill, WidgetState } from './types';
 
 /** What people can pick. A map was only ever drawn as bars, so it is not offered. Widgets saved as one keep working. */

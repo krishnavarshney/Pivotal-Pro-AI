@@ -1,7 +1,7 @@
 import { v4 as newId } from 'uuid';
 import { FieldTypeIcon } from '../../components/ui/FieldTypeIcon';
 import React, { useState, useEffect, useMemo } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Pill, FilterConfig, FieldType, Field, AggregationType } from '../../utils/types';
 import { describeFilter } from '../../utils/describeFilter';

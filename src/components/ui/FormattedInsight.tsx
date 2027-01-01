@@ -1,5 +1,5 @@
 import { useMemo, FC } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { cn } from './utils';
 
 export const FormattedInsight: FC<{ text: string, className?: string }> = ({ text, className }) => {

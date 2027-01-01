@@ -1,10 +1,11 @@
 import { FC, KeyboardEvent, ReactNode, useRef, useState } from 'react';
 import {
     Pencil, Search, Copy, MessageSquare, Sparkles, AlertCircle, Users, Aperture, Puzzle, BarChart3,
-    BookOpen, PieChart, Share2, Trash2, TrendingUp, MoreVertical, ChevronLeft, ChevronRight
+    BookOpen, Palette, PieChart, Share2, Trash2, TrendingUp, MoreVertical, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType, WidgetState } from '../../utils/types';
+import { canHaveColours, canHaveNotes } from '../../utils/markUp';
 import { CHART_CHOICES } from '../../utils/chartShelves';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '../ui/DropdownMenu';
 
@@ -20,7 +21,7 @@ export const WidgetMenu: FC<{
 }> = ({ widget, onOpenChange, onChartTypeChange }) => {
     const {
         openWidgetEditorModal, openDataLineageModal, handleWidgetAddToStory, runWidgetAnalysis, runAdvancedAnalysis,
-        removeWidget, duplicateWidget, openWhatIfConfigModal, setExplainRequest, setFocusedWidgetId, setChatContext, openChatModal, isAiReady
+        removeWidget, duplicateWidget, openWhatIfConfigModal, setExplainRequest, setMarkUpRequest, setFocusedWidgetId, setChatContext, openChatModal, isAiReady
     } = useDashboard();
     const [level, setLevel] = useState<Level>('main');
     const trigger = useRef<HTMLButtonElement>(null);
@@ -104,6 +105,7 @@ export const WidgetMenu: FC<{
                     {item('Edit', <Pencil size={16} />, () => openWidgetEditorModal(widget.id))}
                     {item('Focus', <Search size={16} />, () => setFocusedWidgetId(widget.id))}
                     {item('Duplicate', <Copy size={16} />, () => duplicateWidget(widget.id))}
+                    {canHaveColours(widget) && item(canHaveNotes(widget) ? 'Notes and colours' : 'Colours', <Palette size={16} />, () => setMarkUpRequest({ widgetId: widget.id }))}
                     {onChartTypeChange && opener('chartType', 'Chart type', <PieChart size={16} />)}
                     {opener('analyze', 'Analyze', <BarChart3 size={16} />)}
                     {item('Add to story', <BookOpen size={16} />, () => handleWidgetAddToStory(widget.id))}

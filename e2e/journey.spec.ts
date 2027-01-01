@@ -3,6 +3,8 @@ import * as XLSX from '@e965/xlsx';
 import { expect, Page, test } from '@playwright/test';
 import JSZip from 'jszip';
 
+test.setTimeout(45_000);
+test.use({ actionTimeout: 10_000 });
 const PASSWORD = 'a long password';
 const csv = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 const ORDERS = csv('orders.csv', 'Region,Product,Sales\nEast,Lamp,10\nEast,Desk,30\nWest,Lamp,5\nWest,Rug,15\n');
@@ -24,6 +26,10 @@ const upload = async (page: Page, file: ReturnType<typeof csv>) => {
     await expect(page.getByText(`${file.name} is ready`)).toBeVisible();
 };
 const open = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first().click();
+const openSettings = async (page: Page) => {
+    await page.getByRole('button', { name: /^Open user menu/ }).click();
+    await page.getByText('Settings', { exact: true }).click();
+};
 const addTable = async (page: Page, fields: string[]) => {
     const editor = page.getByRole('dialog');
     for (const field of fields) await editor.getByLabel(`Select ${field}`, { exact: true }).click();
@@ -198,7 +204,7 @@ test('Escape closes one layer at a time and never drops unsaved work', async ({ 
     await expect(editor).toHaveCount(0);
 });
 
-test('work is never lost: comments, deleted widgets, bookmarks and stories', async ({ page }) => {
+test('work is never lost: comments, deleted widgets, views and stories', async ({ page }) => {
     await signUp(page);
     await upload(page, ORDERS);
     await open(page, 'New page');
@@ -260,18 +266,18 @@ test('work is never lost: comments, deleted widgets, bookmarks and stories', asy
         await dialog.getByText('Dropdown', { exact: true }).click();
         await page.getByLabel('Region', { exact: true }).selectOption('East');
         await total(page, '40');
-        await page.getByRole('button', { name: 'Open bookmarks menu' }).click();
-        await page.getByText('Create bookmark from current state').click();
+        await page.getByRole('button', { name: 'Open views menu' }).click();
+        await page.getByText('Save this view').click();
         await dialog.getByRole('textbox').fill('Only East');
         await dialog.getByRole('button', { name: 'Confirm' }).click();
-        await expect(page.getByText('Bookmark "Only East" added.')).toBeVisible();
+        await expect(page.getByText('View "Only East" saved.')).toBeVisible();
 
         await deleteWidget('Filter by Region');
         await total(page, '60');
         const bookmark = page.getByRole('button', { name: 'Only East', exact: true });
-        if (!(await bookmark.isVisible())) await page.getByRole('button', { name: 'Open bookmarks menu' }).click();
+        if (!(await bookmark.isVisible())) await page.getByRole('button', { name: 'Open views menu' }).click();
         await bookmark.click();
-        await expect(page.getByText('Bookmark "Only East" applied.')).toBeVisible();
+        await expect(page.getByText('View "Only East" is on.')).toBeVisible();
         await total(page, '60');
     });
 
@@ -701,7 +707,7 @@ test('a connected address refreshes, asks before a column goes missing, and can 
     await page.route(/\/api\/(proxy|data-sources\/[^/]+\/refresh)$/, route => route.fulfill(route.request().postDataJSON()?.page ? nextPage : answer));
 
     await signUp(page);
-    await page.getByText('Connect a REST API').click();
+    await page.getByText('Connect a Google Sheet or REST API').click();
     await page.getByRole('dialog').getByText('REST API').first().click();
     await page.locator('input#name').fill('Orders');
     await page.fill('#baseUrl', 'https://api.example.com/orders');
@@ -1087,4 +1093,202 @@ test('a widget is made with the keyboard alone, and its filter needs no dragging
     await expect(editor).toHaveCount(0);
     // The button that opened the editor is gone, so the page itself has the focus
     await expect(page.getByRole('main', { name: 'New page 1' })).toBeFocused();
+});
+
+test('month columns become rows, and a formula takes the total of each group', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('budget.csv', 'Region,Jan,Feb,Mar\nEast,10,20,30\nWest,5,,15\n'));
+    await page.getByRole('button', { name: 'See 1 cleaning suggestion' }).click();
+    await page.getByRole('button', { name: /Turn them into rows/ }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Columns into rows' });
+    await dialog.getByLabel('These months are in the year').fill('2024');
+    await expect(dialog.getByRole('status')).toHaveText('2 rows become 5.');
+    await dialog.getByRole('button', { name: 'Turn into rows' }).click();
+    await expect(page.getByText(/Jan, Feb, Mar/).first()).toBeVisible();
+    await expect(page.getByText('2024-03-01').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Calculated field' }).click();
+    const formula = page.getByRole('dialog');
+    await formula.getByLabel('Field name').fill('Share');
+    await formula.locator('textarea').fill('[Value] / GROUP_SUM([Value], [Region])');
+    await formula.getByRole('button', { name: 'Create field' }).click();
+    await expect(formula).toBeHidden();
+    await open(page, 'Browse');
+    await expect(page.getByRole('columnheader', { name: 'Share' })).toBeVisible();
+    await expect(page.locator('table')).toContainText('0.25');
+});
+
+test('a backup brings everything into another account, and views go from page to page as a file', async ({ page, browser }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['Region', 'Sales']);
+    await total(page, '60');
+
+    const filter = async (to: Page, product: string) => {
+        await to.getByRole('button', { name: 'Page filters' }).click();
+        await to.getByRole('dialog').getByText('Product', { exact: true }).click();
+        await to.getByRole('dialog').getByText(product, { exact: true }).click();
+        await to.getByRole('button', { name: 'Apply filters' }).click();
+    };
+    const views = (on: Page) => on.getByRole('button', { name: 'Open views menu' }).click();
+    const saveFile = async (click: () => Promise<void>) => {
+        const [file] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), click()]);
+        expect(file.suggestedFilename()).toMatch(/\.pivotal$/);
+        return { path: (await file.path())!, name: file.suggestedFilename() };
+    };
+    const choose = async (on: Page, name: string, path: string) => {
+        const [chooser] = await Promise.all([on.waitForEvent('filechooser'), on.getByRole('button', { name, exact: true }).click()]);
+        await chooser.setFiles(path);
+    };
+
+    await filter(page, 'Lamp');
+    await total(page, '15');
+    await views(page);
+    await page.getByRole('button', { name: 'Save this view' }).click();
+    await page.getByRole('dialog').getByRole('textbox').fill('Lamps');
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByText('View "Lamps" saved.')).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeHidden();
+    await views(page);
+    const viewsFile = await saveFile(() => page.getByRole('button', { name: 'Export', exact: true }).click());
+
+    await page.getByRole('button', { name: 'Open page actions menu' }).click();
+    const pageFile = await saveFile(() => page.getByRole('button', { name: 'Export page to a file' }).click());
+
+    await openSettings(page);
+    await page.getByRole('button', { name: 'Backup', exact: true }).click();
+    const backup = await saveFile(() => page.getByRole('button', { name: 'Download backup' }).click());
+
+    await test.step('the same account gets it beside what is there', async () => {
+        await choose(page, 'Choose a file', backup.path);
+        const question = page.getByRole('dialog', { name: 'Put this backup back?' });
+        await expect(question).toContainText('1 page, 1 source with 4 rows, and 0 stories');
+        const saved = page.waitForResponse(r => r.url().endsWith('/api/widgets') && r.request().method() === 'POST' && r.ok());
+        await question.getByRole('button', { name: 'Put it back' }).click();
+        await expect(page.getByText('Put back: 1 page, 1 source, 0 stories.')).toBeVisible();
+        await saved;
+        expect(await sourcesOf(page, await workspaceOf(page))).toEqual(['orders.csv', 'orders.csv (2)']);
+    });
+
+    await test.step('another account gets the page with its data, its filter and its view', async () => {
+        const other = await (await browser.newContext()).newPage();
+        await signUp(other);
+        await choose(other, 'Put a backup back A .pivotal file from this app', backup.path);
+        const saved = other.waitForResponse(r => r.url().endsWith('/api/widgets') && r.request().method() === 'POST' && r.ok());
+        await other.getByRole('button', { name: 'Put it back' }).click();
+        await saved;
+        await other.reload();
+        await open(other, 'New page 1');
+        await total(other, '15');
+        await views(other);
+        await expect(other.getByRole('button', { name: 'Lamps', exact: true })).toBeVisible();
+
+        // Without the view and the filter, they come back from the file with views
+        await other.getByRole('button', { name: 'Delete view Lamps' }).click();
+        await choose(other, 'Import', viewsFile.path);
+        await expect(other.getByText('1 view added to "New page 1".')).toBeVisible();
+
+        // The page alone asks which columns to use
+        await open(other, 'All pages');
+        await choose(other, 'Import', pageFile.path);
+        await expect(other.getByRole('dialog')).toContainText('1 of 1 charts');
+        await other.getByRole('button', { name: 'Create page' }).click();
+        await total(other, '15');
+        await other.context().close();
+    });
+
+    await test.step('a dropped or damaged file is not taken for data', async () => {
+        await page.locator('input[type=file]').first().setInputFiles({ name: 'broken.pivotal', mimeType: '', buffer: Buffer.from('nonsense') });
+        await expect(page.getByText('This file was not made by Pivotal Pro, or it is damaged.')).toBeVisible();
+    });
+});
+
+test('a Google Sheet connects by its link, and refreshes', async ({ page }) => {
+    // Google cannot be reached from here, so its answers are given. The form and the address that is asked for are real.
+    let answer = { contentType: 'application/json', status: 200, body: '<!DOCTYPE html><title>Sign in</title>' };
+    const asked: string[] = [];
+    await page.route(/\/api\/(proxy|data-sources\/[^/]+\/refresh)$/, route => {
+        asked.push(route.request().postDataJSON()?.url);
+        return route.fulfill(answer);
+    });
+    await signUp(page);
+    await page.getByText('Connect a Google Sheet or REST API').click();
+    await page.getByRole('dialog').getByText('Google Sheet', { exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Connect a Google Sheet' });
+    await dialog.getByLabel('Name').fill('Budget');
+    await dialog.getByLabel('Link to the sheet').fill('https://example.com/sheet');
+    await dialog.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(dialog.getByRole('status')).toContainText('not a link to a Google Sheet');
+    await dialog.getByLabel('Link to the sheet').fill('https://docs.google.com/spreadsheets/d/abc123/edit?usp=sharing#gid=7');
+    await dialog.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(dialog.getByRole('status')).toContainText('Anyone with the link');
+    expect(asked).toEqual(['https://docs.google.com/spreadsheets/d/abc123/export?format=csv&gid=7']);
+
+    answer = { ...answer, body: 'City,Sales\nPune,"1,200"\nOslo,300\n' };
+    await dialog.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(dialog.getByRole('status')).toHaveText('It works: 2 rows.');
+    await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
+    await expect(page.getByText('2 rows · 2 columns')).toBeVisible();
+
+    answer = { ...answer, body: 'City,Sales\nPune,1200\nOslo,300\nLima,50\n' };
+    await open(page, 'Data');
+    await page.getByRole('button', { name: 'Refresh Budget' }).click();
+    await expect(page.getByText('1 more row, 3 in total.')).toBeVisible();
+});
+
+test('a chart takes notes, colours, an order and a new title without the editor, and its page has a real preview', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signUp(page);
+    await upload(page, csv('visits.csv', 'Day,Region,Sales\n2024-01-05,East,10\n2024-02-05,East,30\n2024-03-30,West,5\n2024-03-30,North,90\n'));
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const grid = page.locator('#dashboard-grid');
+    const widget = (name: string) => grid.getByRole('group', { name, exact: true });
+
+    const days = widget('Sales by Day');
+    await days.hover();
+    await days.getByRole('button', { name: 'Open widget menu' }).click();
+    await page.getByRole('menuitem', { name: 'Notes and colours' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Notes and colours' });
+    await dialog.getByLabel('Where').selectOption('Feb 5, 2024');
+    await dialog.getByLabel('What happened').fill('Price increase');
+    await dialog.getByRole('button', { name: 'Add note' }).click();
+    await expect(dialog.getByRole('listitem')).toHaveText('Feb 5, 2024 Price increase');
+    await dialog.getByRole('button', { name: 'Edit note: Price increase' }).click();
+    await dialog.getByLabel('What happened').fill('New prices');
+    await dialog.getByRole('button', { name: 'Save note' }).click();
+    await page.keyboard.press('Escape');
+    await expect(days.getByRole('list', { name: 'Notes' })).toHaveText('1 Feb 5, 2024 New prices');
+
+    // A right click on the bar in the middle
+    const regions = widget('Sales by Region');
+    const bars = (await regions.locator('canvas').boundingBox())!;
+    await page.mouse.click(bars.x + bars.width * 0.4, bars.y + bars.height * 0.5, { button: 'right' });
+    await page.getByText('Change the colour').click();
+    await expect(dialog.getByLabel('What to colour').locator('option:checked')).toHaveText('East');
+    await dialog.getByRole('button', { name: 'Colour 3' }).click();
+    await expect(dialog.getByRole('button', { name: 'Colour 3' })).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(bars.x + bars.width * 0.4, bars.y + bars.height * 0.5, { button: 'right' });
+    await page.getByText('Smallest first').click();
+
+    // The title, with the keyboard alone
+    await regions.getByRole('button', { name: 'Rename Sales by Region' }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Where we sell');
+    const saved = page.waitForResponse(r => r.url().includes('/api/widgets/') && r.request().method() === 'PATCH' && r.request().postData()!.includes('Where we sell') && r.ok());
+    await page.keyboard.press('Enter');
+    await expect(widget('Where we sell')).toBeVisible();
+    await saved;
+
+    await page.reload();
+    await expect(page.locator('main img')).toHaveCount(2);
+    await expect(page.locator('main').getByText('135', { exact: true })).toBeVisible();
+    await page.locator('main').getByText('Where we sell').click();
+    await expect(days.getByRole('list', { name: 'Notes' })).toHaveText('1 Feb 5, 2024 New prices');
 });

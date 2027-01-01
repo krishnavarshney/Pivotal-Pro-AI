@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AggregationType, HeaderCell, Pill, ProcessedData, TableRow, ValueFormat, WidgetState } from './types';
 import { showValues } from './dataProcessing/calculations';
 import { formatValue } from './dataProcessing/formatting';
