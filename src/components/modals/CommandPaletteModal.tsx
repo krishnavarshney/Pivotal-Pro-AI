@@ -65,7 +65,6 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
         dataSources,
         setThemeConfig,
         setDashboardDefaults,
-        setChartLibrary,
         addPage,
         openAddDataSourceModal,
         openParameterModal,
@@ -120,14 +119,6 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                 icon: <Palette />,
                 action: () => setDashboardDefaults(d => ({ ...d, colorPalette: paletteName })),
             })),
-            ...(['echarts', 'apexcharts', 'recharts'] as const).map((engine): SearchableItem => ({
-                id: `engine-${engine}`,
-                category: 'Quick Settings',
-                title: `Engine: Set charting to ${_.capitalize(engine)}`,
-                description: `Change the underlying chart rendering library to ${_.capitalize(engine)}.`,
-                icon: <BarChart />,
-                action: () => setChartLibrary(engine),
-            })),
             { id: 'action-toggle-theme-mode', category: 'Quick Settings', title: 'Switch between light and dark', description: 'Changes the whole app.', icon: <SunMoon />, action: toggleThemeMode },
         ];
         
@@ -173,7 +164,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
         }
         
         return _.uniqBy([...actionItems, ...quickSettingItems, ...navigationItems, ...pageItems, ...widgetItems], 'id');
-    }, [workspaces, activePage, dataSources, openWidgetEditorModal, openWidgetEditorForNewWidget, setView, setActivePageId, setScrollToWidgetId, toggleThemeMode, openPerformanceAnalyzer, openAddControlModal, setThemeConfig, setDashboardDefaults, setChartLibrary, isReady, addPage, openAddDataSourceModal, openParameterModal, openChatModal, isAiReady, user]);
+    }, [workspaces, activePage, dataSources, openWidgetEditorModal, openWidgetEditorForNewWidget, setView, setActivePageId, setScrollToWidgetId, toggleThemeMode, openPerformanceAnalyzer, openAddControlModal, setThemeConfig, setDashboardDefaults, isReady, addPage, openAddDataSourceModal, openParameterModal, openChatModal, isAiReady, user]);
     
     const filteredGroups = useMemo((): ItemGroup[] => {
         const itemsToFilter = query ? allItems.filter(item =>

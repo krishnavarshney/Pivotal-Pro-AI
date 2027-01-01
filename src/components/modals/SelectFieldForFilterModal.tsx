@@ -7,7 +7,7 @@ import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from 
 import { Button } from '../ui/Button';
 import { inputClasses, cn } from '../ui/utils';
 import { Filter, Search } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { MiniBars } from '../ui/MiniBars';
 import { calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 
 const MicroVisualization: FC<{ field: Field }> = memo(({ field }) => {
@@ -24,15 +24,7 @@ const MicroVisualization: FC<{ field: Field }> = memo(({ field }) => {
     }, [rows, field]);
 
     if (!data || data.length === 0) return <div className="h-8 w-16 bg-secondary rounded" />;
-    return (
-        <div className="h-8 w-20">
-            <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data}>
-                    <Bar dataKey="value" fill="var(--primary)" radius={2} />
-                </BarChart>
-            </ResponsiveContainer>
-        </div>
-    );
+    return <MiniBars isBare className="h-8 w-20" label="" bars={data} />;
 });
 
 

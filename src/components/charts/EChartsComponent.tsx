@@ -49,7 +49,7 @@ const roundUp = (value: number) => {
     return (Math.floor((value * 1.02) / step) + 1) * step;
 };
 
-const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig) => {
+export const buildOption = (widget: WidgetState, data: ChartProps['data'], themeConfig: ThemeConfig) => {
     const { mode, colors } = chartSurface(themeConfig);
     const isDark = mode === 'dark';
     const { chartType, chartSettings, shelves } = widget;

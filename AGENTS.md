@@ -7,7 +7,7 @@ One Node process serves the React app and the API. Postgres is the only other se
 | `src/utils/dataProcessing/` | The engine: filters, pivots, joins, formulas, models. Pure functions, tested. |
 | `src/contexts/DashboardProvider.tsx` | App state, put together from `src/hooks/dashboard/` |
 | `src/services/` | API calls. `workspaceService.ts` works out what changed and saves only that. |
-| `src/components/charts/` | ECharts by default, Recharts and ApexCharts as options |
+| `src/components/charts/` | ECharts draws every chart |
 | `backend/src/` | NestJS modules, one folder per subject |
 | `backend/prisma/` | Database schema and migrations |
 | `e2e/` | The user journey in a real browser |

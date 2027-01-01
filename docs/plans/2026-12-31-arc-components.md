@@ -42,7 +42,7 @@ Arc's charts are drawn as SVG for a few dozen points. They do not know click-to-
 
 Not planned: streamgraph. It looks good and is hard to read, since nothing starts at zero.
 
-**Also worth deciding:** remove ApexCharts and Recharts. They are the choice "Chart engine" in the settings, cost about 960 KB before compression when used, and every chart feature has to work three times. Saved charts keep working, their look changes for people who picked one of the two.
+**Done on 2027-01-01:** ApexCharts and Recharts are removed. They were the choice "Chart engine" in the settings, cost about 1 MB before compression, and every chart feature had to work three times. Saved charts keep working, their look changes for people who picked one of the two.
 
 ## Leave alone
 

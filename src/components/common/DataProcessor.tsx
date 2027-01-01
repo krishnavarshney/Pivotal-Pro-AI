@@ -18,15 +18,8 @@ import { KpiCard } from './KpiCard';
 import { getPalette } from '../../utils/chartColors';
 import { chartSurface, mix, textOn } from '../../utils/theme';
 
-// Each library is large, and a dashboard uses one
-const CHARTS = {
-    echarts: lazy(() => import('../charts/EChartsComponent').then(m => ({ default: m.EChartsComponent }))),
-    recharts: lazy(() => import('../charts/RechartsComponent').then(m => ({ default: m.RechartsComponent }))),
-    apexcharts: lazy(() => import('../charts/ApexChartsComponent').then(m => ({ default: m.ApexChartsComponent }))),
-};
-
-/** What the two smaller libraries draw well. ECharts draws the rest, whichever library is chosen. */
-const DRAWN_BY_EVERY_LIBRARY = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.PIE, ChartType.SCATTER, ChartType.BUBBLE, ChartType.RADAR];
+// The library is large, so it loads with the first chart
+const Chart = lazy(() => import('../charts/EChartsComponent').then(m => ({ default: m.EChartsComponent })));
 
 /** The parts of the widget that change its numbers. Moving a column or renaming the title must not recompute them. */
 const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings', 'kpiSettings', 'goal'];
@@ -112,7 +105,7 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
 const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
     const {
         saveWidget, crossFilter, setCrossFilter, toggleRowCollapse, collapseAllRows, expandAllRows, globalFilters, controlFilters,
-        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage, currentView, setExplainRequest, setFocusedWidgetId,
+        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, setWidgetPerformance, activePage, currentView, setExplainRequest, setFocusedWidgetId,
     } = useDashboard();
 
     // The page filter that a click on this widget set. It marks the clicked part here, and filters every other widget
@@ -263,8 +256,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
                 />
             );
             case 'chart':
-            case 'sankey': {
-                const Chart = (DRAWN_BY_EVERY_LIBRARY.includes(widget.chartType) && !(data.type === 'chart' && data.goal !== undefined) && CHARTS[chartLibrary]) || CHARTS.echarts;
+            case 'sankey':
                 return (
                     <Suspense fallback={<WidgetSkeleton />}>
                         <div role="figure" aria-label={describeChart(shown, data)} className="h-full w-full">
@@ -272,7 +264,6 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
                         </div>
                     </Suspense>
                 );
-            }
             default: return <WidgetSkeleton />;
         }
     };

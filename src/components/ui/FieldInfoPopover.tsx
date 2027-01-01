@@ -4,7 +4,7 @@ import { FIELD_TYPE_NAMES } from '../../utils/constants';
 import { FieldTypeIcon } from './FieldTypeIcon';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip } from 'recharts';
+import { MiniBarList, MiniBars } from './MiniBars';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from './HoverCard';
 
@@ -72,19 +72,10 @@ const FieldInfo: FC<{ field: Field }> = ({ field }) => {
             </div>
 
              {chartData && (chartData.length > 0) && (
-                <div className="h-32 pt-3 border-t border-border">
-                    <ResponsiveContainer width="100%" height="100%">
-                         <BarChart data={chartData} margin={{ top: 5, right: 15, bottom: 5, left: -15 }}>
-                            <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} interval={0} />
-                            <YAxis tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} />
-                            <RechartsTooltip 
-                                cursor={{ fill: 'var(--accent)' }} 
-                                contentStyle={{ backgroundColor: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}
-                                labelStyle={{ color: 'var(--popover-foreground)', fontWeight: 'bold' }}
-                            />
-                            <Bar dataKey="value" fill="var(--primary)" radius={[3, 3, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
+                <div className="pt-3 border-t border-border">
+                    {field.type === FieldType.MEASURE
+                        ? <MiniBars className="h-28" label="How the values are spread" ends={[formatValue((stats as any).min), formatValue((stats as any).max)]} bars={chartData} />
+                        : <MiniBarList label="Most frequent values" bars={chartData} />}
                 </div>
             )}
         </div>

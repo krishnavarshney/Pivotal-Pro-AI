@@ -9,7 +9,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AppearanceSettings } from './settings/AppearanceSettings';
 import { AiSettings } from './settings/AiSettings';
 import { DefaultsSettings } from './settings/DefaultsSettings';
-import { EngineSettings } from './settings/EngineSettings';
 import { DangerZone } from './settings/DangerZone';
 import { ProfileSettings } from './settings/ProfileSettings';
 
@@ -21,7 +20,6 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
     { id: 'appearance', label: 'Appearance', icon: <Palette size={20} /> },
     { id: 'ai', label: 'AI provider', icon: <Bot size={20} /> },
     { id: 'defaults', label: 'Defaults', icon: <BarChart size={20} /> },
-    { id: 'engine', label: 'Chart engine', icon: <Settings size={20} /> },
     { id: 'danger', label: 'Danger zone', icon: <AlertTriangle size={20} /> },
 ];
 
@@ -34,7 +32,6 @@ export const SettingsView: FC = () => {
             case 'appearance': return <AppearanceSettings />;
             case 'ai': return <AiSettings />;
             case 'defaults': return <DefaultsSettings />;
-            case 'engine': return <EngineSettings />;
             case 'danger': return <DangerZone />;
             default: return null;
         }

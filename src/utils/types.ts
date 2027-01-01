@@ -667,7 +667,6 @@ export interface ToastNotification {
     read: boolean;
 }
 
-export type ChartLibrary = 'recharts' | 'apexcharts' | 'echarts';
 
 export interface CustomThemeConfig {
     primary?: string;
@@ -820,7 +819,7 @@ export interface PredictiveModelResult {
 
 export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub' | 'summary';
 
-export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
+export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'danger';
 
 export type DashboardMode = 'view' | 'comment' | 'edit';
 
@@ -908,7 +907,6 @@ export interface DashboardContextProps extends DataContextProps {
     aiChatHistory: AiChatMessage[];
     insights: Insight[];
     themeConfig: ThemeConfig;
-    chartLibrary: ChartLibrary;
     dashboardDefaults: DashboardDefaults;
     contextMenu: { x: number; y: number; items: ContextMenuItem[] } | null;
     currentView: CurrentView;
@@ -956,7 +954,6 @@ export interface DashboardContextProps extends DataContextProps {
     setThemeConfig: Dispatch<SetStateAction<ThemeConfig>>;
     toggleThemeMode: () => void;
     setThemeName: (name: string) => void;
-    setChartLibrary: Dispatch<SetStateAction<ChartLibrary>>;
     setDashboardDefaults: Dispatch<SetStateAction<DashboardDefaults>>;
     openContextMenu: (x: number, y: number, items: ContextMenuItem[]) => void;
     closeContextMenu: () => void;

@@ -12,7 +12,7 @@ import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { formatValue } from '../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../utils/dataProcessing/statistics';
 import { applyFilters } from '../utils/dataProcessing/filtering';
-import { ResponsiveContainer, BarChart, Bar, AreaChart, Area, YAxis, Cell, Tooltip as RechartsTooltip } from 'recharts';
+import { MiniBarList, MiniBars } from '../components/ui/MiniBars';
 import { motion, AnimatePresence } from 'motion/react';
 import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
@@ -56,27 +56,12 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             return histogram.labels.map((label, i) => ({ name: label, value: histogram.data[i] }));
         } else {
             const topValues = (stats as any).topValues.slice(0, 8);
-            return topValues.map((item: any) => ({ name: formatValue(item.value, {maximumFractionDigits: 1}), value: item.count })).reverse();
+            return topValues.map((item: any) => ({ name: formatValue(item.value, {maximumFractionDigits: 1}), value: item.count }));
         }
     }, [field, stats, columnData]);
 
     if (!stats) return null;
     const completeness = stats.count / (stats.count + stats.missing);
-
-    // Custom Tooltip for Recharts
-    const CustomTooltip = ({ active, payload, label }: any) => {
-        if (active && payload && payload.length) {
-            return (
-                <div className="bg-popover px-3 py-2 rounded-lg shadow-lg text-xs z-50">
-                    <p className="font-semibold text-popover-foreground mb-1">{label}</p>
-                    <p className="text-primary">
-                        Count: <span className="font-mono font-bold">{payload[0].value}</span>
-                    </p>
-                </div>
-            );
-        }
-        return null;
-    };
 
     return (
         <motion.div 
@@ -96,58 +81,11 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
                 </Badge>
             </div>
             
-            <div className="h-40 w-full -ml-2">
-                {chartData && (
-                    <ResponsiveContainer width="100%" height="100%">
-                        {field.type === FieldType.MEASURE ? (
-                             <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
-                                <defs>
-                                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3}/>
-                                        <stop offset="95%" stopColor="var(--primary)" stopOpacity={0}/>
-                                    </linearGradient>
-                                </defs>
-                                <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }} />
-                                <Area 
-                                    type="monotone" 
-                                    dataKey="value" 
-                                    stroke="var(--primary)" 
-                                    strokeWidth={2}
-                                    fillOpacity={1} 
-                                    fill="url(#colorValue)" 
-                                    animationDuration={1000}
-                                />
-                            </AreaChart>
-                        ) : (
-                            <BarChart layout="vertical" data={chartData} margin={{ top: 0, right: 10, bottom: 0, left: 0 }} barCategoryGap={4}>
-                                <YAxis 
-                                    type="category" 
-                                    dataKey="name" 
-                                    axisLine={false} 
-                                    tickLine={false} 
-                                    width={100} 
-                                    tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} 
-                                    tickFormatter={(value) => String(value).length > 18 ? String(value).substring(0, 18) + '...' : value} 
-                                />
-                                <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: 'var(--muted)' }} />
-                                <Bar 
-                                    dataKey="value" 
-                                    fill="var(--primary)" 
-                                    radius={[0, 4, 4, 0]} 
-                                    barSize={18} 
-                                    animationDuration={800}
-                                >
-                                    {chartData.map((_entry: unknown, index: number) => (
-                                        <Cell key={`cell-${index}`} fill="var(--primary)" fillOpacity={0.5 + (index / chartData.length) * 0.5} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        )}
-                    </ResponsiveContainer>
-                )}
-            </div>
+            {chartData && (field.type === FieldType.MEASURE
+                ? <MiniBars className="h-36" label="How the values are spread" ends={[formatValue((stats as any).min), formatValue((stats as any).max)]} bars={chartData} />
+                : <MiniBarList label="Most frequent values" bars={chartData} />)}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3">
                  <div className="bg-background/50 p-2.5 rounded-md transition-colors">
                     <div className="flex justify-between items-center mb-1.5">
                         <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Completeness</span>

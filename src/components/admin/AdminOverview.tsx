@@ -1,23 +1,14 @@
 import { FC } from 'react';
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLoad } from '../../hooks/useLoad';
 import * as adminService from '../../services/adminService';
 import { notificationService } from '../../services/notificationService';
 import { Section } from '../common/Section';
+import { MiniBars } from '../ui/MiniBars';
 import { ToggleSwitch } from '../ui/ToggleSwitch';
 
 const Usage: FC<{ title: string; dataKey: 'newUsers' | 'tokens'; days: adminService.UsageDay[] }> = ({ title, dataKey, days }) => (
     <Section title={title} description="Last 30 days">
-        <div className="h-48">
-            <ResponsiveContainer>
-                <BarChart data={days} margin={{ left: -10 }}>
-                    <XAxis dataKey="date" tickFormatter={(date: string) => date.slice(5)} tick={{ fontSize: 11 }} minTickGap={20} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip contentStyle={{ background: 'var(--popover)', borderColor: 'var(--border)' }} cursor={{ fill: 'var(--secondary)' }} />
-                    <Bar dataKey={dataKey} name={title} fill="var(--primary)" isAnimationActive={false} />
-                </BarChart>
-            </ResponsiveContainer>
-        </div>
+        <MiniBars className="h-48" label={title} bars={days.map(day => ({ name: day.date.slice(5), value: day[dataKey] }))} />
     </Section>
 );
 

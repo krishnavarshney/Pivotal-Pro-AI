@@ -11,7 +11,7 @@ import {
     WidgetState, Story, StoryPage, CrossFilterState, Template, Bookmark, Workspace,
     DashboardPage, Pill, DashboardContext, DashboardContextProps,
     AIConfig, AiChatMessage, ThemeConfig,
-    ChartLibrary, DashboardDefaults, ContextMenuItem, ToastNotification, SettingsTab,
+    DashboardDefaults, ContextMenuItem, ToastNotification, SettingsTab,
     ChartType, DashboardComment, DashboardCommentMessage,
     ChatContext, PredictiveModelResult, ControlFilterState, DashboardMode,
     Insight, AiWidgetSuggestion, UndoableState,
@@ -114,7 +114,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     // --- UI State ---
     const [savedTheme, setThemeConfig] = usePreference<ThemeConfig>('pivotalProTheme', EMPTY_STATE.themeConfig);
     const themeConfig = useMemo(() => resolveTheme(savedTheme), [savedTheme]);
-    const [chartLibrary, setChartLibrary] = usePreference<ChartLibrary>('pivotalProChartLibrary', 'echarts');
     const [dashboardDefaults, setDashboardDefaults] = usePreference<DashboardDefaults>('pivotalProDefaults', EMPTY_STATE.dashboardDefaults);
     const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: ContextMenuItem[] } | null>(null);
     const [currentView, setCurrentView] = useState<DashboardContextProps['currentView']>('dashboard');
@@ -625,7 +624,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         isWorkspacesLoading, loadError, reload,
         performanceTimings: performanceTimingsRef.current,
         aiConfig, isAiReady: isAiReady(aiConfig), aiChatHistory, insights,
-        themeConfig, chartLibrary, dashboardDefaults, contextMenu, currentView, studioSourceId, settingsTab,
+        themeConfig, dashboardDefaults, contextMenu, currentView, studioSourceId, settingsTab,
         toastNotifications, allNotifications, unreadNotificationCount, isNotificationPanelOpen,
         loadingState, scrollToWidgetId, dashboardMode, isHelpModeActive,
 
@@ -638,7 +637,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         chatContext, setChatContext, setInsights, generateNewInsights, updateInsightStatus,
         setThemeConfig, toggleThemeMode: () => setThemeConfig(t => ({...t, mode: t.mode === 'dark' ? 'light' : 'dark'})),
         setThemeName: (name: string) => setThemeConfig(t => ({...t, name})),
-        setChartLibrary, setDashboardDefaults,
+        setDashboardDefaults,
         openContextMenu: (x, y, items) => setContextMenu({ x, y, items }), closeContextMenu: () => setContextMenu(null),
         setView, 
         removeToast, openNotificationPanel, closeNotificationPanel, markAllNotificationsAsRead, clearAllNotifications,
