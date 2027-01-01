@@ -62,7 +62,7 @@ const OwnHeader: FC = () => {
             </div>
             
             {/* Right: Action Buttons */}
-            <div className="flex items-center justify-end gap-1 flex-shrink-0">
+            <div className="flex items-center justify-end gap-1 max-sm:gap-0 flex-shrink-0">
                  <div className="hidden lg:flex items-center gap-1 mr-3">
                     <Tooltip content="Undo">
                         <Button data-help="undo" variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-9 w-9">

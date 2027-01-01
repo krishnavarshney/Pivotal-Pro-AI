@@ -61,7 +61,7 @@ export const DialogContent: FC<{ children: ReactNode; className?: string; contai
             >
                 {children}
                 {!hideCloseButton && (
-                    <button onClick={() => onOpenChange(false)} className="absolute right-4 top-4 rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 hover:bg-accent disabled:pointer-events-none z-10 p-1.5">
+                    <button onClick={() => onOpenChange(false)} className="absolute right-4 top-4 rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 hover:bg-accent disabled:pointer-events-none z-10 p-1.5 no-hover:right-2.5 no-hover:top-2.5 no-hover:p-3">
                         <X className="h-4 w-4" />
                         <span className="sr-only">Close</span>
                     </button>

@@ -294,7 +294,7 @@ export const FocusWidgetModal: React.FC = () => {
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="absolute right-3 top-2 text-white hover:bg-white/15 hover:text-white md:right-7"
+                            className="absolute right-3 top-2 text-white hover:bg-white/15 hover:text-white max-md:top-3 max-md:rounded-full max-md:bg-[var(--ink)] max-md:hover:bg-[var(--ink)] md:right-7"
                             onClick={() => setFocusedWidgetId(null)}
                             aria-label="Close"
                         >

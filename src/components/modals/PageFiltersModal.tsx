@@ -29,7 +29,7 @@ const FilterCard: React.FC<{
                 <span className="flex-grow font-semibold text-sm text-foreground truncate pr-2">{getFieldLabel(pill)}</span>
                 <span className="text-xs text-muted-foreground truncate hidden sm:block">{summary}</span>
                 <div className="flex items-center pl-2">
-                    <button onClick={(e) => { e.stopPropagation(); onRemove(); }} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>
+                    <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove filter on ${pill.simpleName}`} className="p-1.5 no-hover:-my-2 no-hover:p-3 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>
                     <CaretDown size={16} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                 </div>
             </header>
@@ -115,7 +115,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                         <SearchField placeholder="Search fields..." value={searchTerm} onChange={setSearchTerm} className="mb-2 flex-shrink-0" />
                         <div className="space-y-1 flex-grow overflow-y-auto">
                             {availableFields.map(field => (
-                                <button key={field.name} onClick={() => handleAddField(field)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm text-left">
+                                <button key={field.name} onClick={() => handleAddField(field)} className="w-full flex items-center gap-2 p-2 no-hover:min-h-10 rounded-md hover:bg-accent text-sm text-left">
                                     <FieldTypeIcon type={field.type} />
                                     <span className="font-medium">{field.simpleName}</span>
                                 </button>

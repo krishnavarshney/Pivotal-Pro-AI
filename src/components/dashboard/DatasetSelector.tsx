@@ -21,7 +21,7 @@ export const SourcePicker: FC<{ label: string; choices: Choice[]; value: string;
                 <button
                     onClick={() => setOpen(!open)}
                     aria-label={`${label}: ${chosen.name}`}
-                    className="flex h-10 w-full max-w-[280px] items-center gap-2 rounded-lg border border-border bg-card px-3 transition-colors hover:border-input hover:bg-accent"
+                    className="flex h-10 w-full max-w-[280px] max-sm:max-w-64 items-center gap-2 rounded-lg border border-border bg-card px-3 transition-colors hover:border-input hover:bg-accent"
                 >
                     <Icon size={16} className={cn('flex-shrink-0', chosen.isJoined ? 'text-primary' : 'text-muted-foreground')} />
                     <span className="flex-1 truncate text-left text-sm font-medium text-foreground">{chosen.name}</span>

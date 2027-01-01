@@ -77,7 +77,7 @@ export const SidebarCollapseButton = () => {
     const { isCollapsed, setCollapsed, isMobile, dismissMobile } = useSidebar();
     if (isMobile) {
         return (
-            <button onClick={dismissMobile} aria-label="Close sidebar" className="w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground">
+            <button onClick={dismissMobile} aria-label="Close sidebar" className="w-10 h-10 rounded-md flex-shrink-0 flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground">
                 <X size={16} />
             </button>
         );
