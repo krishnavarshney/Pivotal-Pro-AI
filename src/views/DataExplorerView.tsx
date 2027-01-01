@@ -1,3 +1,4 @@
+import { FIELD_TYPE_NAMES } from '../utils/describeStep';
 import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'react';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
@@ -75,12 +76,12 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold text-muted-foreground">Distribution</h4>
                 <Badge variant="secondary" className={cn(
-                    "text-xs h-5 px-2 font-medium capitalize",
+                    "text-xs h-5 px-2 font-medium",
                     field.type === FieldType.DIMENSION ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20" :
                     field.type === FieldType.MEASURE ? "bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20" :
                     "bg-secondary text-secondary-foreground"
                 )}>
-                    {field.type}
+                    {FIELD_TYPE_NAMES[field.type]}
                 </Badge>
             </div>
             

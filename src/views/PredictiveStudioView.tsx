@@ -81,7 +81,7 @@ const ModelHistoryPanel: FC<{
                         selectedModelId === model.id ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-accent'
                     )}>
                         <p className="font-semibold text-sm truncate">{model.summary.modelType}</p>
-                        <p className="text-xs text-muted-foreground truncate">Target: {model.summary.targetVariable}</p>
+                        <p className="text-xs text-muted-foreground truncate">Predicts {model.summary.targetVariable}</p>
                         <p className="text-xs text-muted-foreground truncate">{new Date(model.timestamp).toLocaleString()}</p>
                     </button>
                 ))
@@ -104,7 +104,7 @@ const Simulator: FC<{ model: PredictiveModelResult }> = ({ model }) => {
     const coefficient = (name: string) => model.coefficients.find(c => c.feature === name)?.coefficient || 0;
     const predicted = coefficient('(Intercept)') + _.sumBy(features, f => coefficient(f.name) * valueOf(f));
 
-    if (features.length === 0) return <p className="p-6 text-muted-foreground">None of the features in this model is a number in the current dataset.</p>;
+    if (features.length === 0) return <p className="p-6 text-muted-foreground">None of the fields in this model is a number in the data you are looking at.</p>;
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6">
             <div className="space-y-6">
@@ -177,7 +177,7 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
             </CardContent>
         </Card>
         <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> Performance metrics</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> How good it is</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 {model.performanceMetrics.map(metric => (
                     <div key={metric.name}>
@@ -196,7 +196,7 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Feature</TableHead>
+                            <TableHead>Field</TableHead>
                             <TableHead>Coefficient</TableHead>
                             <TableHead>Std. Error</TableHead>
                             <TableHead>P-value</TableHead>
@@ -349,7 +349,7 @@ export const PredictiveStudioView: FC = () => {
             <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
             <div className="flex-grow flex flex-col lg:flex-row min-h-0 max-lg:overflow-y-auto">
                 <aside className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
-                    <Step step={1} title="Select model type" isComplete={!!modelType} isEnabled={true}>
+                    <Step step={1} title="Choose a model" isComplete={!!modelType} isEnabled={true}>
                         <div className="space-y-3">
                             {modelOptions.map(opt => (
                                 <ModelTypeCard 
@@ -365,8 +365,7 @@ export const PredictiveStudioView: FC = () => {
                         </div>
                     </Step>
 
-                    <Step step={2} title="Select target variable" isComplete={!!targetVariable} isEnabled={!!modelType}>
-                        <p className="text-muted-foreground mb-2">What do you want to predict?</p>
+                    <Step step={2} title="What to predict" isComplete={!!targetVariable} isEnabled={!!modelType}>
                         <select
                             aria-label="Field to predict"
                             value={targetVariable?.name || ''}
@@ -382,7 +381,7 @@ export const PredictiveStudioView: FC = () => {
                         </select>
                     </Step>
 
-                    <Step step={3} title="Select feature variables" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
+                    <Step step={3} title="What it depends on" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
                         <p className="text-muted-foreground mb-2">{isForecast ? 'Which date should it follow?' : 'What might influence it?'}</p>
                         <div className="max-h-48 overflow-y-auto space-y-2 p-2 bg-secondary rounded-lg border">
                             {targetVariable && availableFeatures.length === 0 && (

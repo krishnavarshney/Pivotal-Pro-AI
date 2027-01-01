@@ -1,6 +1,6 @@
 import _ from 'lodash';
 import { AggregationType, DateGrain, FieldType, WidgetState, Pill, TableRow, ProcessedData, Parameter, ChartType, CrossFilterState, HeaderCell, ControlFilterState } from '../types';
-import { Accumulator, accumulateField, CountedPill, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
+import { Accumulator, AGGREGATIONS, accumulateField, CountedPill, createAccumulator, isZeroWhenEmpty, resolveAggregate, toGroupValue } from './aggregation';
 import { getFieldFacts } from './blending';
 import { calculate, CALCULATIONS, canCalculate, canRun, describePartial, findCalculationProblem, keyOf, nameValues } from './calculations';
 import { applyFilters, isInGroup } from './filtering';
@@ -99,6 +99,13 @@ const findGrains = (rows: Row[], { shelves }: WidgetState, chartType: ChartType)
     return grains;
 };
 
+/** Where a date stays readable after its period took its place. */
+const ungrouped = (name: string) => `${name}\u001fexact`;
+const readUngrouped = (widget: WidgetState, grains: Map<string, DateGrain>): WidgetState => (grains.size === 0 ? widget : {
+    ...widget,
+    shelves: _.mapValues(widget.shelves, shelf => shelf?.map(pill => (grains.has(pill.name) ? { ...pill, readFrom: ungrouped(pill.name) } : pill))) as WidgetState['shelves'],
+});
+
 /** Replaces dates by their period. Only the fields the widget reads are copied. */
 const groupDates = (rows: Row[], { shelves }: WidgetState, grains: Map<string, DateGrain>): Row[] => {
     if (grains.size === 0) return rows;
@@ -106,7 +113,10 @@ const groupDates = (rows: Row[], { shelves }: WidgetState, grains: Map<string, D
     return rows.map(row => {
         const copy: Row = {};
         for (const name of names) copy[name] = row[name];
-        grains.forEach((grain, name) => { copy[name] = toPeriod(toGroupValue(row[name]), grain); });
+        grains.forEach((grain, name) => {
+            copy[ungrouped(name)] = row[name];
+            copy[name] = toPeriod(toGroupValue(row[name]), grain);
+        });
         return copy;
     });
 };
@@ -117,7 +127,7 @@ const HAS_ONE_FIELD = [ChartType.PIE, ChartType.FUNNEL, ChartType.BOXPLOT, Chart
 /** Ticking fields fills Rows first and then Columns. These charts take the fields in that order. */
 const fieldsInOrder = ({ shelves }: WidgetState): Pill[] => [...(shelves.rows || []), ...(shelves.columns || [])];
 
-const AGGREGATION_WORDS: Partial<Record<AggregationType, string>> = { [AggregationType.SUM]: '', [AggregationType.COUNT]: 'Number of ', [AggregationType.AVERAGE]: 'Average ' };
+const AGGREGATION_WORDS: Partial<Record<AggregationType, string>> = { [AggregationType.SUM]: '', [AggregationType.COUNT]: 'Number of ', [AggregationType.COUNT_UNIQUE]: 'Unique ', [AggregationType.AVERAGE]: 'Average ', [AggregationType.MEDIAN]: 'Median ' };
 
 export const generateTitle = ({ chartType, displayMode, shelves }: WidgetState): string => {
     const nameOf = (pill: Pill) => (pill.calculation && canCalculate({ displayMode, chartType }) ? CALCULATIONS[pill.calculation].label(pill.simpleName) : `${AGGREGATION_WORDS[pill.aggregation] ?? `${_.capitalize(pill.aggregation)} of `}${pill.simpleName}`);
@@ -416,7 +426,7 @@ const processSlope = (rows: Row[], widget: WidgetState, grains: Map<string, Date
         accumulateField(totals[end], row, valuePill);
     }
     // A group without rows in a period sold nothing. Its average is unknown.
-    const isEmptyZero = canRun(valuePill.aggregation);
+    const isEmptyZero = isZeroWhenEmpty(valuePill.aggregation);
     const found = Array.from(groups, ([label, accs]) => ({ label, values: accs.map((acc, i) => (acc.rows === 0 && isEmptyZero ? 0 : resolveAggregate(acc, valuePill.aggregation, totals[i].sum))) }))
         .filter(({ values }) => values.some(value => value !== null));
     const shown = _.orderBy(found, ({ values }) => Math.max(...values.map(value => Math.abs(value ?? 0))), 'desc').slice(0, MAX_SLOPES);
@@ -485,7 +495,7 @@ const processWaffle = (rows: Row[], widget: WidgetState, grains: Map<string, Dat
     const category = undrilledFields(widget)[0];
     const valuePill = widget.shelves.values?.[0];
     if (!category || !valuePill) return nodata('A waffle needs a field with groups and a number field on Values.');
-    if (!canRun(valuePill.aggregation)) return nodata('A waffle shows the parts of a whole, and averages, lowest and highest values have none. Use the total or the number of rows.');
+    if (!canRun(valuePill.aggregation)) return nodata('A waffle shows the parts of a whole, and averages, unique values and the like have none. Use the total or the number of rows.');
     const total = accumulateRows(rows, valuePill).sum;
     const found = _.orderBy(Array.from(groupRows(rows, row => row[category.name]), ([label, members]) => ({ label, value: resolveAggregate(accumulateRows(members, valuePill), valuePill.aggregation, total) ?? 0 })), 'value', 'desc');
     if (found.some(({ value }) => value < 0)) return nodata('A waffle cannot show groups below 0. Use a bar chart.');
@@ -556,8 +566,7 @@ const processSeries = (rows: Row[], widget: WidgetState, chartType: ChartType, v
         return calculation ? calculate(calculation, labels, values, { isKnown, partial }) : values;
     };
     const withGaps = (labels: any[]) => (grain && HAS_TIME_AXIS.includes(chartType) ? fillPeriods(labels, grain) : labels);
-    const EMPTY_IS_ZERO = [AggregationType.SUM, AggregationType.COUNT, AggregationType.PERCENT_OF_TOTAL];
-    const resolveCell = (acc: Accumulator | undefined, v: number) => (!acc && hasDates && EMPTY_IS_ZERO.includes(valuePills[v].aggregation) ? 0 : resolve(acc, v));
+    const resolveCell = (acc: Accumulator | undefined, v: number) => (!acc && hasDates && isZeroWhenEmpty(valuePills[v].aggregation) ? 0 : resolve(acc, v));
 
     if (rowPills.length === 0 && colPills.length === 0) {
         const data = valuePills.map((_pill, v) => resolve(totals[v], v));
@@ -643,12 +652,13 @@ export const processWidgetData = (
 ): ProcessedData => {
     if (!savedWidget.shelves) return nodata('Widget is not configured properly.');
     if (data.length === 0) return nodata('No data available.');
-    const { rows: filtered, widget, facts, pageFilters } = selectRows(data, savedWidget, globalFilters, crossFilter, controlFilters);
+    const { rows: filtered, widget: selected, facts, pageFilters } = selectRows(data, savedWidget, globalFilters, crossFilter, controlFilters);
 
-    const chartType = widget.displayMode === 'table' ? ChartType.TABLE : widget.chartType;
+    const chartType = selected.displayMode === 'table' ? ChartType.TABLE : selected.chartType;
     if (filtered.length === 0) return nodata('No data matches the current filters.');
     const origin: Origin = { rows: filtered, pageFilters };
-    const grains = findGrains(filtered, widget, chartType);
+    const grains = findGrains(filtered, selected, chartType);
+    const widget = readUngrouped(selected, grains);
     const rows = groupDates(filtered, widget, grains);
 
     const values = widget.shelves.values || [];
@@ -667,10 +677,10 @@ export const processWidgetData = (
             return { type: 'chart', labels: [first.simpleName], datasets, chartType };
         }
         case ChartType.KPI: {
-            if (!first) return nodata('Please add a measure to the KPI.');
+            if (!first) return nodata('Add a field to Values.');
             const acc = accumulateRows(rows, first);
             const value = resolveAggregate(acc, first.aggregation, acc.sum);
-            const label = `${first.aggregation}(${first.simpleName})`;
+            const label = AGGREGATIONS[first.aggregation].label(first.simpleName);
             const chosen = widget.kpiSettings?.dateField;
             // A saved template can name a field that this data does not have
             // The months of the orders say nothing about the target of a manager
@@ -704,7 +714,7 @@ export const processWidgetData = (
         }
         default: {
             const valuePills = [...values, ...(widget.shelves.values2 || [])];
-            if (valuePills.length === 0) return nodata('Add a number field to Values.');
+            if (valuePills.length === 0) return nodata('Add a number to Values, or click a category and count its unique values.');
             if (chartType === ChartType.BOXPLOT) return processBoxPlot(rows, widget, chartType);
             return processSeries(rows, widget, chartType, valuePills, grains, origin);
         }

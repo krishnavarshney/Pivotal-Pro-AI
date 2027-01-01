@@ -6,14 +6,19 @@ export const CHART_CHOICES = Object.values(ChartType).filter(type => type !== Ch
 
 const isPoints = (type: ChartType) => type === ChartType.SCATTER || type === ChartType.BUBBLE;
 
+/** These draw every single number, so a count has nothing to show. */
+export const needsNumbers = (type: ChartType) => isPoints(type) || type === ChartType.BOXPLOT || type === ChartType.RIDGELINE;
+
 /** Switches the chart type and moves the fields to where that type looks for them. */
 export const switchChartType = (widget: WidgetState, chartType: ChartType): WidgetState => {
     const { shelves } = widget;
     const next = { ...widget, chartType, displayMode: chartType === ChartType.TABLE ? 'table' : 'chart' } as WidgetState;
-    const [measures, dimensions] = _.partition(
-        _.uniqBy<Pill>([...(shelves.rows || []), ...(shelves.columns || []), ...(shelves.category || []), ...(shelves.values || []), ...(shelves.values2 || [])], pill => `${pill.name}|${pill.aggregation}`),
-        pill => pill.type === FieldType.MEASURE,
-    );
+    const isMeasure = (pill: Pill) => pill.type === FieldType.MEASURE;
+    const groups = [...(shelves.rows || []), ...(shelves.columns || []), ...(shelves.category || [])];
+    const unique = (pills: Pill[]) => _.uniqBy(pills, pill => `${pill.name}|${pill.aggregation}`);
+    const measures = unique([...groups, ...(shelves.values || []), ...(shelves.values2 || [])].filter(isMeasure));
+    // A category on Values is a count, and that has no place on a scatter plot
+    const dimensions = unique(groups.filter(pill => !isMeasure(pill)));
 
     if (isPoints(chartType)) {
         if (measures.length < 2) return next;

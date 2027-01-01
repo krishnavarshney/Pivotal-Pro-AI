@@ -19,6 +19,7 @@ const TemplatePreviewModal = modal(() => import('./modals/TemplatePreviewModal')
 const CommentThreadModal = modal(() => import('./modals/CommentThreadModal'), 'CommentThreadModal');
 const SplitColumnModal = modal(() => import('./modals/SplitColumnModal'), 'SplitColumnModal');
 const MergeColumnsModal = modal(() => import('./modals/MergeColumnsModal'), 'MergeColumnsModal');
+const FilterRowsModal = modal(() => import('./modals/FilterRowsModal'), 'FilterRowsModal');
 const FieldMappingModal = modal(() => import('./modals/FieldMappingModal'), 'FieldMappingModal');
 const CommandPaletteModal = modal(() => import('./modals/CommandPaletteModal'), 'CommandPaletteModal');
 const AdvancedAnalysisModal = modal(() => import('./modals/AdvancedAnalysisModal'), 'AdvancedAnalysisModal');
@@ -71,6 +72,8 @@ export const ModalsContainer: FC = () => {
         closeSplitColumnModal,
         mergeColumnsModalState,
         closeMergeColumnsModal,
+        filterRowsModalState,
+        closeFilterRowsModal,
         fieldMappingModalState,
         closeFieldMappingModal,
         isCommandPaletteOpen,
@@ -169,6 +172,7 @@ export const ModalsContainer: FC = () => {
                 onConfirm={splitColumnModalState?.onConfirm || (() => {})}
             />}
             {mergeColumnsModalState && <MergeColumnsModal {...mergeColumnsModalState} onClose={closeMergeColumnsModal} />}
+            {filterRowsModalState && <FilterRowsModal {...filterRowsModalState} onClose={closeFilterRowsModal} />}
             {advancedAnalysisModalState.isOpen && <AdvancedAnalysisModal
                 isOpen={advancedAnalysisModalState.isOpen}
                 onClose={closeAdvancedAnalysisModal}

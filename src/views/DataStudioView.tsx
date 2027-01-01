@@ -8,48 +8,23 @@ import { Button } from '../components/ui/Button';
 import { TextShimmer } from '../components/arc/TextShimmer';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn, inputClasses } from '../components/ui/utils';
-import { X, Calculator, Replace, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
+import { X, Calculator, ListFilter, Replace, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'motion/react';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
 import { findCleaning } from '../utils/cleaning';
+import { describeStep, stepName } from '../utils/describeStep';
 import { isDayFirst } from '../utils/importData';
 import * as aiService from '../services/aiService';
 import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar';
 import { notificationService } from '../services/notificationService';
 
-const formatTransformPayload = (transform: Transformation): string => {
-    if (!transform.payload) return '';
-    try {
-        if (typeof transform.payload === 'object') {
-             const { payload } = transform;
-             if (transform.type === TransformationType.RENAME_FIELD) return `${payload.oldName} is now ${payload.newName}`;
-             if (transform.type === TransformationType.DELETE_FIELD) return payload.name;
-             if (transform.type === TransformationType.REPLACE_VALUES) return `${payload.fieldName}: ${payload.replacements.map(({ from, to }: { from: string; to: string }) => `"${from}" is now "${to}"`).join(', ')}`;
-             if (transform.type === TransformationType.REMOVE_DUPLICATES) return 'Rows that are exact copies of an earlier row';
-             if (transform.type === TransformationType.MERGE_COLUMNS) return `${payload.columnsToMerge.join(' and ')} into ${payload.newFieldName}`;
-             if (transform.type === TransformationType.CREATE_CATEGORICAL_COLUMN) {
-                return `New field: ${transform.payload.newFieldName} (${(transform.payload.rules?.length || 0)} conditions)`;
-             }
-            return Object.entries(transform.payload)
-                .map(([key, value]) => {
-                    const valueStr = typeof value !== 'string' ? JSON.stringify(value) : value;
-                    return `${_.startCase(key)}: ${valueStr}`;
-                })
-                .join(', ');
-        }
-        return String(transform.payload);
-    } catch (e) {
-        console.error("Error formatting transform payload:", e);
-        return "Invalid payload";
-    }
-};
-
 const getTransformIcon = (type: TransformationType): React.ReactElement => {
     switch (type) {
         case TransformationType.CREATE_CALCULATED_FIELD: return <Calculator size={16} />;
         case TransformationType.CREATE_CATEGORICAL_COLUMN: return <Braces size={16} />;
         case TransformationType.REMOVE_DUPLICATES: return <List size={16} />;
+        case TransformationType.FILTER_ROWS: return <ListFilter size={16} />;
         case TransformationType.DELETE_FIELD: return <Trash size={16} className="text-red-500" />;
         case TransformationType.RENAME_FIELD: return <Pencil size={16} />;
         case TransformationType.CHANGE_TYPE: return <CaseSensitive size={16} />;
@@ -78,14 +53,14 @@ const TransformationCard: React.FC<{ transform: Transformation; onRemove: (id: s
                     <span className="flex-shrink-0 text-muted-foreground mt-0.5">{icon}</span>
                     <div className="truncate">
                         <p className="font-semibold text-sm text-card-foreground truncate flex items-center gap-2">
-                            {transform.type}
+                            {stepName(transform)}
                         </p>
-                        <p className="text-xs text-muted-foreground mt-1 font-mono truncate" title={formatTransformPayload(transform)}>
-                            {formatTransformPayload(transform)}
+                        <p className="text-xs text-muted-foreground mt-1 truncate" title={describeStep(transform)}>
+                            {describeStep(transform)}
                         </p>
                     </div>
                 </div>
-                <button onClick={() => onRemove(transform.id)} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring flex-shrink-0" aria-label={`Remove ${transform.type} step`}>
+                <button onClick={() => onRemove(transform.id)} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring flex-shrink-0" aria-label={`Remove step: ${stepName(transform)}`}>
                     <X size={14}/>
                 </button>
             </div>
@@ -164,6 +139,7 @@ const StudioSidebar: React.FC<{
     onReorderTransforms: (transforms: Transformation[]) => void;
     openFieldContextMenu: (e: React.MouseEvent, field: Field) => void;
     onMerge: () => void;
+    onFilterRows: () => void;
 }> = (props) => {
     const { addTransformation, openAddFieldModal, aiConfig, isAiReady } = useDashboard();
     const { source, transformations, transformedFields, openFieldContextMenu, onReorderTransforms } = props;
@@ -255,8 +231,9 @@ const StudioSidebar: React.FC<{
                 )}
                 <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'formula')}><Calculator/> Calculated field</Button>
-                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Categorical field</Button>
-                    <Button variant="outline" className="col-span-2" onClick={props.onMerge}><ArrowLeftRight/> Merge columns</Button>
+                    <Button variant="outline" className="w-full" onClick={() => openAddFieldModal(source.id, 'grouping')}><Braces/> Group values</Button>
+                    <Button variant="outline" onClick={props.onFilterRows}><ListFilter/> Filter rows</Button>
+                    <Button variant="outline" onClick={props.onMerge}><ArrowLeftRight/> Merge columns</Button>
                 </div>
             </div>
         </div>
@@ -344,6 +321,7 @@ export const DataStudioView: React.FC = () => {
         openInputModal, 
         openSplitColumnModal, 
         openMergeColumnsModal, 
+        openFilterRowsModal,
         parameters, 
         openParameterModal,
     } = useDashboard();
@@ -371,6 +349,13 @@ export const DataStudioView: React.FC = () => {
         rows: transformedData,
         firstField,
         onConfirm: payload => addTransformation(activeSource.id, TransformationType.MERGE_COLUMNS, payload),
+    });
+
+    const openFilterRows = (firstField?: string) => openFilterRowsModal({
+        availableFields: allTransformedFields,
+        rows: cleanedData,
+        firstField,
+        onConfirm: payload => addTransformation(activeSource.id, TransformationType.FILTER_ROWS, payload),
     });
 
     const openFieldContextMenu = (e: React.MouseEvent, field: Field) => {
@@ -411,7 +396,10 @@ export const DataStudioView: React.FC = () => {
                 { label: 'Trim whitespace', icon: <Baseline/>, onClick: () => addTransformation(activeSource.id, TransformationType.STANDARDIZE_TEXT, { fieldName: field.name, operation: 'trim' }) }
             );
         }
-        items.push({ label: '---', onClick: ()=>{}}, { label: 'Merge with...', icon: <ArrowLeftRight/>, onClick: () => openMerge(field.name) }, { label: 'Fill nulls...', icon: <CircleSlash/>, onClick: () => openInputModal({ title: `Fill nulls in "${field.simpleName}"`, inputLabel: 'Value to fill with', onConfirm: (value) => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'value', value }) }) });
+        items.push({ label: '---', onClick: ()=>{}}, { label: 'Merge with...', icon: <ArrowLeftRight/>, onClick: () => openMerge(field.name) }, { label: 'Fill empty cells...', icon: <CircleSlash/>, onClick: () => openInputModal({ title: `Fill empty cells in "${field.simpleName}"`, inputLabel: 'Value to fill with', onConfirm: (value) => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'value', value }) }) },
+            { label: '---', onClick: ()=>{}},
+            { label: 'Filter rows...', icon: <ListFilter/>, onClick: () => openFilterRows(field.name) },
+            { label: 'Remove rows where it is empty', icon: <Trash/>, onClick: () => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'remove_row' }) });
         openContextMenu(e.clientX, e.clientY, items);
     };
 
@@ -424,6 +412,7 @@ export const DataStudioView: React.FC = () => {
             rows={cleanedData}
             onRemoveTransform={(id) => removeTransformation(activeSource.id, id)}
             onMerge={() => openMerge()}
+            onFilterRows={() => openFilterRows()}
             onReorderTransforms={(newTransforms) => reorderTransformations(activeSource.id, newTransforms)}
             openFieldContextMenu={openFieldContextMenu}
         />

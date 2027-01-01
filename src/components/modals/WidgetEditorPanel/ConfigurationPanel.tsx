@@ -11,12 +11,13 @@ import { Shelf } from '../../ui/Shelf';
 import { HelpIcon } from '../../ui/HelpIcon';
 import { ColorPicker } from '../../ui/ColorPicker';
 import { COLOR_PALETTES, paletteLabel } from '../../../utils/constants';
+import { AGGREGATIONS, isCounting } from '../../../utils/dataProcessing/aggregation';
 import { CALCULATIONS, canCalculate, canRun } from '../../../utils/dataProcessing/calculations';
 import { ColourRules } from './ColourRules';
 import { canHaveGoal, GoalSettings } from './GoalSettings';
 import { EditorTabButton } from './EditorTabButton';
 import { motion, AnimatePresence } from 'motion/react';
-import { switchChartType } from '../../../utils/chartShelves';
+import { needsNumbers, switchChartType } from '../../../utils/chartShelves';
 import { generateTitle } from '../../../utils/dataProcessing/widgetProcessor';
 import { SegmentedControl } from '../../arc/SegmentedControl';
 import { Slider } from '../../arc/Slider';
@@ -25,6 +26,10 @@ import { Label } from '../../ui/Label';
 
 // FIX: Add aliasing for motion component to fix TypeScript errors.
 const MotionDiv = motion.div as any;
+
+const VALUE_SHELVES: (keyof WidgetState['shelves'])[] = ['values', 'values2', 'bubbleSize'];
+/** A name cannot be added up, but it can be counted: how many customers bought something. */
+const asValue = (pill: Pill): Pill => (pill.type === FieldType.MEASURE ? pill : { ...pill, aggregation: AggregationType.COUNT_UNIQUE });
 
 const DATE_GRAINS: DateGrain[] = ['year', 'quarter', 'month', 'week', 'day', 'hour'];
 
@@ -253,12 +258,13 @@ export const ConfigurationPanel: React.FC = () => {
             isCalculated: item.isCalculated, formula: item.formula,
         };
         const currentPills = localWidget.shelves[shelfId] || [];
-        if (item.type !== FieldType.MEASURE && shelfId !== 'filters' && shelfId !== 'category') {
+        const isValue = VALUE_SHELVES.includes(shelfId);
+        if (item.type !== FieldType.MEASURE && !isValue && shelfId !== 'filters' && shelfId !== 'category') {
              const columns = localWidget.shelves.columns || [];
              const rows = localWidget.shelves.rows || [];
              if ([...columns, ...rows].some(p => p.name === item.name)) return;
         }
-        const newPills = [...currentPills, newPill];
+        const newPills = [...currentPills, isValue ? asValue(newPill) : newPill];
         handleUpdate({ shelves: { ...localWidget.shelves, [shelfId]: newPills } });
     };
 
@@ -282,15 +288,23 @@ export const ConfigurationPanel: React.FC = () => {
                 return { ...w, shelves: { ...w.shelves, [sourceShelf]: sourcePills } };
             } else {
                 const targetPills = [...(w.shelves[targetShelf] || [])];
-                targetPills.splice(hoverIndex, 0, draggedPill);
+                targetPills.splice(hoverIndex, 0, VALUE_SHELVES.includes(targetShelf) ? asValue(draggedPill) : draggedPill);
                 return { ...w, shelves: { ...w.shelves, [sourceShelf]: sourcePills, [targetShelf]: targetPills } };
             }
         });
     };
     
-    const handlePillClick = (shelfId: keyof WidgetState['shelves'], pill: Pill, index: number) => {
+    const handlePillClick = (e: React.MouseEvent, shelfId: keyof WidgetState['shelves'], pill: Pill, index: number) => {
         if (shelfId === 'filters') {
             openFilterConfigModal(pill, (updatedPill) => handlePillUpdate('filters', index, updatedPill));
+        } else if ((shelfId === 'rows' || shelfId === 'columns') && !isBubbleOrScatter) {
+            // What dragging does, for touch screens and for those who do not know they can drag
+            const other = shelfId === 'rows' ? 'columns' : 'rows';
+            const moveTo = (shelf: 'rows' | 'columns' | 'values') => () => handleMovePill(index, localWidget.shelves[shelf]?.length ?? 0, shelfId, shelf);
+            openContextMenu(e.clientX, e.clientY, [
+                { label: `Move to ${other}`, icon: shelfIcons[other], onClick: moveTo(other) },
+                { label: 'Count unique values', icon: <Hash size={16} />, disabled: needsNumbers(localWidget.chartType), onClick: moveTo('values') },
+            ]);
         }
     };
     
@@ -298,8 +312,8 @@ export const ConfigurationPanel: React.FC = () => {
         e.preventDefault();
         const tick = (isChosen: boolean) => (isChosen ? <Check size={16} /> : <div className="w-4" />);
         const items: ContextMenuItem[] = [
-            ...Object.values(AggregationType).map(agg => ({
-                label: agg,
+            ...Object.values(AggregationType).filter(agg => pill.type === FieldType.MEASURE || isCounting(agg)).map(agg => ({
+                label: AGGREGATIONS[agg].menu,
                 icon: tick(pill.aggregation === agg),
                 // A running total of averages means nothing
                 onClick: () => handlePillUpdate(shelfId, index, { aggregation: agg, ...(pill.calculation === 'runningTotal' && !canRun(agg) && { calculation: undefined }) }),
@@ -350,10 +364,10 @@ export const ConfigurationPanel: React.FC = () => {
 
     const shelvesConfig = [
         { id: 'category', title: 'Colour by', helpText: 'Use a category to colour bubbles or scatter points.', condition: () => isBubbleOrScatter, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.DIMENSION },
-        { id: 'columns', title: isBubbleOrScatter ? 'X axis (number)' : 'Columns', helpText: 'Fields on this shelf create columns in a table or points along the X-axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
-        { id: 'rows', title: isBubbleOrScatter ? 'Y axis (number)' : 'Rows', helpText: 'Fields on this shelf create rows in a table or points along the Y-axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
-        { id: 'values', title: isBubbleChart ? 'Bubble size (number)' : 'Values (numbers)', helpText: 'Fields on this shelf determine the numeric values for your visualization, like bar height or line position.', condition: () => !isScatterChart, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
-        { id: 'values2', title: 'Second axis (numbers)', helpText: 'For dual axis charts, this creates a second Y-axis for comparing numbers with different scales.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE },
+        { id: 'columns', title: isBubbleOrScatter ? 'X axis (number)' : 'Columns', helpText: 'Each value becomes a column in a table, or a colour in a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
+        { id: 'rows', title: isBubbleOrScatter ? 'Y axis (number)' : 'Rows', helpText: 'Each value becomes a row in a table, or a place on the axis of a chart.', condition: () => true, canDrop: (item: any) => ((item.pill?.type || item.type) === FieldType.MEASURE) === isBubbleOrScatter },
+        { id: 'values', title: isBubbleChart ? 'Bubble size (number)' : 'Values', helpText: 'What is measured, such as the height of a bar. Click a field to choose the total, the average or another way. A category is counted.', condition: () => !isScatterChart, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE || !needsNumbers(localWidget.chartType) },
+        { id: 'values2', title: 'Second axis (numbers)', helpText: 'These get an axis of their own on the right, for numbers of a different size.', condition: () => isDualAxis, canDrop: (item: any) => (item.pill?.type || item.type) === FieldType.MEASURE || !needsNumbers(localWidget.chartType) },
         { id: 'filters', title: 'Filters', helpText: 'Apply filters to this widget only. To filter the whole page, use Page filters on the page itself.', condition: () => true, canDrop: () => true },
     ].filter(shelf => !shelf.condition || shelf.condition());
 
@@ -399,7 +413,7 @@ export const ConfigurationPanel: React.FC = () => {
                                         onRemovePill={(index) => handleRemovePill(shelf.id as keyof WidgetState['shelves'], index)}
                                         onUpdatePill={(index, update) => handlePillUpdate(shelf.id as keyof WidgetState['shelves'], index, update)}
                                         onMovePill={(dragIndex, hoverIndex, sourceShelf) => handleMovePill(dragIndex, hoverIndex, sourceShelf as keyof WidgetState['shelves'], shelf.id as keyof WidgetState['shelves'])}
-                                        onPillClick={(pill, index, e) => ['values', 'values2', 'bubbleSize'].includes(shelf.id) ? handlePillContextMenu(e, shelf.id as 'values', pill, index) : handlePillClick(shelf.id as keyof WidgetState['shelves'], pill, index)}
+                                        onPillClick={(pill, index, e) => ['values', 'values2', 'bubbleSize'].includes(shelf.id) ? handlePillContextMenu(e, shelf.id as 'values', pill, index) : handlePillClick(e, shelf.id as keyof WidgetState['shelves'], pill, index)}
                                         onPillContextMenu={(e, pill, index) => {
                                             if (['values', 'values2', 'bubbleSize'].includes(shelf.id)) {
                                                 handlePillContextMenu(e, shelf.id as 'values' | 'values2' | 'bubbleSize', pill, index);
@@ -511,7 +525,7 @@ export const ConfigurationPanel: React.FC = () => {
                         )}
                         {activeTab === 'settings' && (
                             <div className="space-y-4">
-                                <ToggleSwitch label="Enable cross-filtering" enabled={!!localWidget.isCrossFilterSource} onChange={val => handleUpdate({ isCrossFilterSource: val })} />
+                                <ToggleSwitch label="Clicking this chart filters the page" enabled={!!localWidget.isCrossFilterSource} onChange={val => handleUpdate({ isCrossFilterSource: val })} />
                                 
                                 {localWidget.chartType === ChartType.KPI && localWidget.displayMode === 'chart' && (
                                     <>

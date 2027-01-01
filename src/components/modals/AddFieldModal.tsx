@@ -502,7 +502,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
         <div className="flex flex-col h-full">
             <div className="p-4 md:p-6 border-b border-border flex-shrink-0 space-y-4">
                 <input type="text" placeholder="New field name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
-                 <SegmentedControl isWide label="How to group" value={activeTab} onChange={setActiveTab} options={[{ value: 'mapping', label: 'By value mapping' }, { value: 'rules', label: 'By rules' }]} />
+                 <SegmentedControl isWide label="How to group" value={activeTab} onChange={setActiveTab} options={[{ value: 'mapping', label: 'By value' }, { value: 'rules', label: 'By rules' }]} />
             </div>
             <div className="flex-grow min-h-0 overflow-hidden">
             <AnimatePresence mode="wait">
@@ -619,7 +619,7 @@ export const AddFieldModal: FC<AddFieldModalProps> = ({ isOpen, onClose, sourceI
             <DialogContent containerClassName={cn("w-[95%] max-w-lg transition-all duration-300", step !== 'initial' && "max-w-screen-xl")} className="h-[85vh] flex flex-col p-0">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2"><Plus size={20}/> Add new field</DialogTitle>
-                    <DialogDescription>Create a new column in your dataset from a formula or by grouping existing values.</DialogDescription>
+                    <DialogDescription>Make a column from a formula, or by grouping values.</DialogDescription>
                 </DialogHeader>
                 <AnimatePresence mode="wait">
                     <motion.div key={step} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="flex-grow min-h-0">

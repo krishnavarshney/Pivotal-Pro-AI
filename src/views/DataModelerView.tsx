@@ -6,13 +6,12 @@ import { motion } from 'motion/react';
 import { useDrag, useDrop } from 'react-dnd';
 import { JoinPanel } from '../components/data/JoinPanel';
 import { areLinked } from '../utils/dataProcessing/blending';
-import { Database, Share2, GitBranch, Trash2 } from 'lucide-react';
+import { Database, Share2, Trash2 } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
 import { Relationship, DataSource, Field, DND_ITEM_TYPE, RelationshipFieldDragItem } from '../utils/types';
 import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
-import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn } from '../components/ui/utils';
 import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
@@ -21,12 +20,12 @@ import { HelpIcon } from '../components/ui/HelpIcon';
 const JOIN_COLORS = ['#1d4ed8', '#c2410c', '#0e7490', '#be123c', '#15803d', '#a16207', '#475569'];
 
 // --- Sidebar ---
-const ModelerSidebarContent: FC<{
+const ModelerSidebar: FC<{
     allSources: DataSource[];
     canvasSourceIds: string[];
     onAddSource: (id: string) => void;
 }> = ({ allSources, canvasSourceIds, onAddSource }) => (
-    <>
+    <aside className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
         <div className="p-4 border-b border-border flex-shrink-0">
             <h3 className="text-base font-bold text-foreground">Sources</h3>
             <p className="text-sm text-muted-foreground">Add sources to the canvas to join them.</p>
@@ -44,20 +43,8 @@ const ModelerSidebarContent: FC<{
                 </div>
             ))}
         </div>
-    </>
+    </aside>
 );
-
-const ModelerSidebar: FC<{
-    allSources: DataSource[];
-    canvasSourceIds: string[];
-    onAddSource: (id: string) => void;
-}> = ({ allSources, canvasSourceIds, onAddSource }) => {
-    return (
-        <aside className="w-[300px] flex-shrink-0 bg-background border-r border-border flex flex-col">
-            <ModelerSidebarContent allSources={allSources} canvasSourceIds={canvasSourceIds} onAddSource={onAddSource} />
-        </aside>
-    );
-}
 
 // --- Canvas Components ---
 const JoinLine: FC<{ rel: Relationship; color: string; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; canvasRef: React.RefObject<HTMLDivElement | null>; isSelected: boolean; onSelect: () => void; }> = ({ rel, color, fieldRefs, canvasRef, isSelected, onSelect }) => {
@@ -191,17 +178,9 @@ export const DataModelerView: FC = () => {
     const canvasRef = useRef<HTMLDivElement>(null);
     const fieldRefs = useRef(new Map<string, HTMLDivElement | null>());
     const { isMobile } = useSidebar();
-    const [isSourcesOpen, setSourcesOpen] = useState(false);
-    const [isInspectorOpen, setInspectorOpen] = useState(false);
 
     const canvasSourceIds = useMemo(() => Object.keys(dataModelerLayout), [dataModelerLayout]);
     
-    useEffect(() => {
-        if (isMobile && selectedRelationshipId) {
-            setInspectorOpen(true);
-        }
-    }, [isMobile, selectedRelationshipId]);
-
     useEffect(() => {
         if(Object.keys(dataModelerLayout).length === 0 && sources.size > 0) {
             const initialLayout: typeof dataModelerLayout = {};
@@ -216,7 +195,6 @@ export const DataModelerView: FC = () => {
         if (!dataModelerLayout[id]) {
             setDataModelerLayout(p => ({ ...p, [id]: { x: 50 + Object.keys(p).length * 280, y: 50, width: 220, height: 400 } }));
         }
-        if (isMobile) setSourcesOpen(false);
     };
 
     const addJoin = (join: Omit<Relationship, 'id'>) => {
@@ -296,23 +274,11 @@ export const DataModelerView: FC = () => {
     return (
         <div className="h-full flex flex-col bg-secondary/30">
             <DataHeader>
-                 <HelpIcon helpText="Join two sources in the panel, or drag a field of one onto the matching field of the other. Click a line to change or remove a join." />
-                 {isMobile && (
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="icon" aria-label="Sources" onClick={() => setSourcesOpen(true)}><Database size={16}/></Button>
-                        <Button variant="outline" size="icon" aria-label="Joins" onClick={() => setInspectorOpen(true)}><GitBranch size={16}/></Button>
-                    </div>
-                )}
+                 {!isMobile && <HelpIcon helpText="Join two sources in the panel, or drag a field of one onto the matching field of the other. Click a line to change or remove a join." />}
             </DataHeader>
-            <div className="flex-grow flex min-h-0">
-                {!isMobile && <ModelerSidebar allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />}
-                {isMobile && (
-                    <Sheet open={isSourcesOpen} onOpenChange={setSourcesOpen}>
-                        <SheetContent side="left" className="w-[300px] p-0 flex flex-col">
-                           <ModelerSidebarContent allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />
-                        </SheetContent>
-                    </Sheet>
-                )}
+            {/* The canvas needs a mouse, so a phone gets the form as the whole screen */}
+            {isMobile ? <JoinPanel {...joinPanel} className="flex-1" /> : <div className="flex-grow flex min-h-0">
+                <ModelerSidebar allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />
                 <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
@@ -331,15 +297,8 @@ export const DataModelerView: FC = () => {
                         </>
                     )}
                 </div>
-                {!isMobile && <JoinPanel {...joinPanel} className="w-[350px] flex-shrink-0 border-l border-border" />}
-                {isMobile && (
-                    <Sheet open={isInspectorOpen} onOpenChange={setInspectorOpen}>
-                        <SheetContent side="right" className="w-[350px] max-w-[95vw] p-0 flex flex-col">
-                            <JoinPanel {...joinPanel} className="flex-1" />
-                        </SheetContent>
-                    </Sheet>
-                )}
-            </div>
+                <JoinPanel {...joinPanel} className="w-[350px] flex-shrink-0 border-l border-border" />
+            </div>}
         </div>
     );
 };

@@ -5,6 +5,7 @@ import { useDrag, useDrop, DragSourceMonitor } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 import { Hash, Type, Clock, X, Link } from 'lucide-react';
 import { FieldType, Pill, ShelfPillDragItem, FieldDragItem, DND_ITEM_TYPE, WidgetState, RelationshipFieldDragItem } from '../../utils/types';
+import { AGGREGATIONS } from '../../utils/dataProcessing/aggregation';
 import { CALCULATIONS } from '../../utils/dataProcessing/calculations';
 import { describeFilter } from '../../utils/describeFilter';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -24,7 +25,7 @@ export const ShelfPillPreview: FC<{ item: ShelfPillDragItem }> = ({ item }) => {
     const pill = item.pill;
     const getPillDisplay = () => {
         if (['values', 'values2', 'bubbleSize'].includes(item.shelfId as string)) {
-            return `${pill.aggregation}(${pill.simpleName})`;
+            return AGGREGATIONS[pill.aggregation].label(pill.simpleName);
         }
         return pill.simpleName;
     };
@@ -90,7 +91,7 @@ export const ShelfPill: FC<{
     const getPillDisplay = () => {
         if (['values', 'values2', 'bubbleSize'].includes(shelfId as string)) {
             const calculated = pill.calculation ? `: ${CALCULATIONS[pill.calculation].menu.toLowerCase()}` : '';
-            return `${pill.aggregation}(${pill.simpleName})${calculated}`;
+            return `${AGGREGATIONS[pill.aggregation].label(pill.simpleName)}${calculated}`;
         }
         if (shelfId === 'filters' || shelfId === 'globalFilters') {
             return `${pill.simpleName} ${describeFilter(pill)}`.trim();

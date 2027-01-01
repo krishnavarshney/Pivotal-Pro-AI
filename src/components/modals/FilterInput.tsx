@@ -18,8 +18,9 @@ const CONDITIONS: Record<FieldType, FilterCondition[]> = {
 
 export const firstCondition = (type: FieldType): FilterCondition => (type === FieldType.MEASURE ? GREATER_THAN : CONDITIONS[type][0]);
 
-export const FilterInput: FC<{ pill: Pill; config: FilterConfig; onChange: (config: FilterConfig) => void }> = ({ pill, config, onChange }) => {
-    const options = useDistinctValues(pill.name);
+export const FilterInput: FC<{ pill: Pill; config: FilterConfig; onChange: (config: FilterConfig) => void; /** For rows that no page knows yet. */ options?: any[] }> = ({ pill, config, onChange, options: given }) => {
+    const known = useDistinctValues(given ? undefined : pill.name);
+    const options = given ?? known;
     const { condition, values } = config;
     const setValues = (next: any[]) => onChange({ ...config, values: next });
     // A filter made by a chart or by an earlier version keeps its condition

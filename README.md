@@ -60,7 +60,7 @@ Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, d
 <td width="50%" valign="top"><img src="docs/images/join.png" alt="Two files joined on Region"><br><b>Joins</b><br>Connect two files by a column. Repeated rows do not inflate your totals.</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean and map</b><br>Clean columns, add calculated fields, sort values into your own groups.</td>
+<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean and map</b><br>Clean columns, take out rows that do not belong, add calculated fields, sort values into your own groups.</td>
 <td valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
 </tr>
 <tr>
@@ -154,7 +154,7 @@ flowchart LR
 - With 500,000 rows an upload takes about 5 seconds and a new page a few more. A click then answers in under a second.
 - A connected address refreshes by hand, or every 15 minutes, hour or day while the app is open. Nothing runs when it is closed: a free server sleeps, and calculations are done in the browser.
 - An address that sends its rows in pages is read to the end, up to 100 pages. When the app cannot get the rest, or the API counts more than it gives, the app says so.
-- Joining tables needs dragging, so it probably does not work on phones.
+- On a phone, sources are joined with a form. The canvas with the lines between them needs a larger screen.
 - Excel files leave the app without bold headers or cell colours. The free version of the library cannot write them.
 - In PowerPoint, bar, line, area and pie charts can be edited. Other chart types, and charts with a goal line, are pictures.
 - Changing a password does not sign out other devices. They stay signed in for up to 7 days.

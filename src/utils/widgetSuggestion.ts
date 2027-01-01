@@ -10,7 +10,7 @@ export const widgetFromSuggestion = (suggestion: AiWidgetSuggestion, fields: Fie
         if (!field) return [];
         return [{
             id: newId(), name: field.name, simpleName: field.simpleName, type: field.type,
-            aggregation: aggregation || (field.type === FieldType.MEASURE ? AggregationType.SUM : AggregationType.COUNT),
+            aggregation: Object.values(AggregationType).find(known => known === aggregation) ?? (field.type === FieldType.MEASURE ? AggregationType.SUM : AggregationType.COUNT),
         }];
     };
     const shelves: WidgetState['shelves'] = { columns: [], rows: [], values: [], filters: [], values2: [], category: [], bubbleSize: [] };

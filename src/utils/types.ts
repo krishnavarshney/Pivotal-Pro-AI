@@ -71,7 +71,9 @@ export interface Field {
 export enum AggregationType {
     SUM = 'SUM',
     AVERAGE = 'AVERAGE',
+    MEDIAN = 'MEDIAN',
     COUNT = 'COUNT',
+    COUNT_UNIQUE = 'COUNT UNIQUE',
     MIN = 'MIN',
     MAX = 'MAX',
     PERCENT_OF_TOTAL = '% of Grand Total',
@@ -352,6 +354,7 @@ export enum TransformationType {
     REPLACE_VALUES = 'Replace Values',
     HANDLE_NULLS = 'Handle Null Values',
     REMOVE_DUPLICATES = 'Remove Duplicates',
+    FILTER_ROWS = 'Filter Rows',
     CREATE_CALCULATED_FIELD = 'Create Calculated Field',
     CREATE_CATEGORICAL_COLUMN = 'Create Categorical Field',
     SPLIT_COLUMN = 'Split Column',
@@ -384,6 +387,20 @@ export interface MergeColumnsPayload {
     columnsToMerge: string[];
     separator: string;
     deleteOriginals: boolean;
+}
+
+export interface FilterRowsPayload extends FilterConfig {
+    fieldName: string;
+    fieldType: FieldType;
+    /** What happens to the rows that match. */
+    mode: 'keep' | 'remove';
+}
+
+export interface FilterRowsRequest {
+    availableFields: Field[];
+    rows: any[];
+    firstField?: string;
+    onConfirm: (payload: FilterRowsPayload) => void;
 }
 
 export interface MergeColumnsRequest {
@@ -1044,6 +1061,7 @@ export interface DashboardContextProps extends DataContextProps {
     addToStoryModalState: { isOpen: boolean; widgetId: string | null };
     splitColumnModalState: { isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void };
     mergeColumnsModalState: MergeColumnsRequest | null;
+    filterRowsModalState: FilterRowsRequest | null;
     advancedAnalysisModalState: { isOpen: boolean; result: AdvancedAnalysisResult | null; title: string };
     /** The comment in the open window. Only comments of the page on screen. */
     activeComment: DashboardComment | undefined;
@@ -1095,6 +1113,8 @@ export interface DashboardContextProps extends DataContextProps {
     closeSplitColumnModal: () => void;
     openMergeColumnsModal: (request: MergeColumnsRequest) => void;
     closeMergeColumnsModal: () => void;
+    openFilterRowsModal: (request: FilterRowsRequest) => void;
+    closeFilterRowsModal: () => void;
     openAdvancedAnalysisModal: (result: AdvancedAnalysisResult, title: string) => void;
     closeAdvancedAnalysisModal: () => void;
     openComment: (commentId: string) => void;

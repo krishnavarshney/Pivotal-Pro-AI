@@ -1,3 +1,4 @@
+import { AGGREGATIONS } from '../../utils/dataProcessing/aggregation';
 import React, { useState, useMemo, useRef, FC } from 'react';
 import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -146,7 +147,7 @@ const DataTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
 
 const PillDisplay: FC<{ pill: Pill }> = ({pill}) => {
     const isMeasure = pill.type === 'measure';
-    const text = isMeasure ? `${pill.aggregation}(${pill.simpleName})` : pill.simpleName;
+    const text = isMeasure ? AGGREGATIONS[pill.aggregation].label(pill.simpleName) : pill.simpleName;
     return <div className="text-xs font-semibold bg-secondary px-2 py-1 rounded-md text-secondary-foreground truncate">{text}</div>
 }
 

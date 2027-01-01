@@ -84,7 +84,7 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
 
     return (
         <div className="flex items-center gap-1 text-sm text-muted-foreground py-2 px-4 flex-shrink-0">
-            <button onClick={() => onDrillUp(-1)} className="p-1.5 rounded-md hover:bg-accent text-primary" title="Drill up to top level">
+            <button onClick={() => onDrillUp(-1)} className="p-1.5 rounded-md hover:bg-accent text-primary" title="Back to all groups">
                 <Home size={14} />
             </button>
             {drillPath.map((level, i) => {
@@ -92,7 +92,7 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
                 return (
                     <Fragment key={i}>
                         <ChevronRight size={12} />
-                        <button onClick={() => onDrillUp(i)} className="px-2 py-1 rounded-md hover:bg-accent text-primary" title={`Drill up to ${name}`}>
+                        <button onClick={() => onDrillUp(i)} className="px-2 py-1 rounded-md hover:bg-accent text-primary" title={`Back to ${name}`}>
                             {name}: <span className="font-semibold text-foreground">{formatPeriod(level.value)}</span>
                         </button>
                     </Fragment>
@@ -200,7 +200,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             saveWidget({ ...widget, shelves: { ...widget.shelves, filters: [...(widget.shelves.filters || []), filterOn(pill, condition, value)] } });
         const items: ContextMenuItem[] = [
             {
-                label: 'Drill down', icon: <ZoomIn size={16} />, disabled: !canDrill,
+                label: `Look inside "${shown}"`, icon: <ZoomIn size={16} />, disabled: !canDrill,
                 onClick: () => saveWidget({ ...widget, drillPath: [...(widget.drillPath || []), { fieldName: pill.name, value }] }),
             },
             ...(canExplainHere && before && data.type === 'chart' && data.labels.includes(before) ? [{ label: `Explain change from ${formatPeriod(before)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: pill.name, from: before, to: value }) }] : []),

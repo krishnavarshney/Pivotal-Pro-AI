@@ -1,3 +1,4 @@
+import { describeStep, stepName } from '../../utils/describeStep';
 import { FC, ReactNode } from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -59,7 +60,7 @@ export const DataLineageModal: FC = () => {
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <ShareNetwork size={20} /> Data lineage: {widget.title}
+                        <ShareNetwork size={20} /> Where the data comes from: {widget.title}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="p-6 max-h-[70vh] overflow-y-auto space-y-4">
@@ -71,10 +72,10 @@ export const DataLineageModal: FC = () => {
                     </LineageNode>
                     <LineageConnector />
 
-                    <LineageNode icon={<PuzzlePiece size={20} />} title="Transformations">
+                    <LineageNode icon={<PuzzlePiece size={20} />} title="Cleaning steps">
                         {relevantTransforms.length > 0 ? relevantTransforms.map((t: Transformation) => (
-                            <div key={t.id}><Badge>{t.type}</Badge></div>
-                        )) : <p className="text-muted-foreground">No transformations applied.</p>}
+                            <div key={t.id}><Badge>{stepName(t)}</Badge> <span className="text-sm text-muted-foreground">{describeStep(t)}</span></div>
+                        )) : <p className="text-muted-foreground">No cleaning steps.</p>}
                     </LineageNode>
                     <LineageConnector />
                     
@@ -90,9 +91,9 @@ export const DataLineageModal: FC = () => {
                     <LineageConnector />
 
                     <LineageNode icon={<Funnel size={20} />} title="Filters applied">
-                        {globalFilters.map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Global:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
-                        {applied && <div className="flex items-center gap-2"><Badge>Cross-filter:</Badge> <span>{applied.filter.simpleName} {describeFilter(applied.filter)}</span></div>}
-                        {(widget.shelves.filters || []).map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Local:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
+                        {globalFilters.map(f => <div key={f.id} className="flex items-center gap-2"><Badge>Page:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
+                        {applied && <div className="flex items-center gap-2"><Badge>Clicked chart:</Badge> <span>{applied.filter.simpleName} {describeFilter(applied.filter)}</span></div>}
+                        {(widget.shelves.filters || []).map(f => <div key={f.id} className="flex items-center gap-2"><Badge>This widget:</Badge> <span>{f.simpleName} {describeFilter(f)}</span></div>)}
                         {allFilters.length === 0 && <p className="text-muted-foreground">No filters applied.</p>}
                     </LineageNode>
                     <LineageConnector />

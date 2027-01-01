@@ -1,6 +1,6 @@
 import _ from 'lodash';
 import { AggregationType, DateGrain } from '../types';
-import { Accumulator, accumulateField, CountedPill, createAccumulator, resolveAggregate, toGroupValue } from './aggregation';
+import { Accumulator, accumulateField, CountedPill, createAccumulator, isZeroWhenEmpty, resolveAggregate, toGroupValue } from './aggregation';
 import { fillPeriods, suggestGrain, toPeriod, toTime } from './periods';
 
 type Row = Record<string, any>;
@@ -106,7 +106,7 @@ const trendBy = (grain: DateGrain, rows: Row[], dates: any[], value: CountedPill
 
     // No rows can mean a day off or not recorded: a 0 on the line, but never compared
     const periods = _.dropRightWhile(complete, period => !groups.has(period));
-    const isSum = value.aggregation === AggregationType.SUM || value.aggregation === AggregationType.COUNT;
+    const isSum = isZeroWhenEmpty(value.aggregation);
     const points = periods.map(period => {
         const group = groups.get(period);
         return { period, value: !group && isSum ? 0 : resolveAggregate(group?.acc, value.aggregation) };

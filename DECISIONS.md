@@ -83,3 +83,9 @@
 **New rows are only fetched while the app is open.** A job on the server would have to load whole datasets on 512 MB, on a host that sleeps. A refresh that runs by itself never moves you to another page and never opens a dialog.
 
 **The sign-in page tells the product in four scenes.** Sheet, bars, fall, reason: the same 48 totals of the sample file change shape on one canvas, so nothing in it is made up. It can be paused, stands still for people who asked for less motion, and never delays the form. The page lifts off with the browser's own view transition, because all state is thrown away when the account changes. A browser without it just switches.
+
+**Unique values and median are only collected when asked for.** Totals and averages need five numbers per group, these two need the values themselves. An empty cell is not a value. Unique counts do not add up (one customer buys in two regions), so there is no running total, no waffle and no "explain this change" for them, and a monthly goal is not turned into a yearly one.
+
+**Filtering rows while cleaning treats empty cells differently from a page filter.** A page filter leaves them out. The cleaning step takes rows out of every chart, so "keep what is not Test" keeps a row without a status. If a newer file has no such column, the step does nothing: otherwise every cell would count as empty and all rows could go.
+
+**A phone joins with the form alone.** The canvas needs dragging, which touch screens cannot do here, and it hid the form that does not.

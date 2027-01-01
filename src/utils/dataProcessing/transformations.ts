@@ -1,5 +1,6 @@
 import _ from 'lodash';
 import { DataSource, Field, Transformation, TransformationType, FieldType, Parameter, CreateCategoricalPayload, FilterCondition, SplitColumnPayload, MergeColumnsPayload } from '../types';
+import { keepsRow } from './filtering';
 import { evaluateFormula } from './formulaEngine';
 import { isBlank, isDayFirst, parseNumber, toDateText } from '../importData';
 
@@ -239,6 +240,11 @@ export const applyTransformsToData = (
                     const key = JSON.stringify(columns.map(column => row[column]));
                     return !seen.has(key) && seen.add(key);
                 });
+                break;
+            }
+            case TransformationType.FILTER_ROWS: {
+                // A newer file can miss the column. Every cell would count as empty, and all rows could go.
+                if (transformedData.some(row => t.payload.fieldName in row)) transformedData = transformedData.filter(keepsRow(t.payload));
                 break;
             }
             case TransformationType.CREATE_CALCULATED_FIELD: {

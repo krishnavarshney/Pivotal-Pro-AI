@@ -1,7 +1,7 @@
 import type { ExplainRequest } from '../utils/dataProcessing/explain';
 import { v4 as newId } from 'uuid';
 import { useState, useMemo } from 'react';
-import { Pill, ValueFormat, Field, MergeColumnsRequest, Template, DashboardPage, AdvancedAnalysisResult, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
+import { Pill, ValueFormat, Field, MergeColumnsRequest, FilterRowsRequest, Template, DashboardPage, AdvancedAnalysisResult, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
 import _ from 'lodash';
 
 export const useModalManager = () => {
@@ -25,6 +25,7 @@ export const useModalManager = () => {
     const [isCommandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [addToStoryModalState, setAddToStoryModalState] = useState<{ isOpen: boolean; widgetId: string | null }>({ isOpen: false, widgetId: null });
     const [splitColumnModalState, setSplitColumnModalState] = useState<{ isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void }>({ isOpen: false, field: null, onConfirm: () => { } });
+    const [filterRowsModalState, setFilterRowsModalState] = useState<FilterRowsRequest | null>(null);
     const [mergeColumnsModalState, setMergeColumnsModalState] = useState<MergeColumnsRequest | null>(null);
     const [advancedAnalysisModalState, setAdvancedAnalysisModalState] = useState<{ isOpen: boolean; result: AdvancedAnalysisResult | null; title: string }>({ isOpen: false, result: null, title: '' });
     const [explainRequest, setExplainRequest] = useState<ExplainRequest | null>(null);
@@ -109,7 +110,7 @@ export const useModalManager = () => {
         isCommandPaletteOpen,
         addToStoryModalState,
         splitColumnModalState,
-        mergeColumnsModalState,
+        mergeColumnsModalState, filterRowsModalState,
         advancedAnalysisModalState,
         whatIfConfigModalState,
         explainRequest, setExplainRequest,
@@ -176,6 +177,9 @@ export const useModalManager = () => {
         openSplitColumnModal: (field: Field, onConfirm: (payload: any) => void) => setSplitColumnModalState({ isOpen: true, field, onConfirm }),
         closeSplitColumnModal: () => setSplitColumnModalState({ isOpen: false, field: null, onConfirm: () => { } }),
 
+        openFilterRowsModal: (request: FilterRowsRequest) => setFilterRowsModalState(request),
+        closeFilterRowsModal: () => setFilterRowsModalState(null),
+
         openMergeColumnsModal: (request: MergeColumnsRequest) => setMergeColumnsModalState(request),
         closeMergeColumnsModal: () => setMergeColumnsModalState(null),
 
@@ -215,7 +219,7 @@ export const useModalManager = () => {
         selectFieldModalState, isChatModalOpen, addFieldModalState, valueFormatModalState, confirmationModalState,
         inputModalState, isParameterModalOpen, isAddControlModalOpen, templatePreviewModalState,
         fieldMappingModalState, createTemplateModalState, isCommandPaletteOpen, addToStoryModalState, splitColumnModalState,
-        mergeColumnsModalState, advancedAnalysisModalState, whatIfConfigModalState, explainRequest, isGenerateStoryModalOpen,
+        mergeColumnsModalState, filterRowsModalState, advancedAnalysisModalState, whatIfConfigModalState, explainRequest, isGenerateStoryModalOpen,
         focusedWidgetId, dataLineageModalState, isPerformanceAnalyzerOpen, isAiInsightStarterModalOpen, isAddDataSourceModalOpen,
         dataSourceConnectionModalState, nlpDisambiguationModalState
     ]);

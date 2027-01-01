@@ -92,7 +92,7 @@ export const WidgetMenu: FC<{
                     {back}
                     {item('Explain the change', <TrendingUp size={16} />, () => setExplainRequest({ widget }), focusAs('first'))}
                     {item('What-if', <Puzzle size={16} />, () => openWhatIfConfigModal(widget.id))}
-                    {item('Data lineage', <Share2 size={16} />, () => openDataLineageModal(widget.id))}
+                    {item('Where the data comes from', <Share2 size={16} />, () => openDataLineageModal(widget.id))}
                     {isAiReady && <>
                         {item('Discuss with AI', <MessageSquare size={16} />, () => { setChatContext({ widgetId: widget.id }); openChatModal(); })}
                         {item('Summary', <Sparkles size={16} />, () => runWidgetAnalysis(widget))}
