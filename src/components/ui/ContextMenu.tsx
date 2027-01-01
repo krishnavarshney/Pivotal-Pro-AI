@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect, CSSProperties, FC } from 'react';
 import ReactDOM from 'react-dom';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { ContextMenuItem } from '../../utils/types';
 import { useEscape } from '../../hooks/useLayer';
 
@@ -29,7 +29,7 @@ export const ContextMenu: FC<{ x: number, y: number, items: ContextMenuItem[], o
                 newStyle.left = x - menuWidth;
             }
             if (y + menuHeight > window.innerHeight) {
-                newStyle.top = y - menuHeight;
+                newStyle.top = Math.max(8, y - menuHeight);
             }
             setStyle(newStyle);
         }
@@ -43,7 +43,7 @@ export const ContextMenu: FC<{ x: number, y: number, items: ContextMenuItem[], o
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             style={{ ...style, position: 'fixed', zIndex: 1000 }}
-            className="w-56 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border p-1"
+            className="w-72 max-h-[calc(100dvh-1rem)] overflow-y-auto bg-popover text-popover-foreground rounded-lg shadow-lg border border-border p-1"
         >
             {items.map((item, index) => {
                  if (item.label === '---') {

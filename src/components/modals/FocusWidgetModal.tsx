@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, FC } from 'react';
 import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DataProcessor } from '../common/DataProcessor';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Sparkle, Table, Settings, Download, RefreshCw, FileText, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Pill, WidgetState } from '../../utils/types';
@@ -189,6 +189,9 @@ const ExportTab: React.FC<{ widget: WidgetState }> = ({ widget }) => {
             </Button>
             <Button variant="outline" className="w-full justify-start" onClick={() => exportWidget(widget, 'CSV')}>
                 <FileText size={16}/> Export data as CSV
+            </Button>
+            <Button variant="outline" className="w-full justify-start" onClick={() => exportWidget(widget, 'XLSX')}>
+                <Table size={16}/> Export data to Excel
             </Button>
         </div>
     );

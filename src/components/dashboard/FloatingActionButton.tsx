@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import { Plus } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';

@@ -5,7 +5,7 @@ import { Popover } from '../ui/Popover';
 import { Button } from '../ui/Button';
 import { ToastNotification } from '../../utils/types';
 import { cn } from '../ui/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 function formatTimeAgo(dateString: string) {
     const date = new Date(dateString);

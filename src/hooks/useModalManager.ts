@@ -1,3 +1,4 @@
+import type { ExplainRequest } from '../utils/dataProcessing/explain';
 import { v4 as newId } from 'uuid';
 import { useState, useMemo } from 'react';
 import { Pill, ValueFormat, Field, MergeColumnsRequest, Template, DashboardPage, AdvancedAnalysisResult, WidgetState, FieldType, AggregationType, Connector, Confirmation } from '../utils/types';
@@ -26,6 +27,7 @@ export const useModalManager = () => {
     const [splitColumnModalState, setSplitColumnModalState] = useState<{ isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void }>({ isOpen: false, field: null, onConfirm: () => { } });
     const [mergeColumnsModalState, setMergeColumnsModalState] = useState<MergeColumnsRequest | null>(null);
     const [advancedAnalysisModalState, setAdvancedAnalysisModalState] = useState<{ isOpen: boolean; result: AdvancedAnalysisResult | null; title: string }>({ isOpen: false, result: null, title: '' });
+    const [explainRequest, setExplainRequest] = useState<ExplainRequest | null>(null);
     const [whatIfConfigModalState, setWhatIfConfigModalState] = useState<{ isOpen: boolean, widgetId: string | null }>({ isOpen: false, widgetId: null });
     const [isGenerateStoryModalOpen, setGenerateStoryModalOpen] = useState(false);
     const [focusedWidgetId, setFocusedWidgetId] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export const useModalManager = () => {
         mergeColumnsModalState,
         advancedAnalysisModalState,
         whatIfConfigModalState,
+        explainRequest, setExplainRequest,
         isGenerateStoryModalOpen,
         focusedWidgetId,
         dataLineageModalState,
@@ -212,7 +215,7 @@ export const useModalManager = () => {
         selectFieldModalState, isChatModalOpen, addFieldModalState, valueFormatModalState, confirmationModalState,
         inputModalState, isParameterModalOpen, isAddControlModalOpen, templatePreviewModalState,
         fieldMappingModalState, createTemplateModalState, isCommandPaletteOpen, addToStoryModalState, splitColumnModalState,
-        mergeColumnsModalState, advancedAnalysisModalState, whatIfConfigModalState, isGenerateStoryModalOpen,
+        mergeColumnsModalState, advancedAnalysisModalState, whatIfConfigModalState, explainRequest, isGenerateStoryModalOpen,
         focusedWidgetId, dataLineageModalState, isPerformanceAnalyzerOpen, isAiInsightStarterModalOpen, isAddDataSourceModalOpen,
         dataSourceConnectionModalState, nlpDisambiguationModalState
     ]);

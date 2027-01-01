@@ -1,31 +1,14 @@
 import React from 'react';
 import _ from 'lodash';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Template, ChartType, WidgetState } from '../../utils/types';
+import { Template, WidgetState } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { CheckCircle, BarChart3 as ChartBar, LineChart as ChartLine, TrendingUp as ChartLineUp, PieChart as ChartPie, ScatterChart as DotsNine, Table, LayoutDashboard as GridFour, LayoutGrid as Barricade, BarChartHorizontal as ChartBarHorizontal, Package, Filter as Funnel, Share2 as ShareNetwork, CircleDot as CirclesFour, SlidersHorizontal, SquareSigma as NumberSquareOne } from 'lucide-react';
+import { ChartIcon } from '../ui/chartIcons';
+import { CheckCircle } from 'lucide-react';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
-
-const chartIcons: Record<string, React.ReactElement> = {
-    [ChartType.BAR]: <ChartBar size={24} />,
-    [ChartType.LINE]: <ChartLine size={24} />,
-    [ChartType.AREA]: <ChartLineUp size={24} />,
-    [ChartType.PIE]: <ChartPie size={24} />,
-    [ChartType.SCATTER]: <DotsNine size={24} />,
-    [ChartType.BUBBLE]: <CirclesFour size={24} />,
-    [ChartType.TABLE]: <Table size={24} />,
-    [ChartType.KPI]: <NumberSquareOne size={24} />,
-    [ChartType.TREEMAP]: <GridFour size={24} />,
-    [ChartType.DUAL_AXIS]: <ChartBarHorizontal size={24} />,
-    [ChartType.HEATMAP]: <Barricade size={24} />,
-    [ChartType.BOXPLOT]: <Package size={24} />,
-    [ChartType.FUNNEL]: <Funnel size={24} />,
-    [ChartType.CONTROL]: <SlidersHorizontal size={24} />,
-    [ChartType.SANKEY]: <ShareNetwork size={24} />,
-};
 
 
 const TemplateLayoutPreview: React.FC<{ template: Template }> = ({ template }) => {
@@ -54,7 +37,7 @@ const TemplateLayoutPreview: React.FC<{ template: Template }> = ({ template }) =
                 {(widgets as WidgetState[]).map(widget => (
                     <div key={widget.id} className="bg-card/60 rounded border border-border/50 flex flex-col items-center justify-center p-2 text-center">
                         <div className="text-primary opacity-80">
-                            {chartIcons[widget.chartType] || <ChartBar size={24} />}
+                            <ChartIcon type={widget.chartType} size={24} />
                         </div>
                         <p className="text-[10px] leading-tight text-muted-foreground mt-2 truncate max-w-full">{widget.title}</p>
                     </div>

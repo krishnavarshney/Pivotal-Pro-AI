@@ -2,6 +2,7 @@ import { FC } from 'react';
 import { ProcessedData, WidgetState } from '../../utils/types';
 import { formatCompact, formatValue } from '../../utils/dataProcessing/formatting';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { RollingNumber } from './RollingNumber';
 import { isRiseGood, Trend } from '../../utils/dataProcessing/trend';
 
 /** Plain SVG, so that a card does not load a chart library. */
@@ -16,15 +17,15 @@ const Sparkline: FC<{ points: Trend['points'] }> = ({ points }) => {
     const line = known.map((point, n) => `${n > 0 && known[n - 1].i === point.i - 1 ? 'L' : 'M'}${at(point)}`).join('');
     return (
         <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
-            className="hidden [@container(min-height:80px)]:block mt-1 h-5 min-h-0 w-full max-w-[12rem] mx-auto overflow-visible text-muted-foreground">
+            className="hidden [@container(min-height:80px)]:block mt-1 h-5 min-h-0 w-full max-w-[12rem] mx-auto overflow-visible text-primary">
             <path d={line} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             {/* A line of no length stays a round dot when the drawing is stretched */}
-            <path d={`M${at(known[known.length - 1])}h0`} strokeWidth={5} vectorEffect="non-scaling-stroke" />
+            <path stroke="var(--highlight)" d={`M${at(known[known.length - 1])}h0`} strokeWidth={6} vectorEffect="non-scaling-stroke" />
         </svg>
     );
 };
 
-export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget: WidgetState }> = ({ data: { primaryValue, trend }, widget }) => {
+export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget: WidgetState; onExplain?: () => void }> = ({ data: { primaryValue, trend, goal }, widget, onExplain }) => {
     const pill = widget.shelves.values![0];
     const format = (value: number | null) => formatValue(value, pill.formatting, pill.aggregation);
     const compact = formatCompact(primaryValue.value, pill.formatting, pill.aggregation);
@@ -42,29 +43,32 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
         const arrow = <span aria-hidden>{difference > 0 ? '▲' : '▼'}</span>;
         // From 0 there is no percentage, and above 1,000% one says nothing useful
         const fromStart = change === null || change > 10;
-        return (
-            <p className={`text-xs font-medium leading-tight ${tone}`} title={`${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`}>
-                {difference === 0 ? <>No change {when}</> : fromStart ? (
+        const line = <>{difference === 0 ? <>No change {when}</> : fromStart ? (
                     <>{arrow} {direction} from {formatCompact(previous.value, pill.formatting, pill.aggregation)} {when}</>
                 ) : (
                     <>
                         {arrow}<span className="sr-only">{direction}</span>
                         {' '}{size < 0.05 ? '<0.1%' : formatValue(size, { decimalPlaces: 1, suffix: '%' })} {when}
                     </>
-                )}
-            </p>
-        );
+                )}</>;
+        const style = `text-xs font-medium leading-tight ${tone}`;
+        const title = `${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`;
+        return onExplain && difference !== 0
+            // The click must not count as one on the widget, which places a comment
+            ? <button className={`${style} mx-auto cursor-pointer rounded px-1 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`} title={`${title} Click to see what is behind it.`} onClick={event => { event.stopPropagation(); onExplain(); }}>{line}<span className="sr-only">. Explain the change</span></button>
+            : <p className={style} title={title}>{line}</p>;
     };
 
     return (
         <div className="h-full overflow-hidden flex items-center justify-center py-1 [container-type:size]">
             <div className="flex flex-col max-h-full text-center px-2 w-full">
                 {/* Sized from the widget and the length of the number, so it always fits */}
-                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive' : 'text-foreground'}`}
+                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive [--rolling-color:var(--destructive)]' : 'text-foreground'}`}
                     style={{ fontSize: `clamp(1rem, min(${150 / Math.max(5, compact.length)}cqw, 36cqh), 4rem)` }}>
-                    <span aria-hidden>{compact}</span><span className="sr-only">{primaryValue.formatted}</span>
+                    <span aria-hidden><RollingNumber text={compact} value={primaryValue.value} /></span><span className="sr-only">{primaryValue.formatted}</span>
                 </p>
                 {trend && renderChange(trend)}
+                {goal && <p className="text-xs leading-tight text-muted-foreground tabular-nums" title={goal.title}>{goal.text}</p>}
                 {trend && <Sparkline points={trend.points} />}
             </div>
         </div>

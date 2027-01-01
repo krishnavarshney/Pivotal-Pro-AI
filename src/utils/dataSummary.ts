@@ -12,7 +12,7 @@ const MAX_NOTES = 5;
 const fieldsOf = ({ fields }: DataSource): Field[] => [...fields.dimensions, ...fields.measures];
 
 /** An example of what keeps a column of numbers as text, or null when it is not such a column. */
-const findStrayText = (rows: Row[], { name, simpleName, type }: Field): string | null => {
+export const findStrayText = (rows: Row[], { name, simpleName, type }: Field): { example: string; count: number } | null => {
     if (type !== FieldType.DIMENSION || isIdentifier(simpleName)) return null;
     let filled = 0;
     let strays = 0;
@@ -28,7 +28,7 @@ const findStrayText = (rows: Row[], { name, simpleName, type }: Field): string |
         // Ordinary text is recognised early
         if (++strays * 5 > rows.length) return null;
     }
-    return strays > 0 && strays * 5 <= filled ? example : null;
+    return strays > 0 && strays * 5 <= filled ? { example: example!, count: strays } : null;
 };
 
 const findUnclear = (rows: Row[], { name, type }: Field) =>
@@ -87,8 +87,8 @@ export const summarize = (source: DataSource): DataSummary => {
         if (repeats > 0) notes.push(repeats === 1 ? '1 row is an exact copy of an earlier row.' : `${repeats.toLocaleString()} rows are exact copies of an earlier row.`);
 
         const texts = fields.flatMap(field => {
-            const example = findStrayText(rows, field);
-            return example === null ? [] : [{ name: field.simpleName, example }];
+            const stray = findStrayText(rows, field);
+            return stray === null ? [] : [{ name: field.simpleName, example: stray.example }];
         });
         if (texts.length > 0) {
             const where = texts.length > 1 ? ` in ${texts[0].name}` : '';

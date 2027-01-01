@@ -2,6 +2,9 @@ import type { Trend } from './dataProcessing/trend';
 import { createContext, ReactNode, RefObject, Dispatch, SetStateAction } from 'react';
 import type { Layout } from 'react-grid-layout';
 import type { Dataset } from './dataProcessing/blending';
+import type { ExplainRequest } from './dataProcessing/explain';
+import type { ImportedTable } from './importData';
+import type { NewsItem } from './whatIsNew';
 
 export const DashboardContext = createContext<DashboardContextProps | null>(null);
 
@@ -114,7 +117,7 @@ export interface ValueFormat {
 }
 
 /** How dates are grouped. 'exact' keeps every date as it is. */
-export type DateGrain = 'exact' | 'minute' | 'hour' | 'day' | 'month' | 'quarter' | 'year';
+export type DateGrain = 'exact' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 export interface Pill {
     id: string;
@@ -128,6 +131,18 @@ export interface Pill {
     filter?: FilterConfig;
     /** Left out, charts pick one from the time the data covers and tables show every date. */
     dateGrain?: DateGrain;
+    calculation?: Calculation;
+    /** Tells values of the same field apart. Set while a widget is calculated, never saved. */
+    key?: string;
+}
+
+/** Worked out from the values of a row or line, after they are added up. */
+export type Calculation = 'runningTotal' | 'change' | 'changePercent' | 'yearChange' | 'yearChangePercent' | 'average3' | 'average7' | 'rank';
+
+export interface Goal {
+    value: number;
+    /** 'group' is for each bar of a chart without dates */
+    per: 'total' | 'group' | Exclude<DateGrain, 'exact' | 'minute' | 'hour'>;
 }
 
 export enum ChartType {
@@ -149,6 +164,10 @@ export enum ChartType {
     SANKEY = 'Sankey',
     MAP = 'Map',
     BUBBLE = 'Bubble',
+    SLOPE = 'Slope',
+    CALENDAR = 'Calendar',
+    RIDGELINE = 'Ridgeline',
+    WAFFLE = 'Waffle',
 }
 
 export interface TableSettings {
@@ -178,13 +197,16 @@ export interface SortConfig {
     order: 'asc' | 'desc';
 }
 
-export interface ConditionalFormatRule {
+export type RuleTone = 'red' | 'amber' | 'green' | 'blue';
+
+export interface ColourRule {
     id: string;
-    measureField: string; // name of the measure pill
-    condition: '>' | '<' | '=' | '!=' | '>=' | '<=';
+    /** The value field it looks at, by its key */
+    field: string;
+    /** 'top' and 'bottom' take `value` as a percentage of the rows. 'scale' has no value. */
+    kind: 'below' | 'above' | 'equal' | 'top' | 'bottom' | 'scale';
     value: number;
-    backgroundColor: string;
-    textColor: string;
+    tone: RuleTone;
 }
 
 export type WidgetDisplayMode = 'chart' | 'table' | 'section' | 'control';
@@ -246,7 +268,9 @@ export interface WidgetState {
     controlType?: 'slider' | 'dropdown'; // For dashboard controls
     targetType?: 'parameter' | 'field';
     targetId?: string; // e.g., parameter ID or field name for a control
-    conditionalFormatting?: ConditionalFormatRule[]; // for tables
+    /** For tables. The first rule that fits a cell counts. */
+    colourRules?: ColourRule[];
+    goal?: Goal;
     controlSettings?: {
         display: 'list' | 'dropdown' | 'tabs' | 'range' | 'datepicker';
     };
@@ -325,6 +349,7 @@ export enum TransformationType {
     DUPLICATE_FIELD = 'Duplicate Field',
     CHANGE_TYPE = 'Change Data Type',
     STANDARDIZE_TEXT = 'Standardize Text',
+    REPLACE_VALUES = 'Replace Values',
     HANDLE_NULLS = 'Handle Null Values',
     REMOVE_DUPLICATES = 'Remove Duplicates',
     CREATE_CALCULATED_FIELD = 'Create Calculated Field',
@@ -375,7 +400,7 @@ export interface Transformation {
     payload: any;
 }
 
-export type ConnectorType = 'rest_api' | 'csv' | 'excel';
+export type ConnectorType = 'rest_api';
 
 export interface Connector {
     id: ConnectorType;
@@ -388,6 +413,9 @@ export interface Connector {
 export type ConnectionDetails = {
     type: ConnectorType;
     baseUrl?: string; authMethod?: 'api_key' | 'bearer' | 'none'; apiKey?: string; apiHeader?: string;
+    firstPageOnly?: boolean;
+    /** How old the rows may get before the app fetches them again. 0 or nothing is never. */
+    refreshMinutes?: number;
 };
 
 
@@ -440,10 +468,13 @@ export interface TableRow {
 export type ProcessedData =
     | { type: 'loading', message?: string }
     | { type: 'nodata', message: string }
-    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend }
-    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string }
+    | { type: 'kpi', primaryValue: { value: number | null, label: string, formatted: string }, trend?: Trend, dateField?: string, goal?: { share?: number, text: string, title?: string } }
+    | { type: 'chart', labels: (string | number)[], datasets: { label: string, data: any[], [key: string]: any }[], chartType: ChartType, sampledFrom?: number, hasDates?: boolean, axisField?: string, goal?: number, notes?: string[],
+        /** The two periods of a slope chart */ periods?: { field: string, from: string, to: string },
+        /** What the axis of a ridgeline covers */ range?: [number, number],
+        /** The small groups together, which stand for no single value */ restIndex?: number }
     | { type: 'sankey', nodes: { name: string }[], links: { source: string, target: string, value: number }[] }
-    | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[] }
+    | { type: 'table', headerRows: HeaderCell[][], rows: TableRow[], columnOrder: string[], notes?: string[] }
     | { type: 'heatmap', rowLabels: string[], colLabels: string[], data: (number | null)[][], valuePill: Pill };
 
 
@@ -829,10 +860,12 @@ export interface DataContextProps {
     /** These three give the id of the new source, or null when it could not be added. */
     addDataSourceFromFile: (file: File) => Promise<string | null>;
     loadSampleData: (sampleKey: 'sales' | 'iris' | 'both') => Promise<string | null>;
-    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string }) => Promise<string | null>;
+    createDataSourceFromConnection: (config: { connector: Connector; details: any; name: string; onProgress?: (rows: number) => void }) => Promise<string | null>;
     /** Asks once more for rows that could not be loaded. */
     reloadRows: (source: DataSource) => Promise<void>;
-    refreshApiDataSource: (source: DataSource) => Promise<void>;
+    setRefreshMinutes: (source: DataSource, minutes: number) => Promise<void>;
+    /** Throws when the rows could not be saved. Nothing has changed then. */
+    replaceRows: (source: DataSource, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
     setRelationships: Dispatch<SetStateAction<Relationship[]>>;
     setDataModelerLayout: Dispatch<SetStateAction<DataModelerLayout>>;
@@ -854,6 +887,14 @@ export interface DashboardContextProps extends DataContextProps {
     reorderTransformations: (sourceId: string, steps: Transformation[]) => Promise<void>;
     addCalculatedField: (sourceId: string, fieldName: string, formula: string, fieldType: FieldType) => Promise<void>;
     /** Which widgets a source or a join takes with it, as a sentence. Empty when there are none. */
+    describeLossWithFields: (sourceId: string, fields: DataSource['fields']) => string;
+    /** What the last update of a file changed. Kept until this browser tab is closed. */
+    lastUpdate: { sourceId: string; news: NewsItem[]; previous: Pick<ImportedTable, 'rows' | 'fields'> } | null;
+    /** Gives a source new rows and shows what changed. Throws when they could not be saved. */
+    updateDataSource: (sourceId: string, table: Pick<ImportedTable, 'rows' | 'fields'>, options?: { isQuiet?: boolean }) => Promise<void>;
+    undoUpdate: () => Promise<void>;
+    /** A quiet refresh runs by itself: it stays on the page, and asks with a message instead of a dialog. */
+    refreshApiDataSource: (source: DataSource, options?: { isQuiet?: boolean; onProgress?: (rows: number) => void }) => Promise<void>;
     describeLossWithout: (gone: { sourceId?: string; joinIds?: string[] }) => string;
     isWorkspacesLoading: boolean;
     loadError: string | null;
@@ -953,6 +994,7 @@ export interface DashboardContextProps extends DataContextProps {
     saveStory: (story: Story) => Promise<void>;
     removeStory: (id: string) => void;
     handleExportDashboard: () => void;
+    exportStory: (story: Story) => Promise<void>;
     exportWidget: (widget: WidgetState, format: 'CSV' | 'XLSX') => Promise<void>;
     clearApplicationState: () => void;
     addComment: (widgetId: string, position: { x: number; y: number }) => void;
@@ -1060,6 +1102,9 @@ export interface DashboardContextProps extends DataContextProps {
     closeAdvancedAnalysisModal: () => void;
     openComment: (commentId: string) => void;
     closeComment: () => void;
+    explainRequest: ExplainRequest | null;
+    /** Null closes it */
+    setExplainRequest: (request: ExplainRequest | null) => void;
     openWhatIfConfigModal: (widgetId: string) => void;
     closeWhatIfConfigModal: () => void;
     openGenerateStoryModal: () => void;

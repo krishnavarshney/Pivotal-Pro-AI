@@ -16,3 +16,5 @@
 - Change cleaning steps through `useFieldChanges`. `applyTransformations` alone only saves them, and widgets would lose their fields.
 - Calculate from joined rows with `accumulateField`, or take rows from `getTableFor`. Adding up `getRows()` of a join counts rows several times.
 - `getFieldFacts` only knows the array that `getRows` returned, not a filtered copy of it.
+- `pptxgenjs` writes files that LibreOffice opens and a strict reader may not. Check the XML of a slide as well as how it looks, and see `keepFirstSettings` in `slides.ts`.
+- A worker file must not import the file that starts it, so `openFile.ts` and `importData.ts` are apart.

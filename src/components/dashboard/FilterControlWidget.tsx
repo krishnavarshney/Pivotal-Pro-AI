@@ -1,14 +1,17 @@
-import { FC, useEffect, useMemo, useState } from 'react';
-import _ from 'lodash';
-import Slider from 'rc-slider';
-import { SlidersHorizontal } from 'lucide-react';
+import { FC, useMemo, useRef, useState } from 'react';
+import { CalendarDays, SlidersHorizontal } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useDistinctValues } from '../../hooks/useDistinctValues';
 import { AggregationType, Field, FieldType, FilterCondition, WidgetState } from '../../utils/types';
 import { toGroupValue } from '../../utils/dataProcessing/aggregation';
 import { formatValue } from '../../utils/dataProcessing/formatting';
+import { dayExtent, formatRange } from '../../utils/days';
+import { readNumberRange } from '../../utils/numberRange';
+import { HistogramSlider } from '../arc/HistogramSlider';
+import { RangeCalendar } from '../arc/RangeCalendar';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
+import { Popover } from '../ui/Popover';
 import { cn, inputClasses } from '../ui/utils';
 
 /** Longer lists get a search box, and never draw more rows than this. */
@@ -20,70 +23,68 @@ interface ControlProps {
     onChange: (condition: FilterCondition, values: any[] | null) => void;
 }
 
-const useExtent = (field: Field): [number, number] | null => {
-    const { getRowsFor } = useDashboard();
-    const rows = getRowsFor(field.name);
-    return useMemo(() => {
-        const numbers = rows.flatMap(row => {
-            const value = row[field.name];
-            if (typeof value === 'number') return [value];
-            return [];
-        });
-        return numbers.length > 0 ? [_.min(numbers)!, _.max(numbers)!] : null;
-    }, [rows, field.name]);
-};
-
-/** The first and the last day, as text. */
-const useDays = (field: Field): [string, string] | null => {
-    const { getRowsFor } = useDashboard();
-    const rows = getRowsFor(field.name);
-    return useMemo(() => {
-        const days = rows.map(row => String(toGroupValue(row[field.name])).slice(0, 10)).filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day));
-        return days.length > 0 ? [_.min(days)!, _.max(days)!] : null;
-    }, [rows, field.name]);
-};
+/** The values of a field, one after the other, without a copy of the column. */
+function* valuesOf(rows: any[], name: string) {
+    for (const row of rows) yield toGroupValue(row[name]);
+}
 
 const RangeControl: FC<ControlProps> = ({ field, values, onChange }) => {
-    const extent = useExtent(field);
-    const [draft, setDraft] = useState<number[] | null>(null);
-    useEffect(() => setDraft(null), [values]);
-    if (!extent) return <p className="p-4 text-sm text-muted-foreground">No numbers to filter.</p>;
-    const [min, max] = extent;
-    const range = draft || (values.length === 2 ? values : extent);
+    const { getRowsFor } = useDashboard();
+    const rows = getRowsFor(field.name);
+    const range = useMemo(() => readNumberRange(valuesOf(rows, field.name)), [rows, field.name]);
+    if (!range) return <p className="p-4 text-sm text-muted-foreground">No numbers to filter.</p>;
     return (
-        <div className="p-6 h-full flex flex-col justify-center">
-            <Slider
-                range min={min} max={max} value={range} step={max > min ? (max - min) / 100 : 1}
-                onChange={value => setDraft(value as number[])}
-                onChangeComplete={value => onChange(FilterCondition.BETWEEN, _.isEqual(value, extent) ? null : (value as number[]))}
-                ariaLabelForHandle={[`Lowest ${field.simpleName}`, `Highest ${field.simpleName}`]}
-            />
-            <div className="flex justify-between text-xs tabular-nums mt-2 text-muted-foreground">
-                <span>{formatValue(range[0], { decimalPlaces: 2 })}</span>
-                <span>{formatValue(range[1], { decimalPlaces: 2 })}</span>
-            </div>
-        </div>
+        <HistogramSlider
+            label={field.simpleName} range={range} value={values.length === 2 ? (values as [number, number]) : null}
+            format={value => formatValue(value, { decimalPlaces: Number.isInteger(value) ? 0 : 2 })}
+            onChange={next => onChange(FilterCondition.BETWEEN, next)}
+        />
     );
 };
 
 const DateControl: FC<ControlProps> = ({ field, values, onChange }) => {
-    const extent = useDays(field);
+    const { getRowsFor } = useDashboard();
+    const rows = getRowsFor(field.name);
+    const extent = useMemo(() => dayExtent(valuesOf(rows, field.name)), [rows, field.name]);
+    const [isOpen, setIsOpen] = useState(false);
+    const button = useRef<HTMLButtonElement>(null);
     if (!extent) return <p className="p-4 text-sm text-muted-foreground">No dates to filter.</p>;
-    const [start, end] = values.length === 2 ? values : extent;
-    const update = (from: string, to: string) => {
-        if (!from || !to || to < from) return;
-        onChange(FilterCondition.BETWEEN, [from, to]);
+    const value = values.length === 2 ? (values as [string, string]) : null;
+    const [from, to] = value ?? extent;
+    const change = (next: [string, string] | null) => onChange(FilterCondition.BETWEEN, next);
+    const close = () => {
+        setIsOpen(false);
+        // The popover lies at the end of the page, so Tab would go on from there
+        button.current?.focus({ preventScroll: true });
     };
-    const input = (label: string, value: string, change: (next: string) => void) => (
-        <label className="block text-xs text-muted-foreground">
+    const input = (label: string, day: string, set: (day: string) => [string, string]) => (
+        <label className="min-w-0 flex-1 text-xs text-muted-foreground">
             {label}
-            <input type="date" value={value} onChange={e => change(e.target.value)} className={cn(inputClasses, 'h-9 mt-1')} />
+            <input type="date" value={day} min={extent[0]} max={extent[1]} className={cn(inputClasses, 'mt-1 h-9 px-2')} onChange={event => {
+                const next = set(event.target.value);
+                // While a year is typed it reads 0002, 0020, 0202
+                if (event.target.value >= '1000' && next[0] <= next[1]) change(next);
+            }} />
         </label>
     );
     return (
-        <div className="p-3 space-y-2">
-            {input('From', start, next => update(next, end))}
-            {input('To', end, next => update(start, next))}
+        <div className="flex h-full items-center p-3">
+            <Popover
+                isOpen={isOpen} onClose={close} align="start" contentClassName="w-[min(27rem,calc(100vw-20px))] p-3"
+                trigger={(
+                    <Button ref={button} variant="outline" aria-haspopup="dialog" aria-expanded={isOpen} aria-label={`${field.simpleName}: ${value ? formatRange(from, to) : 'all dates'}`} onClick={() => setIsOpen(!isOpen)} className="max-w-full">
+                        <CalendarDays size={16} className="mr-2 flex-shrink-0" /> <span className="truncate">{value ? formatRange(from, to) : 'All dates'}</span>
+                    </Button>
+                )}
+            >
+                <div role="dialog" aria-label={field.simpleName} className="space-y-3">
+                    <RangeCalendar extent={extent} value={value} onChange={next => { change(next); close(); }} />
+                    <div className="flex gap-2 border-t border-border pt-3">
+                        {input('From', from, day => [day, to])}
+                        {input('To', to, day => [from, day])}
+                    </div>
+                </div>
+            </Popover>
         </div>
     );
 };

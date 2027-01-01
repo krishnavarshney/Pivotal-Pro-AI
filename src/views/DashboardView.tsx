@@ -1,7 +1,7 @@
 import React, { useEffect, useCallback } from 'react';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 import _ from 'lodash';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { WidgetLayout } from '../utils/types';
 import { cn } from '../components/ui/utils';

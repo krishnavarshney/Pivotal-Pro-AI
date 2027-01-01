@@ -18,11 +18,15 @@
 
 **Charts group dates by period.** Plotting each date that has rows gave every gap the same width, so a trend looked faster or slower than it was. Charts now pick month, quarter and so on from the time covered, and empty periods stay on the axis. A sum or count of an empty period is 0, an average is a gap. Tables show every date until a period is chosen.
 
-**Charts go with the theme.** One series gets the colour that goes with the accent: teal beside Pivotal Pro's green, leaning to blue because green already means "up" on a KPI. Groups get clearly different hues, not shades of one, because shades read as more and less. Heatmaps do use shades, there the amount is the point. The colours were checked for colour blindness in light and dark. A custom theme's primary colour leads its charts. The group colour closest to it is dropped, the rest are ordered to stay apart, and a colour that cannot be seen on the card gets a lighter or darker shade.
+**Charts go with the theme.** One series gets the accent itself: blue in Pivotal Pro, with orange, its opposite on the colour wheel, as the second. Green and red stay free to mean good and bad on a KPI. Groups get clearly different hues, not shades of one, because shades read as more and less. Heatmaps do use shades, there the amount is the point. The colours were checked for colour blindness in light and dark. A custom theme's primary colour leads its charts. The group colour closest to it is dropped, the rest are ordered to stay apart, and a colour that cannot be seen on the card gets a lighter or darker shade.
 
 **Render and Neon for free hosting.** Render deletes its own free databases after 30 days. Neon does not.
 
-**`xlsx` stays at 0.18.5.** The fixed version is only on SheetJS's own server, not on npm. Files are opened in the browser of the person who chose them.
+**`@e965/xlsx` instead of `xlsx`.** `xlsx` on npm stopped at 0.18.5, which has two known flaws. The fixed version is only on SheetJS's own server, and this package is that version, put on npm by someone else. The version is pinned.
+
+**`pptxgenjs` writes PowerPoint files.** Writing charts that can be edited needs a workbook and a dozen linked parts per chart, too much to do by hand. It asks for an `image-size` with a known flaw, so `overrides` sets a fixed one. It also repeats the settings of a paragraph, which the format does not allow, so `slides.ts` takes the repeats out with `jszip`, which it brings along anyway.
+
+**A worker for reading and checking large sources, not for charts.** Measured with 500,000 rows and 8 columns: the longest freeze was 3.0 seconds, now it is 0.4. Copying the rows to a worker costs 0.3 seconds, so small sources stay on the page. Charts stay there too: each takes 0.2 to 0.4 seconds, and a worker would hold all rows a second time. On a large page React answers between two charts instead.
 
 **Four groups and one Data screen.** The sidebar had too much in it. The data screens are tabs of one screen, each thing has one name, and the widget menu keeps the common actions in front and the rest under Analyze.
 
@@ -32,7 +36,7 @@
 
 **No comparison rather than a false one.** A KPI leaves out an unfinished first or last period and uses a longer period when the data is too sparse for the short one. If that leaves nothing fair to compare, it shows none. Above 1000 percent it says "Up from 16", because the percentage says nothing.
 
-**No week period.** It would reach filters, axes and saved widgets. Daily data too short for months can end up with no comparison.
+**Weeks are ISO weeks.** They start on Monday, and the first one of a year holds its first Thursday. They are saved as "2026-W09", which sorts as text like the other periods.
 
 **A summary after every upload.** Rows, dates, empty cells and odd columns come first, then a suggested page, made without AI. A wrong column is cheaper to fix before charts use it.
 
@@ -42,7 +46,7 @@
 
 **An AI key that can no longer be read does not break anything.** Someone's own key asks to be entered again instead of falling back to the shared key. An unreadable shared key is skipped.
 
-**The key of a connected address stays on the server.** It is stored encrypted and shown masked. A refresh names only the data source: the server takes the address and the key from the database, so nobody can have the key sent to another address. That is also why a saved address cannot be edited. A key inside the address itself (`?api_key=`) is not hidden, use the header for that.
+**The key of a connected address stays on the server.** It is stored encrypted and shown masked. A refresh names the data source and perhaps the next page: the server takes the key from the database and refuses a page on another site, so nobody can have the key sent somewhere else. That is also why a saved address cannot be edited. A key inside the address itself (`?api_key=`) is not hidden, use the header for that.
 
 **Text from files and AI is shown as text.** It is escaped where a library or our own code writes HTML, not when it is stored, so "A & B" stays "A & B" in exports and tables. Pictures in AI answers are left out, because their address can carry data out.
 
@@ -55,3 +59,23 @@
 **An unsaved story is kept on the server.** It is part of the workspace settings, not of the browser, where the next person on the computer could read it.
 
 **No default login secret.** The server does not start without a `JWT_SECRET` of at least 16 characters, because a default in the code lets anyone forge a login. The API docs are only shown in development, so a plain start does not publish them.
+
+**A refresh follows the rules of a newer file.** Fields keep their type, a missing column or half the rows gone asks first, what is new is shown and one click takes it back. It used to replace everything and report "up to date" while charts broke.
+
+**From Arc we take parts, not the library.** [Arc](https://uiarc.dev) is MIT and its notice lies next to the code in `src/components/arc/`. Its colour names clash with ours, so they are translated inside `.arc` and nowhere else. Its file dropzone is 30 KB of source for lists of many files, we load one, so only its sheets of paper came along. Its password field came without the strength meter: that calls "Password123!" strong and lists rules our server does not have. `motion` replaced `framer-motion`, it is the same library at the same version under its new name.
+
+**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and keeps `rc-slider` for the handles. The date picker lost its growing panel. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
+
+**Slope, calendar, ridgeline and waffle are drawn with ECharts.** They follow the ideas of Arc's charts, not their code, so click to filter, explaining a change, Excel and PowerPoint work as for any chart. A slope compares the first and the last complete period, and takes years when there are two, so that a January is not compared with a December. Each hill of a ridgeline has the same height: it shows how the values of a group are spread, not how many there are. A waffle refuses averages and values below 0, which are not parts of a whole. What is left out is said under the chart. The list of chart icons, which existed four times, is now in `ui/chartIcons.tsx`.
+
+**The JSON tree, the storage meter and the first steps are ours, after Arc's.** Their three parts are 100 KB of source with a second icon set. The tree only looks at what is open, so a large answer costs nothing. The meter counts exactly like the limit does and is on the Data screen, next to the sizes and the delete buttons. The steps tick from what is in the account, not by hand, and are remembered on the device.
+
+**"Last 30 days" counts from the last day in the data.** Counted from today, a file from last year would show an empty page.
+
+**A file dropped anywhere counts.** Before, a file that missed the button opened in the tab and closed the app. A dialog that wants a file takes it first, one that does not refuses it, so nothing typed is lost.
+
+**The browser follows the pages of an API, the server fetches them one by one.** So the server never holds more than one page. All pages arrive or none: half a list gives totals that look right and are not. When an API never lets you finish, turn off "Load all pages". The rules in `apiPages.ts` were tried on GitLab, crates.io, npm, RubyGems and Google Cloud Storage. crates.io counts 1,361 and stops at 1,000 without a word, so the count is compared as well.
+
+**New rows are only fetched while the app is open.** A job on the server would have to load whole datasets on 512 MB, on a host that sleeps. A refresh that runs by itself never moves you to another page and never opens a dialog.
+
+**The sign-in page tells the product in four scenes.** Sheet, bars, fall, reason: the same 48 totals of the sample file change shape on one canvas, so nothing in it is made up. It can be paused, stands still for people who asked for less motion, and never delays the form. The page lifts off with the browser's own view transition, because all state is thrown away when the account changes. A browser without it just switches.

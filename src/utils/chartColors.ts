@@ -9,8 +9,8 @@ import { ThemeConfig } from './types';
  */
 const THEME_CHART_COLORS: Record<string, { light: string[]; dark: string[] }> = {
     'pivotal-pro': {
-        light: ['#00908a', '#c76115', '#2971c6', '#973723', '#709e58', '#9d2b56', '#ba8b0e'],
-        dark: ['#25a59f', '#e77b10', '#3281d9', '#a55540', '#7eab36', '#ca548d', '#7f670c'],
+        light: ['#2450e6', '#ea580c', '#db2777', '#0891b2', '#a97b00', '#1b2559', '#3f9a3a'],
+        dark: ['#6b93ff', '#ff8a3d', '#d6458c', '#67e8f9', '#facc15', '#c0563c', '#4ade80'],
     },
     graphite: {
         light: ['#3f3f46', '#a65622', '#4a92fe', '#ee5491', '#9b210f', '#b88c01', '#139999'],
@@ -23,7 +23,7 @@ const THEME_CHART_COLORS: Record<string, { light: string[]; dark: string[] }> = 
     },
 };
 
-const CARDS = { light: '#ffffff', dark: '#161c1d' };
+const CARDS = { light: '#ffffff', dark: '#151923' };
 
 // How red-green colour blind people see linear RGB (Machado 2009): protan, deutan
 const SEEN_AS = [

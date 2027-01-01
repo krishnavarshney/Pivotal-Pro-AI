@@ -1,7 +1,8 @@
 import { ChangeEvent, FC, FormEvent, useEffect, useState } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { fetchApiRows } from '../../services/dataSourceService';
+import { ApiTest, testApi } from '../../services/dataSourceService';
 import { ConnectionDetails, Connector } from '../../utils/types';
+import { JsonTree } from '../arc/JsonTree';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
 import { Label } from '../ui/Label';
@@ -21,13 +22,15 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
     const [details, setDetails] = useState<ConnectionDetails>(EMPTY);
     const [name, setName] = useState('');
     const [busy, setBusy] = useState<'test' | 'connect' | null>(null);
-    const [result, setResult] = useState<{ isError: boolean; text: string } | null>(null);
+    const [loaded, setLoaded] = useState(0);
+    const [result, setResult] = useState<{ isError: boolean; text: string; answer?: ApiTest } | null>(null);
 
     useEffect(() => {
+        // The answer can be large, so it does not outlive the dialog
+        setResult(null);
         if (!isOpen) return;
         setName('');
         setDetails(EMPTY);
-        setResult(null);
     }, [isOpen]);
 
     if (!isOpen || !connector) return null;
@@ -40,8 +43,11 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
     const handleTest = async () => {
         setBusy('test');
         try {
-            const rows = await fetchApiRows(details);
-            setResult({ isError: false, text: `It works: ${rows.length.toLocaleString()} rows.` });
+            const answer = await testApi(details);
+            const { rows, hasMore, warning } = answer;
+            if (!answer.path) return setResult({ isError: true, text: Array.isArray(answer.body) && answer.body.length === 0 ? 'The API answered with an empty list.' : 'The API answered, but there is no list of records in it. This is what it said:', answer });
+            const amount = `${rows.toLocaleString()} rows`;
+            setResult({ isError: false, answer, text: hasMore ? `It works: ${amount} on the first page. Connect loads the other pages too.` : `It works: ${amount}.${warning ? ` ${warning}` : ''}` });
         } catch (e) {
             setResult({ isError: true, text: (e as Error).message });
         } finally {
@@ -53,8 +59,9 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
         e.preventDefault();
         setBusy('connect');
         // Closes this dialog when it works and reports the problem when it does not
-        await createDataSourceFromConnection({ connector, details, name: name.trim() });
+        await createDataSourceFromConnection({ connector, details, name: name.trim(), onProgress: setLoaded });
         setBusy(null);
+        setLoaded(0);
     };
 
     return (
@@ -65,7 +72,7 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
                     <DialogTitle>Connect a {connector.name}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleConnect}>
-                    <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+                    <div className={cn('p-6 space-y-4 overflow-y-auto', result?.answer ? 'max-h-[34vh]' : 'max-h-[60vh]')}>
                         <ConnectionField id="name" label="Name" placeholder="Orders" value={name} onChange={e => setName(e.target.value)} />
                         <ConnectionField id="baseUrl" label="Address" type="url" placeholder="https://api.example.com/v1/orders" value={details.baseUrl || ''} onChange={handleChange} />
                         <div>
@@ -85,11 +92,24 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
                                 <p className="text-xs text-muted-foreground">Saved with this data source so it can refresh. Use a key that can only read.</p>
                             </>
                         )}
-                        {result && <p role="status" className={cn('text-sm', result.isError ? 'text-destructive' : 'text-foreground')}>{result.text}</p>}
+                        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <input type="checkbox" className="mt-0.5 accent-primary" checked={!details.firstPageOnly} onChange={e => { setDetails({ ...details, firstPageOnly: !e.target.checked }); setResult(null); }} />
+                            <span><span className="text-foreground">Load all pages</span><br />Many APIs send long lists in parts. Turn this off to keep only the first part.</span>
+                        </label>
                     </div>
+                    {result && (
+                        <div className="border-t border-border px-6 py-3">
+                            <p role="status" className={cn('text-sm', result.isError ? 'text-destructive' : 'text-foreground')}>{result.text}</p>
+                            {result.answer && (
+                                <div className="mt-2 flex max-h-[26vh] flex-col rounded-lg border border-border bg-background">
+                                    <JsonTree label="Answer of the API" value={result.answer.body} taken={result.answer.path ? { path: result.answer.path, note: 'Your rows' } : undefined} />
+                                </div>
+                            )}
+                        </div>
+                    )}
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={handleTest} disabled={!details.baseUrl || busy !== null}>{busy === 'test' ? 'Testing...' : 'Test'}</Button>
-                        <Button type="submit" disabled={busy !== null}>{busy === 'connect' ? 'Loading...' : 'Connect'}</Button>
+                        <Button type="submit" disabled={busy !== null}>{busy === 'connect' ? (loaded ? `${loaded.toLocaleString()} rows...` : 'Loading...') : 'Connect'}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

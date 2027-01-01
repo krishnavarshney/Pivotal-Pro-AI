@@ -5,7 +5,7 @@ import { MoreVertical, FileText, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '../ui/utils';
 import { Popover } from '../ui/Popover';
 import { useSidebar } from '../ui/sidebar';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { InlineEdit } from '../ui/InlineEdit';
 
 export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> = ({ page, onNavigate }) => {
@@ -73,7 +73,7 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
                     {isActive && (
                         <MotionDiv
                             layoutId="sidebar-active-indicator"
-                            className="absolute left-0 h-5 w-1 bg-primary rounded-r-full"
+                            className="absolute left-0 h-5 w-1 bg-[var(--highlight)] rounded-r-full"
                             initial={false}
                             transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                         />

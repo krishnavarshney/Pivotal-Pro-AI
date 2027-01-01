@@ -6,8 +6,9 @@ import {
 } from '../utils/types';
 import { buildDatasets, Dataset } from '../utils/dataProcessing/blending';
 import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
-import { ImportedTable, readCsvText, readFile, toTable } from '../utils/importData';
-import { dataSourceService, fetchApiRows, refreshApiRows } from '../services/dataSourceService';
+import { ImportedTable, readCsvText, toTable } from '../utils/importData';
+import { openFile } from '../utils/openFile';
+import { dataSourceService, fetchApiRows } from '../services/dataSourceService';
 import { api } from '../services/http';
 import { notificationService } from '../services/notificationService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
@@ -127,7 +128,7 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
             setUploadProgress({ fileName: file.name, fileSize: file.size, progress, stage, message });
         try {
             report(20, 'parsing', 'Reading the file...');
-            const table = await readFile(file);
+            const table = await openFile(file);
             report(70, 'uploading', `Saving ${table.rows.length.toLocaleString()} rows...`);
             const { id } = await addSource({ name: file.name, type: 'file' }, table);
             setUploadProgress(null);
@@ -158,11 +159,13 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         }
     };
 
-    const createDataSourceFromConnection = async ({ connector, details, name }: { connector: Connector; details: any; name: string }): Promise<string | null> => {
+    const createDataSourceFromConnection = async ({ connector, details, name, onProgress }: { connector: Connector; details: any; name: string; onProgress?: (rows: number) => void }): Promise<string | null> => {
         try {
-            const table = toTable(await fetchApiRows(details));
+            const { rows, warning } = await fetchApiRows(details, onProgress);
+            const table = toTable(rows);
             const { id } = await addSource({ name, type: 'api', connectionDetails: { type: connector.id, ...details } }, table);
-            notificationService.success(`Connected to ${name}.`);
+            if (warning) notificationService.show({ message: `Connected to ${name}.`, description: warning, type: 'warning' });
+            else notificationService.success(`Connected to ${name}.`);
             return id;
         } catch (error) {
             notificationService.error(`Could not connect. ${errorText(error)}`);
@@ -176,18 +179,26 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
             return source ? new Map(prev).set(id, { ...source, ...changes }) : prev;
         });
 
-    const refreshApiDataSource = async (source: DataSource) => {
-        if (source.type !== 'api') return;
-        patchSource(source.id, { status: 'syncing' });
+    const setRefreshMinutes = async (source: DataSource, refreshMinutes: number) => {
+        const set = (minutes: number | undefined) => patchSource(source.id, { connectionDetails: { ...source.connectionDetails!, refreshMinutes: minutes } });
+        set(refreshMinutes);
         try {
-            const { rows, fields } = toTable(await refreshApiRows(source.id));
-            await dataSourceService.update(source.id, { fields });
-            const saved = await dataSourceService.saveRows(source.id, rows);
-            patchSource(source.id, { data: rows, fields, status: 'connected', lastSync: saved.lastSync, rowCount: saved.rowCount, byteSize: saved.byteSize });
-            notificationService.success(`"${source.name}" is up to date.`);
+            await dataSourceService.update(source.id, { refreshMinutes });
         } catch (error) {
-            patchSource(source.id, { status: 'error' });
-            notificationService.error(`"${source.name}" could not be refreshed. ${errorText(error)}`);
+            set(source.connectionDetails!.refreshMinutes);
+            notificationService.error(`This could not be saved. ${errorText(error)}`);
+        }
+    };
+
+    /** Saves the rows and their columns together. When the rows do not fit, the columns go back to what they were. */
+    const replaceRows = async ({ id, fields: previous }: DataSource, { rows, fields }: Pick<ImportedTable, 'rows' | 'fields'>) => {
+        await dataSourceService.update(id, { fields });
+        try {
+            const { lastSync, rowCount, byteSize } = await dataSourceService.saveRows(id, rows);
+            patchSource(id, { data: rows, fields, status: 'connected', lastSync, rowCount, byteSize });
+        } catch (error) {
+            await dataSourceService.update(id, { fields: previous }).catch(() => undefined);
+            throw error;
         }
     };
 
@@ -252,7 +263,8 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         loadSampleData,
         createDataSourceFromConnection,
         reloadRows,
-        refreshApiDataSource,
+        replaceRows,
+        setRefreshMinutes,
         removeDataSource,
         setRelationships,
         setDataModelerLayout,

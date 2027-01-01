@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef, forwardRef, RefObject, SetStateAction, ReactNode, HTMLAttributes, ButtonHTMLAttributes } from "react";
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 import { cn } from "./utils"
 import { useEscape } from "../../hooks/useLayer"
 import { useMediaQuery } from "../../hooks/useMediaQuery"

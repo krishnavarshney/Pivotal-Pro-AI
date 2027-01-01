@@ -6,9 +6,10 @@ import { Transformation, TransformationType, Field, FieldType, ContextMenuItem, 
 import { Button } from '../components/ui/Button';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
 import { cn, inputClasses } from '../components/ui/utils';
-import { X, Calculator, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
-import { motion, AnimatePresence, Reorder } from 'framer-motion';
+import { X, Calculator, Replace, Braces, List, Trash, Pencil, CaseSensitive, Hash, Type, Baseline, CircleSlash, Settings, Lightbulb, MoreVertical, ArrowLeftRight, Clock, ArrowUpAZ, ArrowDownAZ, Copy, SlidersHorizontal, Columns3 as ColumnsIcon } from 'lucide-react';
+import { motion, AnimatePresence, Reorder } from 'motion/react';
 import { applyTransformsToFields, applyTransformsToData } from '../utils/dataProcessing/transformations';
+import { findCleaning } from '../utils/cleaning';
 import { isDayFirst } from '../utils/importData';
 import * as aiService from '../services/aiService';
 import { DataHeader } from '../components/common/DataHeader';
@@ -22,6 +23,8 @@ const formatTransformPayload = (transform: Transformation): string => {
              const { payload } = transform;
              if (transform.type === TransformationType.RENAME_FIELD) return `${payload.oldName} is now ${payload.newName}`;
              if (transform.type === TransformationType.DELETE_FIELD) return payload.name;
+             if (transform.type === TransformationType.REPLACE_VALUES) return `${payload.fieldName}: ${payload.replacements.map(({ from, to }: { from: string; to: string }) => `"${from}" is now "${to}"`).join(', ')}`;
+             if (transform.type === TransformationType.REMOVE_DUPLICATES) return 'Rows that are exact copies of an earlier row';
              if (transform.type === TransformationType.MERGE_COLUMNS) return `${payload.columnsToMerge.join(' and ')} into ${payload.newFieldName}`;
              if (transform.type === TransformationType.CREATE_CATEGORICAL_COLUMN) {
                 return `New field: ${transform.payload.newFieldName} (${(transform.payload.rules?.length || 0)} conditions)`;
@@ -49,6 +52,7 @@ const getTransformIcon = (type: TransformationType): React.ReactElement => {
         case TransformationType.RENAME_FIELD: return <Pencil size={16} />;
         case TransformationType.CHANGE_TYPE: return <CaseSensitive size={16} />;
         case TransformationType.STANDARDIZE_TEXT: return <Baseline size={16} />;
+        case TransformationType.REPLACE_VALUES: return <Replace size={16} />;
         case TransformationType.HANDLE_NULLS: return <CircleSlash size={16} />;
         case TransformationType.SPLIT_COLUMN: return <ColumnsIcon size={16} />;
         case TransformationType.MERGE_COLUMNS: return <ArrowLeftRight size={16} />;
@@ -87,6 +91,39 @@ const TransformationCard: React.FC<{ transform: Transformation; onRemove: (id: s
     );
 };
 
+/** Closed for as long as the tab is open */
+const dismissed = new Set<string>();
+
+const CleaningSuggestions: React.FC<{ sourceId: string; rows: any[]; fields: DataSource['fields'] }> = ({ sourceId, rows, fields }) => {
+    const { addTransformation } = useDashboard();
+    const [, refresh] = useState(0);
+    const all = useMemo(() => findCleaning(rows, fields), [rows, fields]);
+    const suggestions = all.filter(({ id }) => !dismissed.has(`${sourceId}:${id}`));
+    if (suggestions.length === 0) return null;
+    return (
+        <section aria-labelledby="cleaning-suggestions" className="space-y-2 p-4 pb-0">
+            <h4 id="cleaning-suggestions" className="text-sm font-semibold">Suggestions</h4>
+            {suggestions.map(({ id, title, type, options }) => (
+                <div key={id} className="space-y-3 rounded-lg border border-border bg-card p-3 text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 break-words font-medium">{title}</p>
+                        <button aria-label={`Hide: ${title}`} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { dismissed.add(`${sourceId}:${id}`); refresh(n => n + 1); }}><X size={14} /></button>
+                    </div>
+                    {options.map(({ label, payload, examples, note }) => (
+                        <div key={label} className="space-y-2">
+                            <ul className="space-y-0.5 text-xs">
+                                {examples.map(({ before, after }) => <li key={before} className="break-words"><span className="text-muted-foreground line-through decoration-muted-foreground/50">{before}</span> <span aria-hidden>→</span><span className="sr-only">becomes</span> <span className="font-medium">{after}</span></li>)}
+                            </ul>
+                            {note && <p className="text-xs text-muted-foreground">{note}</p>}
+                            <Button variant="outline" size="sm" className="max-w-full" onClick={() => addTransformation(sourceId, type, payload)}><span className="truncate">{label}</span></Button>
+                        </div>
+                    ))}
+                </div>
+            ))}
+        </section>
+    );
+};
+
 const AiSuggestionCard: React.FC<{ suggestion: AiDataSuggestion; onApply: () => void; }> = ({ suggestion, onApply }) => {
     return (
     <div className="p-3 rounded-lg group text-left border border-primary/20 bg-primary/5 relative">
@@ -120,6 +157,7 @@ const StudioSidebar: React.FC<{
     source: DataSource;
     transformations: Transformation[];
     transformedFields: { dimensions: Field[]; measures: Field[] };
+    rows: any[];
     onRemoveTransform: (id: string) => void;
     onReorderTransforms: (transforms: Transformation[]) => void;
     openFieldContextMenu: (e: React.MouseEvent, field: Field) => void;
@@ -188,6 +226,7 @@ const StudioSidebar: React.FC<{
                                 )}
                             </div>
                         )}
+                        {activeTab === 'steps' && <CleaningSuggestions key={source.id} sourceId={source.id} rows={props.rows} fields={transformedFields} />}
                         {activeTab === 'steps' && (
                              <div className="space-y-2 p-4 pl-8">
                                 {isGenerating && <><AiSuggestionSkeleton /><AiSuggestionSkeleton /></>}
@@ -315,15 +354,11 @@ export const DataStudioView: React.FC = () => {
     const activeSource = dataSources.get((shownSources.find(s => s.id === studioSourceId) ?? shownSources[0]).id)!;
     const transformations = useMemo(() => getTransformationsForSource(activeSource.id), [activeSource, getTransformationsForSource]);
     
-    const { transformedFields, transformedData } = useMemo(() => {
-        const fields = applyTransformsToFields(activeSource, transformations);
-        const data = applyTransformsToData(activeSource.data, transformations, parameters);
-        let sortedData = data;
-        if(sort) {
-            sortedData = _.orderBy(data, [sort.key], [sort.order]);
-        }
-        return { transformedFields: fields, transformedData: sortedData };
-    }, [activeSource, transformations, sort, parameters]);
+    const { transformedFields, cleanedData } = useMemo(() => ({
+        transformedFields: applyTransformsToFields(activeSource, transformations),
+        cleanedData: applyTransformsToData(activeSource.data, transformations, parameters),
+    }), [activeSource, transformations, parameters]);
+    const transformedData = useMemo(() => (sort ? _.orderBy(cleanedData, [sort.key], [sort.order]) : cleanedData), [cleanedData, sort]);
 
     const handleSort = (key: string) => setSort(prev => (prev?.key === key && prev.order === 'asc' ? { key, order: 'desc' } : { key, order: 'asc' }));
 
@@ -384,6 +419,7 @@ export const DataStudioView: React.FC = () => {
             source={activeSource}
             transformations={transformations}
             transformedFields={transformedFields}
+            rows={cleanedData}
             onRemoveTransform={(id) => removeTransformation(activeSource.id, id)}
             onMerge={() => openMerge()}
             onReorderTransforms={(newTransforms) => reorderTransformations(activeSource.id, newTransforms)}

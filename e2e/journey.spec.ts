@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import * as XLSX from '@e965/xlsx';
 import { expect, Page, test } from '@playwright/test';
+import JSZip from 'jszip';
 
 const PASSWORD = 'a long password';
 const csv = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
@@ -489,4 +492,369 @@ test('signing out asks first when the last changes cannot be saved', async ({ pa
     await page.unroute('**/api/workspaces/**');
     await signOut();
     await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
+});
+
+test('a file can be dropped anywhere, and never opens in the tab', async ({ page }) => {
+    /** What the browser does when a file is dragged in from the desktop. */
+    const drag = (types: string[], ...files: [string, string][]) => page.evaluate(([names, contents]) => {
+        const dataTransfer = new DataTransfer();
+        contents.forEach(([name, text]) => dataTransfer.items.add(new File([text], name)));
+        return names.map(type => !document.body.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true })));
+    }, [types, files] as const);
+    const sales: [string, string] = ['sales.csv', 'region,amount\nEast,10\nWest,20\n'];
+
+    await page.goto('/');
+    await expect(page.locator('#password')).toBeVisible();
+    expect(await drag(['dragover', 'drop'], sales)).toEqual([true, true]);
+    await expect(page.getByText('Sign in first, then drop the file again.')).toBeVisible();
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+
+    await signUp(page);
+    await drag(['dragover'], sales);
+    await expect(page.getByText('Drop to add it as data')).toBeVisible();
+    await drag(['drop'], sales, ['more.csv', 'a\n1']);
+    await expect(page.getByText('Drop one file at a time.')).toBeVisible();
+    await drag(['drop'], sales);
+    await expect(page.getByText('sales.csv is ready (2 rows).')).toBeVisible();
+    await expect(page.getByText('Drop to add it as data')).toHaveCount(0);
+
+    // A dialog takes the file for itself, and one without use for it refuses
+    await open(page, 'Data');
+    await page.getByRole('button', { name: 'Update sales.csv' }).click();
+    await drag(['dragover'], sales);
+    await expect(page.getByText('Drop to update sales.csv')).toBeVisible();
+    await drag(['drop'], ['new.csv', 'region,amount\nEast,10\nWest,20\nNorth,5\n']);
+    await expect(page.getByRole('dialog')).toContainText('new.csv');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Delete sales.csv' }).click();
+    const question = page.getByRole('dialog', { name: 'Delete sales.csv?' });
+    await expect(question).toBeVisible();
+    const saves: string[] = [];
+    page.on('request', request => { if (request.method() === 'POST') saves.push(request.url()); });
+    expect(await drag(['dragover', 'drop'], sales)).toEqual([true, true]);
+    await expect(page.getByText('Drop to')).toHaveCount(0);
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: /^Delete sales/ })).toHaveCount(1);
+    expect(saves).toEqual([]);
+});
+
+test('a newer file updates the source, the page stays, and the update can be undone', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('visits.csv', 'Day,Region,Sales\n2024-01-05,East,10\n2024-02-05,East,30\n2024-03-05,West,20\n'));
+    await open(page, 'Create this page');
+    const grid = page.locator('#dashboard-grid');
+    await expect(grid.getByTitle('60', { exact: true })).toBeVisible();
+
+    await open(page, 'Data');
+    await page.getByLabel('Update visits.csv').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Add rows' }).first().click();
+    // The last row of the old file is in the new one too, and must not count twice
+    await dialog.getByLabel('File with the new rows').setInputFiles(csv('visits-april.csv', 'Region,Day,Sales\nWest,2024-03-05,20\nNorth,2024-04-05,40\n'));
+    await expect(dialog.getByText('Rows after')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Add rows' }).last().click();
+    await expect(page.getByText('What is new since last time')).toBeVisible();
+    await expect(page.getByText(/New in Region.*North/)).toBeVisible();
+
+    await open(page, 'Open visits');
+    await expect(grid.getByTitle('100', { exact: true })).toBeVisible();
+    await page.reload();
+    await open(page, 'visits');
+    await expect(grid.getByTitle('100', { exact: true })).toBeVisible();
+
+    // An update that was a mistake
+    await open(page, 'Data');
+    await page.getByLabel('Update visits.csv').click();
+    await dialog.getByRole('button', { name: 'Add rows' }).first().click();
+    await dialog.getByLabel('File with the new rows').setInputFiles(csv('wrong.csv', 'Region,Day,Sales\nNorth,2024-05-05,900\n'));
+    await dialog.getByRole('button', { name: 'Add rows' }).last().click();
+    await expect(page.getByText(/^5 rows/)).toBeVisible();
+    await open(page, 'Undo the update');
+    await expect(page.getByText('What is new since last time')).toHaveCount(0);
+    await open(page, 'visits');
+    await expect(grid.getByTitle('100', { exact: true })).toBeVisible();
+});
+
+test('clean with suggestions, then take the page to Excel and a story to PowerPoint', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('messy.csv', 'City,Shop,Sales\nBerlin,A,10\nBerlin,B,20\nberlin,C,30\nParis,A,5\nParis,B,15\n'));
+    await page.getByRole('button', { name: 'See 1 cleaning suggestion' }).click();
+    await page.getByRole('button', { name: 'Use one spelling' }).click();
+    await expect(page.getByRole('button', { name: 'Use one spelling' })).toHaveCount(0);
+
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    await addTable(page, ['City', 'Sales']);
+    await expect(page.locator('table tbody tr')).toHaveCount(2);
+
+    const widget = page.locator('[id^=widget-wrapper]').first();
+    const chooseInMenu = async (name: string) => {
+        await widget.hover();
+        await widget.getByLabel('Open widget menu').click();
+        await page.getByRole('menuitem', { name, exact: true }).click();
+    };
+    await chooseInMenu('Focus');
+    const focus = page.getByRole('dialog');
+    await focus.getByRole('button', { name: 'Export' }).click();
+    const [excel] = await Promise.all([page.waitForEvent('download'), focus.getByRole('button', { name: 'Export data to Excel' }).click()]);
+    const sheet = XLSX.read(readFileSync(await excel.path())).Sheets['1 Sales by City'];
+    const table = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 });
+    expect(table).toContainEqual(['Berlin', 60]);
+    expect(table).toContainEqual(['Paris', 20]);
+    await page.keyboard.press('Escape');
+
+    await open(page, 'Stories');
+    await open(page, 'New story');
+    await page.getByRole('button', { name: 'Add slide' }).click();
+    await page.getByText('Insight slide', { exact: true }).click();
+    await page.getByRole('dialog').getByText('Sales by City', { exact: true }).click();
+    await page.getByRole('button', { name: 'Save & close' }).click();
+    const [deck] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save Untitled story as PowerPoint' }).click()]);
+    expect(deck.suggestedFilename()).toBe('Untitled story.pptx');
+    const slide = await (await JSZip.loadAsync(readFileSync(await deck.path()))).file('ppt/slides/slide1.xml')!.async('string');
+    expect(slide).toContain('Berlin');
+});
+
+test('a file with more than 100,000 rows goes through the workers', async ({ page }) => {
+    await signUp(page);
+    const failures: string[] = [];
+    page.on('console', message => { if (message.type() === 'error' && /worker|security policy/i.test(message.text())) failures.push(message.text()); });
+    const rows = Array.from({ length: 150_000 }, (_, i) => `2024-0${1 + (i % 9)}-15,${['East', 'West'][i % 2]},Customer number ${i % 500},2`);
+    const workers: string[] = [];
+    page.on('worker', worker => workers.push(worker.url()));
+    await upload(page, csv('many.csv', `Day,Region,Customer,Sales\n${rows.join('\n')}\n`));
+    await expect(page.getByText(/^150,000 rows · 4 columns/)).toBeVisible();
+    await open(page, 'Create this page');
+    await expect(page.locator('#dashboard-grid').getByTitle('300,000', { exact: true })).toBeVisible();
+    expect(workers.some(url => url.includes('openFile.worker'))).toBe(true);
+    expect(workers.some(url => url.includes('findings.worker'))).toBe(true);
+    expect(failures).toEqual([]);
+});
+
+test('a connected address refreshes, asks before a column goes missing, and can be undone', async ({ page }) => {
+    // The server refuses addresses on this machine, so the answers of the API are given here. The API tests cover the server's part.
+    const day = (n: number) => `2025-0${n}-03T09:30:00Z`;
+    const rows = [1, 2, 3].map(n => ({ day: day(n), amount: n * 10, customer: { city: n % 2 ? 'Pune' : 'Oslo' } }));
+    let answer: { status?: number; json: unknown } = { json: { columns: [{ name: 'day' }], result: { items: rows } } };
+    let nextPage: typeof answer = { json: [] };
+    await page.route(/\/api\/(proxy|data-sources\/[^/]+\/refresh)$/, route => route.fulfill(route.request().postDataJSON()?.page ? nextPage : answer));
+
+    await signUp(page);
+    await page.getByText('Connect a REST API').click();
+    await page.getByRole('dialog').getByText('REST API').first().click();
+    await page.locator('input#name').fill('Orders');
+    await page.fill('#baseUrl', 'https://api.example.com/orders');
+    await page.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(page.getByText('It works: 3 rows.')).toBeVisible();
+    // The answer is there to look at, open at the list that was taken
+    const line = (name: RegExp) => page.getByRole('tree', { name: 'Answer of the API' }).getByRole('treeitem', { name });
+    await expect(line(/^items: 3 entries Your rows/)).toBeVisible();
+    await expect(line(/^amount: 10/)).toBeVisible();
+    await line(/^items/).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(line(/^amount/)).toBeHidden();
+    await page.keyboard.press('ArrowLeft');
+    await expect(line(/^result/)).toBeFocused();
+    const works = answer;
+    answer = { json: { error: { code: 'bad_plan', hint: 'Upgrade' } } };
+    await page.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(page.getByText('there is no list of records in it')).toBeVisible();
+    await expect(line(/^error: 2 fields/)).toBeVisible();
+    answer = works;
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const grid = page.locator('#dashboard-grid');
+    await expect(grid).toContainText('60');
+
+    const refresh = async () => {
+        await open(page, 'Data');
+        await page.getByRole('button', { name: 'Refresh Orders' }).click();
+    };
+    const seePage = async (amount: string) => {
+        await open(page, 'Orders');
+        await expect(grid).toContainText(amount);
+    };
+    answer = { json: { result: { items: [...rows, { ...rows[0], day: day(4), amount: 40 }] } } };
+    await refresh();
+    await expect(page.getByText('Orders is updated.')).toBeVisible();
+    await seePage('100');
+
+    answer = { json: rows.map(({ amount, ...row }) => ({ ...row, sum: amount })) };
+    await refresh();
+    const question = page.getByRole('dialog', { name: 'Refresh Orders?' });
+    await expect(question).toContainText('Not in the answer any more: amount.');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await seePage('100');
+
+    answer = { status: 502, json: { message: 'The API responded with status 503.' } };
+    await refresh();
+    await expect(page.getByText('The rows from before are still there.')).toBeVisible();
+    await seePage('100');
+
+    // Six rows of 210 in two pages, then a list that has more and does not say where
+    answer = { json: { result: { items: rows }, next: '/orders?page=2' } };
+    nextPage = { json: { result: { items: rows.map(row => ({ ...row, amount: row.amount + 30 })) }, next: null } };
+    await refresh();
+    // The list shows the new number of rows a moment before the app opens the summary
+    await expect(page.getByText('2 more rows, 6 in total.')).toBeVisible();
+    await seePage('210');
+    answer = { json: { result: { items: rows }, has_more: true } };
+    await refresh();
+    await expect(page.getByText('Only the first 3 rows are loaded')).toBeVisible();
+    await page.getByRole('button', { name: 'Undo the update' }).click();
+    await expect(page.getByText('The rows from before the update are back.')).toBeVisible();
+    await page.reload();
+    await seePage('210');
+
+    // Rows older than a day are fetched when the app opens, without leaving the page
+    await open(page, 'Data');
+    const saved = page.waitForResponse(response => response.request().method() === 'PATCH' && response.ok());
+    await page.getByLabel('When to refresh Orders').selectOption('Every day');
+    await saved;
+    answer = { json: { result: { items: [...rows, { ...rows[0], amount: 900 }] } } };
+    await page.route(/\/api\/data-sources\?/, async route => {
+        const response = await route.fetch();
+        const sources = await response.json();
+        await route.fulfill({ response, json: sources.map((source: object) => ({ ...source, lastSync: new Date(Date.now() - 2 * 24 * 60 * 60_000).toISOString() })) });
+    });
+    await page.reload();
+    await expect(page.getByText('Orders is updated.')).toBeVisible();
+    await page.getByRole('button', { name: 'See what is new' }).click();
+    await expect(page.getByRole('button', { name: 'Undo the update' })).toBeVisible();
+    await seePage('960');
+});
+
+test('a date and a number filter show the data they filter', async ({ page }) => {
+    await signUp(page);
+    // 60 days from 1 January 2024 to 29 February, with 1 to 60 sold
+    const rows = Array.from({ length: 60 }, (_, i) => `${new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10)},${i + 1}`);
+    await page.locator('input[type=file]').setInputFiles(csv('days.csv', `Day,Sales\n${rows.join('\n')}\n`));
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const card = (text: string) => expect(page.getByText(text, { exact: true }).first()).toBeAttached();
+    await card('1,830');
+
+    const addControl = async (kind: string, field: string) => {
+        await page.keyboard.press('/');
+        await page.getByRole('dialog').getByText('Add a control').click();
+        await page.getByRole('dialog').getByText(kind).click();
+        await page.getByRole('dialog').getByRole('button', { name: field, exact: true }).click();
+        await expect(page.getByRole('dialog')).toBeHidden();
+    };
+
+    await test.step('presets count from the last day in the data', async () => {
+        await addControl('Filter by category or date', 'Day');
+        await page.getByRole('button', { name: 'Day: all dates' }).click();
+        await page.getByRole('button', { name: 'Last 7 days' }).click();
+        await card('399'); // 54 to 60
+        await expect(page.getByRole('button', { name: /^Day: Feb 23/ })).toBeFocused();
+    });
+
+    await test.step('two days are picked with the keyboard', async () => {
+        await page.getByRole('button', { name: /^Day: Feb 23/ }).click();
+        const day = (name: string) => page.getByRole('gridcell', { name });
+        await expect(day('Thursday, February 29, 2024')).toBeFocused();
+        await page.keyboard.press('PageUp');
+        await expect(day('Monday, January 29, 2024')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('ArrowRight');
+        await expect(day('Tuesday, January 30, 2024')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await card('59'); // 29 and 30
+        await page.getByRole('button', { name: /^Day: Jan 29/ }).click();
+        await page.getByRole('button', { name: 'All dates' }).click();
+        await card('1,830');
+    });
+
+    await test.step('the ends of the number slider keep the lowest and the highest row', async () => {
+        await addControl('Filter by number', 'Sales');
+        const highest = page.getByRole('slider', { name: 'Highest Sales' });
+        await highest.focus();
+        await page.keyboard.press('Home');
+        await expect(highest).toHaveAttribute('aria-valuetext', '1');
+        await card('1');
+        await page.keyboard.press('End');
+        await card('1,830');
+    });
+});
+
+test('the first steps tick when they happen, and storage shows what fills it', async ({ page }) => {
+    await signUp(page);
+    const steps = page.getByRole('region', { name: 'First steps' });
+    await expect(steps).toContainText('0 of 4');
+    await expect(steps.getByRole('button', { name: 'Make a page' })).toBeDisabled();
+    await page.locator('input[type=file]').setInputFiles(ORDERS);
+    await expect(steps).toContainText('1 of 4');
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    await expect(steps).toContainText('2 of 4');
+
+    await steps.getByRole('button', { name: /^Filter the page/ }).click();
+    const filters = page.getByRole('dialog', { name: 'Page filters' });
+    await filters.getByText('Region', { exact: true }).click();
+    await expect(steps).toContainText('2 of 4');
+    await filters.getByLabel('Condition').selectOption('=');
+    await filters.getByLabel('Value').fill('East');
+    await filters.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(steps).toContainText('3 of 4');
+
+    await test.step('a step stays done, also after a reload', async () => {
+        const chip = page.getByRole('button', { name: 'Remove Region' });
+        await chip.click();
+        await expect(chip).toBeHidden();
+        await expect(steps).toContainText('3 of 4');
+        await page.reload();
+        await expect(steps).toContainText('3 of 4');
+    });
+
+    await open(page, 'Data');
+    const meter = page.getByRole('meter', { name: 'Storage' });
+    await expect(meter).toHaveAttribute('aria-valuetext', /of 25 MB used$/);
+    await expect(page.getByRole('region', { name: 'Storage' })).toContainText('Pages');
+
+    await steps.getByRole('button', { name: 'Hide first steps' }).click();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'New page' }).first()).toBeVisible();
+    await expect(steps).toBeHidden();
+});
+
+test('slope, calendar, ridgeline and waffle show the data, and a click on a square filters the page', async ({ page }) => {
+    const rows = ['2022', '2023'].flatMap(year => Array.from({ length: 12 }, (_, m) => `${year}-${String(m + 1).padStart(2, '0')}`)
+        .flatMap(month => [`${month}-01,East,${month < '2023' ? 10 : 20}`, `${month}-28,East,10`, `${month}-28,West,5`]));
+    await signUp(page);
+    await upload(page, csv('sales.csv', `Day,Region,Sales\n${rows.join('\n')}\n`));
+    await open(page, 'New page');
+    await page.getByRole('button', { name: 'Use this' }).first().click();
+    await page.getByText('New widget').click();
+    const editor = page.getByRole('dialog', { name: 'New widget' });
+    for (const field of ['Day', 'Region', 'Sales']) await editor.getByLabel(`Select ${field}`, { exact: true }).click();
+    const picture = editor.getByRole('figure');
+    let current = 'Bar';
+    const show = async (type: string, says: RegExp) => {
+        await editor.getByRole('button', { name: current, exact: true }).first().click();
+        await page.getByRole('button', { name: type, exact: true }).last().click();
+        current = type;
+        await expect(picture).toHaveAccessibleName(says);
+    };
+    await show('Slope', /slope chart\. 2022 to 2023: East from 240 to 360, West from 60 to 60\./);
+    await show('Calendar', /calendar chart\. 48 points\. Highest: .*, 20\. Lowest: .*, 10\./);
+    await editor.getByLabel('Select Day', { exact: true }).click();
+    await show('Ridgeline', /ridgeline chart/);
+    await show('Waffle', /waffle chart\. 2 points\. Highest: East, 600\. Lowest: West, 120\./);
+    await editor.getByRole('button', { name: 'Settings' }).click();
+    await editor.getByText('Enable cross-filtering').click();
+    await editor.getByRole('button', { name: 'Save Widget' }).click();
+    await expect(editor).toBeHidden();
+
+    await page.getByRole('button', { name: 'Change page mode' }).click();
+    await page.getByText('Edit mode').click();
+    await page.getByRole('button', { name: 'New widget' }).click();
+    await addTable(page, ['Region', 'Sales']);
+    await total(page, '720');
+    const squares = (await page.getByRole('figure').locator('canvas').boundingBox())!;
+    // The first group starts on the left, in the middle of the height. The gap between two squares is not a square.
+    await expect(async () => {
+        await page.mouse.click(squares.x + squares.width * 0.3, squares.y + (squares.height - 48) / 2);
+        await total(page, '600');
+    }).toPass({ timeout: 10_000 });
 });

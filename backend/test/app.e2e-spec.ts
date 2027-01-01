@@ -603,6 +603,26 @@ describe('API', () => {
       expect(message).toMatch(/exceed your 1 MB storage limit/);
     });
 
+    it('says what fills the account, and only to its owner', async () => {
+      const usage = async (who: Agent) =>
+        (await who.get('/api/storage').expect(200)).body as {
+          limit: number;
+          parts: Record<string, number>;
+        };
+      const [before, others] = [await usage(bob), await usage(mallory)];
+      expect(before).toMatchObject({ limit: LIMIT, parts: { data: 0 } });
+      const body = gz([{ text: noise(kb(300)) }]);
+      await upload(bob, await newSource(), body).expect(200);
+      await newStory(kb(50)).expect(201);
+      const { parts } = await usage(bob);
+      expect(parts.data).toBeGreaterThanOrEqual(body.length);
+      expect(parts.data).toBeLessThan(body.length + kb(5));
+      expect(parts.stories).toBeGreaterThan(kb(45));
+      expect(parts.pages).toBe(0);
+      expect(await usage(mallory)).toEqual(others);
+      await request(app.getHttpServer()).get('/api/storage').expect(401);
+    });
+
     it('counts many small rows too', async () => {
       const source = await newSource();
       await bob
@@ -787,11 +807,71 @@ describe('API', () => {
         Authorization: `Bearer ${apiKey}`,
       });
 
+      expect(res.headers['x-next-page']).toBeUndefined();
+      fetchMock.mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from('[{"a":1}]'),
+        nextPage: 'https://api.example.com/orders?page=2',
+      });
+      const page = await alice.post(`/api/data-sources/${id}/refresh`);
+      expect(page.headers['x-next-page']).toBe(
+        'https://api.example.com/orders?page=2',
+      );
+
       answer('no', 403);
       const failed = await alice
         .post(`/api/data-sources/${id}/refresh`)
         .expect(502);
       expect(failed.body.message).toBe('The API responded with status 403.');
+    });
+
+    it('fetches another page with the key, but only on the same site', async () => {
+      const { id } = await connect();
+      const refresh = (page: unknown, who = alice) =>
+        who.post(`/api/data-sources/${id}/refresh`).send({ page });
+      answer('[{"a":2}]');
+      await refresh('https://api.example.com/orders?page=2').expect(200);
+      expect(fetchMock.mock.calls).toEqual([
+        [
+          {
+            url: 'https://api.example.com/orders?page=2',
+            headers: { 'X-Api-Key': apiKey },
+          },
+        ],
+      ]);
+      for (const page of [
+        'https://evil.example/orders',
+        'https://api.example.com.evil.example/',
+        'https://api.example.com@evil.example/',
+        'https://api.example.com:8443/orders',
+        'http://api.example.com/orders',
+        'orders?page=2',
+        '',
+        null,
+        { url: details.baseUrl },
+      ])
+        await refresh(page).expect(400);
+      await refresh('https://api.example.com/orders?page=2', mallory).expect(
+        404,
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves how often to refresh and keeps the key', async () => {
+      const { id } = await connect({ ...details, firstPageOnly: true });
+      const before = await storedKey(id);
+      const save = (refreshMinutes: number, who = alice) =>
+        who.patch(`/api/data-sources/${id}`).send({ refreshMinutes });
+      const res = await save(60).expect(200);
+      expect(res.body.connectionDetails).toEqual({
+        ...details,
+        apiKey: '••••5678',
+        firstPageOnly: true,
+        refreshMinutes: 60,
+      });
+      expect(await storedKey(id)).toBe(before);
+      await save(1).expect(400);
+      await save(15, mallory).expect(404);
     });
 
     it('refuses a second user, a missing session and internal addresses', async () => {

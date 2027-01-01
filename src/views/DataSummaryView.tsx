@@ -6,7 +6,9 @@ import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { Button } from '../components/ui/Button';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { formatPeriod, toPeriod } from '../utils/dataProcessing/periods';
-import { DataSummary, suggestPage, summarize } from '../utils/dataSummary';
+import { useFindings } from '../hooks/useFindings';
+import { DataSummary } from '../utils/dataSummary';
+import { Findings } from '../utils/findings';
 import { DashboardContext, DashboardContextProps, DashboardPage, DataSource } from '../utils/types';
 import { GRID } from './DashboardView';
 
@@ -57,13 +59,14 @@ const PagePreview: FC<{ page: Pick<DashboardPage, 'widgets' | 'layouts'> }> = ({
     );
 };
 
-const Summary: FC<{ source: DataSource }> = ({ source }) => {
-    const { setView, setActiveDataset, addNewPage, fillPage, activePage, dashboardDefaults, datasets } = useDashboard();
-    const summary = useMemo(() => summarize(source), [source]);
-    const page = useMemo(() => {
-        const suggested = suggestPage(source);
-        return { ...suggested, widgets: suggested.widgets.map(widget => ({ ...widget, colorPalette: dashboardDefaults.colorPalette })) };
-    }, [source, dashboardDefaults.colorPalette]);
+const Summary: FC<{ source: DataSource; findings: Findings }> = ({ source, findings: { summary, suggestions, page: suggested } }) => {
+    const { setView, setActiveDataset, addNewPage, fillPage, activePage, dashboardDefaults, datasets, lastUpdate, undoUpdate, openEditorWith, pages, setActivePageId, getWidgetDataset } = useDashboard();
+    const usedOn = pages.filter(({ widgets }) => widgets.some(widget => getWidgetDataset(widget).dataset?.sources.some(({ id }) => id === source.id))).slice(0, 3);
+    const update = lastUpdate?.sourceId === source.id ? lastUpdate : null;
+    const [isUndoing, setIsUndoing] = useState(false);
+    const page = useMemo(() => (
+        { ...suggested, widgets: suggested.widgets.map(widget => ({ ...widget, colorPalette: dashboardDefaults.colorPalette })) }
+    ), [suggested, dashboardDefaults.colorPalette]);
     const joined = datasets.find(dataset => dataset.sources.some(({ id }) => id === source.id))?.sources.filter(({ id }) => id !== source.id) ?? [];
 
     // Coming from an empty page, that page gets the charts. One with filters would not show what the preview does.
@@ -83,12 +86,29 @@ const Summary: FC<{ source: DataSource }> = ({ source }) => {
                     <h3 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h3>
                     <p className="mt-1 text-foreground">{describe(summary)}</p>
                 </div>
+                {update && (
+                    <section>
+                        <h4 className="text-lg font-semibold">What is new since last time</h4>
+                        <ul className="mt-2 max-w-3xl divide-y divide-border rounded-xl border border-border bg-card">
+                            {update.news.map(({ text, widget }) => (
+                                <li key={text} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+                                    <span className="min-w-0 break-words">{text}</span>
+                                    <Button variant="ghost" size="sm" className="flex-shrink-0" aria-label={`Show chart: ${text}`} onClick={() => openEditorWith(widget)}>Show chart</Button>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {usedOn.map(({ id, name }) => <Button key={id} size="sm" onClick={() => { setActivePageId(id); setView('dashboard'); }}>Open {name}</Button>)}
+                            <Button variant="outline" size="sm" disabled={isUndoing} onClick={() => { setIsUndoing(true); void undoUpdate().finally(() => setIsUndoing(false)); }}>Undo the update</Button>
+                        </div>
+                    </section>
+                )}
                 <section>
                     <h4 className="text-lg font-semibold">Worth a look</h4>
-                    {summary.notes.length > 0 ? (
+                    {summary.notes.length > 0 || suggestions > 0 ? (
                         <>
                             <ul className="mt-2 list-disc pl-5 space-y-1 text-sm break-words">{summary.notes.map(note => <li key={note}>{note}</li>)}</ul>
-                            <Button variant="outline" size="sm" className="mt-3" onClick={() => setView('studio', { sourceId: source.id })}>Clean and edit</Button>
+                            <Button variant="outline" size="sm" className="mt-3" onClick={() => setView('studio', { sourceId: source.id })}>{suggestions > 0 ? `See ${count(suggestions, 'cleaning suggestion')}` : 'Clean and edit'}</Button>
                         </>
                     ) : <p className="mt-2 text-sm text-muted-foreground">{summary.rows > 0 ? 'Nothing odd found.' : 'There are no rows to check.'}</p>}
                 </section>
@@ -128,9 +148,23 @@ const LoadFailure: FC<{ source: DataSource }> = ({ source }) => {
     );
 };
 
+const CheckedSummary: FC<{ source: DataSource }> = ({ source }) => {
+    const findings = useFindings(source);
+    if (findings) return <Summary source={source} findings={findings} />;
+    return (
+        <div className="h-full flex flex-col bg-background">
+            <DataHeader />
+            <div className="p-4 sm:p-6">
+                <h3 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h3>
+                <p role="status" className="mt-1 text-foreground">Looking through {count(source.data.length, 'row')}...</p>
+            </div>
+        </div>
+    );
+};
+
 export const DataSummaryView: FC = () => {
     const { transformedSources, studioSourceId, activeSourceId } = useDashboard();
     const source = transformedSources.get(studioSourceId ?? '') ?? transformedSources.get(activeSourceId ?? '');
     if (!source) return null;
-    return source.status === 'error' && source.data.length === 0 ? <LoadFailure source={source} /> : <Summary source={source} />;
+    return source.status === 'error' && source.data.length === 0 ? <LoadFailure source={source} /> : <CheckedSummary source={source} />;
 };

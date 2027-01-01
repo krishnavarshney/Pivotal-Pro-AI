@@ -1,6 +1,6 @@
 import { v4 as newId } from 'uuid';
 import {
-    Confirmation, ControlFilterState, CrossFilterState, DataContextProps, FieldType, Insight, PredictiveModelResult, Relationship, Transformation, TransformationType, UndoableState, WidgetState,
+    Confirmation, ControlFilterState, CrossFilterState, DataContextProps, DataSource, FieldType, Insight, PredictiveModelResult, Relationship, Transformation, TransformationType, UndoableState, WidgetState,
 } from '../../utils/types';
 import { notificationService } from '../../services/notificationService';
 import { buildDatasets } from '../../utils/dataProcessing/blending';
@@ -111,6 +111,13 @@ export const useFieldChanges = ({ dataContext, state, activeWorkspaceId, rewrite
         /** Never asks, because this runs while a step is being dragged. */
         reorderTransformations: async (sourceId: string, steps: Transformation[]) => {
             await save(sourceId, steps, findRenames(dataSources.get(sourceId)!, getTransformationsForSource(sourceId), steps));
+        },
+        /** Which widgets stop working when the source has these columns. */
+        describeLossWithFields: (sourceId: string, fields: DataSource['fields']) => {
+            const source = dataSources.get(sourceId)!;
+            const steps = getTransformationsForSource(sourceId);
+            const after = new Map(transformedSources).set(sourceId, { ...source, fields: applyTransformsToFields({ ...source, fields }, steps) });
+            return describeBroken(findBrokenWidgets(pages, datasets, buildDatasets(after, relationships)));
         },
         describeLossWithout: ({ sourceId, joinIds = [] }: { sourceId?: string; joinIds?: string[] }) => {
             const sources = new Map(transformedSources);

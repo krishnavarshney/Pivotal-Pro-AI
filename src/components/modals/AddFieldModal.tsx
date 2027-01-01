@@ -13,7 +13,7 @@ import { Badge } from '../ui/Badge';
 import { evaluateFormula, FORMULA_FUNCTION_DEFINITIONS } from '../../utils/dataProcessing/formulaEngine';
 import * as aiService from '../../services/aiService';
 import { TransformationType, Field, CreateCategoricalPayload, CategoricalRule, FilterCondition, FieldType, DND_ITEM_TYPE, Parameter } from '../../utils/types';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDrag, useDrop } from 'react-dnd';
 import { notificationService } from '../../services/notificationService';
 
@@ -33,7 +33,7 @@ const FormulaEditorSyntaxHighlight: FC<{ formula: string, allFields: string[], a
                 return isValid ? `<span class="text-sky-300">${g3}</span>` : `<span class="text-red-400 underline decoration-wavy">${g3}</span>`;
             }
             if (g5) return `<span class="text-sky-400">${g5}</span>`; // Function
-            if (g6) return `<span class="text-teal-400">${g6}</span>`; // Number
+            if (g6) return `<span class="text-cyan-400">${g6}</span>`; // Number
             if (g8) return `<span class="text-rose-400">${g8}</span>`; // Operator
             return match;
         });

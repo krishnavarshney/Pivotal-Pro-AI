@@ -1,0 +1,13 @@
+/* Arc (https://uiarc.dev) names its colours like we do and means others by them. Inside .arc its names get our themes. */
+.arc {
+  --surface-raised: var(--card);
+  --text-muted: var(--muted-foreground);
+  --text-secondary: var(--foreground);
+  --border-strong: color-mix(in srgb, var(--foreground) 30%, var(--background));
+  --duration-fast: 150ms;
+  --duration-standard: 220ms;
+  --duration-spring: 420ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.2 7%, 0.64 19%, 0.88 30%, 0.98 42%, 1.005 54%, 1);
+}

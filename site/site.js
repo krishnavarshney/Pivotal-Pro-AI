@@ -61,7 +61,7 @@ function fly(p){ // first past the camera, then each one lands in its place
   tiles.forEach((t,i)=>{let a,m;if(!land){const z=t.z+cam;a=z>640?0:part(z,-3600,-1900)*(1-part(z,420,640));m=`translate3d(${t.x*W*.55}px,${t.y*H*.6}px,${Math.min(z,640)}px) rotateY(${t.r}deg) rotateX(${t.r*-.4}deg)`}
     else{const k=1-(1-part(p,.62+i*.011,.76+i*.011))**3;a=k*(1-.62*part(p,.88,.95));m=`translate3d(${(i%cols-(cols-1)/2)*gx}px,${(Math.floor(i/cols)-(rows-1)/2)*gy+(1-k)*H*.5}px,${(1-k)*300}px) rotateX(${(1-k)*-50}deg) scale(${sc})`}
     t.e.style.opacity=a;t.e.style.transform=m});
-  const c=$('.count');c.style.zIndex=land&&p>.8?2:0;c.style.opacity=land?Math.max(1-part(p,.62,.67),part(p,.87,.94)):1;c.style.transform=`scale(${land?1:mix(.82,1,p/.62)})`;$('#n').textContent=still?15:Math.max(1,Math.round(15*part(p,.02,.58)))}
+  const c=$('.count');c.style.zIndex=land&&p>.8?2:0;c.style.opacity=land?Math.max(1-part(p,.62,.67),part(p,.87,.94)):1;c.style.transform=`scale(${land?1:mix(.82,1,p/.62)})`;$('#n').textContent=still?18:Math.max(1,Math.round(18*part(p,.02,.58)))}
 
 // ---------- the scroll, eased a little ----------
 const secs=[{e:$('#story'),pin:1,f:rows},{e:$('#say'),f:p=>{const n=words.length,k=part(p,.14,.48)*(n+6);words.forEach((w,i)=>{const a=cl((k-i)/4);w.style.opacity=still?1:.16+.84*a;if(w.classList.contains('hl')){const h=still?1:cl((part(p,.32,.54)*18-(i-n+10)));w.style.setProperty('--k',h*100+'%');w.style.setProperty('--hc',h>.5?'#0d1a15':'#f3efe4')}})}},

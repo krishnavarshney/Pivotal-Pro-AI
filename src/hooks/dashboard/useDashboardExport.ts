@@ -1,4 +1,5 @@
-import { ControlFilterState, CrossFilterState, DashboardPage, DataContextProps, Pill, ProcessedData, WidgetState } from '../../utils/types';
+import { ControlFilterState, CrossFilterState, DashboardPage, DataContextProps, FieldType, Pill, ProcessedData, Story, ThemeConfig, WidgetState } from '../../utils/types';
+import { Grid, toGrid } from '../../utils/widgetGrid';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { notificationService } from '../../services/notificationService';
 
@@ -12,34 +13,21 @@ const download = (content: BlobPart, type: string, name: string) => {
     URL.revokeObjectURL(link.href);
 };
 
-/** One row per line of the widget, with readable column names. */
-const toRows = (data: ProcessedData): Record<string, any>[] => {
-    if (data.type === 'table') {
-        const labels = new Map(data.headerRows.flat().map(header => [header.key, header.label]));
-        const nameOf = (key: string) => {
-            const [measure, ...column] = key.split('|');
-            return column.length > 0 ? `${measure.split('.').pop()} - ${column.join(' - ')}` : labels.get(key) || key;
-        };
-        return data.rows.filter(row => row.type === 'data').map(row => Object.fromEntries(data.columnOrder.map(key => [nameOf(key), row.values[key]])));
-    }
-    if (data.type === 'kpi') return [{ [data.primaryValue.label]: data.primaryValue.value }];
-    if (data.type === 'heatmap') {
-        return data.rowLabels.map((label, r) => ({ category: label, ...Object.fromEntries(data.colLabels.map((column, c) => [column, data.data[r][c]])) }));
-    }
-    if (data.type === 'sankey') return data.links;
-    if (data.type !== 'chart') return [];
-    const points = data.datasets.flatMap(ds => (ds.data[0] && 'x' in Object(ds.data[0]) ? ds.data : []));
-    if (points.length > 0) return points.map(({ x, y, category }) => ({ category, x, y }));
-    if (data.labels.length === 0) return (data.datasets[0]?.data || []).map(({ name, value }) => ({ category: name, value }));
-    return data.labels.map((label, i) => {
-        const row: Record<string, any> = { category: label };
-        for (const ds of data.datasets) {
-            const value = ds.data[i];
-            if (value && typeof value === 'object') Object.assign(row, value);
-            else row[ds.label] = value;
+const toFileName = (name: string) => name.replace(/[\\/:*?"<>|]/g, ' ').trim();
+
+/** Plain numbers and dates, for other programs. Subtotals would be counted twice there. */
+const toLines = ({ headers, columns, rows }: Grid): (string | number | null)[][] => {
+    const names: string[] = [];
+    if (headers.length === 1) names.push(...headers[0].map(({ label }) => String(label)));
+    else {
+        // The group above and the name below in one line
+        const below = headers[1].map(({ label }) => String(label));
+        for (const { label, colSpan, rowSpan } of headers[0]) {
+            if (rowSpan > 1) names.push(String(label));
+            else for (let i = 0; i < colSpan; i++) names.push(`${label} - ${below.shift()}`);
         }
-        return row;
-    });
+    }
+    return [names, ...rows.filter(({ type }) => type === 'data').map(({ cells }) => cells.map((value, i) => (columns[i].isDate && value !== null ? String(value) : value)))];
 };
 
 export const useDashboardExport = (
@@ -48,8 +36,16 @@ export const useDashboardExport = (
     crossFilter: CrossFilterState,
     controlFilters: ControlFilterState,
     dataContext: DataContextProps,
+    findWidget: (id: string) => WidgetState | undefined,
     setLoadingState: (state: { isLoading: boolean; message: string }) => void,
 ) => {
+    /** As the widget shows it */
+    const calculate = (widget: WidgetState): ProcessedData => {
+        const { rows, dataset } = dataContext.getWidgetDataset(widget);
+        const dateFields = dataset?.fields.dimensions.filter(field => field.type === FieldType.DATETIME).map(field => field.name);
+        return processWidgetData(rows, widget, globalFilters, crossFilter, dataContext.parameters, controlFilters, dateFields);
+    };
+
     const exportPdf = async (widgets: WidgetState[], title: string) => {
         const [{ default: html2canvas }, { default: JsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
         const pdf = new JsPDF('p', 'mm', 'a4');
@@ -75,33 +71,44 @@ export const useDashboardExport = (
     };
 
     const exportTables = async (widgets: WidgetState[], title: string, format: 'CSV' | 'XLSX') => {
-        const tables = widgets.map(widget => ({
-            name: widget.title,
-            rows: toRows(processWidgetData(dataContext.getWidgetDataset(widget).rows, widget, globalFilters, crossFilter, dataContext.parameters, controlFilters)),
-        })).filter(table => table.rows.length > 0);
+        const tables = widgets.flatMap(widget => {
+            const grid = toGrid(calculate(widget), widget);
+            return grid ? [{ name: widget.title, grid }] : [];
+        });
         if (tables.length === 0) throw new Error('These widgets have no data to export.');
 
         if (format === 'CSV') {
             const { default: Papa } = await import('papaparse');
             // One block per widget, because their columns differ
-            const blocks = tables.map(({ name, rows }) => `${Papa.unparse([[name]])}\r\n${Papa.unparse(rows, { escapeFormulae: true })}`);
+            const blocks = tables.map(({ name, grid }) => ({ name, text: Papa.unparse(toLines(grid), { escapeFormulae: true }) }));
             // The mark at the start makes Excel read accents correctly
-            download(`\ufeff${tables.length === 1 ? Papa.unparse(tables[0].rows, { escapeFormulae: true }) : blocks.join('\r\n\r\n')}`, 'text/csv;charset=utf-8', `${title}.csv`);
+            download(`\ufeff${tables.length === 1 ? blocks[0].text : blocks.map(({ name, text }) => `${Papa.unparse([[name]], { escapeFormulae: true })}\r\n${text}`).join('\r\n\r\n')}`, 'text/csv;charset=utf-8', `${title}.csv`);
             return;
         }
-        const XLSX = await import('xlsx');
-        const workbook = XLSX.utils.book_new();
-        tables.forEach(({ name, rows }, i) => {
-            // Excel allows 31 characters, no []:*?/\ and no repeated names
-            const sheetName = `${i + 1} ${name.replace(/[[\]:*?/\\]/g, ' ')}`.slice(0, 31);
-            XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), sheetName);
-        });
-        XLSX.writeFile(workbook, `${title}.xlsx`);
+        const [XLSX, { toWorkbook }] = await Promise.all([import('@e965/xlsx'), import('../../utils/excel')]);
+        XLSX.writeFile(toWorkbook(XLSX, tables), `${title}.xlsx`);
+    };
+
+    const exportStory = async (story: Story, themeConfig: ThemeConfig) => {
+        setLoadingState({ isLoading: true, message: 'Making the PowerPoint file...' });
+        try {
+            const { toPowerPoint } = await import('../../utils/slides');
+            const file = await toPowerPoint(story, {
+                findWidget, calculate, theme: themeConfig,
+                drawPicture: async (widget, data, theme, width, height) => (await import('../../components/charts/EChartsComponent')).drawPicture(widget, data as any, theme, width, height),
+            });
+            download(file, 'application/vnd.openxmlformats-officedocument.presentationml.presentation', `${toFileName(story.title) || 'Story'}.pptx`);
+            notificationService.success('The PowerPoint file is ready.');
+        } catch (error) {
+            notificationService.error(`Export failed. ${(error as Error).message}`);
+        } finally {
+            setLoadingState({ isLoading: false, message: '' });
+        }
     };
 
     const exportWidgets = async (widgets: WidgetState[], format: 'PDF' | 'CSV' | 'XLSX') => {
         if (!activePage || widgets.length === 0) return;
-        const title = activePage.name.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Page';
+        const title = toFileName(activePage.name) || 'Page';
         const visible = widgets.filter(widget => widget.displayMode !== 'section' && widget.displayMode !== 'control');
         setLoadingState({ isLoading: true, message: `Exporting as ${format}...` });
         try {
@@ -114,5 +121,5 @@ export const useDashboardExport = (
         }
     };
 
-    return { exportWidgets };
+    return { exportWidgets, exportStory };
 };

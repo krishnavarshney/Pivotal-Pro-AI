@@ -94,6 +94,11 @@ export const findUnclearDate = (values: unknown[]): { example: string; reason: '
 
 const LOOSE_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T](\d{1,2}:\d{2}(?::\d{2})?))?$/;
 
+const NAMED_DATE = /^(\d{1,2}(st|nd|rd|th)?[ -])?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[ -](\d{1,2}(st|nd|rd|th)?,? )?\d{4}$/i;
+
+/** Stricter than reading a date: the browser would also find one in "Model 2023". */
+export const looksLikeDate = (value: unknown): value is string => typeof value === 'string' && [ISO_DATE, LOOSE_DATE, NAMED_DATE].some(pattern => pattern.test(value.trim()));
+
 /** Whether 03/04/2024 is the 3rd of April in this column. Null when the rows do not settle it. */
 export const isDayFirst = (values: unknown[]): boolean | null => {
     const dates = values.flatMap(value => (typeof value === 'string' && LOOSE_DATE.exec(value.trim())) || []) as string[];
@@ -126,6 +131,38 @@ export const toDateText = (value: unknown, dayFirst: boolean): string | null => 
     }
     const date = new Date(value as string | number);
     return isNaN(date.getTime()) ? null : formatDateKey(date);
+};
+
+const isRecord = (value: any): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
+
+/** Puts what is inside a record into columns of its own: `{ customer: { name } }` becomes `customer.name`. */
+export const flatten = (row: Row): Row => {
+    if (!Object.values(row).some(value => typeof value === 'object' && value !== null)) return row;
+    const flat: Row = {};
+    const add = (value: any, name: string) => {
+        if (isRecord(value)) for (const key in value) add(value[key], name ? `${name}.${key}` : key);
+        else flat[name] = Array.isArray(value) && !value.some(item => typeof item === 'object' && item !== null) ? value.join(', ') : value;
+    };
+    add(row, '');
+    return flat;
+};
+
+/** The records in a JSON answer and where they are. Some come as the list itself, others wrap it: `{ result: { items: [...] } }`. The longest list counts, because short ones mostly describe the columns. */
+export const findList = (body: unknown): { path: string[]; rows: Row[] } | null => {
+    let found: { path: string[]; rows: Row[] } | null = null;
+    const search = (value: any, path: string[]) => {
+        if (Array.isArray(value)) {
+            if (isRecord(value[0]) && value.length > (found?.rows.length ?? 0)) found = { path, rows: value.filter(isRecord) };
+        } else if (isRecord(value) && path.length < 5) Object.entries(value).forEach(([key, inner]) => search(inner, [...path, key]));
+    };
+    search(body, []);
+    return found;
+};
+
+/** The list at the place where an earlier page had it. */
+export const readList = (body: any, path: string[]): Row[] | null => {
+    const list = path.reduce((value, key) => value?.[key], body);
+    return Array.isArray(list) ? list.filter(isRecord) : null;
 };
 
 /**
@@ -231,7 +268,7 @@ const readCsv = (input: File | string, encoding?: string): Promise<Row[]> =>
     });
 
 const readExcel = async (file: File): Promise<Row[]> => {
-    const XLSX = await import('xlsx');
+    const XLSX = await import('@e965/xlsx');
     const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
     for (const name of workbook.SheetNames) {
         const rows = XLSX.utils.sheet_to_json<Row>(workbook.Sheets[name], { defval: null });
@@ -253,9 +290,9 @@ export const readFile = async (file: File): Promise<ImportedTable> => {
     }
     else if (extension === 'xlsx' || extension === 'xls') rows = await readExcel(file);
     else if (extension === 'json') {
-        const parsed = JSON.parse(await file.text());
-        if (!Array.isArray(parsed)) throw new Error('A JSON file must contain a list of records.');
-        rows = parsed;
+        const found = findList(JSON.parse(await file.text()));
+        if (!found) throw new Error('A JSON file must contain a list of records.');
+        rows = found.rows.map(flatten);
     } else throw new Error('This file type is not supported. Use CSV, TSV, Excel or JSON.');
 
     const table = toTable(rows);

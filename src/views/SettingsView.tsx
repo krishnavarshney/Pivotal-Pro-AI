@@ -4,7 +4,7 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { cn } from '../components/ui/utils';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { SettingsTab } from '../utils/types';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 
 import { AppearanceSettings } from './settings/AppearanceSettings';
 import { AiSettings } from './settings/AiSettings';

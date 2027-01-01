@@ -5,8 +5,9 @@ import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
 import { Popover } from '../ui/Popover';
 import { cn } from '../ui/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Sidebar, SidebarHeader, SidebarContent, SidebarCollapseButton, useSidebar, SidebarFooter } from '../ui/sidebar.tsx';
+import { FirstSteps } from './FirstSteps';
 import { PageMenuItem } from './SidebarPanels';
 import { DATA_VIEWS } from '../common/DataHeader';
 import { ThemeSwitcher } from './ThemeSwitcher';
@@ -95,7 +96,7 @@ const NavItem: FC<{ icon: ReactNode; label: string; isActive?: boolean; disabled
                 {isActive && (
                     <MotionDiv
                         layoutId="sidebar-active-indicator"
-                        className="absolute left-0 h-5 w-1 bg-primary rounded-r-full"
+                        className="absolute left-0 h-5 w-1 bg-[var(--highlight)] rounded-r-full"
                         initial={false}
                         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                     />
@@ -211,6 +212,7 @@ const SidebarInternalContent: FC = () => {
             </SidebarContent>
 
             <SidebarFooter className="p-4">
+                <FirstSteps />
                 <Button onClick={closing(openAddDataSourceModal)} aria-label="Add data" className="w-full">
                     <Plus /> {!isCollapsed && <span className="truncate">Add data</span>}
                 </Button>

@@ -1,7 +1,7 @@
 
 import React, { useContext, useId, useRef, createContext, FC, ReactNode } from 'react';
 import ReactDOM from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from './utils';
 import { useEscape, useFocusTrap } from '../../hooks/useLayer';

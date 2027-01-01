@@ -1,7 +1,10 @@
-import { FC } from 'react';
+import { FC, useMemo } from 'react';
 import { useDistinctValues } from '../../hooks/useDistinctValues';
+import { toGroupValue } from '../../utils/dataProcessing/aggregation';
+import { dayExtent } from '../../utils/days';
 import { conditionLabel } from '../../utils/describeFilter';
 import { FieldType, FilterCondition, FilterConfig, Pill } from '../../utils/types';
+import { RangeCalendar } from '../arc/RangeCalendar';
 import { MultiValueInput } from '../ui/MultiValueInput';
 import { inputClasses } from '../ui/utils';
 
@@ -22,6 +25,7 @@ export const FilterInput: FC<{ pill: Pill; config: FilterConfig; onChange: (conf
     // A filter made by a chart or by an earlier version keeps its condition
     const conditions = CONDITIONS[pill.type].includes(condition) ? CONDITIONS[pill.type] : [condition, ...CONDITIONS[pill.type]];
     const isDate = pill.type === FieldType.DATETIME;
+    const extent = useMemo(() => (isDate ? dayExtent(options.map(toGroupValue)) : null), [isDate, options]);
     const hasLimit = [BETWEEN, GREATER_THAN, LESS_THAN, GREATER_THAN_OR_EQUAL, LESS_THAN_OR_EQUAL].includes(condition);
 
     const limit = (index: number, label: string) => (
@@ -54,6 +58,9 @@ export const FilterInput: FC<{ pill: Pill; config: FilterConfig; onChange: (conf
                 </div>
             ) : hasLimit || pill.type === FieldType.MEASURE ? limit(0, 'Value') : (
                 <input type="text" aria-label="Value" value={values[0] ?? ''} onChange={e => setValues([e.target.value])} className={inputClasses} />
+            )}
+            {condition === BETWEEN && extent && (
+                <RangeCalendar extent={extent} value={values[0] || values[1] ? [values[0] ?? null, values[1] ?? null] : null} onChange={next => setValues(next ?? [])} />
             )}
             {condition === BETWEEN && <p className="text-xs text-muted-foreground">Leave one side empty for no limit there.</p>}
         </div>

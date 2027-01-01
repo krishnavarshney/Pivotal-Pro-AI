@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './src/App';
 import { DndProvider } from 'react-dnd';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig } from 'motion/react';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { DashboardProvider } from './src/contexts/DashboardProvider';
 import { SidebarProvider } from './src/components/ui/sidebar.tsx';

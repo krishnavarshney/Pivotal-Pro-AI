@@ -14,7 +14,7 @@ import { runPredictiveModel } from '../utils/dataProcessing/models';
 import { EChartsComponent } from '../components/charts/EChartsComponent';
 import Slider from 'rc-slider';
 import { formatValue } from '../utils/dataProcessing/formatting';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 const MotionDiv = motion.div;
 

@@ -1,13 +1,15 @@
-import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useMemo } from 'react';
+import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useDeferredValue, useMemo } from 'react';
 import _ from 'lodash';
 import { v4 as newId } from 'uuid';
-import { Check, ChevronRight, Filter, FilterX, Home, ZoomIn, ZoomOut } from 'lucide-react';
+import { Check, ChevronRight, Filter, FilterX, Home, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { AggregationType, ChartType, ContextMenuItem, FieldType, FilterCondition, Pill, ProcessedData, TableRow, WidgetState } from '../../utils/types';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { describeChart } from '../../utils/describeChart';
-import { formatPeriod } from '../../utils/dataProcessing/periods';
+import { ExplainRequest, findExplainable } from '../../utils/dataProcessing/explain';
+import { formatPeriod, previousPeriod } from '../../utils/dataProcessing/periods';
+import { showValues } from '../../utils/dataProcessing/calculations';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { Table, TableHeader, TableBody, TableRow as UITableRow, TableHead, TableCell } from '../ui/Table';
 import { WidgetSkeleton } from '../ui/WidgetSkeleton';
@@ -27,7 +29,7 @@ const CHARTS = {
 const DRAWN_BY_EVERY_LIBRARY = [ChartType.BAR, ChartType.LINE, ChartType.AREA, ChartType.PIE, ChartType.SCATTER, ChartType.BUBBLE, ChartType.RADAR];
 
 /** The parts of the widget that change its numbers. Moving a column or renaming the title must not recompute them. */
-const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings', 'kpiSettings'];
+const RESULT_KEYS = ['id', 'chartType', 'displayMode', 'shelves', 'sort', 'drillPath', 'subtotalSettings', 'tableSettings.pivotMeasureLayout', 'chartSettings', 'kpiSettings', 'goal'];
 
 const Message: FC<{ children: string }> = ({ children }) => (
     <div className="flex items-center justify-center h-full text-muted-foreground text-center text-sm p-4">{children}</div>
@@ -107,10 +109,10 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
     );
 }
 
-export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
+const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
     const {
         saveWidget, crossFilter, setCrossFilter, toggleRowCollapse, collapseAllRows, expandAllRows, globalFilters, controlFilters,
-        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage,
+        parameters, getWidgetDataset, datasets, isDataSourcesLoading, themeConfig, openContextMenu, chartLibrary, setWidgetPerformance, activePage, currentView, setExplainRequest, setFocusedWidgetId,
     } = useDashboard();
 
     // The page filter that a click on this widget set. It marks the clicked part here, and filters every other widget
@@ -151,11 +153,13 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
 
     const dimensions = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])];
     const drillDepth = widget.drillPath?.length || 0;
-    const canDrill = dimensions.length > drillDepth + 1;
+    // A slope and a calendar need their date, so opening a level must leave it
+    const drillable = widget.chartType === ChartType.CALENDAR ? [] : widget.chartType === ChartType.SLOPE ? dimensions.filter(p => p.type !== FieldType.DATETIME) : dimensions;
+    const canDrill = drillable.length > drillDepth + 1;
 
     /** The field and value behind a clicked bar, slice or point. */
     const readPoint = (index: number | null | undefined): { pill: Pill; value: any } | null => {
-        if (index == null || data.type !== 'chart') return null;
+        if (index == null || data.type !== 'chart' || index === data.restIndex) return null;
         const isScatter = widget.chartType === ChartType.SCATTER || widget.chartType === ChartType.BUBBLE;
         const pill = isScatter ? widget.shelves.category?.[0] : dimensions.find(p => p.name === data.axisField) ?? dimensions[drillDepth];
         const value = data.labels[index];
@@ -183,6 +187,13 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         toggleCrossFilter(pill && row.type === 'data' ? { pill, value: row.values[pill.name] } : null);
     });
 
+    /** Only on a page: in a story or a preview the window would open behind it. */
+    const explain = (request: Omit<ExplainRequest, 'widget'>) => {
+        setFocusedWidgetId(null);
+        setExplainRequest({ widget, ...request });
+    };
+    const canExplainHere = currentView === 'dashboard' && findExplainable(widget).length > 0;
+
     const handleChartClick = useStableCallback((index: number | null) => toggleCrossFilter(readPoint(index)));
 
     const handleChartContextMenu = useStableCallback((event: MouseEvent, index?: number) => {
@@ -191,6 +202,7 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         if (!point) return;
         const { pill, value } = point;
         const shown = data.type === 'chart' && data.hasDates ? formatPeriod(value) : value;
+        const before = data.type === 'chart' && data.hasDates ? previousPeriod(value) : null;
         const addFilter = (condition: FilterCondition) =>
             saveWidget({ ...widget, shelves: { ...widget.shelves, filters: [...(widget.shelves.filters || []), filterOn(pill, condition, value)] } });
         const items: ContextMenuItem[] = [
@@ -198,6 +210,8 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
                 label: 'Drill down', icon: <ZoomIn size={16} />, disabled: !canDrill,
                 onClick: () => saveWidget({ ...widget, drillPath: [...(widget.drillPath || []), { fieldName: pill.name, value }] }),
             },
+            ...(canExplainHere && before && data.type === 'chart' && data.labels.includes(before) ? [{ label: `Explain change from ${formatPeriod(before)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: pill.name, from: before, to: value }) }] : []),
+            ...(canExplainHere && data.type === 'chart' && data.periods ? [{ label: `Explain change from ${formatPeriod(data.periods.from)}`, icon: <TrendingUp size={16} />, onClick: () => explain({ dateField: data.periods!.field, from: data.periods!.from, to: data.periods!.to }) }] : []),
             { label: '---', onClick: () => {} },
             { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
             { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) },
@@ -229,29 +243,32 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
     const handleColumnOrder = useStableCallback((columnOrder: string[]) => saveWidget({ ...widget, columnOrder }));
     const handleToggleRow = useStableCallback(toggleRowCollapse);
 
+    // Values under their own key and name, so that drawing does not need to know about calculations
+    const shown = useMemo(() => showValues(widget), [widget]);
+
     const renderContent = () => {
         if (rows.length === 0 && isDataSourcesLoading) return <WidgetSkeleton />;
         switch (data.type) {
             case 'nodata': return <Message>{data.message}</Message>;
-            case 'kpi': return <KpiCard data={data} widget={widget} />;
+            case 'kpi': return <KpiCard data={data} widget={shown} onExplain={canExplainHere && data.trend ? () => explain({ dateField: data.dateField, from: data.trend!.previous.period, to: data.trend!.current.period }) : undefined} />;
             case 'heatmap': {
                 const { mode, colors } = chartSurface(themeConfig);
-                return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, themeConfig)[0]} card={colors?.panel ?? (mode === 'dark' ? '#1c2426' : '#ffffff')} />;
+                return <HeatmapComponent data={data} strongest={getPalette(widget.colorPalette, themeConfig)[0]} card={colors?.panel ?? (mode === 'dark' ? '#1a202c' : '#ffffff')} />;
             }
             case 'table': return (
                 <WidgetTable
-                    widget={widget} data={data} selected={ownFilter} collapsedRows={activePage?.collapsedRows || NO_ROWS}
+                    widget={shown} data={data} selected={ownFilter} collapsedRows={activePage?.collapsedRows || NO_ROWS}
                     onSort={handleSort} onColumnOrder={handleColumnOrder} onToggleRow={handleToggleRow}
                     onRowClick={handleRowClick} onHeaderContextMenu={handleHeaderContextMenu}
                 />
             );
             case 'chart':
             case 'sankey': {
-                const Chart = (DRAWN_BY_EVERY_LIBRARY.includes(widget.chartType) && CHARTS[chartLibrary]) || CHARTS.echarts;
+                const Chart = (DRAWN_BY_EVERY_LIBRARY.includes(widget.chartType) && !(data.type === 'chart' && data.goal !== undefined) && CHARTS[chartLibrary]) || CHARTS.echarts;
                 return (
                     <Suspense fallback={<WidgetSkeleton />}>
-                        <div role="figure" aria-label={describeChart(widget, data)} className="h-full w-full">
-                            <Chart widget={widget} data={data as any} selected={selected} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
+                        <div role="figure" aria-label={describeChart(shown, data)} className="h-full w-full">
+                            <Chart widget={shown} data={data as any} selected={selected} onElementClick={handleChartClick} onElementContextMenu={handleChartContextMenu} />
                         </div>
                     </Suspense>
                 );
@@ -264,9 +281,20 @@ export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
         <div className="h-full w-full flex flex-col relative">
             <DrilldownBreadcrumb widget={widget} onDrillUp={level => saveWidget({ ...widget, drillPath: widget.drillPath?.slice(0, level + 1) })} />
             <div className="flex-grow min-h-0">{renderContent()}</div>
+            {'notes' in data && data.notes?.map(note => <p key={note} className="px-4 pb-1 text-xs text-muted-foreground">{note}</p>)}
             {data.type === 'chart' && data.sampledFrom && (
                 <p className="px-4 pb-1 text-xs text-muted-foreground text-right">Showing a sample of {data.sampledFrom.toLocaleString()} points</p>
             )}
         </div>
     );
+};
+
+/** With more rows than this, all charts of a page together take long enough to notice. */
+const MANY_ROWS = 100_000;
+
+export const DataProcessor: FC<{ widget: WidgetState }> = ({ widget }) => {
+    const { getWidgetDataset } = useDashboard();
+    // The first drawing is then deferred, so the page shows at once and answers between two charts
+    const isReady = useDeferredValue(true, getWidgetDataset(widget).rows.length <= MANY_ROWS);
+    return isReady ? <CalculatedWidget widget={widget} /> : <WidgetSkeleton />;
 };

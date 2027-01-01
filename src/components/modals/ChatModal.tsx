@@ -8,7 +8,7 @@ import { textareaClasses } from '../ui/utils';
 import { ChatBubble } from '../ui/ChatBubble';
 // FIX: Changed 'PaperPlaneTilt' import from 'lucide-react' to 'phosphor-react'.
 import { Send as PaperPlaneTilt, Sparkle, Trash2, X, Brain } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { WidgetState, AiChatMessage } from '../../utils/types';
 
 export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {

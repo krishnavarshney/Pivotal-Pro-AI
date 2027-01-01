@@ -1,9 +1,9 @@
 import { v4 as newId } from 'uuid';
 import React, { useState, useEffect, useRef } from 'react';
 import _ from 'lodash';
-import { Settings, Paintbrush, Sliders, Columns, List, Hash, Filter, Check, Type } from 'lucide-react';
+import { Settings, Paintbrush, Sliders, Columns, List, Hash, Filter, Check, Copy, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
-import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings } from '../../../utils/types';
+import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings, Calculation } from '../../../utils/types';
 import { inputClasses, labelClasses, segmentClasses } from '../../ui/utils';
 import { ChartTypeSelector } from '../../ui/ChartTypeSelector';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
@@ -11,8 +11,11 @@ import { Shelf } from '../../ui/Shelf';
 import { HelpIcon } from '../../ui/HelpIcon';
 import { ColorPicker } from '../../ui/ColorPicker';
 import { COLOR_PALETTES, paletteLabel } from '../../../utils/constants';
+import { CALCULATIONS, canCalculate, canRun } from '../../../utils/dataProcessing/calculations';
+import { ColourRules } from './ColourRules';
+import { canHaveGoal, GoalSettings } from './GoalSettings';
 import { EditorTabButton } from './EditorTabButton';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { switchChartType } from '../../../utils/chartShelves';
 import { generateTitle } from '../../../utils/dataProcessing/widgetProcessor';
 import Slider from 'rc-slider';
@@ -22,7 +25,7 @@ import { Label } from '../../ui/Label';
 // FIX: Add aliasing for motion component to fix TypeScript errors.
 const MotionDiv = motion.div as any;
 
-const DATE_GRAINS: DateGrain[] = ['year', 'quarter', 'month', 'day', 'hour'];
+const DATE_GRAINS: DateGrain[] = ['year', 'quarter', 'month', 'week', 'day', 'hour'];
 
 const SectionSettingsPanel: React.FC = () => {
     const { editingWidgetState, updateEditingWidget } = useDashboard();
@@ -300,14 +303,33 @@ export const ConfigurationPanel: React.FC = () => {
     
     const handlePillContextMenu = (e: React.MouseEvent, shelfId: 'values' | 'values2' | 'bubbleSize', pill: Pill, index: number) => {
         e.preventDefault();
+        const tick = (isChosen: boolean) => (isChosen ? <Check size={16} /> : <div className="w-4" />);
         const items: ContextMenuItem[] = [
             ...Object.values(AggregationType).map(agg => ({
                 label: agg,
-                icon: pill.aggregation === agg ? <Check /> : <div className="w-4" />,
-                onClick: () => handlePillUpdate(shelfId, index, { aggregation: agg }),
+                icon: tick(pill.aggregation === agg),
+                // A running total of averages means nothing
+                onClick: () => handlePillUpdate(shelfId, index, { aggregation: agg, ...(pill.calculation === 'runningTotal' && !canRun(agg) && { calculation: undefined }) }),
             })),
-            { label: '---', onClick: () => {} },
-            { label: 'Format...', icon: <Type />, onClick: () => {
+            ...(shelfId !== 'bubbleSize' && canCalculate(localWidget) ? [
+                { label: '---', onClick: () => {} },
+                ...(Object.entries(CALCULATIONS) as [Calculation, (typeof CALCULATIONS)[Calculation]][]).map(([calculation, { menu }]) => ({
+                    label: menu,
+                    icon: tick(pill.calculation === calculation),
+                    disabled: calculation === 'runningTotal' && !canRun(pill.aggregation),
+                    onClick: () => handlePillUpdate(shelfId, index, { calculation: pill.calculation === calculation ? undefined : calculation }),
+                })),
+                { label: '---', onClick: () => {} },
+                {
+                    label: 'Duplicate', icon: <Copy size={16} />,
+                    onClick: () => handleUpdate(w => {
+                        const shelf = [...(w.shelves[shelfId] || [])];
+                        shelf.splice(index + 1, 0, { ...pill, id: newId() });
+                        return { ...w, shelves: { ...w.shelves, [shelfId]: shelf } };
+                    }),
+                },
+            ] : [{ label: '---', onClick: () => {} }]),
+            { label: 'Format...', icon: <Type size={16} />, onClick: () => {
                 openValueFormatModal(pill, (newFormatting) => {
                     handlePillUpdate(shelfId, index, { formatting: newFormatting });
                 });
@@ -384,7 +406,7 @@ export const ConfigurationPanel: React.FC = () => {
                                         onRemovePill={(index) => handleRemovePill(shelf.id as keyof WidgetState['shelves'], index)}
                                         onUpdatePill={(index, update) => handlePillUpdate(shelf.id as keyof WidgetState['shelves'], index, update)}
                                         onMovePill={(dragIndex, hoverIndex, sourceShelf) => handleMovePill(dragIndex, hoverIndex, sourceShelf as keyof WidgetState['shelves'], shelf.id as keyof WidgetState['shelves'])}
-                                        onPillClick={(pill, index) => handlePillClick(shelf.id as keyof WidgetState['shelves'], pill, index)}
+                                        onPillClick={(pill, index, e) => ['values', 'values2', 'bubbleSize'].includes(shelf.id) ? handlePillContextMenu(e, shelf.id as 'values', pill, index) : handlePillClick(shelf.id as keyof WidgetState['shelves'], pill, index)}
                                         onPillContextMenu={(e, pill, index) => {
                                             if (['values', 'values2', 'bubbleSize'].includes(shelf.id)) {
                                                 handlePillContextMenu(e, shelf.id as 'values' | 'values2' | 'bubbleSize', pill, index);
@@ -392,7 +414,7 @@ export const ConfigurationPanel: React.FC = () => {
                                         }}
                                         canDrop={shelf.canDrop}
                                     />
-                                        {(shelf.id === 'rows' || shelf.id === 'columns') && !isBubbleOrScatter && (localWidget.shelves[shelf.id] || []).map((pill, index) => pill.type === FieldType.DATETIME && (
+                                        {(shelf.id === 'rows' || shelf.id === 'columns') && !isBubbleOrScatter && (localWidget.shelves[shelf.id] || []).map((pill, index) => pill.type === FieldType.DATETIME && localWidget.chartType !== ChartType.CALENDAR && (
                                             <label key={pill.id} className="mt-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
                                                 <span className="truncate">Group {pill.simpleName} by</span>
                                                 <select
@@ -489,6 +511,7 @@ export const ConfigurationPanel: React.FC = () => {
                                                 </select>
                                             </div>
                                          </div>
+                                        <ColourRules widget={localWidget} onChange={colourRules => handleUpdate({ colourRules })} />
                                     </>
                                 )}
                             </div>
@@ -518,6 +541,8 @@ export const ConfigurationPanel: React.FC = () => {
                                         </label>
                                     </>
                                 )}
+
+                                {canHaveGoal(localWidget) && <GoalSettings widget={localWidget} onChange={goal => handleUpdate({ goal })} />}
 
                                 { [ChartType.BAR, ChartType.LINE, ChartType.AREA].includes(localWidget.chartType) && (
                                     <>

@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef, useContext, useCallback, ReactNode, FC } from 'react';
 import _ from 'lodash';
+import { applyTransformsToData, applyTransformsToFields } from '../utils/dataProcessing/transformations';
+import { findNews } from '../utils/whatIsNew';
+import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import { planUpdate } from '../utils/updateData';
+import { toTable } from '../utils/importData';
+import { refreshApiRows } from '../services/dataSourceService';
 import { v4 as newId } from 'uuid';
 import { 
     WidgetState, Story, StoryPage, CrossFilterState, Template, Bookmark, Workspace,
@@ -208,6 +214,34 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
     const addDataSourceFromFile = async (file: File) => showSummary(await dataContext.addDataSourceFromFile(file));
 
+    const [lastUpdate, setLastUpdate] = useState<DashboardContextProps['lastUpdate']>(null);
+    const updateDataSource: DashboardContextProps['updateDataSource'] = async (id, table, { isQuiet = false } = {}) => {
+        const source = dataContext.dataSources.get(id)!;
+        const before = dataContext.transformedSources.get(id)!;
+        await dataContext.replaceRows(source, table);
+        const steps = source.transformations || [];
+        const news = findNews(before, {
+            ...source, fields: applyTransformsToFields({ ...source, fields: table.fields }, steps), data: applyTransformsToData(table.rows, steps, dataContext.parameters),
+        });
+        setLastUpdate({ sourceId: id, news, previous: { rows: source.data, fields: source.fields } });
+        if (!isQuiet) {
+            setView('summary', { sourceId: id });
+            notificationService.success(`${source.name} is updated.`);
+        } else if (news.length > 0 || table.rows.length !== source.data.length) {
+            notificationService.success(`${source.name} is updated.`, { action: { label: 'See what is new', onClick: () => setView('summary', { sourceId: id }) } });
+        }
+    };
+    const undoUpdate = async () => {
+        if (!lastUpdate) return;
+        try {
+            await dataContext.replaceRows(dataContext.dataSources.get(lastUpdate.sourceId)!, lastUpdate.previous);
+            setLastUpdate(null);
+            notificationService.success('The rows from before the update are back.');
+        } catch (error) {
+            notificationService.error(`The update could not be undone. ${(error as Error).message}`);
+        }
+    };
+
     const handleImportDashboard = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
@@ -226,12 +260,42 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         selectedWidgetIds, saveWidget, removeWidget, duplicateWidget, toggleWidgetSelection, deselectAllWidgets, deleteSelectedWidgets, duplicateSelectedWidgets
     } = useDashboardWidgets(activePageId, updatePage, modalManager, dashboardMode);
 
-    const { exportWidgets } = useDashboardExport(activePage, globalFilters, crossFilter, controlFilters, dataContext, setLoadingState);
+    const { exportWidgets, exportStory: exportStoryFile } = useDashboardExport(
+        activePage, globalFilters, crossFilter, controlFilters, dataContext,
+        id => workspaces.flatMap(workspace => workspace.pages || []).flatMap(page => page.widgets || []).find(widget => widget.id === id), setLoadingState,
+    );
 
     const fieldChanges = useFieldChanges({
         dataContext, state, activeWorkspaceId, rewriteHistory, setCrossFilter, setControlFilters, setPredictiveModels, setInsights,
         openConfirmationModal: modalManager.openConfirmationModal,
     });
+    /** Fetches a connected address again. The same rules as for a newer file, and it asks before anything goes missing. */
+    const refreshApiDataSource: DashboardContextProps['refreshApiDataSource'] = async (source, { isQuiet = false, onProgress } = {}) => {
+        const fail = (error: unknown) => notificationService.error(`"${source.name}" could not be refreshed. ${(error as Error).message}${source.data.length > 0 ? ' The rows from before are still there.' : ''}`);
+        try {
+            const { rows, warning } = await refreshApiRows(source, onProgress);
+            const plan = planUpdate(source, toTable(rows), 'replace');
+            if (plan.problem) throw new Error(plan.problem.replace('this file', 'the answer'));
+            const save = async () => {
+                await updateDataSource(source.id, plan.table, { isQuiet });
+                const remarks = [warning, ...plan.notes].filter(Boolean).join(' ');
+                if (remarks) notificationService.show({ message: `Please check ${source.name}.`, description: remarks, type: 'warning' });
+            };
+            const [before, after] = [source.data.length, plan.table.rows.length];
+            const losses = [
+                plan.missing.length > 0 && `Not in the answer any more: ${plan.missing.join(', ')}. ${fieldChanges.describeLossWithFields(source.id, plan.table.fields)}`.trim(),
+                after < before / 2 && `Only ${after.toLocaleString()} rows came back, before there were ${before.toLocaleString()}.`,
+            ].filter(Boolean);
+            const ask = () => modalManager.openConfirmationModal({ title: `Refresh ${source.name}?`, message: losses.join(' '), confirmLabel: 'Refresh', onConfirm: () => void save().catch(fail) });
+            if (losses.length === 0) await save();
+            else if (isQuiet) notificationService.warning(`${source.name} has changed and was not refreshed.`, { description: losses.join(' '), action: { label: 'Decide', onClick: ask } });
+            else ask();
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    useAutoRefresh(dataContext.dataSources, dataContext.isDataSourcesLoading || Boolean(editingStory), source => refreshApiDataSource(source, { isQuiet: true }));
 
     const createStory = async (draft: Partial<Story>) => {
         if (!activeWorkspaceId) return;
@@ -359,6 +423,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     const handleExportDashboard = () => exportWidgets(widgets, 'PDF');
+    const exportStory = (story: Story) => exportStoryFile(story, themeConfig);
     const exportWidget = (widget: WidgetState, format: 'CSV' | 'XLSX') => exportWidgets([widget], format);
     const exportSelectedWidgets = async (format: 'PDF' | 'CSV' | 'XLSX') => {
         await exportWidgets(widgets.filter(w => selectedWidgetIds.includes(w.id)), format);
@@ -550,6 +615,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         ...dataContext,
         ...fieldChanges,
         addDataSourceFromFile,
+        lastUpdate, refreshApiDataSource, updateDataSource, undoUpdate,
         loadSampleData: async key => showSummary(await dataContext.loadSampleData(key)),
         createDataSourceFromConnection: async config => {
             const sourceId = await dataContext.createDataSourceFromConnection(config);
@@ -593,7 +659,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         handleWidgetAddToStory: widgetId => modalManager.setAddToStoryModalState({isOpen: true, widgetId}),
         createStoryFromWidget,
         addWidgetToStory,
-        handleExportDashboard, exportWidget, clearApplicationState,
+        handleExportDashboard, exportWidget, exportStory, clearApplicationState,
         activeComment, commentDraft, openComment, closeComment: () => closeComment(),
         addComment,
         updateComment,

@@ -4,7 +4,7 @@ import { AdvancedAnalysisResult } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { FormattedInsight } from '../ui/FormattedInsight';
 import { Sparkle, AlertCircle, Users, Aperture, TrendingUp, Info } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 
 const getDetailIcon = (heading: string): ReactNode => {
@@ -16,7 +16,7 @@ const getDetailIcon = (heading: string): ReactNode => {
         return <Users size={24} className="text-sky-500" />;
     }
     if (lowerHeading.includes('cluster') || lowerHeading.includes('group')) {
-        return <Aperture size={24} className="text-teal-500" />;
+        return <Aperture size={24} className="text-primary" />;
     }
     if (lowerHeading.includes('trend') || lowerHeading.includes('growth') || lowerHeading.includes('increase')) {
         return <TrendingUp size={24} className="text-green-500" />;

@@ -6,7 +6,7 @@ import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from 
 import { Button } from '../ui/Button';
 import { inputClasses } from '../ui/utils';
 import { SlidersHorizontal, List, ChevronDown as CaretDown, Hash, Type as TextT, PanelTop as Tabs, ArrowLeft, Layout as LayoutIcon } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 const ControlCard: FC<{ icon: ReactNode; title: string; description: string; onClick: () => void; disabled?: boolean; }> = ({ icon, title, description, onClick, disabled = false }) => (
     <button onClick={onClick} disabled={disabled} className="w-full p-4 flex items-center gap-4 bg-secondary rounded-xl text-left hover:bg-accent border border-border hover:border-primary/50 transition-all disabled:opacity-50 disabled:pointer-events-none">
@@ -53,7 +53,8 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             title: field ? `Filter by ${field.simpleName}` : (parameter ? `Control: ${parameter.name}` : 'New control'),
             controlSettings: { display },
         };
-        saveWidget(newWidget);
+        // One button or one row of bars needs less than the height of a chart
+        saveWidget(newWidget, display === 'datepicker' ? { h: 4 } : display === 'range' ? { h: 6 } : undefined);
         handleClose();
     };
 
@@ -93,7 +94,7 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
             <ControlCard 
                 icon={<Hash size={24} />} 
                 title="Filter by number" 
-                description="Create a range slider for a numeric field."
+                description="Pick a range on a slider that shows where the values are."
                 onClick={() => { setControlType('measure'); setStep('field'); }}
                 disabled={!hasMeasures}
             />
