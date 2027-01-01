@@ -25,6 +25,15 @@ describe('buildOption', () => {
         expect(html).not.toMatch(/<img|<b>1/);
     });
 
+    it('keeps the colour of a name when a filter takes the others away', () => {
+        const theme: any = { name: 'pivotal-pro', mode: 'light' };
+        const places = new Map<string, number>();
+        const area: any = { chartType: ChartType.AREA, displayMode: 'chart', shelves: { rows: [{}], columns: [{}], values: [{}] } };
+        const show = (...names: string[]) => (buildOption(area, { type: 'chart', labels: ['a'], datasets: names.map(label => ({ label, data: [1] })) } as any, theme, { places }) as any).series.map((one: any) => one.itemStyle.color);
+        const [, , south] = show('East', 'North', 'South');
+        expect(show('South')).toEqual([south]);
+    });
+
     it('puts notes above their bars and gives a bar its own colour', () => {
         const widget: any = {
             chartType: ChartType.BAR, displayMode: 'chart', isStacked: true, shelves: { columns: [], rows: [], values: [{}] },
