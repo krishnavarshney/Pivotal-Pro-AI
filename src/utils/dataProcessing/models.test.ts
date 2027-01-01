@@ -41,6 +41,17 @@ describe('runPredictiveModel', () => {
         expect(next.predicted).toBeCloseTo(2500, 0);
     });
 
+    it('keeps the first day of a month in its month, also west of London', () => {
+        const zone = process.env.TZ;
+        process.env.TZ = 'America/New_York';
+        const months = Array.from({ length: 12 }, (_v, i) => ({ date: `2025-${String(i + 1).padStart(2, '0')}-01`, sales: 100 + i }));
+        const { forecast } = runPredictiveModel(PredictiveModelType.TIME_SERIES_FORECASTING, field('sales', FieldType.MEASURE), [field('date', FieldType.DATETIME)], months);
+        if (zone === undefined) delete process.env.TZ;
+        else process.env.TZ = zone;
+        expect(forecast![0]).toMatchObject({ label: '2025-01', actual: 100 });
+        expect(forecast!.find(p => p.actual === null)!.label).toBe('2026-01');
+    });
+
     it('refuses too little data', () => {
         expect(() => runPredictiveModel(PredictiveModelType.LINEAR_REGRESSION, field('sales', FieldType.MEASURE), [field('ads', FieldType.MEASURE)], rows.slice(0, 5))).toThrow('too few');
     });

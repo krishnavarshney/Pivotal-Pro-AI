@@ -1317,3 +1317,35 @@ test('pointing at a field in the editor shows what is in it, and the card goes a
     await expect(page.getByText('No empty cells')).toHaveCount(0);
     expect(problems).toEqual([]);
 });
+
+test('Predict answers a question from the data at once, and keeps the answer that is saved', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try it without an account' }).click();
+    await expect(page.getByText('Start with some data')).toBeVisible();
+    const lines = Array.from({ length: 60 }, (_v, i) => `2024-${String((i % 12) + 1).padStart(2, '0')}-10,${i % 2 ? 'Lamp' : 'Desk'},${i % 7},${100 + (i % 12) * 20 + (i % 7) * 3}`);
+    await upload(page, csv('sales.csv', `Date,Product,Visits,Sales\n${lines.join('\n')}\n`));
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    await open(page, 'Predict');
+
+    // A question, a field and an answer are there before anything is clicked
+    const main = page.getByRole('main');
+    await expect(page.getByRole('radio', { name: 'What comes next?' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Which of two outcomes?' })).toBeEnabled();
+    await expect(page.getByLabel('Which number?')).toHaveValue(/Sales$/);
+    await expect(main.getByRole('heading', { name: /Sales is likely to be about .* in Jan 2025/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Save answer' }).click();
+    await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
+
+    await page.getByRole('radio', { name: 'What explains a number?' }).check();
+    await expect(main.getByRole('heading', { name: /An estimate of Sales from these fields is usually off by/ })).toBeVisible();
+    for (const field of ['Product', 'Visits']) await page.getByLabel(field, { exact: true }).first().uncheck();
+    await expect(page.getByText('Tick at least one field')).toBeVisible();
+
+    // A saved answer opens next to the question, and closes again
+    await page.getByRole('complementary', { name: 'Saved answers' }).getByRole('button', { name: /Sales/ }).click();
+    await expect(main.getByRole('heading', { name: /in Jan 2025/ })).toBeVisible();
+    await page.getByText('How this was worked out').click();
+    await expect(page.getByText('Time series forecast', { exact: true }).last()).toBeVisible();
+    await page.getByRole('button', { name: 'Close saved answer' }).click();
+    await expect(page.getByText('Tick at least one field')).toBeVisible();
+});

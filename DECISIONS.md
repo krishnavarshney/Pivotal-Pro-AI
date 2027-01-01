@@ -120,3 +120,5 @@
 **The four Data tabs are one bar that stays.** Each screen used to draw its own, so the focus was lost on every click and the line could not move. Now the bar lives in `MainView`, and a screen hands over its buttons with `DataTools`. The source is picked with the same button in the same place on Clean and Browse. The numbers on the tabs count sources, cleaning steps and joins.
 
 **A card about a field opens beside the list, after a pause.** Over the list it hid the names somebody was reading. On a touch screen it does not open, because a tap ticks the field. A popup that fails says so and can be closed: one error in a card once took the whole app down.
+
+**Predict answers at once, and keeps only what you save.** The screen used to ask for a model first and stay empty until a run, and every run was saved for good. Now it starts with a plain question and fields taken from the data, and the answer follows each change. The sentence on top says how far off it usually is next to guessing the average. Method names and the formula are under "How this was worked out". The stored model types keep their old names, because saved answers hold them.

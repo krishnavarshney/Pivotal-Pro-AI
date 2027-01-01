@@ -856,6 +856,8 @@ export interface ModelSummary {
     modelType: PredictiveModelType;
     aiSummary: string;
     formula: string; // e.g., "12.34 + 5.67 * [Ad Spend] - 2.1 * [Discount]"
+    /** The two values it tells apart. Its coefficients count toward the second. Models saved earlier do not have it. */
+    outcomes?: [string, string];
 }
 
 export interface PredictiveModelResult {
