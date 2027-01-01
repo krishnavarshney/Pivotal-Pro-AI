@@ -1,38 +1,59 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
+import { replaceNames } from './dataProcessing/fieldChanges';
+import { findFields } from './sharedPage';
 import { ChartType, DashboardPage, Field, FieldType, Pill, Template, WidgetState } from './types';
 
 const PLACEHOLDER = /^\{\{(.+)\}\}$/;
 
-const mapPills = (widget: WidgetState, change: (pill: Pill) => Pill | null): WidgetState => ({
+const mapPills = (widget: WidgetState, change: (pill: Pill) => Pill): WidgetState => ({
     ...widget,
-    shelves: _.mapValues(widget.shelves, pills => (pills || []).map(change).filter(pill => pill !== null)) as WidgetState['shelves'],
+    shelves: _.mapValues(widget.shelves, pills => (pills || []).map(change)) as WidgetState['shelves'],
 });
 
-/** Puts the user's own fields where the template has placeholders such as `{{sales}}`. A widget that needs a field they do not have is left out. */
-export const fillTemplate = (page: Partial<DashboardPage>, mappings: Map<string, string>, fields: Field[]): Partial<DashboardPage> => ({
-    ...page,
-    widgets: (page.widgets || []).flatMap(widget => {
-        let isComplete = true;
-        const filled = mapPills(widget, pill => {
-            const id = PLACEHOLDER.exec(pill.name)?.[1];
-            if (!id) return pill;
-            const field = fields.find(f => f.name === mappings.get(id));
-            if (!field) isComplete = false;
-            return field ? { ...pill, name: field.name, simpleName: field.simpleName, type: field.type } : null;
-        });
-        const sort = widget.sort?.map(s => ({ ...s, fieldName: mappings.get(PLACEHOLDER.exec(s.fieldName)?.[1] ?? '') ?? s.fieldName }));
-        return isComplete ? [{ ...filled, ...(sort && { sort }) }] : [];
-    }),
-});
+/** Puts the user's own fields where the template has placeholders such as `{{sales}}`. A widget that needs a field they do not have is left out, and so is a filter. */
+export const fillTemplate = (page: Partial<DashboardPage>, mappings: Map<string, string>, fields: Field[]): Partial<DashboardPage> => {
+    const byName = new Map(fields.map(field => [field.name, field]));
+    const found = Array.from(mappings).filter(([, name]) => byName.has(name));
+    // Fields are also named in goals, colour rules, sorting and the like
+    const filled: Partial<DashboardPage> = replaceNames(page, new Map(found.map(([id, name]) => [`{{${id}}}`, name])), new WeakMap());
+    const isMissing = (name?: string) => PLACEHOLDER.test(name ?? '');
+    const fill = (pill: Pill): Pill => {
+        const field = byName.get(pill.name);
+        return field ? { ...pill, name: field.name, simpleName: field.simpleName, type: field.type } : pill;
+    };
+    const fillAll = (pills: Pill[] = []) => pills.filter(pill => !isMissing(pill.name)).map(fill);
+    return {
+        ...filled,
+        ...(filled.globalFilters && { globalFilters: fillAll(filled.globalFilters) }),
+        ...(filled.bookmarks && { bookmarks: filled.bookmarks.map(({ crossFilter, controlFilters, ...view }) => ({
+            ...view, globalFilters: fillAll(view.globalFilters),
+            crossFilter: crossFilter && !isMissing(crossFilter.filter.name) ? { ...crossFilter, filter: fill(crossFilter.filter) } : null,
+            controlFilters: _.mapValues(_.omitBy(controlFilters, pill => isMissing(pill.name)), fill),
+        })) }),
+        widgets: (filled.widgets || []).filter(widget => !isMissing(widget.targetId) && Object.values(widget.shelves).every(pills => (pills || []).every(pill => !isMissing(pill.name)))).map(widget => ({
+            ...mapPills(widget, fill),
+            ...(widget.sort && { sort: widget.sort.filter(({ fieldName }) => !isMissing(fieldName)) }),
+            ...(isMissing(widget.kpiSettings?.dateField) && { kpiSettings: _.omit(widget.kpiSettings, 'dateField') }),
+        })),
+    };
+};
 
-/** The reverse: turns the fields of a finished page into placeholders, so it works with other data. */
-export const extractTemplate = (page: DashboardPage): Pick<Template, 'page' | 'requiredFields'> => {
+/** The reverse: turns the fields of a finished page into placeholders, so it works with other data. `fields` are all there are, for those a page names outside its charts. */
+export const extractTemplate = ({ name, widgets, layouts, globalFilters, bookmarks }: Pick<DashboardPage, 'name' | 'widgets' | 'layouts'> & Partial<DashboardPage>, fields: Field[] = []): Pick<Template, 'page' | 'requiredFields'> => {
     const required = new Map<string, Template['requiredFields'][number]>();
-    const widgets = page.widgets.map(widget => mapPills(widget, pill => {
-        required.set(pill.name, { id: pill.name, displayName: pill.simpleName, description: `Used in "${widget.title}".`, required: true, type: pill.type });
-        return { ...pill, name: `{{${pill.name}}}` };
-    }));
-    return { page: { name: page.name, widgets, layouts: page.layouts }, requiredFields: Array.from(required.values()) };
+    const add = (pill: Pill, description: string) => {
+        if (!required.has(pill.name)) required.set(pill.name, { id: pill.name, displayName: pill.simpleName, description, required: true, type: pill.type });
+    };
+    for (const widget of widgets) Object.values(widget.shelves || {}).forEach(pills => pills?.forEach(pill => add(pill, `Used in "${widget.title}".`)));
+    globalFilters?.forEach(pill => add(pill, 'Filters the page.'));
+    bookmarks?.forEach(view => [...view.globalFilters, ...(view.crossFilter ? [view.crossFilter.filter] : []), ...Object.values(view.controlFilters ?? {})].forEach(pill => add(pill, `Used in the view "${view.name}".`)));
+    const known = new Map(fields.map(field => [field.name, field]));
+    for (const id of findFields(widgets, new Set(known.keys()))) {
+        const { simpleName, type } = known.get(id)!;
+        if (!required.has(id)) required.set(id, { id, displayName: simpleName, description: 'Used in a filter, a goal or a colour rule.', required: true, type });
+    }
+    const page = { name, widgets, layouts, ...(globalFilters?.length && { globalFilters }), ...(bookmarks?.length && { bookmarks }) };
+    return { page: replaceNames(page, new Map(Array.from(required.keys(), id => [id, `{{${id}}}`])), new WeakMap()), requiredFields: Array.from(required.values()) };
 };
 
 const words = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) || [];

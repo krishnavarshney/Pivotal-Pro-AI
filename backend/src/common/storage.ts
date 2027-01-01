@@ -39,6 +39,7 @@ export async function measureParts(
           + pg_column_size("widgetsData") + pg_column_size("globalFilters") FROM p
         UNION ALL SELECT 'pages', ${ROW_BYTES}::int + pg_column_size(x.layouts) + pg_column_size(x.configuration)
           + pg_column_size(x."widgetsData") FROM "Widget" x JOIN p ON x."pageId" = p.id
+        UNION ALL SELECT 'pages', ${ROW_BYTES}::int + x."byteSize" FROM "PageShare" x JOIN p ON x."pageId" = p.id
         UNION ALL SELECT 'stories', ${ROW_BYTES}::int + pg_column_size(x.pages) + COALESCE(pg_column_size(x.description), 0)
           FROM "Story" x JOIN w ON x."workspaceId" = w.id
         UNION ALL SELECT 'data', ${ROW_BYTES}::int + pg_column_size("fieldsSchema")

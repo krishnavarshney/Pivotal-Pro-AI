@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { RIDGE_POINTS, spread, toSquares } from '../../utils/dataProcessing/shapes';
 import { mix } from '../../utils/theme';

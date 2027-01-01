@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import _ from 'lodash';
-import { Search as MagnifyingGlass, List as ListBullets } from 'lucide-react';
+import * as _ from 'lodash-es';
+import { List as ListBullets } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Template } from '../utils/types';
 import { ViewHeader } from '../components/common/ViewHeader';
-import { inputClasses, cn } from '../components/ui/utils';
+import { EmptyState } from '../components/arc/EmptyState';
+import { SearchField } from '../components/arc/SearchField';
 import { Button } from '../components/ui/Button';
 import { DASHBOARD_TEMPLATES } from '../utils/constants';
 import { countFit } from '../utils/templates';
@@ -76,10 +77,7 @@ export const TemplateLibraryView: React.FC = () => {
         <div className="h-full flex flex-col bg-background">
             <ViewHeader icon={<ListBullets size={24} />} title="New page" showBackToDashboard={true}>
                 {allTemplates.length >= 8 && (
-                    <div className="relative w-full max-w-xs">
-                        <MagnifyingGlass size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/>
-                        <input type="search" aria-label="Search templates" placeholder="Search templates" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={cn(inputClasses, 'pl-9 h-10')} />
-                    </div>
+                    <SearchField className="w-full max-w-xs" placeholder="Search templates" value={searchTerm} onChange={setSearchTerm} />
                 )}
             </ViewHeader>
             <div className="flex-grow min-h-0 overflow-y-auto p-4 sm:p-6">
@@ -90,7 +88,7 @@ export const TemplateLibraryView: React.FC = () => {
                         ))}
                     </div>
                 ) : (
-                    <p className="text-center text-muted-foreground py-12">No templates match "{searchTerm}".</p>
+                    <EmptyState title={`No templates match "${searchTerm}"`} action={<Button variant="outline" onClick={() => setSearchTerm('')}>Clear the search</Button>} />
                 )}
             </div>
         </div>

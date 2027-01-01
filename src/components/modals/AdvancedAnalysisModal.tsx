@@ -1,6 +1,7 @@
 
 import { FC, ReactNode } from 'react';
 import { AdvancedAnalysisResult } from '../../utils/types';
+import { TextShimmer } from '../arc/TextShimmer';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { FormattedInsight } from '../ui/FormattedInsight';
 import { Sparkle, AlertCircle, Users, Aperture, TrendingUp, Info } from 'lucide-react';
@@ -39,8 +40,7 @@ export const AdvancedAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; r
                          <DialogTitle>{title || "Loading..."}</DialogTitle>
                     </DialogHeader>
                     <div className="flex flex-col items-center gap-4">
-                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
-                        <p className="text-lg font-medium text-foreground">{title || "Analyzing data..."}</p>
+                        <TextShimmer className="text-lg">{title || 'Analyzing data...'}</TextShimmer>
                         <p className="text-sm text-muted-foreground text-center px-8">
                             Based on the dataset size, this might take a few seconds.
                         </p>

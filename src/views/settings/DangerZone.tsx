@@ -22,6 +22,14 @@ export const DangerZone: FC = () => {
         }
     };
 
+    if (user?.kind === 'guest') {
+        return (
+            <Section title="Delete the trial" description="Removes every page and all data of the trial from this browser, right away. There is no other copy.">
+                <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>{isDeleting ? 'Deleting...' : 'Delete the trial'}</Button>
+            </Section>
+        );
+    }
+
     return (
         <div className="space-y-6">
             <Section title="Delete my data" description="Removes every page, widget, data source, story and template. Your account stays.">

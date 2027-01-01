@@ -4,6 +4,7 @@ import { FC } from 'react';
 import { Plus } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../arc/EmptyState';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../ui/Dialog';
 
 export const AddToStoryModal: FC<{
@@ -33,7 +34,7 @@ export const AddToStoryModal: FC<{
                         <div className="absolute inset-0 flex items-center">
                             <span className="w-full border-t" />
                         </div>
-                        <div className="relative flex justify-center text-xs uppercase">
+                        <div className="relative flex justify-center text-xs">
                             <span className="bg-popover px-2 text-muted-foreground">
                                 Or add to existing
                             </span>
@@ -50,7 +51,7 @@ export const AddToStoryModal: FC<{
                                 <p className="text-sm text-muted-foreground">{story.pages.length} {story.pages.length === 1 ? 'slide' : 'slides'}</p>
                             </button>
                         ))}
-                         {stories.length === 0 && <p className="text-muted-foreground text-center text-sm p-4">No existing stories. Create a new one to begin.</p>}
+                         {stories.length === 0 && <EmptyState isSmall title="No stories yet">Create one and this widget becomes its first slide.</EmptyState>}
                     </div>
                 </div>
             </DialogContent>

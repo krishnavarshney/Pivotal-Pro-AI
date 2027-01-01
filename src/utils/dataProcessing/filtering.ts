@@ -1,4 +1,4 @@
-import { Pill, FilterCondition, FilterConfig } from '../types';
+import { Pill, FilterCondition, FilterConfig, FilterRowsPayload } from '../types';
 import { formatDateKey, toGroupValue } from './aggregation';
 import { grainOf, toPeriod } from './periods';
 
@@ -60,6 +60,22 @@ const createPredicate = (condition: FilterCondition, values: any[]): Predicate |
         case FilterCondition.ENDS_WITH: return v => String(v).toLowerCase().endsWith(text);
         default: return null;
     }
+};
+
+const IS_NEGATIVE = [FilterCondition.NOT_EQUALS, FilterCondition.DOES_NOT_CONTAIN, FilterCondition.IS_NOT_ONE_OF];
+
+/**
+ * For the cleaning step that takes rows out. An empty cell is not "Test", so "keep what is not Test" keeps it.
+ * A page filter leaves empty cells out instead: that hides rows, this one would lose them.
+ */
+export const keepsRow = ({ fieldName, mode, condition, values }: FilterRowsPayload): ((row: Row) => boolean) => {
+    if (!isFilledIn({ condition, values })) return () => true;
+    const matches = createPredicate(condition, values);
+    return row => {
+        const value = toGroupValue(row[fieldName]);
+        const isMatch = isBlank(value) ? IS_NEGATIVE.includes(condition) : !matches || matches(value);
+        return isMatch === (mode === 'keep');
+    };
 };
 
 export const applyFilters = <T extends Row>(data: T[], filters: Pill[]): T[] => {

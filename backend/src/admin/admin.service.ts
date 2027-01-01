@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma, Provider } from '@prisma/client';
+import { AuthService } from '../auth/auth.service';
 import { encryptSecret, maskSecret, readKey } from '../common/secrets';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateProviderDto } from './dto/admin.dto';
@@ -20,7 +21,10 @@ const hideKey = <T extends Provider>(provider: T) => {
 
 @Injectable()
 export class AdminService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auth: AuthService,
+  ) {}
 
   async getOverview() {
     const startOfDay = new Date();
@@ -142,6 +146,13 @@ export class AdminService {
       { suspended },
     );
     return { id, suspended };
+  }
+
+  /** An admin can take over an account with it, so it leaves a trace. */
+  async createResetLink(id: string, adminId: string) {
+    const token = await this.auth.createResetToken(id);
+    await this.audit(adminId, 'RESET_LINK', `User ${id}`, {}, {});
+    return { token };
   }
 
   getAuditLogs(skip: number, take: number) {

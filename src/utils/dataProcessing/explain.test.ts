@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { readCsvText } from '../importData';
 import { AggregationType, ChartType, DataSource, FieldType, Pill, WidgetState } from '../types';
 import { buildDatasets } from './blending';

@@ -85,7 +85,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                     </div>
                 </header>
 
-                <main className="flex-1 p-4 md:p-6 overflow-y-auto bg-secondary/30">
+                <div className="flex-1 p-4 md:p-6 overflow-y-auto bg-secondary/30">
                     <div className="space-y-6">
                         {aiChatHistory.length === 0 && (
                              <div className="flex flex-col items-center justify-center text-center text-muted-foreground pt-16">
@@ -97,7 +97,7 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                         {aiChatHistory.map((message: AiChatMessage) => <ChatBubble key={message.id} message={message} />)}
                         <div ref={chatEndRef} />
                     </div>
-                </main>
+                </div>
                 
                 <footer className="p-4 border-t border-border/50 flex-shrink-0 space-y-3 bg-background">
                     <AnimatePresence>

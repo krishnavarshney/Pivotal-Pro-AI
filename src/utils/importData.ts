@@ -249,7 +249,7 @@ export const detectEncoding = async (file: Blob): Promise<{ encoding?: string; w
     };
 };
 
-const readCsv = (input: File | string, encoding?: string): Promise<Row[]> =>
+export const readCsv = (input: File | string, encoding?: string): Promise<Row[]> =>
     new Promise((resolve, reject) => {
         Papa.parse<Row>(input as any, {
             header: true,

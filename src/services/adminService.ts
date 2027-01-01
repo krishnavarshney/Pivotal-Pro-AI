@@ -17,6 +17,7 @@ export const toggleProvider = (id: number, enabled: boolean) => post(`/providers
 export const deleteProvider = (id: number) => post(`/providers/${id}/delete`);
 export const getUsers = (search: string, skip: number, take: number) => api<{ users: AdminUser[]; total: number }>(`/admin/users?${new URLSearchParams({ search, skip: String(skip), take: String(take) })}`);
 export const setSuspended = (id: string, suspended: boolean) => post(`/users/${id}/suspend`, { suspended });
+export const createResetLink = (id: string) => post<{ token: string }>(`/users/${id}/reset-link`);
 export const getAuditLogs = () => api<AuditEntry[]>('/admin/audit?take=100');
 export const getSettings = () => api<{ allowSignups?: boolean }>('/admin/settings');
 export const setAllowSignups = (value: boolean) => post('/settings', { key: 'allowSignups', value });

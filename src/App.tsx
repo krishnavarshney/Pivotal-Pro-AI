@@ -8,10 +8,9 @@ import { ToastContainer } from './components/ui/Toast';
 import { LoadingOverlay } from './components/ui/LoadingOverlay';
 import { ContextMenu } from './components/ui/ContextMenu';
 import { useAuth } from './contexts/AuthProvider';
-import { AuthView } from './views/auth/AuthView';
 import { UploadProgressModal } from './components/ui/UploadProgressModal';
 import { useData } from './contexts/DataContext';
-import { chartSurface, customThemeVars } from './utils/theme';
+import { useThemeOnPage } from './hooks/useThemeOnPage';
 import { hasOpenLayer } from './hooks/useLayer';
 
 const UIManagers: FC = () => {
@@ -40,10 +39,10 @@ const App: FC = () => {
         openWidgetEditorForNewWidget,
         setView
     } = useDashboard();
-    const { isAuthenticated, isLoading } = useAuth();
+    const isVisitor = useAuth().user?.kind === 'visitor';
 
     useEffect(() => {
-        if (!isAuthenticated) return;
+        if (isVisitor) return;
         const handler = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement;
             const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
@@ -74,33 +73,20 @@ const App: FC = () => {
         return () => {
             window.removeEventListener('keydown', handler);
         };
-    }, [isAuthenticated, openCommandPalette, openWidgetEditorForNewWidget, setView]);
+    }, [isVisitor, openCommandPalette, openWidgetEditorForNewWidget, setView]);
 
-    useEffect(() => {
-        const body = document.body;
-        // A custom theme can have dark cards in light mode, and the red and green on them must stay readable
-        body.classList.toggle('dark', chartSurface(themeConfig).mode === 'dark');
-        const isCustom = themeConfig.name === 'custom';
-        body.dataset.theme = isCustom ? 'pivotal-pro' : themeConfig.name;
-        const vars = isCustom ? customThemeVars(themeConfig.custom) : {};
-        Object.entries(vars).forEach(([name, value]) => body.style.setProperty(name, value));
-        return () => Object.keys(vars).forEach(name => body.style.removeProperty(name));
-    }, [themeConfig]);
-    
+    useThemeOnPage(themeConfig);
+
     useEffect(() => {
         document.body.classList.toggle('comment-mode', dashboardMode === 'comment');
         document.body.classList.toggle('edit-mode', dashboardMode === 'edit');
     }, [dashboardMode]);
     
-    if (isLoading) {
-        return <LoadingOverlay message="Loading..." />;
-    }
-
     return (
         <>
-            {isAuthenticated ? <MainView /> : <AuthView />}
-            {isAuthenticated && <ModalsContainer />}
-            <FileDropLayer />
+            <MainView />
+            <ModalsContainer />
+            {!isVisitor && <FileDropLayer />}
             <UIManagers />
         </>
     );

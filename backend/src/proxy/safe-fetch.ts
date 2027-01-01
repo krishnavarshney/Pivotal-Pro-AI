@@ -108,7 +108,7 @@ export async function safeFetch(
       {
         method: req.method || 'GET',
         headers: {
-          accept: 'application/json',
+          accept: 'application/json, text/csv;q=0.9, */*;q=0.5',
           ...req.headers,
           'accept-encoding': 'identity',
         },

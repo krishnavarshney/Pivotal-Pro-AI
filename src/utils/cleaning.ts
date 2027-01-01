@@ -1,6 +1,7 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { DataSource, Field, FieldType, TransformationType } from './types';
 import { findStrayText } from './dataSummary';
+import { findPeriodColumns } from './periodColumns';
 import { isBlank, isDayFirst, isIdentifier, looksLikeDate, toDateText } from './importData';
 
 type Row = Record<string, any>;
@@ -148,6 +149,17 @@ const findRepeats = (rows: Row[], fields: Field[]): CleaningSuggestion[] => {
     }];
 };
 
+const findWide = (rows: Row[], fields: Field[]): CleaningSuggestion[] => {
+    const columns = findPeriodColumns(fields.map(field => field.name));
+    if (columns.length === 0 || rows.length === 0) return [];
+    const list = `${columns[0]} to ${columns.at(-1)}`;
+    return [{
+        id: `wide:${columns.join('|')}`, type: TransformationType.UNPIVOT, title: `${list} are ${columns.length} columns. Charts need them as rows.`,
+        // The names and the year are asked for first
+        options: [{ label: 'Turn them into rows', payload: { columns }, examples: [{ before: `${columns.length} columns`, after: 'a date column and a value column' }] }],
+    }];
+};
+
 /** Reads rows after the cleaning steps, so that a suggestion goes away once its step is there. */
 export const findCleaning = (rows: Row[], { dimensions, measures }: DataSource['fields']): CleaningSuggestion[] => {
     const columns = dimensions.filter(field => field.type === FieldType.DIMENSION && !field.isCalculated).flatMap(field => {
@@ -156,5 +168,5 @@ export const findCleaning = (rows: Row[], { dimensions, measures }: DataSource['
         const numbers = findNumbers(rows, field);
         return numbers.length > 0 || isIdentifier(field.simpleName) ? numbers : findSpellings(rows, field);
     });
-    return [...columns, ...findRepeats(rows, [...dimensions, ...measures])];
+    return [...findWide(rows, [...dimensions, ...measures]), ...columns, ...findRepeats(rows, [...dimensions, ...measures])];
 };

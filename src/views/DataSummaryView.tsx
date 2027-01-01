@@ -83,12 +83,12 @@ const Summary: FC<{ source: DataSource; findings: Findings }> = ({ source, findi
             <DataHeader />
             <div className="flex-grow min-h-0 overflow-y-auto p-4 sm:p-6 space-y-8">
                 <div>
-                    <h3 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h3>
+                    <h2 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h2>
                     <p className="mt-1 text-foreground">{describe(summary)}</p>
                 </div>
                 {update && (
                     <section>
-                        <h4 className="text-lg font-semibold">What is new since last time</h4>
+                        <h2 className="text-lg font-semibold">What is new since last time</h2>
                         <ul className="mt-2 max-w-3xl divide-y divide-border rounded-xl border border-border bg-card">
                             {update.news.map(({ text, widget }) => (
                                 <li key={text} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
@@ -104,7 +104,7 @@ const Summary: FC<{ source: DataSource; findings: Findings }> = ({ source, findi
                     </section>
                 )}
                 <section>
-                    <h4 className="text-lg font-semibold">Worth a look</h4>
+                    <h2 className="text-lg font-semibold">Worth a look</h2>
                     {summary.notes.length > 0 || suggestions > 0 ? (
                         <>
                             <ul className="mt-2 list-disc pl-5 space-y-1 text-sm break-words">{summary.notes.map(note => <li key={note}>{note}</li>)}</ul>
@@ -114,7 +114,7 @@ const Summary: FC<{ source: DataSource; findings: Findings }> = ({ source, findi
                 </section>
                 <section>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h4 className="text-lg font-semibold">Suggested page</h4>
+                        <h2 className="text-lg font-semibold">Suggested page</h2>
                         <div className="flex flex-wrap gap-2">
                             {page.widgets.length > 0 && (emptyPage
                                 ? <Button onClick={goOn(() => fillPage(emptyPage.id, page))}>Fill the open page</Button>
@@ -137,7 +137,7 @@ const LoadFailure: FC<{ source: DataSource }> = ({ source }) => {
         <div className="h-full flex flex-col bg-background">
             <DataHeader />
             <div className="flex-grow min-h-0 overflow-y-auto p-4 sm:p-6">
-                <h3 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h3>
+                <h2 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h2>
                 <p role="alert" className="mt-1 text-destructive">The rows of this source could not be loaded.</p>
                 <p className="mt-2 text-sm text-muted-foreground">
                     {source.type === 'api' ? 'Refresh it under Sources, or check that the API still answers.' : 'Reload this browser tab to try again. If it keeps failing, delete the source and add the file again.'}
@@ -155,7 +155,7 @@ const CheckedSummary: FC<{ source: DataSource }> = ({ source }) => {
         <div className="h-full flex flex-col bg-background">
             <DataHeader />
             <div className="p-4 sm:p-6">
-                <h3 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h3>
+                <h2 className="text-2xl font-semibold tracking-tight break-words">{source.name}</h2>
                 <p role="status" className="mt-1 text-foreground">Looking through {count(source.data.length, 'row')}...</p>
             </div>
         </div>

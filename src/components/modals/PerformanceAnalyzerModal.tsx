@@ -1,5 +1,6 @@
 import { FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
+import { EmptyState } from '../arc/EmptyState';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '../ui/Dialog';
 import { Timer } from 'lucide-react';
 
@@ -34,7 +35,7 @@ export const PerformanceAnalyzerModal: FC = () => {
                             </div>
                         );
                     })}
-                     {activePage.widgets.length === 0 && <p className="text-muted-foreground text-center">No widgets on this page to analyze.</p>}
+                     {activePage.widgets.length === 0 && <EmptyState isSmall title="No widgets on this page">Times appear here once the page has a chart.</EmptyState>}
                 </div>
             </DialogContent>
         </Dialog>

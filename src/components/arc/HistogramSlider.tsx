@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from 'react';
-import Slider from 'rc-slider';
+import { Slider } from './Slider';
 import { NumberRange, placeOf, valueAt } from '../../utils/numberRange';
 import './arc.css';
 import styles from './HistogramSlider.module.css';
@@ -15,10 +15,10 @@ interface Props {
 
 /** Two handles under bars that show where the values are. It reports when a handle is let go. */
 export const HistogramSlider: FC<Props> = ({ label, range, value, format, onChange }) => {
-    const [draft, setDraft] = useState<number[] | null>(null);
+    const [draft, setDraft] = useState<[number, number] | null>(null);
     useEffect(() => setDraft(null), [value, range]);
     const { bars, isDiscrete, places } = range;
-    const [from, to] = draft ?? (value ? value.map(item => placeOf(range, item)) : [0, places]);
+    const [from, to] = draft ?? (value ? [placeOf(range, value[0]), placeOf(range, value[1])] : [0, places]);
     // While nothing moves, show what the filter says and not what the nearest place would
     const [low, high] = draft || !value ? [valueAt(range, from), valueAt(range, to)] : value;
     const tallest = Math.max(...bars);
@@ -34,14 +34,10 @@ export const HistogramSlider: FC<Props> = ({ label, range, value, format, onChan
             </div>
             <div style={{ paddingInline: `${half}%` }}>
                 <Slider
-                    range min={0} max={places || 1} value={[from, to]} disabled={places === 0}
-                    onChange={next => setDraft(next as number[])}
-                    onChangeComplete={next => {
-                        const [first, last] = next as number[];
-                        onChange(first === 0 && last === places ? null : [valueAt(range, first), valueAt(range, last)]);
-                    }}
-                    ariaLabelForHandle={[`Lowest ${label}`, `Highest ${label}`]}
-                    ariaValueTextFormatterForHandle={place => format(valueAt(range, place))}
+                    label={[`Lowest ${label}`, `Highest ${label}`]} min={0} max={places || 1} value={[from, to]} disabled={places === 0}
+                    onChange={setDraft}
+                    onCommit={([first, last]) => onChange(first === 0 && last === places ? null : [valueAt(range, first), valueAt(range, last)])}
+                    format={place => format(valueAt(range, place))}
                 />
             </div>
             <div className="mt-1 flex justify-between gap-2 text-xs tabular-nums text-muted-foreground"><span>{format(low)}</span><span>{format(high)}</span></div>

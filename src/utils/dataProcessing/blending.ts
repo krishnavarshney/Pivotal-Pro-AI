@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { DataSource, Field, Relationship } from '../types';
 
 type Row = { [key: string]: any };

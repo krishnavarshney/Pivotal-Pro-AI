@@ -1,7 +1,9 @@
-import _ from 'lodash';
-import { DataSource, Field, Transformation, TransformationType, FieldType, Parameter, CreateCategoricalPayload, FilterCondition, SplitColumnPayload, MergeColumnsPayload } from '../types';
+import * as _ from 'lodash-es';
+import { DataSource, Field, Transformation, TransformationType, FieldType, Parameter, CreateCategoricalPayload, FilterCondition, SplitColumnPayload, MergeColumnsPayload, UnpivotPayload } from '../types';
+import { keepsRow } from './filtering';
 import { evaluateFormula } from './formulaEngine';
 import { isBlank, isDayFirst, parseNumber, toDateText } from '../importData';
+import { lacksYear, readPeriod } from '../periodColumns';
 
 /** The names a step adds. A name that is already in use would overwrite that column. */
 export const namesAddedBy = (type: TransformationType, payload: any): string[] => {
@@ -12,6 +14,7 @@ export const namesAddedBy = (type: TransformationType, payload: any): string[] =
         case TransformationType.CREATE_CATEGORICAL_COLUMN:
         case TransformationType.MERGE_COLUMNS: return [payload.newFieldName];
         case TransformationType.SPLIT_COLUMN: return payload.newColumnNames;
+        case TransformationType.UNPIVOT: return [payload.nameField, payload.valueField];
         default: return [];
     }
 };
@@ -21,6 +24,12 @@ const toNumber = (value: unknown): number | null => {
     const number = parseNumber(value);
     // Asked for by name, so a code such as 007 may become 7
     return number !== null || isBlank(value) || !Number.isFinite(Number(value)) ? number : Number(value);
+};
+
+/** The columns this step turns, out of those that are there. */
+export const columnsToTurn = ({ columns, periods, takesNew }: UnpivotPayload, present: string[]): string[] => {
+    const isNew = (name: string) => Boolean(takesNew && periods) && lacksYear(name) === (periods!.year !== undefined) && readPeriod(name, periods!.year) !== null;
+    return present.filter(name => columns.includes(name) || isNew(name));
 };
 
 /** A list typed into one box. */
@@ -139,6 +148,17 @@ export const applyTransformsToFields = (
                     fields.measures = fields.measures.filter(f => !columnsToMerge.includes(f.name));
                 }
                 break;
+            case TransformationType.UNPIVOT: {
+                const payload = t.payload as UnpivotPayload;
+                const turned = columnsToTurn(payload, all.map(f => f.name));
+                if (turned.length === 0) break;
+                const isLeft = (f: Field) => !turned.includes(f.name);
+                const toField = (name: string, type: FieldType): Field => ({ name, simpleName: name, type });
+                fields = { dimensions: fields.dimensions.filter(isLeft), measures: fields.measures.filter(isLeft) };
+                fields.dimensions.push(toField(payload.nameField, payload.periods ? FieldType.DATETIME : FieldType.DIMENSION));
+                fields[payload.isNumber ? 'measures' : 'dimensions'].push(toField(payload.valueField, payload.isNumber ? FieldType.MEASURE : FieldType.DIMENSION));
+                break;
+            }
         }
     }
     return fields;
@@ -241,6 +261,11 @@ export const applyTransformsToData = (
                 });
                 break;
             }
+            case TransformationType.FILTER_ROWS: {
+                // A newer file can miss the column. Every cell would count as empty, and all rows could go.
+                if (transformedData.some(row => t.payload.fieldName in row)) transformedData = transformedData.filter(keepsRow(t.payload));
+                break;
+            }
             case TransformationType.CREATE_CALCULATED_FIELD: {
                 const { fieldName, formula } = t.payload;
                 const results = evaluateFormula(formula, transformedData, parameters);
@@ -311,6 +336,29 @@ export const applyTransformsToData = (
                 const { fieldName, dayFirst } = t.payload;
                 const isDayBeforeMonth = dayFirst ?? isDayFirst(transformedData.map(row => row[fieldName])) ?? false;
                 transformedData.forEach(row => { row[fieldName] = toDateText(row[fieldName], isDayBeforeMonth); });
+                break;
+            }
+            case TransformationType.UNPIVOT: {
+                const payload = t.payload as UnpivotPayload;
+                const { nameField, valueField, isNumber, periods, keepEmpty } = payload;
+                const present = Object.keys(transformedData[0] ?? {});
+                const turned = columnsToTurn(payload, present);
+                if (turned.length === 0) break;
+                const kept = present.filter(name => !turned.includes(name));
+                const names = turned.map(column => (periods ? readPeriod(column, periods.year) : column));
+                const turnedRows: any[] = [];
+                for (const row of transformedData) {
+                    turned.forEach((column, i) => {
+                        const value = row[column];
+                        if (!keepEmpty && isBlank(value)) return;
+                        const next: any = {};
+                        for (const name of kept) next[name] = row[name];
+                        next[nameField] = names[i];
+                        next[valueField] = isNumber ? toNumber(value) : value ?? null;
+                        turnedRows.push(next);
+                    });
+                }
+                transformedData = turnedRows;
                 break;
             }
         }

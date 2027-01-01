@@ -28,7 +28,8 @@ export const findGoalLine = (goal: Goal | undefined, pill: CountedPill, axis: { 
     if (goal.per === axis.grain) return { goal: value };
     const [own, shown] = [MONTHS[goal.per], axis.grain && MONTHS[axis.grain]];
     // Twelve monthly goals make one for the year. An average or a highest value has the same goal over any time.
-    if (own && shown && shown > own) return { goal: pill.aggregation === AggregationType.SUM || pill.aggregation === AggregationType.COUNT ? (value * shown) / own : value };
+    // Nobody knows how many of a month's customers come back in the next one
+    if (own && shown && shown > own && pill.aggregation !== AggregationType.COUNT_UNIQUE) return { goal: pill.aggregation === AggregationType.SUM || pill.aggregation === AggregationType.COUNT ? (value * shown) / own : value };
     return { note: `The goal is per ${goal.per}, so it does not fit this chart.` };
 };
 

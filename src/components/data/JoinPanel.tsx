@@ -146,7 +146,7 @@ export const JoinPanel: FC<{
 
     return (
         <aside aria-label="Joins" className={cn('bg-background flex flex-col min-h-0', className)}>
-            <h3 className="p-4 border-b border-border text-base font-bold text-foreground">{selected ? 'Join details' : isFormOpen ? 'New join' : 'Joins'}</h3>
+            <h2 className="p-4 border-b border-border text-base font-bold text-foreground">{selected ? 'Join details' : isFormOpen ? 'New join' : 'Joins'}</h2>
             <div className="flex-grow overflow-y-auto p-4 space-y-4">{content()}</div>
         </aside>
     );

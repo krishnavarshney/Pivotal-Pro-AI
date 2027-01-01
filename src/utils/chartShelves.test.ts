@@ -19,3 +19,10 @@ it('gives the second measure its own axis, and back', () => {
     expect(names(dual)).toMatchObject({ values: 'Sales', values2: 'Quantity' });
     expect(names(switchChartType(dual, ChartType.BAR))).toMatchObject({ values: 'Sales,Quantity', values2: '' });
 });
+
+it('does not turn a count of customers into a group on the way to a scatter plot and back', () => {
+    const counted = { ...bar, shelves: { ...bar.shelves, values: [sales, quantity, { ...pill('Customer', FieldType.DIMENSION), aggregation: AggregationType.COUNT_UNIQUE }] } };
+    const scatter = switchChartType(counted, ChartType.SCATTER);
+    expect(names(scatter)).toMatchObject({ category: 'Region' });
+    expect(names(switchChartType(scatter, ChartType.BAR))).toMatchObject({ rows: 'Region' });
+});

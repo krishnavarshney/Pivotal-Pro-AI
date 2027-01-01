@@ -2,10 +2,8 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-  PayloadTooLargeException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { createGunzip } from 'zlib';
 import {
   encryptSecret,
   isEncrypted,
@@ -13,6 +11,7 @@ import {
   maskSecret,
   readKey,
 } from '../common/secrets';
+import { assertGzippedJson } from '../common/gzipped-json';
 import { assertFits, inTurn, mb, SLOW, storageWrite } from '../common/storage';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SafeRequest } from '../proxy/safe-fetch';
@@ -25,7 +24,6 @@ import {
 
 /** Compressed size. CSV-like data usually shrinks 5-10x, so 10 MB is roughly 50-100 MB of CSV. */
 export const MAX_DATASET_BYTES = mb('MAX_DATASET_MB', 10);
-const MAX_UNCOMPRESSED_BYTES = mb('MAX_DATASET_UNCOMPRESSED_MB', 300);
 
 const withRelations = {
   transformations: { orderBy: { order: 'asc' } },
@@ -57,34 +55,6 @@ const toResponse = ({
   byteSize: content?.byteSize ?? 0,
   lastSync: lastSyncedAt ?? content?.updatedAt ?? null,
 });
-
-/**
- * Streams through the upload without buffering the inflated data, so memory stays
- * flat on a small instance and a gzip bomb is cut off at the size limit.
- */
-async function assertGzippedJsonArray(bytes: Buffer): Promise<void> {
-  let size = 0;
-  let first = 0;
-  let last = 0;
-  const gunzip = createGunzip();
-  gunzip.end(bytes);
-  try {
-    for await (const chunk of gunzip as AsyncIterable<Buffer>) {
-      size += chunk.length;
-      if (size > MAX_UNCOMPRESSED_BYTES)
-        throw new PayloadTooLargeException(
-          'Dataset is too large once unpacked.',
-        );
-      first ||= chunk[0];
-      last = chunk[chunk.length - 1];
-    }
-  } catch (error) {
-    if (error instanceof PayloadTooLargeException) throw error;
-    throw new BadRequestException('Dataset upload is not valid gzip data.');
-  }
-  if (first !== 0x5b || last !== 0x5d)
-    throw new BadRequestException('Dataset must be a JSON array of rows.');
-}
 
 @Injectable()
 export class DataSourcesService {
@@ -213,7 +183,7 @@ export class DataSourcesService {
     rowCount: number,
   ) {
     await this.assertOwner(userId, id);
-    await assertGzippedJsonArray(bytes);
+    await assertGzippedJson(bytes, '[]');
 
     const data = { encoding: 'gzip', rowCount, byteSize: bytes.length };
     // Waits before it takes one of the few database connections

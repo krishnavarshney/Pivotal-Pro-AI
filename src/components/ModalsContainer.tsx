@@ -3,9 +3,12 @@ import { DATA_FILES } from './data/FileDrop';
 import { useDashboard } from '../contexts/DashboardProvider';
 
 
-/** Each dialog is downloaded and mounted when it opens, so closed ones cost nothing and always start fresh. */
-const modal = <Name extends string, Props>(load: () => Promise<Record<Name, ComponentType<Props>>>, name: Name) =>
-    lazy<ComponentType<any>>(async () => ({ default: (await load())[name] as ComponentType<any> }));
+/** Each dialog is downloaded and mounted when it opens, so closed ones cost nothing and always start fresh.
+ *  Each one waits by itself: with one wait for all, the dialog below would vanish and lose the focus. */
+const modal = <Name extends string, Props>(load: () => Promise<Record<Name, ComponentType<Props>>>, name: Name): FC<any> => {
+    const Modal = lazy<ComponentType<any>>(async () => ({ default: (await load())[name] as ComponentType<any> }));
+    return props => <Suspense fallback={null}><Modal {...props} /></Suspense>;
+};
 
 const FilterConfigModal = modal(() => import('./modals/FilterConfigModal'), 'FilterConfigModal');
 const SelectFieldForFilterModal = modal(() => import('./modals/SelectFieldForFilterModal'), 'SelectFieldForFilterModal');
@@ -19,6 +22,9 @@ const TemplatePreviewModal = modal(() => import('./modals/TemplatePreviewModal')
 const CommentThreadModal = modal(() => import('./modals/CommentThreadModal'), 'CommentThreadModal');
 const SplitColumnModal = modal(() => import('./modals/SplitColumnModal'), 'SplitColumnModal');
 const MergeColumnsModal = modal(() => import('./modals/MergeColumnsModal'), 'MergeColumnsModal');
+const MarkUpModal = modal(() => import('./modals/MarkUpModal'), 'MarkUpModal');
+const UnpivotModal = modal(() => import('./modals/UnpivotModal'), 'UnpivotModal');
+const FilterRowsModal = modal(() => import('./modals/FilterRowsModal'), 'FilterRowsModal');
 const FieldMappingModal = modal(() => import('./modals/FieldMappingModal'), 'FieldMappingModal');
 const CommandPaletteModal = modal(() => import('./modals/CommandPaletteModal'), 'CommandPaletteModal');
 const AdvancedAnalysisModal = modal(() => import('./modals/AdvancedAnalysisModal'), 'AdvancedAnalysisModal');
@@ -71,6 +77,8 @@ export const ModalsContainer: FC = () => {
         closeSplitColumnModal,
         mergeColumnsModalState,
         closeMergeColumnsModal,
+        filterRowsModalState, unpivotRequest, setUnpivotRequest,
+        closeFilterRowsModal,
         fieldMappingModalState,
         closeFieldMappingModal,
         isCommandPaletteOpen,
@@ -83,7 +91,7 @@ export const ModalsContainer: FC = () => {
         closeCreateTemplateModal,
         whatIfConfigModalState,
         closeWhatIfConfigModal,
-        explainRequest, setExplainRequest,
+        explainRequest, setExplainRequest, markUpRequest, setMarkUpRequest,
         isGenerateStoryModalOpen,
         closeGenerateStoryModal,
         isAiInsightStarterModalOpen,
@@ -102,7 +110,7 @@ export const ModalsContainer: FC = () => {
 
     return (
         <>
-        <Suspense fallback={null}>
+        <>
             {isWidgetEditorModalOpen && <WidgetEditorModal />}
             {filterConfigModalState.isOpen && <FilterConfigModal 
                  isOpen={filterConfigModalState.isOpen}
@@ -169,6 +177,8 @@ export const ModalsContainer: FC = () => {
                 onConfirm={splitColumnModalState?.onConfirm || (() => {})}
             />}
             {mergeColumnsModalState && <MergeColumnsModal {...mergeColumnsModalState} onClose={closeMergeColumnsModal} />}
+            {unpivotRequest && <UnpivotModal {...unpivotRequest} onClose={() => setUnpivotRequest(null)} />}
+            {filterRowsModalState && <FilterRowsModal {...filterRowsModalState} onClose={closeFilterRowsModal} />}
             {advancedAnalysisModalState.isOpen && <AdvancedAnalysisModal
                 isOpen={advancedAnalysisModalState.isOpen}
                 onClose={closeAdvancedAnalysisModal}
@@ -190,6 +200,7 @@ export const ModalsContainer: FC = () => {
                 onClose={closeWhatIfConfigModal}
                 widgetId={whatIfConfigModalState.widgetId}
             />}
+            {markUpRequest && <MarkUpModal request={markUpRequest} onClose={() => setMarkUpRequest(null)} />}
             {explainRequest && <ExplainModal request={explainRequest} onClose={() => setExplainRequest(null)} />}
             {isGenerateStoryModalOpen && <GenerateStoryModal 
                 isOpen={isGenerateStoryModalOpen}
@@ -216,7 +227,7 @@ export const ModalsContainer: FC = () => {
                 term={nlpDisambiguationModalState.term}
                 fields={nlpDisambiguationModalState.fields}
             />}
-        </Suspense>
+        </>
             <input type="file" accept={DATA_FILES} onChange={(e) => handleImportDashboard(e)} ref={importInputRef} className="hidden" />
         </>
     );

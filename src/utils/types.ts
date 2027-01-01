@@ -4,6 +4,8 @@ import type { Layout } from 'react-grid-layout';
 import type { Dataset } from './dataProcessing/blending';
 import type { ExplainRequest } from './dataProcessing/explain';
 import type { ImportedTable } from './importData';
+import type { UnpivotRequest } from '../components/modals/UnpivotModal';
+import type { BackupSource } from './workFile';
 import type { NewsItem } from './whatIsNew';
 
 export const DashboardContext = createContext<DashboardContextProps | null>(null);
@@ -71,7 +73,9 @@ export interface Field {
 export enum AggregationType {
     SUM = 'SUM',
     AVERAGE = 'AVERAGE',
+    MEDIAN = 'MEDIAN',
     COUNT = 'COUNT',
+    COUNT_UNIQUE = 'COUNT UNIQUE',
     MIN = 'MIN',
     MAX = 'MAX',
     PERCENT_OF_TOTAL = '% of Grand Total',
@@ -192,6 +196,15 @@ export interface ChartSettings {
     animation?: boolean;
 }
 
+export interface ChartNote {
+    id: string;
+    /** The value on the axis, such as "2024-03" */
+    label: string;
+    text: string;
+}
+
+export interface MarkUpRequest { widgetId: string; label?: string; colourKey?: string }
+
 export interface SortConfig {
     fieldName: string;
     order: 'asc' | 'desc';
@@ -271,6 +284,10 @@ export interface WidgetState {
     /** For tables. The first rule that fits a cell counts. */
     colourRules?: ColourRule[];
     goal?: Goal;
+    /** Tied to a bar or a date, so they stay there when the numbers change. */
+    notes?: ChartNote[];
+    /** By the keys of `findColourParts`. Everything else takes its colour from the palette. */
+    colours?: Record<string, string>;
     controlSettings?: {
         display: 'list' | 'dropdown' | 'tabs' | 'range' | 'datepicker';
     };
@@ -338,7 +355,8 @@ export interface User {
     email: string;
     initials: string;
     role: 'USER' | 'ADMIN';
-    password?: string; // Only for mock service, don't expose to client
+    /** Tries the app without an account, or looks at a page someone shared. Both work on a local server. */
+    kind?: 'guest' | 'visitor';
     createdAt?: string;
     lastLogin?: string;
 }
@@ -352,11 +370,26 @@ export enum TransformationType {
     REPLACE_VALUES = 'Replace Values',
     HANDLE_NULLS = 'Handle Null Values',
     REMOVE_DUPLICATES = 'Remove Duplicates',
+    FILTER_ROWS = 'Filter Rows',
     CREATE_CALCULATED_FIELD = 'Create Calculated Field',
     CREATE_CATEGORICAL_COLUMN = 'Create Categorical Field',
     SPLIT_COLUMN = 'Split Column',
     MERGE_COLUMNS = 'Merge Columns',
     CONVERT_TO_DATETIME = 'Convert to Date/Time',
+    UNPIVOT = 'Columns to Rows',
+}
+
+export interface UnpivotPayload {
+    columns: string[];
+    nameField: string;
+    valueField: string;
+    /** Every column with something in it holds numbers. A month without values yet looks like text. */
+    isNumber: boolean;
+    /** The column names are periods and become dates. `year` is for names such as "Jan" that have none. */
+    periods?: { year?: number };
+    /** A newer file can have one more month. Set when every period column was chosen. */
+    takesNew?: boolean;
+    keepEmpty?: boolean;
 }
 
 export interface CategoricalRule {
@@ -384,6 +417,20 @@ export interface MergeColumnsPayload {
     columnsToMerge: string[];
     separator: string;
     deleteOriginals: boolean;
+}
+
+export interface FilterRowsPayload extends FilterConfig {
+    fieldName: string;
+    fieldType: FieldType;
+    /** What happens to the rows that match. */
+    mode: 'keep' | 'remove';
+}
+
+export interface FilterRowsRequest {
+    availableFields: Field[];
+    rows: any[];
+    firstField?: string;
+    onConfirm: (payload: FilterRowsPayload) => void;
 }
 
 export interface MergeColumnsRequest {
@@ -667,7 +714,6 @@ export interface ToastNotification {
     read: boolean;
 }
 
-export type ChartLibrary = 'recharts' | 'apexcharts' | 'echarts';
 
 export interface CustomThemeConfig {
     primary?: string;
@@ -766,9 +812,16 @@ export interface AuthContextProps {
     isLoading: boolean;
     login: (email: string, password: string) => Promise<void>;
     signup: (name: string, email: string, password: string) => Promise<void>;
-    logout: () => Promise<void>;
+    /** A guest leaves the trial, which stays in the browser. `next` is the form shown after it. */
+    logout: (next?: 'login' | 'signup') => Promise<void>;
     deleteAccount: () => Promise<void>;
-    revalidate: () => Promise<void>;
+    revalidate: (isNewAccount?: boolean) => Promise<void>;
+    resetPassword: (token: string, password: string) => Promise<void>;
+    startTrial: () => Promise<void>;
+    firstForm: 'login' | 'signup';
+    /** The account is there, but the work of the trial did not get into it. */
+    moveProblem: { message: string; retry: () => Promise<void>; skip: () => Promise<void> } | null;
+    sharedPage: { savedAt?: string; error?: string } | null;
 }
 
 
@@ -820,7 +873,7 @@ export interface PredictiveModelResult {
 
 export type CurrentView = 'dashboard' | 'explorer' | 'stories' | 'studio' | 'modeler' | 'settings' | 'admin' | 'templates' | 'predictive' | 'datasources' | 'insightHub' | 'summary';
 
-export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'engine' | 'danger';
+export type SettingsTab = 'profile' | 'appearance' | 'ai' | 'defaults' | 'backup' | 'danger';
 
 export type DashboardMode = 'view' | 'comment' | 'edit';
 
@@ -868,6 +921,8 @@ export interface DataContextProps {
     replaceRows: (source: DataSource, table: Pick<ImportedTable, 'rows' | 'fields'>) => Promise<void>;
     removeDataSource: (id: string) => Promise<void>;
     setRelationships: Dispatch<SetStateAction<Relationship[]>>;
+    setParameters: Dispatch<SetStateAction<Parameter[]>>;
+    restoreSources: (sources: BackupSource[], onProgress: (done: number) => void) => Promise<Map<string, string>>;
     setDataModelerLayout: Dispatch<SetStateAction<DataModelerLayout>>;
     setDataStudioCanvasLayout: Dispatch<SetStateAction<DataStudioCanvasLayout>>;
     getTransformationsForSource: (sourceId: string) => Transformation[];
@@ -908,7 +963,6 @@ export interface DashboardContextProps extends DataContextProps {
     aiChatHistory: AiChatMessage[];
     insights: Insight[];
     themeConfig: ThemeConfig;
-    chartLibrary: ChartLibrary;
     dashboardDefaults: DashboardDefaults;
     contextMenu: { x: number; y: number; items: ContextMenuItem[] } | null;
     currentView: CurrentView;
@@ -956,7 +1010,6 @@ export interface DashboardContextProps extends DataContextProps {
     setThemeConfig: Dispatch<SetStateAction<ThemeConfig>>;
     toggleThemeMode: () => void;
     setThemeName: (name: string) => void;
-    setChartLibrary: Dispatch<SetStateAction<ChartLibrary>>;
     setDashboardDefaults: Dispatch<SetStateAction<DashboardDefaults>>;
     openContextMenu: (x: number, y: number, items: ContextMenuItem[]) => void;
     closeContextMenu: () => void;
@@ -982,7 +1035,14 @@ export interface DashboardContextProps extends DataContextProps {
     setUserTemplates: Dispatch<SetStateAction<Template[]>>;
     addBookmark: (name: string) => void;
     applyBookmark: (bookmark: Bookmark) => void;
+    /** Saves the filters as they are now under the name of this view. */
+    updateBookmark: (bookmark: Bookmark) => void;
     removeBookmark: (bookmarkId: string) => void;
+    exportBackup: () => Promise<void>;
+    exportPage: (page: DashboardPage) => Promise<void>;
+    exportViews: () => Promise<void>;
+    /** Opens a backup, a page or views, whichever the file holds. */
+    openWorkFile: (file: Blob) => Promise<void>;
     isRowCollapsed: (path: string) => boolean;
     toggleRowCollapse: (path: string) => void;
     expandAllRows: () => void;
@@ -1047,6 +1107,9 @@ export interface DashboardContextProps extends DataContextProps {
     addToStoryModalState: { isOpen: boolean; widgetId: string | null };
     splitColumnModalState: { isOpen: boolean; field: Field | null; onConfirm: (payload: any) => void };
     mergeColumnsModalState: MergeColumnsRequest | null;
+    filterRowsModalState: FilterRowsRequest | null;
+    unpivotRequest: UnpivotRequest | null;
+    setUnpivotRequest: (request: UnpivotRequest | null) => void;
     advancedAnalysisModalState: { isOpen: boolean; result: AdvancedAnalysisResult | null; title: string };
     /** The comment in the open window. Only comments of the page on screen. */
     activeComment: DashboardComment | undefined;
@@ -1076,7 +1139,7 @@ export interface DashboardContextProps extends DataContextProps {
     openValueFormatModal: (pill: Pill, onSave: (f: ValueFormat) => void) => void;
     closeValueFormatModal: () => void;
     openConfirmationModal: (config: Confirmation) => void;
-    signOut: () => Promise<void>;
+    signOut: (next?: 'login' | 'signup') => Promise<void>;
     closeConfirmationModal: () => void;
     openInputModal: (config: { title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string; }) => void;
     closeInputModal: () => void;
@@ -1098,11 +1161,15 @@ export interface DashboardContextProps extends DataContextProps {
     closeSplitColumnModal: () => void;
     openMergeColumnsModal: (request: MergeColumnsRequest) => void;
     closeMergeColumnsModal: () => void;
+    openFilterRowsModal: (request: FilterRowsRequest) => void;
+    closeFilterRowsModal: () => void;
     openAdvancedAnalysisModal: (result: AdvancedAnalysisResult, title: string) => void;
     closeAdvancedAnalysisModal: () => void;
     openComment: (commentId: string) => void;
     closeComment: () => void;
     explainRequest: ExplainRequest | null;
+    markUpRequest: MarkUpRequest | null;
+    setMarkUpRequest: (request: MarkUpRequest | null) => void;
     /** Null closes it */
     setExplainRequest: (request: ExplainRequest | null) => void;
     openWhatIfConfigModal: (widgetId: string) => void;

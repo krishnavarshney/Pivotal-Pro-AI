@@ -64,11 +64,15 @@
 
 **From Arc we take parts, not the library.** [Arc](https://uiarc.dev) is MIT and its notice lies next to the code in `src/components/arc/`. Its colour names clash with ours, so they are translated inside `.arc` and nowhere else. Its file dropzone is 30 KB of source for lists of many files, we load one, so only its sheets of paper came along. Its password field came without the strength meter: that calls "Password123!" strong and lists rules our server does not have. `motion` replaced `framer-motion`, it is the same library at the same version under its new name.
 
-**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and keeps `rc-slider` for the handles. The date picker lost its growing panel. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
+**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and has handles of its own (see below). The date picker lost its growing panel. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
+
+**ECharts draws every chart.** ApexCharts and Recharts were a choice in the settings. They drew 7 of the 18 chart types, did not know goals, and every feature had to be built and checked three times. Saved charts do not store the choice, so they all keep working. The small bars beside a field and in the admin overview are plain HTML (`ui/MiniBars.tsx`), so they do not load a chart library.
 
 **Slope, calendar, ridgeline and waffle are drawn with ECharts.** They follow the ideas of Arc's charts, not their code, so click to filter, explaining a change, Excel and PowerPoint work as for any chart. A slope compares the first and the last complete period, and takes years when there are two, so that a January is not compared with a December. Each hill of a ridgeline has the same height: it shows how the values of a group are spread, not how many there are. A waffle refuses averages and values below 0, which are not parts of a whole. What is left out is said under the chart. The list of chart icons, which existed four times, is now in `ui/chartIcons.tsx`.
 
 **The JSON tree, the storage meter and the first steps are ours, after Arc's.** Their three parts are 100 KB of source with a second icon set. The tree only looks at what is open, so a large answer costs nothing. The meter counts exactly like the limit does and is on the Data screen, next to the sizes and the delete buttons. The steps tick from what is in the account, not by hand, and are remembered on the device.
+
+**One segmented control, slider, search field and empty state for the whole app, after Arc's.** Nine rows of buttons, nine search boxes and about twenty "No ..." texts were written by hand, each a little different. The slider replaced `rc-slider`: one file without a rolling number or a bubble, because each slider already has its value next to it. When a finger turns out to scroll the page, the slider goes back to where it was. Switch and checkbox stay browser elements with Arc's look, its versions need two more packages. Native selects stay, they are better on a phone. All 139 free parts have a verdict in `docs/plans/2026-12-31-arc-components.md`. Arc's skill is installed with `npx shadcn@latest add https://uiarc.dev/r/arc-skill.json` (it is not on GitHub, so `skills-lock.json` cannot name it). Its rule to import `foundation.css` does not hold here, for the reason above.
 
 **"Last 30 days" counts from the last day in the data.** Counted from today, a file from last year would show an empty page.
 
@@ -79,3 +83,33 @@
 **New rows are only fetched while the app is open.** A job on the server would have to load whole datasets on 512 MB, on a host that sleeps. A refresh that runs by itself never moves you to another page and never opens a dialog.
 
 **The sign-in page tells the product in four scenes.** Sheet, bars, fall, reason: the same 48 totals of the sample file change shape on one canvas, so nothing in it is made up. It can be paused, stands still for people who asked for less motion, and never delays the form. The page lifts off with the browser's own view transition, because all state is thrown away when the account changes. A browser without it just switches.
+
+**Unique values and median are only collected when asked for.** Totals and averages need five numbers per group, these two need the values themselves. An empty cell is not a value. Unique counts do not add up (one customer buys in two regions), so there is no running total, no waffle and no "explain this change" for them, and a monthly goal is not turned into a yearly one.
+
+**Filtering rows while cleaning treats empty cells differently from a page filter.** A page filter leaves them out. The cleaning step takes rows out of every chart, so "keep what is not Test" keeps a row without a status. If a newer file has no such column, the step does nothing: otherwise every cell would count as empty and all rows could go.
+
+**A phone joins with the form alone.** The canvas needs dragging, which touch screens cannot do here, and it hid the form that does not.
+
+**The trial runs the whole app on a small server inside the browser.** `localServer.ts` answers the same paths as the API and stores in IndexedDB, so no screen has a second way to save. Anything that needs our server (connected addresses, AI) says that it needs an account. Signing up sends everything to the new account step by step. Each finished step is remembered, so a broken connection neither loses anything nor sends it twice.
+
+**A shared page is a copy, not a window into the account.** The public address reads one table and never touches anyone's data sources. Only the columns the page uses go along, and the dialog lists them, with a warning that filtered rows are in there too. Cleaning steps and formulas stay behind: a formula is run as code, and a shared page must not be able to bring code. Changes show after "Update the copy", so nobody publishes by accident.
+
+**Reset links work once, for 24 hours.** They hold the number of the person's current sign-in round, which every new password raises. The same number signs out other devices. "Forgot your password?" gives the same answer for an address we do not know, otherwise it would tell who has an account. Email goes through Brevo with one `fetch`, because free hosts block the usual mail ports.
+
+**The widget editor starts with fields.** Empty places for rows, columns, values and filters asked for a decision before there was anything to see. Now one tick draws a chart, up to four fitting charts are buttons and the rest is one click away. Empty places only show while something is dragged. Every place also has a button, for the keyboard and for touch. The chart follows the fields until somebody picks one.
+
+**Checked with a screen reader, not only with a checklist.** Orca in Chromium read the trial, the widget editor, a page, sharing, the data table, sign-in and reset. An automatic check found missing labels and headings. Only listening showed the rest: four buttons in a row all called "Open widget menu", silence after every change of screen, and a lost place after each dialog. Now a widget is a named group, a new screen says its name, and the focus goes back to where it was or to the page itself. Not checked: NVDA, VoiceOver and TalkBack. A bar cannot be clicked with the keyboard, page filters do the same.
+
+**A backup adds, it never replaces.** One `.pivotal` file, gzipped lines of JSON, holds the whole account, one page or the views of a page. Everything in it is read by name and checked, because a file can come from anyone. Keys are not in it, so an address that needs one comes back as plain data until it is connected again. If one part cannot be saved, what was already added is taken out again.
+
+**What were bookmarks are views.** The same thing under the name people look for. An imported view keeps the filters whose fields the page has and says which it left out.
+
+**A Google Sheet is an address like any other.** The link becomes Google's own CSV export and goes through the same guarded fetch. Google sign-in would need an app that Google has reviewed, so the sheet has to be open to anyone with the link, and the app says so.
+
+**A note belongs to a month or a bar, not to a place on the screen.** So it stays right after a filter, a new file or a change from months to quarters, and waits in the list when its bar is gone. The numbers on the chart lead to a list below it, which a screen reader and a phone can read. Notes go along with a shared page, and the dialog says so.
+
+**The cards on "All pages" draw the page itself.** One chart after the other, only when the card is in view and the browser is idle, and kept until the numbers change. Above 300,000 rows only the title shows.
+
+**The sign-in page does not wait for the app.** It loads about 125 KB compressed instead of 340, and the rest arrives while somebody types. Opening a page directly needs as much as before, about 345 KB, plus the chart engine. `lodash-es` replaced `lodash`, so only the functions in use are sent.
+
+**The chart engine is connected by hand.** `echarts-for-react` lost a change of size that came while a chart was starting, which left charts at a third of their width on a phone, and failed when a chart closed before it was ready. Thirty lines replaced it.

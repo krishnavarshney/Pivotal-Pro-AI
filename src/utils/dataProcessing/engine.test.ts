@@ -451,3 +451,48 @@ it('a chart that filters the page keeps all of its own groups', () => {
     expect(labels('another')).toEqual(['East']);
     expect(labels('bars').length).toBeGreaterThan(1);
 });
+
+describe('unique values and median', () => {
+    const orders = [
+        { day: '2024-01-03', customer: 'Ann', amount: 1 }, { day: '2024-01-03', customer: 'Bo', amount: 2 },
+        { day: '2024-01-09', customer: 'Ann', amount: 90 }, { day: '2024-03-01', customer: '', amount: 4 }, { day: '2024-03-02', customer: null, amount: null },
+    ];
+    const date: Pill = { ...pill('day'), type: FieldType.DATETIME, dateGrain: 'month' };
+    const unique = (name: string): Pill => ({ ...pill(name, AggregationType.COUNT_UNIQUE), type: FieldType.DIMENSION });
+    const show = (w: WidgetState) => processWidgetData(orders, w, [], null, []) as any;
+
+    it('counts each customer once, in a group and in the total, and never an empty cell', () => {
+        const table = show(widget(ChartType.TABLE, { rows: [date], values: [unique('customer'), pill('amount', AggregationType.MEDIAN)] }));
+        expect(table.rows.map((row: any) => [row.values.customer, row.values.amount])).toEqual([[2, 2], [0, 4], [2, 3]]);
+        expect(show(widget(ChartType.KPI, { values: [unique('customer')] })).primaryValue).toMatchObject({ value: 2, label: 'Unique customer' });
+    });
+
+    it('is 0 in a month without rows, where a median is unknown', () => {
+        const chart = show(widget(ChartType.LINE, { rows: [date], values: [unique('customer'), pill('amount', AggregationType.MEDIAN)] }));
+        expect(chart.datasets.map((d: any) => d.data)).toEqual([[2, 0, 0], [2, null, 4]]);
+    });
+
+    it('counts the days in a month, not the month itself', () => {
+        expect(show(widget(ChartType.BAR, { rows: [date], values: [{ ...unique('day'), type: FieldType.DATETIME }] })).datasets[0].data).toEqual([2, 0, 2]);
+    });
+});
+
+describe('filter rows', () => {
+    const data = [{ status: 'Paid', qty: 5 }, { status: 'Test', qty: 0 }, { status: null, qty: null }, { status: '', qty: 9 }];
+    const left = (payload: any, from: any[] = data) => applyTransformsToData(from, [{ id: 't', type: TransformationType.FILTER_ROWS, payload: { fieldName: 'status', fieldType: FieldType.DIMENSION, ...payload } }], []).map(row => from.findIndex(other => JSON.stringify(other) === JSON.stringify(row)));
+
+    it('does not lose rows with an empty cell, unless they match', () => {
+        const isTest = { condition: FilterCondition.IS_ONE_OF, values: ['Test'] };
+        expect(left({ mode: 'remove', ...isTest })).toEqual([0, 2, 3]);
+        expect(left({ mode: 'keep', ...isTest })).toEqual([1]);
+        const isNotTest = { condition: FilterCondition.NOT_EQUALS, values: ['Test'] };
+        expect(left({ mode: 'keep', ...isNotTest })).toEqual([0, 2, 3]);
+        expect(left({ mode: 'remove', ...isNotTest })).toEqual([1]);
+        expect(left({ mode: 'remove', fieldName: 'qty', condition: FilterCondition.LESS_THAN, values: [5] })).toEqual([0, 2, 3]);
+    });
+
+    it('leaves the rows alone when the column is gone or nothing is filled in', () => {
+        expect(left({ mode: 'keep', fieldName: 'state', condition: FilterCondition.EQUALS, values: ['Paid'] })).toHaveLength(4);
+        expect(left({ mode: 'keep', condition: FilterCondition.IS_ONE_OF, values: [] })).toHaveLength(4);
+    });
+});

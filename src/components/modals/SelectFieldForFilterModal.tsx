@@ -4,10 +4,10 @@ import { v4 as newId } from 'uuid';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Field, Pill, AggregationType, FieldType } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
+import { SearchField } from '../arc/SearchField';
 import { Button } from '../ui/Button';
-import { inputClasses, cn } from '../ui/utils';
-import { Filter, Search } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { Filter } from 'lucide-react';
+import { MiniBars } from '../ui/MiniBars';
 import { calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 
 const MicroVisualization: FC<{ field: Field }> = memo(({ field }) => {
@@ -24,15 +24,7 @@ const MicroVisualization: FC<{ field: Field }> = memo(({ field }) => {
     }, [rows, field]);
 
     if (!data || data.length === 0) return <div className="h-8 w-16 bg-secondary rounded" />;
-    return (
-        <div className="h-8 w-20">
-            <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data}>
-                    <Bar dataKey="value" fill="var(--primary)" radius={2} />
-                </BarChart>
-            </ResponsiveContainer>
-        </div>
-    );
+    return <MiniBars isBare className="h-8 w-20" label="" bars={data} />;
 });
 
 
@@ -68,10 +60,7 @@ export const SelectFieldForFilterModal: FC<{ isOpen: boolean; onClose: () => voi
                     <DialogTitle className="flex items-center gap-2"><Filter size={20} /> Select a field to filter</DialogTitle>
                 </DialogHeader>
                 <div className="p-4 border-b border-border flex-shrink-0">
-                    <div className="relative">
-                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={cn(inputClasses, 'pl-8 h-10')} />
-                    </div>
+                    <SearchField placeholder="Search fields..." value={searchTerm} onChange={setSearchTerm} />
                 </div>
                 <div className="flex-grow min-h-0 overflow-y-auto p-2">
                     <div className="flex flex-col space-y-1">

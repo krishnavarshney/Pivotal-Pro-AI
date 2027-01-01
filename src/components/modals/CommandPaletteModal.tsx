@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useRef, FC, ReactNode } from 'react';
-import _ from 'lodash';
+import { useState, useEffect, useMemo, useRef, FC } from 'react';
+import * as _ from 'lodash-es';
 import { 
     Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Command, Palette,
     Home, Pencil, Upload, BrainCircuit, MessageSquare, ShieldCheck
@@ -8,6 +8,8 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { useAuth } from '../../contexts/AuthProvider';
 import { SearchableItem } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
+import { EmptyState } from '../arc/EmptyState';
+import { Kbd } from '../ui/Kbd';
 import { cn } from '../ui/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { COLOR_PALETTES, paletteLabel, THEME_DEFINITIONS } from '../../utils/constants';
@@ -17,12 +19,6 @@ interface ItemGroup {
     title: SearchableItem['category'];
     items: SearchableItem[];
 }
-
-const Kbd: FC<{ children: ReactNode }> = ({ children }) => (
-    <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-      {children}
-    </kbd>
-);
 
 const CommandPalettePreview: FC<{ item: SearchableItem | null }> = ({ item }) => {
     if (!item) {
@@ -65,7 +61,6 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
         dataSources,
         setThemeConfig,
         setDashboardDefaults,
-        setChartLibrary,
         addPage,
         openAddDataSourceModal,
         openParameterModal,
@@ -76,7 +71,6 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
     
     const [query, setQuery] = useState('');
     const [activeIndex, setActiveIndex] = useState(0);
-    const [isReady, setIsReady] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const activeItemRef = useRef<HTMLButtonElement>(null);
     const MotionDiv = motion.div;
@@ -84,16 +78,13 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
     useEffect(() => {
         if (isOpen) {
             setTimeout(() => inputRef.current?.focus(), 100);
-            const timer = setTimeout(() => setIsReady(true), 50);
-            return () => clearTimeout(timer);
         } else {
             setQuery('');
-            setIsReady(false);
         }
     }, [isOpen]);
 
     const allItems = useMemo((): SearchableItem[] => {
-        if (!isReady) return [];
+        if (!isOpen) return [];
         const actionItems: SearchableItem[] = [
             { id: 'action-add-data', category: 'Actions', title: 'Add data', description: 'Upload a file or connect a web address.', icon: <Upload />, action: openAddDataSourceModal },
             { id: 'action-add-widget', category: 'Actions', title: 'New widget', description: 'Pick fields and a chart type.', icon: <Plus />, action: () => openWidgetEditorForNewWidget() },
@@ -119,14 +110,6 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                 description: `Change the default color palette for charts to ${paletteLabel(paletteName)}.`,
                 icon: <Palette />,
                 action: () => setDashboardDefaults(d => ({ ...d, colorPalette: paletteName })),
-            })),
-            ...(['echarts', 'apexcharts', 'recharts'] as const).map((engine): SearchableItem => ({
-                id: `engine-${engine}`,
-                category: 'Quick Settings',
-                title: `Engine: Set charting to ${_.capitalize(engine)}`,
-                description: `Change the underlying chart rendering library to ${_.capitalize(engine)}.`,
-                icon: <BarChart />,
-                action: () => setChartLibrary(engine),
             })),
             { id: 'action-toggle-theme-mode', category: 'Quick Settings', title: 'Switch between light and dark', description: 'Changes the whole app.', icon: <SunMoon />, action: toggleThemeMode },
         ];
@@ -173,7 +156,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
         }
         
         return _.uniqBy([...actionItems, ...quickSettingItems, ...navigationItems, ...pageItems, ...widgetItems], 'id');
-    }, [workspaces, activePage, dataSources, openWidgetEditorModal, openWidgetEditorForNewWidget, setView, setActivePageId, setScrollToWidgetId, toggleThemeMode, openPerformanceAnalyzer, openAddControlModal, setThemeConfig, setDashboardDefaults, setChartLibrary, isReady, addPage, openAddDataSourceModal, openParameterModal, openChatModal, isAiReady, user]);
+    }, [workspaces, activePage, dataSources, openWidgetEditorModal, openWidgetEditorForNewWidget, setView, setActivePageId, setScrollToWidgetId, toggleThemeMode, openPerformanceAnalyzer, openAddControlModal, setThemeConfig, setDashboardDefaults, addPage, openAddDataSourceModal, openParameterModal, openChatModal, isAiReady, user]);
     
     const filteredGroups = useMemo((): ItemGroup[] => {
         const itemsToFilter = query ? allItems.filter(item =>
@@ -193,7 +176,7 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                 items: grouped[title],
             }))
             .filter((group): group is ItemGroup => group.items !== undefined && group.items.length > 0);
-    }, [query, allItems, isReady]);
+    }, [query, allItems]);
 
     const flatFilteredItems = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
     
@@ -252,18 +235,12 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                                         exit={{ opacity: 0 }}
                                         transition={{ duration: 0.15 }}
                                     >
-                                        {!isReady ? (
-                                            <div className="p-8 space-y-4">
-                                                <div className="h-4 bg-secondary/50 rounded w-3/4 animate-pulse"></div>
-                                                <div className="h-4 bg-secondary/50 rounded w-1/2 animate-pulse"></div>
-                                                <div className="h-4 bg-secondary/50 rounded w-2/3 animate-pulse"></div>
-                                            </div>
-                                        ) : filteredGroups.length === 0 ? (
-                                            <p className="text-center text-muted-foreground p-8">No results found.</p>
+                                        {filteredGroups.length === 0 ? (
+                                            <EmptyState title={`Nothing found for "${query}"`}>Try the name of a page, a widget or an action.</EmptyState>
                                         ) : (
                                             filteredGroups.map(group => (
                                                 <div key={group.title} className="p-2">
-                                                    <h3 className="text-xs font-semibold text-muted-foreground uppercase px-3 py-1">{group.title}</h3>
+                                                    <h3 className="text-xs font-semibold text-muted-foreground px-3 py-1">{group.title}</h3>
                                                     {group.items.map(item => {
                                                         const isSelected = flatFilteredItems[activeIndex]?.id === item.id;
                                                         return (

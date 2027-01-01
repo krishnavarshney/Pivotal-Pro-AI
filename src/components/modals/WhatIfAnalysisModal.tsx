@@ -1,6 +1,6 @@
 import { FC, useEffect, useMemo, useState } from 'react';
-import _ from 'lodash';
-import Slider from 'rc-slider';
+import * as _ from 'lodash-es';
+import { Slider } from '../arc/Slider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { simulateWhatIf } from '../../utils/dataProcessing/models';
@@ -69,7 +69,7 @@ export const WhatIfAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; wid
                                             <span className="font-medium">{field.simpleName}</span>
                                             <span className="tabular-nums text-muted-foreground">{percent > 0 ? '+' : ''}{percent}%</span>
                                         </div>
-                                        <Slider min={-50} max={50} value={percent} ariaLabelForHandle={field.simpleName} onChange={value => setMultipliers(m => ({ ...m, [field.name]: 1 + (value as number) / 100 }))} />
+                                        <Slider label={field.simpleName} min={-50} max={50} value={percent} format={value => `${value}%`} onChange={value => setMultipliers(m => ({ ...m, [field.name]: 1 + value / 100 }))} />
                                     </div>
                                 );
                             })}

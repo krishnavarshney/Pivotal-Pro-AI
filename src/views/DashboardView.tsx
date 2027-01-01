@@ -1,6 +1,6 @@
 import React, { useEffect, useCallback } from 'react';
 import { Responsive, WidthProvider } from 'react-grid-layout';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AnimatePresence } from 'motion/react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { WidgetLayout } from '../utils/types';
@@ -111,7 +111,7 @@ export const DashboardView: React.FC = () => {
                                              <Checkbox
                                                  checked={isSelected}
                                                  onCheckedChange={() => toggleWidgetSelection(widget.id)}
-                                                 className="h-5 w-5 bg-background border-2"
+                                                 className="h-5 w-5 rounded-[5px] bg-background"
                                                  aria-label={`Select widget ${widget.title}`}
                                              />
                                          </div>

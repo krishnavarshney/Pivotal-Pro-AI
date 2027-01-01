@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, FC, ChangeEvent } from 'react';
 import { Check } from 'lucide-react';
 import { inputClasses } from './utils';
 
-export const ColorPicker: FC<{ color?: string; onChange: (color: string) => void; }> = ({ color, onChange }) => {
+export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: string) => void; }> = ({ label, color, onChange }) => {
     const colors = ['#ffffff', '#0f172a', '#e2e8f0', '#334155', '#ef4444', '#f97316', '#eab308', '#22c55e', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899'];
     const [inputValue, setInputValue] = useState(color || '');
     const colorInputRef = useRef<HTMLInputElement>(null);
@@ -31,7 +31,7 @@ export const ColorPicker: FC<{ color?: string; onChange: (color: string) => void
     };
     
     return (
-        <div className="flex items-center flex-wrap gap-4">
+        <div role="group" aria-label={label} className="flex items-center flex-wrap gap-4">
             <div className="flex flex-wrap gap-2">
                 {colors.map(c => (
                     <button

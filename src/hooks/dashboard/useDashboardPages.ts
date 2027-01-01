@@ -1,5 +1,5 @@
 import { SetStateAction } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { v4 as newId } from 'uuid';
 import { Bookmark, Workspace, DashboardPage, WidgetLayout, WidgetState, Pill } from '../../utils/types';
 import { notificationService } from '../../services/notificationService';
@@ -62,15 +62,16 @@ export const useDashboardPages = (
     const addNewPage = (template: Partial<DashboardPage> = {}): string | null => {
         if (!activeWorkspaceId) return null;
         const id = newId();
+        const ids = freshIds(template.widgets);
         const page: DashboardPage = {
             id,
             name: template.name || `New page ${allPages.length + 1}`,
             workspaceId: activeWorkspaceId,
             globalFilters: template.globalFilters || [],
             comments: [],
-            bookmarks: [],
+            bookmarks: (template.bookmarks || []).map(view => copyBookmark(view, ids)),
             collapsedRows: [],
-            ...copyContents(template, id),
+            ...copyContents(template, id, ids),
         };
         setWorkspaces(wss => wss.map(ws => (ws.id === activeWorkspaceId ? { ...ws, pages: [...ws.pages, page] } : ws)));
         setActivePageId(id);

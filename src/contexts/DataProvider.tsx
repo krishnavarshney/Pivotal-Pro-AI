@@ -10,6 +10,7 @@ import { ImportedTable, readCsvText, toTable } from '../utils/importData';
 import { openFile } from '../utils/openFile';
 import { dataSourceService, fetchApiRows } from '../services/dataSourceService';
 import { api } from '../services/http';
+import type { BackupSource } from '../utils/workFile';
 import { notificationService } from '../services/notificationService';
 import { saveWorkspaceSettings } from '../services/workspaceService';
 import { useAutosave } from '../hooks/useAutosave';
@@ -202,6 +203,25 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         }
     };
 
+    /** Adds the sources of a backup, all of them or none. Answers with the id each one has now. */
+    const restoreSources = async (sources: BackupSource[], onProgress: (done: number) => void) => {
+        if (!workspaceId) throw new Error('Your workspace is still loading. Try again in a moment.');
+        const created: DataSource[] = [];
+        try {
+            for (const { name, type, fields, connectionDetails, transformations, rows } of sources) {
+                onProgress(created.length);
+                const source = await dataSourceService.create(workspaceId, { name, type, fields, connectionDetails }, rows);
+                created.push({ ...source, transformations });
+                if (transformations.length > 0) await dataSourceService.update(source.id, { transformations });
+            }
+        } catch (error) {
+            for (const { id } of created) await dataSourceService.remove(id).catch(() => undefined);
+            throw error;
+        }
+        setDataSources(prev => new Map([...prev, ...created.map(source => [source.id, source] as const)]));
+        return new Map(created.map((source, i) => [sources[i].id, source.id]));
+    };
+
     const removeDataSource = async (id: string) => {
         try {
             await dataSourceService.remove(id);
@@ -265,8 +285,10 @@ export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
         reloadRows,
         replaceRows,
         setRefreshMinutes,
+        restoreSources,
         removeDataSource,
         setRelationships,
+        setParameters,
         setDataModelerLayout,
         setDataStudioCanvasLayout,
         getTransformationsForSource,

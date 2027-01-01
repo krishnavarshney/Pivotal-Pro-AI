@@ -83,7 +83,7 @@ export const ChatBubble: FC<{ message: AiChatMessage }> = ({ message }) => {
                                     disallowedElements={['img']}
                                     components={{
                                         table: ({node, ...props}) => <div className="overflow-x-auto my-4 border rounded-lg"><table {...props} className="w-full text-sm text-left" /></div>,
-                                        thead: ({node, ...props}) => <thead {...props} className="bg-muted/50 text-xs uppercase font-semibold" />,
+                                        thead: ({node, ...props}) => <thead {...props} className="bg-muted/50 text-xs font-semibold" />,
                                         th: ({node, ...props}) => <th {...props} className="px-4 py-2 border-b border-border" />,
                                         td: ({node, ...props}) => <td {...props} className="px-4 py-2 border-b border-border/50" />,
                                         a: ({node, ...props}) => <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />,

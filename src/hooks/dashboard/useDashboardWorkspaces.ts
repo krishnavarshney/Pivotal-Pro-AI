@@ -12,6 +12,7 @@ export const useDashboardWorkspaces = (
     workspaces: Workspace[],
     setUndoableState: SetUndoableState,
     openWorkspace: (workspace: Workspace) => Promise<void>,
+    opensFirstPage: boolean,
 ) => {
     const [activePageId, setActivePageId] = useState<string | null>(null);
     const [isWorkspacesLoading, setIsWorkspacesLoading] = useState(true);
@@ -34,6 +35,7 @@ export const useDashboardWorkspaces = (
             // Replaces the history, so undo can never go back to the empty state before loading
             setUndoableState(prev => ({ ...prev, workspaces: loaded }), true);
             setLoadedFor(userId!);
+            if (opensFirstPage) setActivePageId(loaded[0].pages[0]?.id ?? null);
             void openWorkspace(loaded[0]);
         } catch (error) {
             if (!isCurrent()) return;

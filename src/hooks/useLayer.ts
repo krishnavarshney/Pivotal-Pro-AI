@@ -27,6 +27,17 @@ export const useEscape = (isOpen: boolean, onClose: () => void) => {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Keeps the Tab key inside something that lies over the page. */
+export const holdTab = (element: HTMLElement, event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'preventDefault'>) => {
+    if (event.key !== 'Tab') return;
+    const items = Array.from(element.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(item => item.getClientRects().length > 0);
+    if (items.length === 0) return;
+    const edge = event.shiftKey ? items[0] : items[items.length - 1];
+    if (document.activeElement !== edge && !(event.shiftKey && document.activeElement === element)) return;
+    event.preventDefault();
+    (event.shiftKey ? items[items.length - 1] : items[0]).focus();
+};
+
 /** Moves focus into a dialog, keeps Tab inside it, and gives focus back afterwards. */
 export const useFocusTrap = (ref: RefObject<HTMLElement | null>) => {
     useEffect(() => {
@@ -35,19 +46,15 @@ export const useFocusTrap = (ref: RefObject<HTMLElement | null>) => {
         const before = document.activeElement as HTMLElement | null;
         if (!element.contains(before)) element.focus({ preventScroll: true });
 
-        const handleTab = (event: KeyboardEvent) => {
-            if (event.key !== 'Tab') return;
-            const items = Array.from(element.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(item => item.getClientRects().length > 0);
-            if (items.length === 0) return;
-            const edge = event.shiftKey ? items[0] : items[items.length - 1];
-            if (document.activeElement !== edge && !(event.shiftKey && document.activeElement === element)) return;
-            event.preventDefault();
-            (event.shiftKey ? items[items.length - 1] : items[0]).focus();
-        };
+        const handleTab = (event: KeyboardEvent) => holdTab(element, event);
         element.addEventListener('keydown', handleTab);
         return () => {
             element.removeEventListener('keydown', handleTab);
-            if (before?.isConnected) before.focus({ preventScroll: true });
+            // Something else may have taken the focus already, such as the next dialog
+            if (document.activeElement && document.activeElement !== document.body && !element.contains(document.activeElement)) return;
+            // A button that was drawn anew is another element with the same id. One that is gone leaves the page itself.
+            const back = before?.isConnected && before !== document.body ? before : before?.id ? document.getElementById(before.id) : null;
+            (back ?? document.querySelector('main'))?.focus({ preventScroll: true });
         };
     }, [ref]);
 };

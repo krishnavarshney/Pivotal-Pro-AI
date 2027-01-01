@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { AggregationType, ChartType, DateGrain, Field, FieldType, Pill, WidgetState } from '../types';
 import { isIdentifier } from '../importData';
 import { isRate } from '../insights';

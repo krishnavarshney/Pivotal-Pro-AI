@@ -60,7 +60,7 @@ Bar, line, area, pie, scatter, bubble, radar, gauge, heatmap, funnel, treemap, d
 <td width="50%" valign="top"><img src="docs/images/join.png" alt="Two files joined on Region"><br><b>Joins</b><br>Connect two files by a column. Repeated rows do not inflate your totals.</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean and map</b><br>Clean columns, add calculated fields, sort values into your own groups.</td>
+<td valign="top"><img src="docs/images/map-values.png" alt="Products sorted into the groups Hot and Iced"><br><b>Clean and map</b><br>Clean columns, take out rows that do not belong, add calculated fields, sort values into your own groups.</td>
 <td valign="top"><img src="docs/images/forecast.png" alt="Revenue with a three month forecast"><br><b>Predict</b><br>Forecasts, linear and logistic regression, what-if sliders. Tested on rows the model has not seen.</td>
 </tr>
 <tr>
@@ -77,7 +77,17 @@ Give a source its newer file. It adds the new rows or replaces the old ones, ski
 
 Pick "Explain the change" on a number or a month. It splits the difference by every category and shows which group moved most, then goes one level deeper. No AI.
 
-**Also included:** running totals, change from the month or year before, moving averages and ranks, goals on charts and cards, colour rules in tables, cleaning suggestions with before and after, Excel files with real numbers, dates and subtotals, CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, bookmarks, PDF export, and three themes or your own colours.
+### Share a page
+
+A link opens a copy of the page for anyone, without an account. They can filter it and change nothing. You see first which columns go along. The link ends on its date, or when you stop it.
+
+**Try it without an account.** The trial keeps its work in the browser and sends none of it anywhere. An account takes over what you made.
+
+### Keep it, move it
+
+Save the filters of a page as a view and go back to it with one click. Views and whole pages export to a file and open in another account. A backup holds everything: pages, views, data, cleaning steps and stories. Keys are never in it.
+
+**Also included:** Google Sheets by link, month columns turned into rows, totals per group in formulas, notes and colours on a chart, running totals, change from the month or year before, moving averages and ranks, goals on charts and cards, colour rules in tables, cleaning suggestions with before and after, Excel files with real numbers, dates and subtotals, CSV, Excel and JSON APIs as sources, a summary after every upload, page templates that say how many charts fit your data, comments, PDF export, and three themes or your own colours.
 
 **AI is optional.** Chat, suggested charts and written summaries work with your own Gemini, OpenAI or Anthropic key, or with Ollama on your own computer. Until one is set up, the app shows "Connect AI" instead of its AI buttons.
 
@@ -96,7 +106,7 @@ docker compose up --build   # http://localhost:3000
 
 `JWT_SECRET` signs the logins. `openssl rand -hex 32` makes a good one.
 
-Create an account and upload a file. No file at hand? Try [`coffee-orders.csv`](brag-output/work/coffee-orders.csv), the one in the pictures.
+Choose "Try it without an account", or create one, and upload a file. No file at hand? Try [`coffee-orders.csv`](brag-output/work/coffee-orders.csv), the one in the pictures.
 
 <details>
 <summary><b>Run it for development</b> (Node 22 and Postgres)</summary>
@@ -130,6 +140,7 @@ What free means in practice:
 - The site sleeps after 15 minutes without visitors. The next visit takes about a minute.
 - Neon's free database holds 1 GB. Each account may use 25 MB for its data, pages, stories and settings together (as stored, compressed), so about 40 full accounts fit. An admin can close sign-ups.
 - Do not use Render's own free Postgres. It is deleted after 30 days.
+- Password links by email need a free [Brevo](https://www.brevo.com) account: set `BREVO_API_KEY` and `MAIL_FROM`. Without it, an admin makes the link under Settings, Admin.
 - Leave `GEMINI_API_KEY` empty unless you want to pay for everyone's AI use.
 
 ## How it works
@@ -154,11 +165,11 @@ flowchart LR
 - With 500,000 rows an upload takes about 5 seconds and a new page a few more. A click then answers in under a second.
 - A connected address refreshes by hand, or every 15 minutes, hour or day while the app is open. Nothing runs when it is closed: a free server sleeps, and calculations are done in the browser.
 - An address that sends its rows in pages is read to the end, up to 100 pages. When the app cannot get the rest, or the API counts more than it gives, the app says so.
-- Joining tables needs dragging, so it probably does not work on phones.
+- On a phone, sources are joined with a form. The canvas with the lines between them needs a larger screen.
 - Excel files leave the app without bold headers or cell colours. The free version of the library cannot write them.
 - In PowerPoint, bar, line, area and pie charts can be edited. Other chart types, and charts with a goal line, are pictures.
-- Changing a password does not sign out other devices. They stay signed in for up to 7 days.
-- There is no password reset by email. An admin cannot recover a password either.
+- A shared page is a copy, up to 3 MB compressed. It holds every row of the columns it uses, also rows that a filter hides. Fields made with a formula arrive as plain values.
+- The trial lives in one browser. Clearing the browser's data deletes it. Connected addresses and AI need an account.
 
 ## Read more
 

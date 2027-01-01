@@ -1,5 +1,5 @@
 import { useState, FC, ReactNode } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType, FieldType, WidgetState, Field, SectionSettings } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';

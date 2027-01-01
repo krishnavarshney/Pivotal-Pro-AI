@@ -1,5 +1,5 @@
 import React from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Template, WidgetState } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
@@ -78,7 +78,7 @@ export const TemplatePreviewModal: React.FC<{
                 <header className="p-4 md:p-6 border-b border-border flex-shrink-0">
                     <h2 className="text-2xl font-bold font-display">{template.name}</h2>
                 </header>
-                <main className="flex-grow flex flex-col md:flex-row min-h-0">
+                <div className="flex-grow flex flex-col md:flex-row min-h-0">
                     <div className="md:w-2/3 p-4 md:p-6 bg-secondary/30 flex items-center justify-center h-80 md:h-auto flex-shrink-0">
                         <div className="w-full h-full bg-background p-2 rounded-lg border border-border">
                              <TemplateLayoutPreview template={template} />
@@ -103,7 +103,7 @@ export const TemplatePreviewModal: React.FC<{
                             </ul>
                         </div>
                     </div>
-                </main>
+                </div>
                  <footer className="p-4 md:p-6 border-t border-border flex-shrink-0 flex justify-end">
                     <Button size="lg" onClick={handleUseTemplate}>Use template</Button>
                 </footer>

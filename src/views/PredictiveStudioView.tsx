@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, FC, ReactNode } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
 import { Field, FieldType, PredictiveModelResult, PredictiveModelType, ChartType, WidgetState } from '../utils/types';
@@ -12,7 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { ListOrdered as ListNumbers, ToggleLeft, Brain, Info, SlidersHorizontal, LineChart, History, TrendingUp, Clock, Check } from 'lucide-react';
 import { runPredictiveModel } from '../utils/dataProcessing/models';
 import { EChartsComponent } from '../components/charts/EChartsComponent';
-import Slider from 'rc-slider';
+import { Slider } from '../components/arc/Slider';
+import { EmptyState } from '../components/arc/EmptyState';
+import { TextShimmer } from '../components/arc/TextShimmer';
+import { Checkbox } from '../components/ui/Checkbox';
 import { formatValue } from '../utils/dataProcessing/formatting';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -24,7 +27,7 @@ const Step: FC<{ step: number; title: string; children: React.ReactNode; isCompl
             {isComplete ? <Check size={20}/> : step}
         </div>
         <div className="pl-4 pt-1">
-            <h3 className="font-semibold text-foreground">{title}</h3>
+            <h2 className="font-semibold text-foreground">{title}</h2>
             <div className="mt-2 text-sm">{children}</div>
         </div>
         <div className={cn("absolute left-[15px] top-8 h-full border-l-2 border-dashed", isComplete ? "border-primary" : "border-border")} />
@@ -52,7 +55,7 @@ const ModelTypeCard: FC<{
             {icon}
         </div>
         <div>
-            <h4 className="font-semibold text-foreground">{title}</h4>
+            <h3 className="font-semibold text-foreground">{title}</h3>
             <p className="text-xs text-muted-foreground mt-1">{description}</p>
         </div>
     </button>
@@ -63,14 +66,14 @@ const ModelHistoryPanel: FC<{
     selectedModelId: string | null;
     onSelectModel: (id: string) => void;
 }> = ({ models, selectedModelId, onSelectModel }) => (
-    <aside className="w-full lg:w-72 flex-shrink-0 bg-background/50 border-l border-border flex flex-col">
+    <aside aria-label="Saved models" className="w-full lg:w-72 flex-shrink-0 bg-background/50 border-l border-border flex flex-col">
         <div className="p-4 border-b border-border flex items-center gap-2">
             <History size={18} />
-            <h3 className="font-semibold">Saved models</h3>
+            <h2 className="font-semibold">Saved models</h2>
         </div>
         <div className="flex-grow overflow-y-auto p-2 space-y-2">
             {models.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground p-4">No models yet.</p>
+                <EmptyState isSmall title="No models yet">Each model you run is kept here.</EmptyState>
             ) : (
                 models.map(model => (
                     <button key={model.id} onClick={() => onSelectModel(model.id)} className={cn(
@@ -78,7 +81,7 @@ const ModelHistoryPanel: FC<{
                         selectedModelId === model.id ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-accent'
                     )}>
                         <p className="font-semibold text-sm truncate">{model.summary.modelType}</p>
-                        <p className="text-xs text-muted-foreground truncate">Target: {model.summary.targetVariable}</p>
+                        <p className="text-xs text-muted-foreground truncate">Predicts {model.summary.targetVariable}</p>
                         <p className="text-xs text-muted-foreground truncate">{new Date(model.timestamp).toLocaleString()}</p>
                     </button>
                 ))
@@ -101,7 +104,7 @@ const Simulator: FC<{ model: PredictiveModelResult }> = ({ model }) => {
     const coefficient = (name: string) => model.coefficients.find(c => c.feature === name)?.coefficient || 0;
     const predicted = coefficient('(Intercept)') + _.sumBy(features, f => coefficient(f.name) * valueOf(f));
 
-    if (features.length === 0) return <p className="p-6 text-muted-foreground">None of the features in this model is a number in the current dataset.</p>;
+    if (features.length === 0) return <p className="p-6 text-muted-foreground">None of the fields in this model is a number in the data you are looking at.</p>;
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6">
             <div className="space-y-6">
@@ -111,7 +114,7 @@ const Simulator: FC<{ model: PredictiveModelResult }> = ({ model }) => {
                             <span className="font-medium">{f.name}</span>
                             <span className="tabular-nums">{formatValue(valueOf(f), { decimalPlaces: 2 })}</span>
                         </div>
-                        <Slider min={f.min} max={f.max} step={(f.max - f.min) / 100 || 1} value={valueOf(f)} ariaLabelForHandle={f.name} onChange={value => setValues(v => ({ ...v, [f.name]: value as number }))} />
+                        <Slider label={f.name} min={f.min} max={f.max} step={(f.max - f.min) / 100 || 1} value={valueOf(f)} format={value => formatValue(value, { decimalPlaces: 2 })} onChange={value => setValues(v => ({ ...v, [f.name]: value }))} />
                     </div>
                 ))}
             </div>
@@ -174,12 +177,12 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
             </CardContent>
         </Card>
         <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> Performance metrics</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Info size={18} /> How good it is</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 {model.performanceMetrics.map(metric => (
                     <div key={metric.name}>
                         <div className="flex justify-between items-baseline">
-                            <h4 className="font-semibold">{metric.name}</h4>
+                            <h3 className="font-semibold">{metric.name}</h3>
                             <p className="font-mono text-lg font-bold text-primary">{formatValue(metric.value, {decimalPlaces: 3})}</p>
                         </div>
                         <p className="text-xs text-muted-foreground">{metric.interpretation}</p>
@@ -193,7 +196,7 @@ const Summary: FC<{ model: PredictiveModelResult }> = ({ model }) => (
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Feature</TableHead>
+                            <TableHead>Field</TableHead>
                             <TableHead>Coefficient</TableHead>
                             <TableHead>Std. Error</TableHead>
                             <TableHead>P-value</TableHead>
@@ -345,8 +348,8 @@ export const PredictiveStudioView: FC = () => {
         <div className="h-full flex flex-col bg-background">
             <ViewHeader icon={<Brain size={24} />} title="Predict" showBackToDashboard={true} />
             <div className="flex-grow flex flex-col lg:flex-row min-h-0 max-lg:overflow-y-auto">
-                <aside className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
-                    <Step step={1} title="Select model type" isComplete={!!modelType} isEnabled={true}>
+                <aside aria-label="New model" className="w-full lg:w-96 flex-shrink-0 bg-background border-r border-border flex flex-col p-6 space-y-8 overflow-y-auto">
+                    <Step step={1} title="Choose a model" isComplete={!!modelType} isEnabled={true}>
                         <div className="space-y-3">
                             {modelOptions.map(opt => (
                                 <ModelTypeCard 
@@ -362,8 +365,7 @@ export const PredictiveStudioView: FC = () => {
                         </div>
                     </Step>
 
-                    <Step step={2} title="Select target variable" isComplete={!!targetVariable} isEnabled={!!modelType}>
-                        <p className="text-muted-foreground mb-2">What do you want to predict?</p>
+                    <Step step={2} title="What to predict" isComplete={!!targetVariable} isEnabled={!!modelType}>
                         <select
                             aria-label="Field to predict"
                             value={targetVariable?.name || ''}
@@ -379,7 +381,7 @@ export const PredictiveStudioView: FC = () => {
                         </select>
                     </Step>
 
-                    <Step step={3} title="Select feature variables" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
+                    <Step step={3} title="What it depends on" isComplete={featureVariables.length > 0} isEnabled={!!targetVariable}>
                         <p className="text-muted-foreground mb-2">{isForecast ? 'Which date should it follow?' : 'What might influence it?'}</p>
                         <div className="max-h-48 overflow-y-auto space-y-2 p-2 bg-secondary rounded-lg border">
                             {targetVariable && availableFeatures.length === 0 && (
@@ -387,12 +389,7 @@ export const PredictiveStudioView: FC = () => {
                             )}
                             {availableFeatures.map(field => (
                                 <label key={field.name} className="flex items-center gap-2 p-1.5 rounded hover:bg-background cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={featureVariables.some(f => f.name === field.name)}
-                                        onChange={() => toggleFeature(field)}
-                                        className="h-4 w-4 rounded border-border text-primary focus:ring-ring"
-                                    />
+                                    <Checkbox checked={featureVariables.some(f => f.name === field.name)} onCheckedChange={() => toggleFeature(field)} />
                                     <span>{field.simpleName}</span>
                                 </label>
                             ))}
@@ -405,21 +402,17 @@ export const PredictiveStudioView: FC = () => {
                             disabled={!targetVariable || featureVariables.length === 0 || isLoading}
                             className="w-full text-lg h-12"
                         >
-                            {isLoading ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current"></div> : <>Run model</>}
+                            {isLoading ? 'Running...' : 'Run model'}
                         </Button>
                     </div>
                 </aside>
 
                 <div className="flex-grow max-lg:flex-shrink-0 min-h-0">
-                    {selectedModel ? (
+                    {isLoading ? <div className="flex justify-center p-12"><TextShimmer className="text-base">Calculating the model...</TextShimmer></div> : selectedModel ? (
                         <ResultTabs key={selectedModel.id} model={selectedModel} />
                     ) : (
                         <div className="flex-grow flex items-center justify-center text-center p-8">
-                            <div>
-                                <Brain size={48} className="text-primary mx-auto mb-4" />
-                                <h2 className="text-xl font-bold font-display">No model yet</h2>
-                                <p className="text-muted-foreground mt-2 max-w-sm">Configure your model on the left to get started. Once you run a model, the results will appear here.</p>
-                            </div>
+                            <EmptyState icon={<Brain size={28} />} title="No model yet">Choose what to predict and what it depends on. The result appears here.</EmptyState>
                         </div>
                     )}
                 </div>

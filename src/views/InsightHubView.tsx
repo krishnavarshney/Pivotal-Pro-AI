@@ -1,8 +1,10 @@
-import { FC, ReactNode, useMemo, useRef, useState } from 'react';
+import { FC, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, BarChart3, Bookmark, CircleDot, Lightbulb, LineChart, PieChart, Plus, X } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
+import { EmptyState } from '../components/arc/EmptyState';
+import { SegmentedControl } from '../components/arc/SegmentedControl';
 import { Button } from '../components/ui/Button';
 import { cn } from '../components/ui/utils';
 import { notificationService } from '../services/notificationService';
@@ -40,13 +42,6 @@ const Finding: FC<{ insight: Insight; source?: string; canChart: boolean; onDism
     );
 };
 
-const Message: FC<{ title: string; children: ReactNode }> = ({ title, children }) => (
-    <div className="py-16 max-w-md">
-        <h3 className="text-xl font-semibold text-foreground">{title}</h3>
-        <div className="mt-2 text-muted-foreground">{children}</div>
-    </div>
-);
-
 export const InsightHubView: FC = () => {
     const { insights, activeDataset, getWidgetDataset, updateInsightStatus, generateNewInsights, isAiReady, openAddDataSourceModal, reloadRows } = useDashboard();
     const [isRetrying, setIsRetrying] = useState(false);
@@ -83,16 +78,16 @@ export const InsightHubView: FC = () => {
         });
     };
 
-    const empty = tab === 'saved' ? <Message title="Nothing saved yet">Save a finding to keep it here.</Message>
+    const empty = tab === 'saved' ? <EmptyState title="Nothing saved yet">Save a finding to keep it here.</EmptyState>
         : !activeDataset ? (
-            <Message title="There is no data yet">
+            <EmptyState title="There is no data yet">
                 <p>Add a file and this screen shows what stands out in it.</p>
                 <Button className="mt-6" onClick={openAddDataSourceModal}><Plus size={16} /> Add data</Button>
-            </Message>
+            </EmptyState>
         )
         : broken.length > 0 ? null
-        : found.length > 0 ? <Message title="Nothing left to show">You dismissed everything that stood out in {activeDataset.name}.</Message>
-        : <Message title="Nothing stands out">We looked in {activeDataset.name} for changes over time, groups that hold much of a total or lose money, unusual values and numbers that move together.</Message>;
+        : found.length > 0 ? <EmptyState title="Nothing left to show">You dismissed everything that stood out in {activeDataset.name}.</EmptyState>
+        : <EmptyState title="Nothing stands out">We looked in {activeDataset.name} for changes over time, groups that hold much of a total or lose money, unusual values and numbers that move together.</EmptyState>;
 
     return (
         <div className="h-full flex flex-col bg-background">
@@ -102,24 +97,15 @@ export const InsightHubView: FC = () => {
             <div className="flex-1 overflow-y-auto px-6 py-4">
                 <div className="max-w-3xl mx-auto">
                     <div className="flex items-center justify-between gap-2">
-                        <div className="flex gap-1" role="group" aria-label="Show">
-                            {([['all', 'All', all.length], ['saved', 'Saved', saved.length]] as const).map(([id, label, count]) => (
-                                <button
-                                    key={id} aria-pressed={tab === id} onClick={() => setTab(id)}
-                                    className={cn('px-3 py-2 rounded-md text-sm font-medium', tab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
-                                >
-                                    {label} <span className="tabular-nums">{count}</span>
-                                </button>
-                            ))}
-                        </div>
+                        <SegmentedControl label="Show" value={tab} onChange={setTab} options={[{ value: 'all', label: 'All', count: all.length }, { value: 'saved', label: 'Saved', count: saved.length }]} />
                         {isAiReady && activeDataset && broken.length === 0 && <Button size="sm" variant="secondary" onClick={() => void generateNewInsights()}>Ask AI for more</Button>}
                     </div>
                     <div ref={listRef} tabIndex={-1} className="outline-none">
                         {tab === 'all' && broken.length > 0 && (
-                            <Message title={`${broken.map(({ name }) => name).join(' and ')} could not be loaded`}>
+                            <EmptyState title={`${broken.map(({ name }) => name).join(' and ')} could not be loaded`}>
                                 <p role="alert">So we could not look for what stands out in {broken.length > 1 ? 'them' : 'it'}.</p>
                                 <Button className="mt-6" onClick={() => void retry()} disabled={isRetrying}>{isRetrying ? 'Loading...' : 'Try again'}</Button>
-                            </Message>
+                            </EmptyState>
                         )}
                         {shown.length === 0 ? empty : (
                             <ul className="divide-y divide-border">

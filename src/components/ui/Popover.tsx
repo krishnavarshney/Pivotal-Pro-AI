@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './utils';
-import { useEscape } from '../../hooks/useLayer';
+import { holdTab, useEscape } from '../../hooks/useLayer';
 
 
 export const Popover: React.FC<{
@@ -21,6 +21,14 @@ export const Popover: React.FC<{
     const [style, setStyle] = React.useState<React.CSSProperties>({ visibility: 'hidden', position: 'fixed' });
     const MotionDiv = motion.div;
     useEscape(isOpen, onClose);
+
+    React.useLayoutEffect(() => {
+        const button = triggerRef.current?.querySelector('button');
+        button?.setAttribute('aria-expanded', String(isOpen));
+        if (!isOpen) return;
+        // Before a dialog that was opened from in here remembers where the focus was
+        return () => { if (popoverContentRef.current?.contains(document.activeElement)) button?.focus({ preventScroll: true }); };
+    }, [isOpen]);
 
     const updatePosition = React.useCallback(() => {
         if (!triggerRef.current || !popoverContentRef.current) return;
@@ -93,7 +101,12 @@ export const Popover: React.FC<{
     // Only what is visible takes the focus, so this waits until the content has found its place
     const isPlaced = style.visibility === 'visible';
     React.useEffect(() => {
-        if (isOpen && isPlaced) popoverContentRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+        const content = popoverContentRef.current;
+        if (!isOpen || !isPlaced || !content) return;
+        const button = triggerRef.current?.querySelector('button');
+        content.setAttribute('aria-label', button?.getAttribute('aria-label') ?? button?.textContent ?? '');
+        // It lies at the end of the page, where the Tab key would not find it
+        (content.querySelector<HTMLElement>('[data-autofocus]') ?? content).focus({ preventScroll: true });
     }, [isOpen, isPlaced]);
 
     React.useEffect(() => {
@@ -131,12 +144,15 @@ export const Popover: React.FC<{
                     {isOpen && (
                         <MotionDiv
                             ref={popoverContentRef}
+                            role="group"
+                            tabIndex={-1}
+                            onKeyDown={event => holdTab(event.currentTarget, event)}
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
                             transition={{ type: "spring", stiffness: 300, damping: 30 }}
                             style={style as any}
-                            className={cn("z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none", contentClassName)}
+                            className={cn("z-50 outline-none rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none", contentClassName)}
                         >
                             {typeof children === 'function' ? children({ close: onClose }) : children}
                         </MotionDiv>

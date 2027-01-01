@@ -60,14 +60,14 @@ const WorkspaceSwitcher: FC = () => {
                 <div className="space-y-1">
                     <div className="p-2 border-b border-border mb-1">
                         <p className="text-sm font-semibold">{user?.name}</p>
-                        <p className="text-xs text-muted-foreground">{user?.email}</p>
+                        {user?.email && <p className="text-xs text-muted-foreground">{user.email}</p>}
                     </div>
                     <button onClick={() => { setView('settings'); close(); setMobileOpen(false); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><Settings size={16} /> Settings</button>
                     <div className="p-2">
                         <ThemeSwitcher />
                     </div>
                     <div className="h-px bg-border my-1" />
-                    <button onClick={() => { void signOut(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> Sign out</button>
+                    <button onClick={() => { void signOut(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> {user?.kind === 'guest' ? 'Leave the trial' : 'Sign out'}</button>
                 </div>
             )}
         </Popover>
@@ -150,6 +150,7 @@ const SidebarInternalContent: FC = () => {
         openChatModal,
         openAddDataSourceModal,
         isAiReady,
+        signOut,
     } = useDashboard();
     const { user } = useAuth();
     const { isCollapsed, setMobileOpen } = useSidebar();
@@ -187,7 +188,7 @@ const SidebarInternalContent: FC = () => {
                 <SidebarCollapseButton />
             </SidebarHeader>
             
-            <SidebarContent className="p-2">
+            <SidebarContent role="navigation" aria-label="Main" className="p-2">
                 <Group title="Pages">
                     <NavItem icon={<Home size={20} />} label="All pages" onClick={handleHomeNavigation} isActive={currentView === 'dashboard' && !activePage} />
                     {activeWorkspace?.pages.map(p => <PageMenuItem key={p.id} page={p} onNavigate={() => setMobileOpen(false)} />)}
@@ -199,7 +200,7 @@ const SidebarInternalContent: FC = () => {
                 <Group title="Analyze">
                     <NavItem icon={<Lightbulb size={20} />} label="Find what changed" onClick={() => handleNavigation('insightHub')} isActive={currentView === 'insightHub'} />
                     <NavItem icon={<BrainCircuit size={20} />} label="Predict" onClick={() => handleNavigation('predictive')} disabled={dataSources.size === 0} isActive={currentView === 'predictive'} />
-                    <NavItem icon={<MessageSquare size={20} />} label={isAiReady ? 'Ask AI' : 'Connect AI'} onClick={isAiReady ? closing(openChatModal) : () => handleNavigation('settings', { tab: 'ai' })} />
+                    {user?.kind !== 'guest' && <NavItem icon={<MessageSquare size={20} />} label={isAiReady ? 'Ask AI' : 'Connect AI'} onClick={isAiReady ? closing(openChatModal) : () => handleNavigation('settings', { tab: 'ai' })} />}
                 </Group>
                 <Group title="Present">
                     <NavItem icon={<BookOpen size={20} />} label="Stories" onClick={() => handleNavigation('stories')} disabled={dataSources.size === 0} isActive={currentView === 'stories'} />
@@ -212,6 +213,12 @@ const SidebarInternalContent: FC = () => {
             </SidebarContent>
 
             <SidebarFooter className="p-4">
+                {user?.kind === 'guest' && !isCollapsed && (
+                    <div className="text-sm">
+                        <p className="text-muted-foreground">Your work is only in this browser.</p>
+                        <button onClick={() => void signOut('signup')} className="mt-1 font-medium text-primary hover:underline">Create an account to keep it</button>
+                    </div>
+                )}
                 <FirstSteps />
                 <Button onClick={closing(openAddDataSourceModal)} aria-label="Add data" className="w-full">
                     <Plus /> {!isCollapsed && <span className="truncate">Add data</span>}

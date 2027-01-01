@@ -28,8 +28,37 @@ const variance = (args: any[]): number | null => {
     return numbers.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (numbers.length - 1);
 };
 
+interface Total { sum: number; count: number; min: number; max: number }
+const readTotal = (read: (total: Total) => number) => (total: Total | undefined) => (total ? read(total) : null);
+const PER_GROUP = 'Per group';
+
+/** `implementation` gets the values of one row. For a function with `isGroup` it gets the total of all rows in the group instead. */
+interface FunctionDefinition { description: string; syntax: string; implementation: (...args: any[]) => any; category: string; isGroup?: boolean }
+
 // --- FORMULA ENGINE ---
-export const FORMULA_FUNCTION_DEFINITIONS: { [key: string]: { description: string; syntax: string; implementation: (...args: any[]) => any; category: string; } } = {
+export const FORMULA_FUNCTION_DEFINITIONS: { [key: string]: FunctionDefinition } = {
+    // Per group. Over all rows of the source, because page filters come later.
+    GROUP_SUM: {
+        description: 'Adds a number over all rows of the same group. Without a group, over all rows.', syntax: 'GROUP_SUM(number, [group1], ...)', category: PER_GROUP, isGroup: true,
+        implementation: readTotal(t => t.sum),
+    },
+    GROUP_AVERAGE: {
+        description: 'The average of a number over all rows of the same group.', syntax: 'GROUP_AVERAGE(number, [group1], ...)', category: PER_GROUP, isGroup: true,
+        implementation: readTotal(t => t.sum / t.count),
+    },
+    GROUP_MIN: {
+        description: 'The smallest number in the same group.', syntax: 'GROUP_MIN(number, [group1], ...)', category: PER_GROUP, isGroup: true,
+        implementation: readTotal(t => t.min),
+    },
+    GROUP_MAX: {
+        description: 'The largest number in the same group.', syntax: 'GROUP_MAX(number, [group1], ...)', category: PER_GROUP, isGroup: true,
+        implementation: readTotal(t => t.max),
+    },
+    GROUP_COUNT: {
+        description: 'Counts the rows of the same group where the value is not empty.', syntax: 'GROUP_COUNT(value, [group1], ...)', category: PER_GROUP, isGroup: true,
+        implementation: (total: Total | undefined) => total?.count ?? 0,
+    },
+
     // Text
     UPPER: {
         description: 'Converts a string to uppercase.', syntax: 'UPPER(text)', category: 'Text',
@@ -75,6 +104,14 @@ export const FORMULA_FUNCTION_DEFINITIONS: { [key: string]: { description: strin
             const numbers = numbersIn(args);
             return numbers.length === 0 ? null : numbers.reduce((a, b) => a + b, 0) / numbers.length;
         },
+    },
+    MIN: {
+        description: 'Returns the smallest of its arguments.', syntax: 'MIN(number1, [number2], ...)', category: 'Numeric',
+        implementation: (...args: number[]) => { const numbers = numbersIn(args); return numbers.length === 0 ? null : Math.min(...numbers); },
+    },
+    MAX: {
+        description: 'Returns the largest of its arguments.', syntax: 'MAX(number1, [number2], ...)', category: 'Numeric',
+        implementation: (...args: number[]) => { const numbers = numbersIn(args); return numbers.length === 0 ? null : Math.max(...numbers); },
     },
     ROUND: {
         description: 'Rounds a number to a specified number of digits.', syntax: 'ROUND(number, num_digits)', category: 'Numeric',
@@ -190,55 +227,123 @@ export const FORMULA_FUNCTIONS = Object.fromEntries(
 );
 
 type ReadField = (name: string) => any;
-type CompiledFormula = (field: ReadField) => any;
 
 const FUNCTION_NAMES = Object.keys(FORMULA_FUNCTIONS);
-// Case-insensitive, so `if(...)` works and does not collide with the JS keyword
-const FUNCTION_CALLS = new RegExp(`\\b(${FUNCTION_NAMES.join('|')})\\b(?=\\s*\\()`, 'gi');
 const TEXT_OR_FIELD = /("[^"]*"|'[^']*'|\[[^\]]+\])/;
 
 /** Leaves text such as "[Sales]" alone. */
 export const renameInFormula = (formula: string, from: string, to: string): string =>
     formula.split(TEXT_OR_FIELD).map(part => (part === `[${from}]` ? `[${to}]` : part)).join('');
 
-/** Compile once, then call it for each row. */
-const compileFormula = (formula: string): CompiledFormula => {
-    const fail = (error: unknown) => `#ERROR: ${(error as Error).message}`;
-    // Text and field names are taken out first, so a field called "Sum (net)" is not mistaken for a function
-    const code = formula
-        .split(TEXT_OR_FIELD)
-        .map((part, i) => {
-            // A call cannot be assigned to, so no formula can change the data it reads
-            if (i % 2 === 1) return part.startsWith('[') ? `field(${JSON.stringify(part.slice(1, -1))})` : part;
-            return part
-                .replace(FUNCTION_CALLS, name => name.toUpperCase())
-                // As in a spreadsheet, one = compares
-                .replace(/<>/g, '!=')
-                .replace(/(?<![=!<>])=(?!=)/g, '==');
-        })
-        .join('');
+const TOKEN = /\s+|"[^"]*"|'[^']*'|\[[^\]]+\]|(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z_]\w*|&&|\|\||<>|[=!]==?|[<>]=?|[-+*/%^(),?:=!]/giy;
+const CONSTANTS = ['true', 'false', 'null'];
+
+/**
+ * A formula becomes code, and it can come from someone else, in a backup or an imported file.
+ * So only what is listed here gets in: numbers, text, fields, operators and our own functions.
+ */
+const readTokens = (formula: string): string[] => {
+    const tokens: string[] = [];
+    TOKEN.lastIndex = 0;
+    while (TOKEN.lastIndex < formula.length) {
+        const from = TOKEN.lastIndex;
+        const token = TOKEN.exec(formula)?.[0];
+        if (!token) throw new Error(`"${formula.slice(from, from + 12)}" cannot be read.`);
+        if (token.trim()) tokens.push(token);
+    }
+    return tokens.map((token, i) => {
+        if (/^["']/.test(token)) return JSON.stringify(token.slice(1, -1));
+        if (/^[a-z_]/i.test(token)) {
+            // Case-insensitive, so `if(...)` works and does not collide with the JS keyword
+            const name = token.toUpperCase();
+            if (tokens[i + 1] === '(' && FUNCTION_NAMES.includes(name)) return name;
+            if (CONSTANTS.includes(token.toLowerCase())) return token.toLowerCase();
+            throw new Error(tokens[i + 1] === '(' ? `There is no function called ${token}.` : `"${token}" is not known. Put field names in [brackets].`);
+        }
+        // As in a spreadsheet, one = compares
+        return { '<>': '!=', '=': '==', '^': '**' }[token] ?? token;
+    });
+};
+
+/** One call of a function that looks at a whole group. Its arguments are formulas themselves. */
+interface GroupCall { name: string; value: string; keys: string }
+
+/** Takes the group functions out, innermost first, and leaves `group(0)`, `group(1)` in their place. */
+const takeGroups = (tokens: string[], calls: GroupCall[]): string => {
+    const code: string[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+        if (token.startsWith('[')) { code.push(`field(${JSON.stringify(token.slice(1, -1))})`); continue; }
+        if (!FORMULA_FUNCTION_DEFINITIONS[token]?.isGroup) { code.push(token); continue; }
+        const args: string[][] = [[]];
+        let depth = 1;
+        for (i += 2; i < tokens.length; i++) {
+            if (tokens[i] === '(') depth++;
+            if (tokens[i] === ')' && --depth === 0) break;
+            if (tokens[i] === ',' && depth === 1) args.push([]);
+            else args.at(-1)!.push(tokens[i]);
+        }
+        if (depth > 0) throw new Error('A ")" is missing.');
+        const [value, ...keys] = args.map(arg => takeGroups(arg, calls));
+        if (!value) throw new Error(`${token} needs a number to work with.`);
+        calls.push({ name: token, value, keys: `[${keys.join(', ')}]` });
+        code.push(`group(${calls.length - 1})`);
+    }
+    return code.join(' ');
+};
+
+export const evaluateFormula = (formula: string, rows: any[], parameters: Parameter[]): any[] => {
+    // What the browser says about its own code would only confuse
+    const fail = (error: unknown) => `#ERROR: ${error instanceof SyntaxError ? 'This formula cannot be read. Check the signs, quotes and commas.' : (error as Error).message}`;
+    const parameterValues = new Map(parameters.map(p => [p.name, p.currentValue]));
+    const implementations = FUNCTION_NAMES.map(name => FORMULA_FUNCTIONS[name]);
+    /** For each group call, its answer in each row. */
+    const answers: any[][] = [];
+    /** Compile once, then call it for each row. */
+    const compile = (code: string) => {
+        const run = new Function(...FUNCTION_NAMES, 'field', 'group', `return ${code};`);
+        return (row: any, index: number) => {
+            const field: ReadField = name => {
+                const value = name in row ? row[name] : parameterValues.get(name);
+                // Unlike null, undefined does not count as 0 in a calculation
+                return isBlank(value) ? undefined : value;
+            };
+            return run(...implementations, field, (call: number) => answers[call][index]);
+        };
+    };
     try {
-        const run = new Function(...FUNCTION_NAMES, 'field', `return ${code};`);
-        const implementations = FUNCTION_NAMES.map(name => FORMULA_FUNCTIONS[name]);
-        return field => {
+        const calls: GroupCall[] = [];
+        const main = compile(takeGroups(readTokens(formula), calls));
+        for (const { name, value, keys } of calls) {
+            const [readValue, readKeys] = [compile(value), compile(keys)];
+            const totals = new Map<string, Total>();
+            const groups = rows.map((row, index) => {
+                const key = JSON.stringify(readKeys(row, index));
+                const cell = readValue(row, index);
+                const number = Number(cell);
+                // Counting works on any value, adding only on numbers
+                if (isBlank(cell) || (name !== 'GROUP_COUNT' && !Number.isFinite(number))) return key;
+                const total = totals.get(key);
+                if (!total) totals.set(key, { sum: number, count: 1, min: number, max: number });
+                else {
+                    total.sum += number;
+                    total.count++;
+                    if (number < total.min) total.min = number;
+                    if (number > total.max) total.max = number;
+                }
+                return key;
+            });
+            answers.push(groups.map(key => FORMULA_FUNCTIONS[name](totals.get(key))));
+        }
+        return rows.map((row, index) => {
             try {
-                const result = run(...implementations, field);
+                const result = main(row, index);
                 return result === undefined || (typeof result === 'number' && !Number.isFinite(result)) ? null : result;
             } catch (error) {
                 return fail(error);
             }
-        };
+        });
     } catch (error) {
-        return () => fail(error);
+        return rows.map(() => fail(error));
     }
-};
-
-export const evaluateFormula = (formula: string, rows: any[], parameters: Parameter[]): any[] => {
-    const run = compileFormula(formula);
-    const values = new Map(parameters.map(p => [p.name, p.currentValue]));
-    return rows.map(row => run(name => {
-        const value = name in row ? row[name] : values.get(name);
-        // Unlike null, undefined does not count as 0 in a calculation
-        return isBlank(value) ? undefined : value;
-    }));
 };

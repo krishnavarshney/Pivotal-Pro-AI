@@ -10,6 +10,7 @@ import { readNumberRange } from '../../utils/numberRange';
 import { HistogramSlider } from '../arc/HistogramSlider';
 import { RangeCalendar } from '../arc/RangeCalendar';
 import { Button } from '../ui/Button';
+import { SearchField } from '../arc/SearchField';
 import { Checkbox } from '../ui/Checkbox';
 import { Popover } from '../ui/Popover';
 import { cn, inputClasses } from '../ui/utils';
@@ -126,7 +127,7 @@ const ListControl: FC<ControlProps & { display: NonNullable<WidgetState['control
     return (
         <div className="p-2 h-full flex flex-col">
             {options.length > 10 && (
-                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" aria-label={`Search ${field.simpleName}`} className={cn(inputClasses, 'h-8 mb-2 text-sm')} />
+                <SearchField value={search} onChange={setSearch} placeholder="Search" label={`Search ${field.simpleName}`} className="mb-2" />
             )}
             <div className="overflow-y-auto flex-1 min-h-0">
                 {matching.slice(0, MAX_OPTIONS).map(option => (

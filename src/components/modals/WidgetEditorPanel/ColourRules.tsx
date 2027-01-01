@@ -16,7 +16,7 @@ export const ColourRules: FC<{ widget: WidgetState; onChange: (rules: ColourRule
 
     return (
         <section className="space-y-3 border-t border-border pt-4">
-            <h4 className="text-base font-semibold text-foreground">Colour rules</h4>
+            <h3 className="text-base font-semibold text-foreground">Colour rules</h3>
             {fields.length === 0 ? <p className="text-sm text-muted-foreground">Add a number to Values first.</p> : <>
                 {rules.map((rule, i) => {
                     const hasValue = RULE_KINDS.find(({ kind }) => kind === rule.kind)!.hasValue;

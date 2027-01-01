@@ -1,5 +1,5 @@
 import { Dispatch, SetStateAction } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { v4 as newId } from 'uuid';
 import {
     DashboardPage, WidgetState, Pill, CrossFilterState, ControlFilterState,

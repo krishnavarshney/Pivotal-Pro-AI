@@ -1,5 +1,5 @@
 import { AggregationType, Calculation, ChartType, FieldType, Pill, WidgetState } from '../types';
-import { CountedPill } from './aggregation';
+import { AGGREGATIONS, CountedPill } from './aggregation';
 import { formatPeriod, grainOf, previousPeriod, yearBefore } from './periods';
 
 interface Kind {
@@ -40,7 +40,7 @@ export const nameValues = (widget: WidgetState): WidgetState => {
         let key = base;
         for (let i = 2; taken.has(key); i++) key = `${base}#${i}`;
         taken.add(key);
-        const simpleName = calculation ? CALCULATIONS[calculation].label(pill.simpleName) : key === base ? pill.simpleName : `${pill.simpleName} (${pill.aggregation.toLowerCase()})`;
+        const simpleName = calculation ? CALCULATIONS[calculation].label(pill.simpleName) : key === base ? pill.simpleName : `${pill.simpleName} (${AGGREGATIONS[pill.aggregation].menu.toLowerCase()})`;
         return { ...pill, calculation, key, simpleName };
     };
     const { shelves } = widget;

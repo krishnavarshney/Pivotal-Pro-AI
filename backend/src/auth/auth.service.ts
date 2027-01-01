@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -16,13 +17,21 @@ import {
   ChangePasswordDto,
   CompleteProfileDto,
 } from './dto/auth.dto';
+import { MailService } from './mail.service';
 import { TwilioService } from './twilio.service';
 
 export const SESSION_SECONDS = 7 * 24 * 60 * 60;
+const RESET = 'password-reset';
+const BAD_LINK =
+  'This link has expired or was already used. Ask for a new one.';
 
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === 'P2002';
+
+const isMissing = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  error.code === 'P2025';
 
 // Held by a phone account until complete-profile; .invalid is reserved, so nobody can own the address
 const placeholderEmail = (phoneNumber: string) =>
@@ -40,6 +49,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private twilioService: TwilioService,
+    private mail: MailService,
   ) {}
 
   sendOtp(phoneNumber: string) {
@@ -118,11 +128,7 @@ export class AuthService {
     } catch (error) {
       if (isUniqueViolation(error))
         throw new ConflictException('Email already in use');
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2025'
-      )
-        throw new ForbiddenException(done);
+      if (isMissing(error)) throw new ForbiddenException(done);
       throw error;
     }
   }
@@ -135,7 +141,7 @@ export class AuthService {
     });
   }
 
-  // shortcut: other devices stay signed in until their session ends (7 days). Ending them needs a token version on the user.
+  /** Ends every session of the account. The answer is a new one for the device that asked. */
   async changePassword(
     userId: string,
     { currentPassword, newPassword }: ChangePasswordDto,
@@ -146,10 +152,73 @@ export class AuthService {
     // 400, because the app treats 401 as an expired session
     if (!(await bcrypt.compare(currentPassword, user.passwordHash)))
       throw new BadRequestException('The current password is not right.');
-    await this.prisma.user.update({
+    return this.setPassword(userId, newPassword);
+  }
+
+  async signOutOthers(userId: string) {
+    return this.issueToken(
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { sessionVersion: { increment: 1 } },
+      }),
+    );
+  }
+
+  /**
+   * Never says whether the address has an account, in words or in time, so the work goes on after the answer.
+   * shortcut: limited per visitor, not per address. Add that if somebody floods a mailbox.
+   */
+  sendResetLink(email: string) {
+    this.findByEmail(email)
+      .then(async (user) => {
+        if (!user || user.suspended) return;
+        await this.mail.sendReset(user.email, this.resetToken(user, '1h'));
+      })
+      .catch((error: Error) =>
+        new Logger(AuthService.name).error(
+          `The reset email was not sent. ${error.message}`,
+        ),
+      );
+  }
+
+  /** For an admin to pass on, where the site cannot send email. */
+  async createResetToken(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      data: { passwordHash: await bcrypt.hash(newPassword, 10) },
     });
+    return this.resetToken(user, '1d');
+  }
+
+  async resetPassword(token: string, password: string) {
+    const { sub, v } = await this.jwtService
+      .verifyAsync<{ sub: string; v: number }>(token, { audience: RESET })
+      .catch(() => {
+        throw new BadRequestException(BAD_LINK);
+      });
+    return this.setPassword(sub, password, v);
+  }
+
+  /** With `version` it only works while that is still the current one, which makes a link work once. */
+  private async setPassword(id: string, password: string, version?: number) {
+    const passwordHash = await bcrypt.hash(password, 10);
+    try {
+      return this.issueToken(
+        await this.prisma.user.update({
+          where: { id, sessionVersion: version },
+          data: { passwordHash, sessionVersion: { increment: 1 } },
+        }),
+      );
+    } catch (error) {
+      if (isMissing(error)) throw new BadRequestException(BAD_LINK);
+      throw error;
+    }
+  }
+
+  private resetToken(user: User, expiresIn: '1h' | '1d') {
+    return this.jwtService.sign(
+      { sub: user.id, v: user.sessionVersion },
+      { audience: RESET, expiresIn },
+    );
   }
 
   async deleteAccount(userId: string) {
@@ -184,6 +253,6 @@ export class AuthService {
   private issueToken(user: User) {
     if (user.suspended)
       throw new ForbiddenException('This account has been suspended.');
-    return this.jwtService.sign({ sub: user.id });
+    return this.jwtService.sign({ sub: user.id, v: user.sessionVersion });
   }
 }

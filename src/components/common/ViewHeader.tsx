@@ -16,16 +16,16 @@ export const ViewHeader: FC<ViewHeaderProps> = ({ icon, title, children, showBac
     const { isMobile } = useSidebar();
 
     return (
-        <header className="flex-shrink-0 min-h-[65px] flex flex-wrap gap-4 justify-between items-center bg-background px-4 sm:px-6 border-b border-border/50 z-10">
+        <header className="flex-shrink-0 min-h-[65px] flex flex-wrap gap-x-2 gap-y-3 justify-between items-center bg-background px-4 py-2 sm:px-6 border-b border-border/50 z-10">
             <div className="flex items-center gap-3">
-                {isMobile ? <SidebarTrigger /> : (showBackToDashboard &&
+                {isMobile ? <SidebarTrigger className="-ml-2" /> : (showBackToDashboard &&
                     <Button variant="secondary" onClick={() => setView('dashboard')} title="Back to pages">
                         <ArrowLeft size={16}/> Back
                     </Button>
                 )}
                 <div className="flex items-center gap-3">
                     <span className="text-primary">{icon}</span>
-                    <h2 className="text-xl font-bold font-display text-foreground truncate">{title}</h2>
+                    <h1 className="text-xl font-bold font-display text-foreground truncate">{title}</h1>
                 </div>
             </div>
             <div className="flex items-center gap-2">

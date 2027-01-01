@@ -18,7 +18,9 @@ export const Shelf: FC<{
     onPillContextMenu: (e: MouseEvent, pill: Pill, index: number) => void;
     canDrop: (item: any) => boolean;
     helpText?: string;
-}> = ({ shelfId, title, icon, pills, onDrop, onRemovePill, onMovePill, onPillClick, onPillContextMenu, canDrop, helpText }) => {
+    /** Adds one more field. */
+    action?: ReactNode;
+}> = ({ shelfId, title, icon, pills, onDrop, onRemovePill, onMovePill, onPillClick, onPillContextMenu, canDrop, helpText, action }) => {
 
     const [{ isOver, canDrop: canDropItem }, drop] = useDrop({
         accept: [DND_ITEM_TYPE.FIELD, DND_ITEM_TYPE.SHELF_PILL],
@@ -41,11 +43,12 @@ export const Shelf: FC<{
     return (
         <div>
             <div className="flex items-center gap-1.5">
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     {icon}
                     {title}
-                </label>
+                </h3>
                 {helpText && <HelpIcon helpText={helpText} />}
+                <span className="ml-auto">{action}</span>
             </div>
             <div
                 ref={drop as any}
@@ -57,13 +60,7 @@ export const Shelf: FC<{
                     }
                 )}
             >
-                {pills.length === 0 && (
-                    <span className="text-xs text-muted-foreground p-2 text-center w-full">
-                        <span className="max-lg:hidden">Drop fields here</span>
-                        {/* Below this width nothing can be dragged here; the checkboxes fill only these three */}
-                        <span className="lg:hidden">{['rows', 'columns', 'values'].includes(shelfId) ? 'Pick fields in the Fields step' : 'Nothing here'}</span>
-                    </span>
-                )}
+                {pills.length === 0 && <span className="w-full p-2 text-center text-xs text-muted-foreground">Drop it here</span>}
                 {pills.map((pill, index) => (
                     <ShelfPill
                         key={pill.id}

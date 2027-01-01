@@ -1,14 +1,12 @@
 import { ConnectionDetails, DataSource, Transformation } from '../utils/types';
+import { toSheetAddress } from '../utils/googleSheet';
 import { ApiAnswer, ApiPage, loadPages } from '../utils/apiPages';
-import { findList } from '../utils/importData';
+import { findList, readCsv } from '../utils/importData';
+import { compress } from './compress';
 import { api, ApiError, request } from './http';
 
 type Row = Record<string, any>;
 type NewSource = Pick<DataSource, 'name' | 'type' | 'fields' | 'connectionDetails'>;
-
-/** Rows travel and are stored gzipped, which is 5 to 10 times smaller for typical tables. */
-const compress = (rows: Row[]): Promise<Blob> =>
-    new Response(new Blob([JSON.stringify(rows)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 
 const saveRows = async (id: string, rows: Row[]): Promise<DataSource> => {
     const body = await compress(rows);
@@ -55,11 +53,21 @@ export const dataSourceService = {
     remove: (id: string) => api(`/data-sources/${id}`, { method: 'DELETE' }),
 };
 
-const readPage = async (response: Response): Promise<ApiPage> => {
+const NOT_SHARED = 'Google does not show this sheet to the app. In the sheet, open Share and set General access to "Anyone with the link".';
+
+const readPage = async (fetching: Promise<Response>, address: string): Promise<ApiPage> => {
+    const isSheet = toSheetAddress(address) !== null;
+    const response = await fetching.catch(error => { throw isSheet && /status 4(0\d|10)/.test((error as Error).message) ? new Error(NOT_SHARED) : error; });
+    const text = await response.text();
+    const link = response.headers.get('x-next-page');
     try {
-        return { body: JSON.parse(await response.text()), link: response.headers.get('x-next-page') };
+        return { body: JSON.parse(text), link };
     } catch {
-        throw new Error('The API did not answer with JSON.');
+        // For a sheet that is not shared, Google answers with its sign-in page
+        if (/^\s*</.test(text)) throw new Error(isSheet ? NOT_SHARED : 'The address answered with a web page, not with JSON or CSV.');
+        const rows = await readCsv(text);
+        if (!isSheet && rows.length > 0 && Object.keys(rows[0]).length < 2) throw new Error('The address did not answer with JSON or CSV.');
+        return { body: rows, link };
     }
 };
 
@@ -69,7 +77,7 @@ const connectionPage = ({ baseUrl, authMethod, apiKey, apiHeader }: ConnectionDe
     const headers: Record<string, string> = {};
     if (authMethod === 'api_key' && apiKey && apiHeader) headers[apiHeader] = apiKey;
     if (authMethod === 'bearer' && apiKey) headers.Authorization = `Bearer ${apiKey}`;
-    return async (next?: string) => readPage(await request('/proxy', { method: 'POST', body: { url: next ?? baseUrl, headers } }));
+    return (next?: string) => readPage(request('/proxy', { method: 'POST', body: { url: next ?? baseUrl, headers } }), baseUrl);
 };
 
 export const fetchApiRows = async (details: ConnectionDetails, onProgress?: (rows: number) => void): Promise<ApiAnswer> => {
@@ -97,4 +105,4 @@ export const testApi = async (details: ConnectionDetails): Promise<ApiTest> => {
 
 /** The server knows the address and the key of a saved source. The browser only has the key masked, and names the next page. */
 export const refreshApiRows = async ({ id, connectionDetails }: Pick<DataSource, 'id' | 'connectionDetails'>, onProgress?: (rows: number) => void): Promise<ApiAnswer> =>
-    loadPages(connectionDetails!.baseUrl!, async next => readPage(await request(`/data-sources/${id}/refresh`, { method: 'POST', ...(next && { body: { page: next } }) })), { isFirstOnly: connectionDetails!.firstPageOnly, onProgress });
+    loadPages(connectionDetails!.baseUrl!, next => readPage(request(`/data-sources/${id}/refresh`, { method: 'POST', ...(next && { body: { page: next } }) }), connectionDetails!.baseUrl!), { isFirstOnly: connectionDetails!.firstPageOnly, onProgress });

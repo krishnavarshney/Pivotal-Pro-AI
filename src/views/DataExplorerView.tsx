@@ -1,18 +1,22 @@
+import { FIELD_TYPE_NAMES } from '../utils/describeStep';
 import { useState, useMemo, useEffect, useDeferredValue, useRef, FC } from 'react';
 import { FieldTypeIcon } from '../components/ui/FieldTypeIcon';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { Field, FieldType, Pill } from '../utils/types';
-import { Search, Filter, X, Check, List, Columns } from 'lucide-react';
+import { Filter, X, Check, List, Columns } from 'lucide-react';
 import { describeFilter } from '../utils/describeFilter';
+import { EmptyState } from '../components/arc/EmptyState';
+import { SearchField } from '../components/arc/SearchField';
+import { Checkbox } from '../components/ui/Checkbox';
 import { Button } from '../components/ui/Button';
-import { inputClasses, cn } from '../components/ui/utils';
+import { cn } from '../components/ui/utils';
 import { Sheet, SheetContent } from '../components/ui/Sheet';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { formatValue } from '../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../utils/dataProcessing/statistics';
 import { applyFilters } from '../utils/dataProcessing/filtering';
-import { ResponsiveContainer, BarChart, Bar, AreaChart, Area, YAxis, Cell, Tooltip as RechartsTooltip } from 'recharts';
+import { MiniBarList, MiniBars } from '../components/ui/MiniBars';
 import { motion, AnimatePresence } from 'motion/react';
 import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
@@ -56,27 +60,12 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             return histogram.labels.map((label, i) => ({ name: label, value: histogram.data[i] }));
         } else {
             const topValues = (stats as any).topValues.slice(0, 8);
-            return topValues.map((item: any) => ({ name: formatValue(item.value, {maximumFractionDigits: 1}), value: item.count })).reverse();
+            return topValues.map((item: any) => ({ name: formatValue(item.value, {maximumFractionDigits: 1}), value: item.count }));
         }
     }, [field, stats, columnData]);
 
     if (!stats) return null;
     const completeness = stats.count / (stats.count + stats.missing);
-
-    // Custom Tooltip for Recharts
-    const CustomTooltip = ({ active, payload, label }: any) => {
-        if (active && payload && payload.length) {
-            return (
-                <div className="bg-popover px-3 py-2 rounded-lg shadow-lg text-xs z-50">
-                    <p className="font-semibold text-popover-foreground mb-1">{label}</p>
-                    <p className="text-primary">
-                        Count: <span className="font-mono font-bold">{payload[0].value}</span>
-                    </p>
-                </div>
-            );
-        }
-        return null;
-    };
 
     return (
         <motion.div 
@@ -85,72 +74,25 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             className="p-4 space-y-5 mt-2"
         >
             <div className="flex items-center justify-between">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Distribution</h4>
+                <h4 className="text-xs font-bold text-muted-foreground">Distribution</h4>
                 <Badge variant="secondary" className={cn(
-                    "text-[10px] h-5 px-2 font-medium uppercase tracking-wider",
+                    "text-xs h-5 px-2 font-medium",
                     field.type === FieldType.DIMENSION ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20" :
                     field.type === FieldType.MEASURE ? "bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20" :
                     "bg-secondary text-secondary-foreground"
                 )}>
-                    {field.type}
+                    {FIELD_TYPE_NAMES[field.type]}
                 </Badge>
             </div>
             
-            <div className="h-40 w-full -ml-2">
-                {chartData && (
-                    <ResponsiveContainer width="100%" height="100%">
-                        {field.type === FieldType.MEASURE ? (
-                             <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
-                                <defs>
-                                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3}/>
-                                        <stop offset="95%" stopColor="var(--primary)" stopOpacity={0}/>
-                                    </linearGradient>
-                                </defs>
-                                <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }} />
-                                <Area 
-                                    type="monotone" 
-                                    dataKey="value" 
-                                    stroke="var(--primary)" 
-                                    strokeWidth={2}
-                                    fillOpacity={1} 
-                                    fill="url(#colorValue)" 
-                                    animationDuration={1000}
-                                />
-                            </AreaChart>
-                        ) : (
-                            <BarChart layout="vertical" data={chartData} margin={{ top: 0, right: 10, bottom: 0, left: 0 }} barCategoryGap={4}>
-                                <YAxis 
-                                    type="category" 
-                                    dataKey="name" 
-                                    axisLine={false} 
-                                    tickLine={false} 
-                                    width={100} 
-                                    tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} 
-                                    tickFormatter={(value) => String(value).length > 18 ? String(value).substring(0, 18) + '...' : value} 
-                                />
-                                <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: 'var(--muted)' }} />
-                                <Bar 
-                                    dataKey="value" 
-                                    fill="var(--primary)" 
-                                    radius={[0, 4, 4, 0]} 
-                                    barSize={18} 
-                                    animationDuration={800}
-                                >
-                                    {chartData.map((_entry: unknown, index: number) => (
-                                        <Cell key={`cell-${index}`} fill="var(--primary)" fillOpacity={0.5 + (index / chartData.length) * 0.5} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        )}
-                    </ResponsiveContainer>
-                )}
-            </div>
+            {chartData && (field.type === FieldType.MEASURE
+                ? <MiniBars className="h-36" label="How the values are spread" ends={[formatValue((stats as any).min), formatValue((stats as any).max)]} bars={chartData} />
+                : <MiniBarList label="Most frequent values" bars={chartData} />)}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3">
                  <div className="bg-background/50 p-2.5 rounded-md transition-colors">
                     <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Completeness</span>
+                        <span className="text-xs text-muted-foreground">Completeness</span>
                         <span className="font-mono text-xs font-bold text-foreground">{formatValue(completeness * 100, { suffix: '%', decimalPlaces: 0 })}</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-1.5 overflow-hidden">
@@ -163,7 +105,7 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
                     </div>
                 </div>
                  <div className="bg-background/50 p-2.5 rounded-md transition-colors flex flex-col justify-center">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">Unique values</span>
+                    <span className="text-xs text-muted-foreground mb-0.5">Unique values</span>
                     <span className="font-mono text-lg font-bold text-foreground leading-none">{formatValue((stats as any).unique)}</span>
                 </div>
             </div>
@@ -171,15 +113,15 @@ const FieldProfile: FC<{ field: Field, data: any[] }> = ({ field, data }) => {
             {field.type === FieldType.MEASURE && (
                 <div className="grid grid-cols-3 gap-2 pt-1">
                     <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Min</div>
+                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Min</div>
                         <div className="font-mono text-xs font-semibold">{formatValue((stats as any).min)}</div>
                     </div>
                     <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Avg</div>
+                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Avg</div>
                         <div className="font-mono text-xs font-semibold">{formatValue((stats as any).mean)}</div>
                     </div>
                     <div className="bg-secondary/30 p-2 rounded text-center transition-colors">
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Max</div>
+                        <div className="text-xs font-bold text-muted-foreground mb-0.5">Max</div>
                         <div className="font-mono text-xs font-semibold">{formatValue((stats as any).max)}</div>
                     </div>
                 </div>
@@ -205,19 +147,16 @@ const SchemaPanel: FC<{
     }, [fields, searchTerm]);
 
     return (
-    <aside className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
+    <aside aria-label="Columns" className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10 border-r border-border">
         <div className="p-4 flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                     <List size={16} className="text-primary" />
                     Fields
-                </h3>
-                <Badge variant="outline" className="font-mono text-[10px]">{fields.length}</Badge>
+                </h2>
+                <Badge variant="outline" className="font-mono text-xs">{fields.length}</Badge>
             </div>
-            <div className="relative">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} pl-8 h-9`} />
-            </div>
+            <SearchField placeholder="Search fields..." value={searchTerm} onChange={setSearchTerm} />
         </div>
         <div className="flex-grow overflow-y-auto p-2">
             <AnimatePresence mode="wait">
@@ -229,7 +168,7 @@ const SchemaPanel: FC<{
                         <div className="space-y-1 p-1.5">
                             {fields.map(f => (
                                 <label key={f.name} className="flex items-center gap-3 p-2 rounded-md hover:bg-accent cursor-pointer transition-colors">
-                                    <input type="checkbox" checked={visibleColumns.includes(f.name)} onChange={() => onToggleColumn(f.name)} className="h-4 w-4 rounded text-primary focus:ring-ring" />
+                                    <Checkbox checked={visibleColumns.includes(f.name)} onCheckedChange={() => onToggleColumn(f.name)} />
                                     <span className="text-sm">{f.simpleName}</span>
                                 </label>
                             ))}
@@ -270,12 +209,12 @@ const FiltersPanel: FC<{
 }> = ({ filters, onRemoveFilter, onEditFilter, onAddFilter }) => {
     const MotionDiv = motion.div as any;
     return (
-    <aside className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10">
+    <aside aria-label="Active filters" className="w-[260px] bg-card flex flex-col flex-shrink-0 z-10">
         <div className="p-4 flex-shrink-0">
-            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Filter size={16} className="text-primary" />
                 Active filters
-            </h3>
+            </h2>
         </div>
         <div className="flex-grow overflow-y-auto p-3 space-y-2">
             <AnimatePresence>
@@ -292,15 +231,7 @@ const FiltersPanel: FC<{
             ))}
             </AnimatePresence>
             {filters.length === 0 && (
-                <div className="flex flex-col items-center justify-center h-40 text-center p-4">
-                    <div className="w-12 h-12 rounded-full bg-secondary/50 flex items-center justify-center mb-3">
-                        <Filter size={20} className="text-muted-foreground/50" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">No active filters</p>
-                    <Button variant="link" size="sm" onClick={onAddFilter} className="mt-2 text-primary">
-                        Add filter
-                    </Button>
-                </div>
+                <EmptyState isSmall icon={<Filter size={20} />} title="No active filters">Add one to see only some of the rows.</EmptyState>
             )}
         </div>
         <div className="p-3 flex-shrink-0 bg-card">
@@ -349,7 +280,7 @@ const RowsTable: FC<{ fields: Field[]; rows: any[] }> = ({ fields, rows }) => {
                         ))}
                     </tbody>
                 </table>
-                {rows.length === 0 && <p className="p-6 text-muted-foreground">No rows match.</p>}
+                {rows.length === 0 && <EmptyState title="No rows match">Change the search or a filter to see rows again.</EmptyState>}
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-2 border-t border-border text-sm text-muted-foreground">
                 <span>{rows.length.toLocaleString()} rows</span>
@@ -411,10 +342,7 @@ export const DataExplorerView: FC = () => {
         <div className="flex flex-col h-full bg-background text-foreground">
             <DataHeader>
                 <DatasetSelector />
-                <div className="relative flex-1 min-w-40 max-w-md">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input type="search" placeholder="Search all rows" aria-label="Search all rows" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} pl-9 h-9`} />
-                </div>
+                <SearchField className="flex-1 min-w-40 max-w-md" placeholder="Search all rows" value={searchTerm} onChange={setSearchTerm} />
                 {isMobile && (
                     <>
                         <Button variant="outline" size="icon" onClick={() => setSchemaOpen(true)} aria-label="Fields"><List size={16} /></Button>

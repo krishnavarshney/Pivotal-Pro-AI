@@ -33,7 +33,7 @@ export const DataHeader: FC<{ children?: ReactNode }> = ({ children }) => {
             <div className="flex items-center gap-3">
                 <SidebarTrigger />
                 <Database size={24} className="text-primary" />
-                <h2 className="text-xl font-bold font-display text-foreground">Data</h2>
+                <h1 className="text-xl font-bold font-display text-foreground">Data</h1>
             </div>
             <nav aria-label="Data" className="flex gap-1">
                 {TABS.map(({ view, label }) => {
