@@ -110,7 +110,7 @@ export const DashboardView: React.FC = () => {
                                              <Checkbox
                                                  checked={isSelected}
                                                  onCheckedChange={() => toggleWidgetSelection(widget.id)}
-                                                 className="h-5 w-5 rounded-[5px] bg-background"
+                                                 className="tap h-5 w-5 rounded-[5px] bg-background"
                                                  aria-label={`Select widget ${widget.title}`}
                                              />
                                          </div>

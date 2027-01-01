@@ -1,4 +1,5 @@
-import { useState, FC } from 'react';
+import { useRef, useState, FC } from 'react';
+import { useFocusBack } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { DashboardPage } from '../../utils/types';
 import { MoreVertical, FileText, Pencil, Trash2 } from 'lucide-react';
@@ -11,6 +12,8 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
     const { activePageId, setActivePageId, currentView, setView, removePage, openConfirmationModal, renamePage } = useDashboard();
     const [isEditing, setIsEditing] = useState(false);
     const { isCollapsed } = useSidebar();
+    const menuRef = useRef<HTMLButtonElement>(null);
+    useFocusBack(isEditing, menuRef);
     const isActive = page.id === activePageId && currentView === 'dashboard';
 
     const handleSelectPage = () => {
@@ -35,6 +38,7 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
                 </span>
                 <InlineEdit
                     value={page.name}
+                    label="Page name"
                     onSave={(newName) => {
                         renamePage(page.id, newName);
                         setIsEditing(false);
@@ -54,7 +58,7 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
                 aria-label={isCollapsed ? page.name : undefined}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors relative",
+                    "w-full flex items-center gap-3 px-3 py-2 no-hover:min-h-10 rounded-lg text-sm font-medium transition-colors relative",
                     isActive 
                         ? "text-foreground bg-accent" 
                         : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
@@ -68,8 +72,8 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
             </button>
             {!isCollapsed && (
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex">
-                    <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger aria-label={`Menu for ${page.name}`} className="block p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 no-hover:opacity-100 text-muted-foreground hover:text-foreground"><MoreVertical size={16} /></DropdownMenuTrigger>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger ref={menuRef} aria-label={`Menu for ${page.name}`} className="tap block p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 no-hover:opacity-100 text-muted-foreground hover:text-foreground"><MoreVertical size={16} /></DropdownMenuTrigger>
                         <DropdownMenuContent side="right" align="start" className="w-40">
                             <DropdownMenuItem onSelect={() => setIsEditing(true)}><Pencil size={14} /> Rename</DropdownMenuItem>
                             <DropdownMenuItem variant="destructive" onSelect={handleRemove}><Trash2 size={14} /> Delete</DropdownMenuItem>

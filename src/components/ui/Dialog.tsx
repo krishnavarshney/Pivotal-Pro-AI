@@ -34,6 +34,8 @@ export const useDialogContentProps = () => {
         'aria-describedby': undefined,
         onOpenAutoFocus: (event: Event) => { event.preventDefault(); ref.current?.focus({ preventScroll: true }); },
         onCloseAutoFocus: (event: Event) => { event.preventDefault(); returnFocus(before.current, ref.current); },
+        // Radix hears the key before anything inside. What closes a list of its own says so.
+        onEscapeKeyDown: (event: Event) => { if (document.activeElement?.hasAttribute('data-keeps-escape')) event.preventDefault(); },
         onInteractOutside: (event: Event) => { if ((event.target as Element).closest('[role=status]')) event.preventDefault(); },
     };
 };

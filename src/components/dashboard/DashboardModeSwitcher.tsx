@@ -17,7 +17,7 @@ export const DashboardModeSwitcher: FC = () => {
     const activeMode = modes.find(m => m.id === dashboardMode) || modes[0];
 
     return (
-        <DropdownMenu modal={false}>
+        <DropdownMenu>
             <Tooltip content="Page mode" placement="bottom">
                 <DropdownMenuTrigger asChild>
                     <Button data-help="mode" variant={dashboardMode === 'view' ? 'outline' : 'default'} className="h-9 gap-1.5 px-2.5" aria-label="Change page mode" aria-description={activeMode.short}>

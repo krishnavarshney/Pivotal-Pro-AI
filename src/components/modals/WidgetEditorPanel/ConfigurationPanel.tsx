@@ -2,7 +2,7 @@ import { v4 as newId } from 'uuid';
 import React, { useEffect, useRef } from 'react';
 import { useDragLayer } from 'react-dnd';
 import * as _ from 'lodash-es';
-import { Columns, List, Hash, Filter, Check, Copy, MousePointerClick, Plus, Type } from 'lucide-react';
+import { Columns, List, Hash, Filter, Copy, MousePointerClick, Plus, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings, Calculation, DND_ITEM_TYPE } from '../../../utils/types';
 import { labelClasses } from '../../ui/utils';
@@ -295,20 +295,19 @@ export const ConfigurationPanel: React.FC = () => {
             // What dragging does, for touch screens and for those who do not know they can drag
             const other = shelfId === 'rows' ? 'columns' : 'rows';
             const moveTo = (shelf: 'rows' | 'columns' | 'values') => () => handleMovePill(index, localWidget.shelves[shelf]?.length ?? 0, shelfId, shelf);
-            openContextMenu(e.clientX, e.clientY, [
+            openContextMenu(e, [
                 { label: `Move to ${other}`, icon: shelfIcons[other], onClick: moveTo(other) },
                 { label: 'Count unique values', icon: <Hash size={16} />, disabled: needsNumbers(localWidget.chartType), onClick: moveTo('values') },
-            ]);
+            ], `Options for ${pill.simpleName}`);
         }
     };
     
     const handlePillContextMenu = (e: React.MouseEvent, shelfId: 'values' | 'values2' | 'bubbleSize', pill: Pill, index: number) => {
         e.preventDefault();
-        const tick = (isChosen: boolean) => (isChosen ? <Check size={16} /> : <div className="w-4" />);
         const items: ContextMenuItem[] = [
             ...Object.values(AggregationType).filter(agg => pill.type === FieldType.MEASURE || isCounting(agg)).map(agg => ({
                 label: AGGREGATIONS[agg].menu,
-                icon: tick(pill.aggregation === agg),
+                isChecked: pill.aggregation === agg,
                 // A running total of averages means nothing
                 onClick: () => handlePillUpdate(shelfId, index, { aggregation: agg, ...(pill.calculation === 'runningTotal' && !canRun(agg) && { calculation: undefined }) }),
             })),
@@ -316,7 +315,7 @@ export const ConfigurationPanel: React.FC = () => {
                 { label: '---', onClick: () => {} },
                 ...(Object.entries(CALCULATIONS) as [Calculation, (typeof CALCULATIONS)[Calculation]][]).map(([calculation, { menu }]) => ({
                     label: menu,
-                    icon: tick(pill.calculation === calculation),
+                    isChecked: pill.calculation === calculation,
                     disabled: calculation === 'runningTotal' && !canRun(pill.aggregation),
                     onClick: () => handlePillUpdate(shelfId, index, { calculation: pill.calculation === calculation ? undefined : calculation }),
                 })),
@@ -336,7 +335,7 @@ export const ConfigurationPanel: React.FC = () => {
                 });
             }}
         ];
-        openContextMenu(e.clientX, e.clientY, items);
+        openContextMenu(e, items, `Options for ${pill.simpleName}`);
     };
 
     const isBubbleChart = localWidget.chartType === ChartType.BUBBLE;

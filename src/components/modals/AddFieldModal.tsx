@@ -276,11 +276,11 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
 
     return (
         <div className="flex flex-col h-full">
-            <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,320px] min-h-0">
-                <div className="flex flex-col p-4 md:p-6 gap-4 border-b md:border-b-0 md:border-r border-border">
+            <div className="flex-grow grid grid-cols-1 max-md:grid-rows-[repeat(2,minmax(0,1fr))] md:grid-cols-[1fr,320px] min-h-0">
+                <div className="flex min-h-0 flex-col p-4 md:p-6 gap-4 border-b md:border-b-0 md:border-r border-border">
                     <Input type="text" placeholder="New field name" aria-label="Field name" value={fieldName} onChange={e => setFieldName(e.target.value)}/>
                     <div className="h-full flex flex-col relative border border-input rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-ring">
-                        <textarea ref={textareaRef} aria-label="Formula" value={formula} onChange={e => { setFormula(e.target.value); updateSuggestions(); }} onScroll={handleTextareaScroll} placeholder="e.g., [Sales] - [Profit]" className="absolute inset-0 w-full h-full p-3 font-mono text-sm tracking-wider bg-transparent text-transparent caret-foreground resize-none leading-relaxed focus:outline-none z-10" spellCheck="false" onKeyDown={handleKeyDown} onBlur={() => setTimeout(() => setSuggestionPos(null), 150)} onClick={updateSuggestions} />
+                        <textarea ref={textareaRef} data-keeps-escape={(suggestionPos && suggestions.length > 0) || undefined} aria-label="Formula" value={formula} onChange={e => { setFormula(e.target.value); updateSuggestions(); }} onScroll={handleTextareaScroll} placeholder="e.g., [Sales] - [Profit]" className="absolute inset-0 w-full h-full p-3 font-mono text-sm tracking-wider bg-transparent text-transparent caret-foreground resize-none leading-relaxed focus:outline-none z-10" spellCheck="false" onKeyDown={handleKeyDown} onBlur={() => setTimeout(() => setSuggestionPos(null), 150)} onClick={updateSuggestions} />
                         <div ref={highlightRef} className="absolute inset-0 w-full h-full overflow-auto bg-background pointer-events-none">
                             <FormulaEditorSyntaxHighlight formula={formula} allFields={allFieldNames} allFunctions={allFunctionNames} />
                         </div>
@@ -499,13 +499,13 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                             <div className="flex-shrink-0 grid grid-cols-1 md:grid-cols-2 gap-4 items-end mb-4">
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground block mb-1">Source field</label>
-                                    <SelectField value={selectedField?.name ?? ''} placeholder="Choose a field" options={sourceFields.filter(f => f.type === FieldType.DIMENSION).map(f => [f.name, f.simpleName])} onChange={name => setSelectedField(sourceFields.find(f => f.name === name) ?? null)} />
+                                    <SelectField aria-label="Source field" value={selectedField?.name ?? ''} placeholder="Choose a field" options={sourceFields.filter(f => f.type === FieldType.DIMENSION).map(f => [f.name, f.simpleName])} onChange={name => setSelectedField(sourceFields.find(f => f.name === name) ?? null)} />
                                 </div>
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground block mb-1">New group</label>
                                     <div className="flex items-center gap-2">
-                                        <Input type="text" placeholder="New group name..." value={newGroupName} onChange={e => setNewGroupName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddNewGroup()} className="w-full" />
-                                        <Button onClick={handleAddNewGroup} size="icon" className="h-10 w-10 flex-shrink-0"><Plus/></Button>
+                                        <Input type="text" placeholder="New group name..." aria-label="New group" value={newGroupName} onChange={e => setNewGroupName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddNewGroup()} className="w-full" />
+                                        <Button onClick={handleAddNewGroup} aria-label="Add group" size="icon" className="h-10 w-10 flex-shrink-0"><Plus/></Button>
                                     </div>
                                 </div>
                             </div>

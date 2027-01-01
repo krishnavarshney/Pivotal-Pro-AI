@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, FC } from 'react';
 import { Command as CommandPrimitive } from 'cmdk';
+import { CommandInput } from '../ui/Command';
 import * as _ from 'lodash-es';
 import { 
     Search, Plus, SunMoon, File, BarChart, Table, Database, Share, Settings, BookOpen, Timer, SlidersHorizontal, Lightbulb, Palette,
@@ -152,11 +153,11 @@ export const CommandPaletteModal: FC<{ isOpen: boolean; onClose: () => void; }> 
                 <CommandPrimitive shouldFilter={false} loop label="Search" className="flex min-h-0 flex-1 flex-col">
                     <div className="flex flex-shrink-0 items-center gap-3 border-b border-border/50 p-4">
                         <Search size={20} aria-hidden className="text-muted-foreground" />
-                        <CommandPrimitive.Input autoFocus value={query} onValueChange={setQuery} placeholder="Type a command or search..." className="w-full bg-transparent text-base placeholder:text-muted-foreground focus:outline-none" />
+                        <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder="Type a command or search..." className="w-full bg-transparent text-base placeholder:text-muted-foreground focus:outline-none" />
                         <span className="max-md:hidden"><Kbd>esc</Kbd></span>
                         <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose} className="-my-2 -mr-2 md:hidden"><X size={18} /></Button>
                     </div>
-                    <CommandPrimitive.List className="min-h-0 flex-1 overflow-y-auto">
+                    <CommandPrimitive.List label="Results" className="min-h-0 flex-1 overflow-y-auto">
                         <CommandPrimitive.Empty><EmptyState title={`Nothing found for "${query}"`}>Try the name of a page, a widget or an action.</EmptyState></CommandPrimitive.Empty>
                         {filteredGroups.map(group => (
                             <CommandPrimitive.Group key={group.title} heading={group.title} className="p-2 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground">

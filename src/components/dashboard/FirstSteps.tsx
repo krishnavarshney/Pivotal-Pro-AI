@@ -65,8 +65,8 @@ export const FirstSteps: FC = () => {
                     <span className="flex-1 truncate">{isComplete ? 'All steps done' : isOpen || !next ? 'First steps' : next.label}</span>
                     <span className={cn('text-xs tabular-nums text-muted-foreground', !isOpen && 'sr-only')}>{reached.length} of {steps.length}</span>
                 </button>
-                <button type="button" aria-expanded={isOpen} aria-label="Show all first steps" onClick={() => setIsOpen(!isOpen)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><ChevronDown size={14} aria-hidden="true" className={cn('transition-transform', !isOpen && '-rotate-90')} /></button>
-                <button type="button" aria-label="Hide first steps" onClick={() => setSaved(saved => ({ ...saved, isHidden: true }))} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={14} /></button>
+                <button type="button" aria-expanded={isOpen} aria-label="Show all first steps" onClick={() => setIsOpen(!isOpen)} className="rounded-lg p-1.5 no-hover:-my-2 no-hover:px-1.5 no-hover:py-3 text-muted-foreground hover:bg-accent hover:text-foreground"><ChevronDown size={14} aria-hidden="true" className={cn('transition-transform', !isOpen && '-rotate-90')} /></button>
+                <button type="button" aria-label="Hide first steps" onClick={() => setSaved(saved => ({ ...saved, isHidden: true }))} className="rounded-lg p-1.5 no-hover:-my-2 no-hover:px-1.5 no-hover:py-3 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={14} /></button>
             </div>
             {isOpen && (
                 <ol className="px-1 pb-1">

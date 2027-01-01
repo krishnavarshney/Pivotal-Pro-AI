@@ -38,7 +38,7 @@ const WorkspaceSwitcher: FC = () => {
     }
     
     return (
-        <DropdownMenu modal={false}>
+        <DropdownMenu>
             <DropdownMenuTrigger className="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-accent text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-primary"><BarChart3 size={22} aria-hidden /></span>
                 <span className="flex-grow truncate">
@@ -55,7 +55,7 @@ const WorkspaceSwitcher: FC = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => { setView('settings'); setMobileOpen(false); }}><Settings size={16} /> Settings</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup aria-label="Theme" value={themeConfig.mode} onValueChange={() => void revealTheme(toggleThemeMode)}>
+                <DropdownMenuRadioGroup aria-label="Theme" value={themeConfig.mode} onValueChange={mode => { if (mode !== themeConfig.mode) void revealTheme(toggleThemeMode); }}>
                     {/* It stays open, to see both */}
                     <DropdownMenuRadioItem value="light" onSelect={event => event.preventDefault()} className="gap-2"><Sun size={16} /> Light mode</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="dark" onSelect={event => event.preventDefault()} className="gap-2"><Moon size={16} /> Dark mode</DropdownMenuRadioItem>
@@ -78,7 +78,7 @@ const NavItem: FC<{ icon: ReactNode; label: string; isActive?: boolean; disabled
             aria-label={isCollapsed ? label : undefined}
             aria-current={isActive ? 'page' : undefined}
             className={cn(
-                "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                "w-full flex items-center gap-3 px-3 py-2 no-hover:min-h-10 rounded-lg text-sm font-medium transition-colors",
                 isActive 
                     ? "text-foreground bg-accent" 
                     : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
@@ -137,7 +137,7 @@ const SidebarInternalContent: FC = () => {
         toggleHelpMode,
     } = useDashboard();
     const { user } = useAuth();
-    const { isCollapsed, isMobile, setMobileOpen, dismissMobile } = useSidebar();
+    const { isCollapsed, setMobileOpen } = useSidebar();
     
     const activeWorkspace = useMemo(() => {
         return workspaces.find(ws => ws.pages.some(p => p.id === activePage?.id)) ?? workspaces[0];
@@ -190,8 +190,7 @@ const SidebarInternalContent: FC = () => {
                     <NavItem icon={<BookOpen size={18} />} label="Stories" onClick={() => handleNavigation('stories')} disabled={dataSources.size === 0} isActive={currentView === 'stories'} />
                 </Group>
                 <Group>
-                    {/* On a phone this button goes away with the menu, so the focus goes back to the one that opened it */}
-                    <NavItem icon={<CircleHelp size={18} />} label="Help" onClick={() => { if (isMobile) dismissMobile(); toggleHelpMode(); }} />
+                    <NavItem icon={<CircleHelp size={18} />} label="Help" onClick={closing(toggleHelpMode)} />
                 </Group>
                 {user?.role === 'ADMIN' && (
                     <Group>

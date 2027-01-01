@@ -109,12 +109,10 @@ export const ShelfPill: FC<{
                     onKeyDown={e => { 
                         if (e.key !== 'Enter' && e.key !== ' ') return;
                         e.preventDefault();
-                        const { left, bottom } = e.currentTarget.getBoundingClientRect();
-                        // With a position, because its menu opens where the click was
-                        e.currentTarget.dispatchEvent(new window.MouseEvent('click', { bubbles: true, clientX: left, clientY: bottom + 4 }));
+                        e.currentTarget.click();
                     }}
                 >{getPillDisplay()}</span>
-                <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove ${pill.simpleName}`} className="ml-1.5 rounded-full hover:bg-black/20 p-1">
+                <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove ${pill.simpleName}`} className="ml-1.5 rounded-full hover:bg-black/20 p-1 no-hover:-my-3 no-hover:-mr-2 no-hover:ml-0 no-hover:p-3.5">
                     <X size={12} />
                 </button>
             </Badge>

@@ -94,7 +94,7 @@ const Tour: FC<{ onClose: () => void }> = ({ onClose }) => {
                     {index > 0 && <Button variant="outline" size="sm" onClick={() => go(-1)}><ArrowLeft aria-hidden /> Back</Button>}
                     <Button ref={next} size="sm" onClick={() => (isLast ? onClose() : go(1))}>{isLast ? 'Done' : <>Next <ArrowRight aria-hidden /></>}</Button>
                 </div>
-                <DialogPrimitive.Close aria-label="Close help" className="absolute right-3 top-3 rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={16} /></DialogPrimitive.Close>
+                <DialogPrimitive.Close aria-label="Close help" className="absolute right-3 top-3 no-hover:right-1.5 no-hover:top-1.5 no-hover:p-3 rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X size={16} /></DialogPrimitive.Close>
             </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
     );

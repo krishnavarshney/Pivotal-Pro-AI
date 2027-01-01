@@ -34,7 +34,7 @@ export const ActionsPopover: FC = () => {
     return (
         <>
         {isSharing && <ShareDialog onClose={() => setIsSharing(false)} />}
-        <DropdownMenu modal={false}>
+        <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button data-help="actions" variant="ghost" size="icon" aria-label="Open page actions menu" className="h-9 w-9">
                     <MoreVertical size={16} />

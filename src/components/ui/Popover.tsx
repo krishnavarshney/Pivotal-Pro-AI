@@ -1,7 +1,7 @@
 import { CSSProperties, FC, ReactNode, useEffect, useId, useRef } from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { cn, popupMotion } from './utils';
-import { holdTab, useRadixLayer } from '../../hooks/useLayer';
+import { useRadixLayer } from '../../hooks/useLayer';
 import { useIsInDialog } from './Dialog';
 
 const ALIGN = { left: 'start', start: 'start', center: 'center', right: 'end', end: 'end' } as const;
@@ -55,8 +55,6 @@ export const Popover: FC<{
                     onCloseAutoFocus={event => event.preventDefault()}
                     // The button closes it with its own click
                     onInteractOutside={event => { if (anchor.current?.contains(event.target as Node)) event.preventDefault(); }}
-                    // It lies at the end of the page, where the Tab key would leave the app
-                    onKeyDown={event => holdTab(event.currentTarget, event)}
                     className={cn('z-50 max-h-[--radix-popover-content-available-height] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none origin-[--radix-popover-content-transform-origin] no-hover:[&_button]:min-h-10', popupMotion, contentClassName)}
                 >
                     {typeof children === 'function' ? children({ close: onClose }) : children}

@@ -25,14 +25,15 @@ const FilterCard: React.FC<{
 
     return (
         <div className="bg-card rounded-lg border border-border">
-            <header className="flex items-center p-3 cursor-pointer" onClick={() => setExpanded(!isExpanded)}>
+            <div className="flex items-center">
+                {/* A new one takes the focus, because the button that made it is gone */}
+                <button type="button" autoFocus={isExpanded} aria-expanded={isExpanded} onClick={() => setExpanded(!isExpanded)} className="flex min-h-11 min-w-0 flex-grow items-center rounded-lg p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <span className="flex-grow font-semibold text-sm text-foreground truncate pr-2">{getFieldLabel(pill)}</span>
                 <span className="text-xs text-muted-foreground truncate hidden sm:block">{summary}</span>
-                <div className="flex items-center pl-2">
-                    <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove filter on ${pill.simpleName}`} className="p-1.5 no-hover:-my-2 no-hover:p-3 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>
-                    <CaretDown size={16} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                </div>
-            </header>
+                <CaretDown aria-hidden size={16} className={`ml-2 flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                </button>
+                <button type="button" onClick={onRemove} aria-label={`Remove filter on ${pill.simpleName}`} className="mr-2 p-1.5 no-hover:mr-0 no-hover:p-3 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>
+            </div>
             <AnimatePresence initial={false}>
                 {isExpanded && (
                     <MotionSection

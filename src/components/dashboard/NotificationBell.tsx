@@ -126,6 +126,7 @@ export const NotificationBell: FC = () => {
                                 variant="ghost" 
                                 size="icon" 
                                 onClick={clearAllNotifications}
+                                aria-label="Delete all notifications"
                                 className="h-8 w-8 text-destructive hover:text-destructive"
                             >
                                 <Trash2 size={14} />

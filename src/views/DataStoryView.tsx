@@ -351,7 +351,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
         return (
             <AnimatePresence mode="wait">
             <MotionDiv key={selectedPage.id} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="space-y-4">
-                <Input type="text" value={selectedPage.title || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, title: e.target.value} : p)}))} className="text-lg font-bold" />
+                <Input type="text" aria-label="Title of the slide" value={selectedPage.title || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, title: e.target.value} : p)}))} className="text-lg font-bold" />
                 {selectedPage.type === 'title' && <Input type="text" placeholder="Subtitle..." value={selectedPage.subtitle || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, subtitle: e.target.value} : p)}))} />}
                 {(selectedPage.type === 'insight' || selectedPage.type === 'text' || selectedPage.type === 'title') && <Textarea value={selectedPage.annotation || ''} onChange={e => updateStory(s => ({...s, pages: s.pages.map(p => p.id === selectedPageId ? {...p, annotation: e.target.value} : p)}))} placeholder="Annotation or content..." className="h-48" />}
                 {selectedPage.type === 'insight' && (
@@ -376,7 +376,7 @@ export const StoryEditor: FC<{ onBack: () => void }> = ({ onBack }) => {
             </ViewHeader>
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-[280px,1fr,350px] min-h-0">
                 <aside className="border-r border-border flex flex-col p-4 gap-4">
-                    <DropdownMenu modal={false}>
+                    <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button data-help="add-slide" className="w-full"><Plus/>Add slide</Button></DropdownMenuTrigger>
                         <DropdownMenuContent className="w-72">
                             {SLIDE_TYPES.map(({ type, title, icon, description }) => <DropdownMenuItem key={type} onSelect={() => addStoryPage(type)}><DropdownMenuText icon={icon} title={title}>{description}</DropdownMenuText></DropdownMenuItem>)}

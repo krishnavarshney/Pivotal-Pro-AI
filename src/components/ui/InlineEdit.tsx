@@ -5,6 +5,7 @@ import { Input } from './Input';
 
 interface InlineEditProps {
     value: string;
+    label: string;
     onSave: (newValue: string) => void;
     onCancel: () => void;
     className?: string;
@@ -15,6 +16,7 @@ interface InlineEditProps {
 
 export const InlineEdit: React.FC<InlineEditProps> = ({
     value: initialValue,
+    label,
     onSave,
     onCancel,
     className,
@@ -55,6 +57,7 @@ export const InlineEdit: React.FC<InlineEditProps> = ({
             <Input
                 ref={inputRef}
                 type="text"
+                aria-label={label}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 onKeyDown={handleKeyDown}

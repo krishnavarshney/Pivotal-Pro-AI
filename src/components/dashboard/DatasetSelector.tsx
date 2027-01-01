@@ -13,7 +13,7 @@ export const SourcePicker: FC<{ label: string; choices: Choice[]; value: string;
     const Icon = chosen.isJoined ? Layers : Database;
 
     return (
-        <DropdownMenu modal={false}>
+        <DropdownMenu>
             <DropdownMenuTrigger
                 aria-label={`${label}: ${chosen.name}`}
                 className="flex h-10 w-full max-w-[280px] max-sm:max-w-64 items-center gap-2 rounded-lg border border-border bg-card px-3 transition-colors hover:border-input hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

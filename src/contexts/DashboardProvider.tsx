@@ -11,7 +11,7 @@ import {
     WidgetState, Story, StoryPage, CrossFilterState, Template, Bookmark, Workspace,
     DashboardPage, Pill, DashboardContext, DashboardContextProps,
     AIConfig, AiChatMessage, ThemeConfig,
-    DashboardDefaults, ContextMenuItem, ToastNotification, SettingsTab,
+    DashboardDefaults, ToastNotification, SettingsTab,
     ChartType, DashboardComment, DashboardCommentMessage,
     ChatContext, PredictiveModelResult, ControlFilterState, DashboardMode,
     Insight, AiWidgetSuggestion, UndoableState,
@@ -118,7 +118,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     const [savedTheme, setThemeConfig] = usePreference<ThemeConfig>(THEME_KEY, DEFAULT_THEME);
     const themeConfig = useMemo(() => resolveTheme(savedTheme), [savedTheme]);
     const [dashboardDefaults, setDashboardDefaults] = usePreference<DashboardDefaults>('pivotalProDefaults', EMPTY_STATE.dashboardDefaults);
-    const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: ContextMenuItem[] } | null>(null);
+    const [contextMenu, setContextMenu] = useState<DashboardContextProps['contextMenu']>(null);
     const [currentView, setCurrentView] = useState<DashboardContextProps['currentView']>('dashboard');
     const [studioSourceId, setStudioSourceId] = useState<string | null>(null);
     const [settingsTab, setSettingsTab] = useState<SettingsTab>('profile');
@@ -660,7 +660,11 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
         setThemeConfig, toggleThemeMode: () => setThemeConfig(t => ({...t, mode: t.mode === 'dark' ? 'light' : 'dark'})),
         setThemeName: (name: string) => setThemeConfig(t => ({...t, name})),
         setDashboardDefaults,
-        openContextMenu: (x, y, items) => setContextMenu({ x, y, items }), closeContextMenu: () => setContextMenu(null),
+        openContextMenu: ({ clientX, clientY, currentTarget }, items, label) => {
+            // A click from the keyboard has no position
+            const button = clientX || clientY ? null : (currentTarget as Element | null)?.getBoundingClientRect();
+            setContextMenu({ x: button?.left ?? clientX, y: button?.bottom ?? clientY, items, label });
+        }, closeContextMenu: () => setContextMenu(null),
         setView, 
         removeToast, openNotificationPanel, closeNotificationPanel, markAllNotificationsAsRead, clearAllNotifications,
         setScrollToWidgetId, setDashboardMode, toggleHelpMode: () => setIsHelpModeActive(p => !p),

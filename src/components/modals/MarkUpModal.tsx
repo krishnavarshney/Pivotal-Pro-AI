@@ -102,9 +102,9 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
                                 </label>
                                 <div role="group" aria-label="Color" className="flex flex-wrap items-center gap-2">
                                     {getPalette(widget.colorPalette, themeConfig).map((option, i) => (
-                                        <button key={option} type="button" aria-label={`Color ${i + 1}`} aria-pressed={colour === option} onClick={() => setColour(option)} style={{ backgroundColor: option }} className={cn('h-8 w-8 rounded-full', colour === option && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} />
+                                        <button key={option} type="button" aria-label={`Color ${i + 1}`} aria-pressed={colour === option} onClick={() => setColour(option)} style={{ backgroundColor: option }} className={cn('h-8 w-8 no-hover:h-10 no-hover:w-10 rounded-full', colour === option && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} />
                                     ))}
-                                    <input type="color" aria-label="Another color" value={colour ?? '#888888'} onChange={e => setColour(e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent" />
+                                    <input type="color" aria-label="Another color" value={colour ?? '#888888'} onChange={e => setColour(e.target.value)} className="h-8 w-10 no-hover:h-10 cursor-pointer rounded border border-border bg-transparent" />
                                     <Button type="button" variant="ghost" size="sm" disabled={!colour} onClick={() => setColour()}>As before</Button>
                                 </div>
                             </section>

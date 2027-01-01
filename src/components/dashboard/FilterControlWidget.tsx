@@ -81,11 +81,11 @@ const DateControl: FC<ControlProps> = ({ field, values, onChange }) => {
                 )}
             >
                 <div role="dialog" aria-label={field.simpleName} className="space-y-3">
-                    <DateRange extent={extent} value={value} onChange={next => { change(next); close(); }} />
-                    <div className="flex gap-2 border-t border-border pt-3">
+                    <div className="flex gap-2">
                         {input('From', from, day => [day, to])}
                         {input('To', to, day => [from, day])}
                     </div>
+                    <DateRange extent={extent} value={value} onChange={next => { change(next); close(); }} />
                 </div>
             </Popover>
         </div>

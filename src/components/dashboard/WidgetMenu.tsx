@@ -61,13 +61,13 @@ export const WidgetMenu: FC<{
     );
 
     return (
-        <DropdownMenu modal={false} onOpenChange={open => { if (open) setLevel('main'); onOpenChange(open); }}>
+        <DropdownMenu onOpenChange={open => { if (open) setLevel('main'); onOpenChange(open); }}>
             <DropdownMenuTrigger asChild>
-                <button ref={trigger} data-help="widget-menu" onClick={e => e.stopPropagation()} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Open widget menu"><MoreVertical /></button>
+                <button ref={trigger} data-help="widget-menu" onClick={e => e.stopPropagation()} className="tap p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Open widget menu"><MoreVertical /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
-                className="w-52 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
+                className="w-52"
                 // A click in the menu must not count as a click on the widget, which places a comment
                 onClick={e => e.stopPropagation()}
                 // Run the choice after focus is back on the button, so that a dialog returns it there when closed

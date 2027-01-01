@@ -189,6 +189,9 @@ test('Escape closes one layer at a time and never drops unsaved work', async ({ 
     await editor.getByLabel('Select Day', { exact: true }).click();
     await editor.getByLabel('Select Sales', { exact: true }).click();
     await expect(editor.getByRole('figure')).toHaveAccessibleName(/12 points/);
+    // Long enough for the card of the field that was clicked, which must not come now
+    await page.waitForTimeout(600);
+    await expect(page.getByText('No empty cells')).toHaveCount(0);
     await pick(editor.getByLabel('Group Day by'), 'Quarter');
     await expect(editor.getByRole('figure')).toHaveAccessibleName(/4 points/);
 
@@ -976,6 +979,7 @@ test('the trial keeps its work in the browser, and an account takes all of it ov
     page.on('request', request => { if (/\/api\/(?!auth|config)/.test(request.url())) toServer.push(request.url()); });
     await page.goto('/');
     await page.getByRole('button', { name: 'Try it without an account' }).click();
+    await expect(page.getByText('Start with some data')).toBeVisible();
     await upload(page, csv('visits.csv', 'Day,Place,Visits\n2024-01-05,North,10\n2024-03-05,North,30\n2024-06-30,South,20\n'));
     await page.getByRole('button', { name: 'Create this page' }).click();
     const grid = page.locator('#dashboard-grid');
@@ -1027,7 +1031,7 @@ test('the trial keeps its work in the browser, and an account takes all of it ov
 
 test('a shared page opens without an account, holds only its columns, and ends when it is stopped', async ({ page, browser }) => {
     await signUp(page);
-    await upload(page, csv('staff.csv', 'Region,Salary,Sales\nEast,4711,10\nEast,4712,30\nWest,4713,20\n'));
+    await upload(page, csv('staff.csv', 'Region,Salary,Sales\nEast,4711.25,10\nEast,4712.25,30\nWest,4713.25,20\n'));
     await open(page, 'New page');
     await page.getByRole('button', { name: 'Use this' }).first().click();
     await page.getByText('New widget').click();
@@ -1044,7 +1048,8 @@ test('a shared page opens without an account, holds only its columns, and ends w
     const visitor = await (await browser.newContext()).newPage();
     const answer = visitor.waitForResponse(/\/api\/shared\//);
     await visitor.goto(link);
-    expect(await (await answer).text()).not.toContain('471');
+    // With decimals, because a random id can hold any row of digits
+    expect(await (await answer).text()).not.toMatch(/471\d\.25|Salary/);
     await expect(visitor.getByRole('heading', { name: 'New page 1' })).toBeVisible();
     await total(visitor, '60');
     await expect(visitor.getByRole('button', { name: 'Open widget menu' })).toHaveCount(0);
@@ -1120,7 +1125,7 @@ test('a widget is made with the keyboard alone, and its filter needs no dragging
     await expect(editor.getByRole('figure')).toHaveAccessibleName(/Highest: East, 10\. Lowest: West, 5/);
 
     await editor.getByRole('button', { name: 'Total Sales' }).press('Enter');
-    await expect(page.getByRole('menuitem').first()).toBeFocused();
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Total', exact: true, checked: true })).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Escape');
     await expect(editor.getByRole('button', { name: 'Total Sales' })).toBeFocused();
@@ -1472,4 +1477,100 @@ for (const who of ['a guest', 'an account']) test(`Predict answers ${who} at onc
     await open(page, 'Predict');
     await expect(page.getByRole('button', { name: 'Save answer' })).toBeEnabled();
     await expect(remove).toHaveCount(0);
+});
+
+test('keys go to what has the focus, and choosing what is chosen changes nothing', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+
+    await test.step('Escape closes the suggestions of a formula, not its window', async () => {
+        await open(page, 'Clean');
+        await open(page, 'Calculated field');
+        const formula = page.getByRole('textbox', { name: 'Formula' });
+        await formula.fill('[Re');
+        const suggestion = page.getByRole('dialog').getByText('Region', { exact: true });
+        await expect(suggestion).toHaveCount(2); // in the list of fields too
+        await page.keyboard.press('Escape');
+        await expect(suggestion).toHaveCount(1);
+        await expect(formula).toHaveValue('[Re');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+    });
+
+    await test.step('a column menu opens at its button, also from the keyboard', async () => {
+        const button = page.getByRole('button', { name: 'Options for Region column' });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        const menu = page.getByRole('menu', { name: 'Options for Region' });
+        await expect(menu).toBeVisible();
+        const [from, to] = [(await button.boundingBox())!, (await menu.boundingBox())!];
+        expect(Math.abs(to.y - from.y - from.height)).toBeLessThan(12);
+        await page.keyboard.press('Escape');
+        await expect(button).toBeFocused();
+    });
+
+    await test.step('a letter on a closed list jumps to an option, and starts no shortcut', async () => {
+        await page.getByRole('button', { name: /^My workspace/ }).click();
+        await choose(page, 'Settings');
+        await page.getByRole('button', { name: 'Defaults', exact: true }).click();
+        const list = page.getByRole('combobox', { name: 'Default chart type' });
+        await list.focus();
+        await page.keyboard.press('Shift+N');
+        await page.keyboard.press('/');
+        await page.waitForTimeout(300);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+
+    await test.step('the theme that is on stays on', async () => {
+        await page.getByRole('button', { name: /^My workspace/ }).click();
+        const light = page.getByRole('menuitemradio', { name: 'Light mode' });
+        await expect(light).toBeChecked();
+        await light.click();
+        await page.waitForTimeout(300);
+        await expect(light).toBeChecked();
+        await page.getByRole('menuitemradio', { name: 'Dark mode' }).click();
+        await expect(page.getByRole('menuitemradio', { name: 'Dark mode' })).toBeChecked();
+    });
+});
+
+test('a page filter can be changed with the keyboard alone', async ({ page }) => {
+    await signUp(page);
+    await upload(page, ORDERS);
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Page filters' });
+    const card = dialog.getByRole('button', { name: /^Region/ });
+
+    await page.getByRole('button', { name: 'Page filters' }).click();
+    await dialog.getByRole('button', { name: 'Region', exact: true }).press('Enter');
+    await expect(card).toBeFocused();
+    await dialog.getByRole('checkbox', { name: 'East' }).press('Space');
+    await dialog.getByRole('button', { name: 'Apply filters' }).press('Enter');
+
+    await page.getByRole('button', { name: /Page filters/ }).first().click();
+    await expect(card).toHaveAttribute('aria-expanded', 'false');
+    await card.press('Enter');
+    await expect(dialog.getByRole('checkbox', { name: 'East' })).toBeChecked();
+});
+
+test.describe('on a phone, with many columns', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('the menu holds the focus, and a formula can be read while it is written', async ({ page }) => {
+        await signUp(page);
+        await upload(page, csv('wide.csv', `${Array.from({ length: 16 }, (_, i) => `Column ${i + 1}`).join(',')}\n${Array.from({ length: 16 }, (_, i) => i).join(',')}\n`));
+
+        const opener = page.getByRole('button', { name: 'Open sidebar' });
+        await opener.press('Enter');
+        const menu = page.getByRole('dialog', { name: 'Menu' });
+        await expect(menu).toBeVisible();
+        for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+        await expect(menu.locator(':focus')).toHaveCount(1);
+        await page.keyboard.press('Escape');
+        await expect(opener).toBeFocused();
+
+        await open(page, 'Clean');
+        await page.getByRole('button', { name: 'Steps and fields' }).click();
+        await page.getByRole('button', { name: 'Calculated field' }).click();
+        expect((await page.getByRole('textbox', { name: 'Formula' }).boundingBox())!.height).toBeGreaterThan(80);
+    });
 });

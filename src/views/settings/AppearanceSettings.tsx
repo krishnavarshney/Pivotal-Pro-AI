@@ -96,7 +96,7 @@ export const AppearanceSettings: React.FC = () => {
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-muted-foreground mb-2">Font style</label>
-                                <SelectField value={themeConfig.custom?.font || 'sans'} onChange={font => handleCustomThemeChange('font', font)} options={[['sans', 'Sans serif (Inter)'], ['serif', 'Serif (Playfair Display)'], ['mono', 'Monospace (Space Mono)']]} />
+                                <SelectField aria-label="Font style" value={themeConfig.custom?.font || 'sans'} onChange={font => handleCustomThemeChange('font', font)} options={[['sans', 'Sans serif (Inter)'], ['serif', 'Serif (Playfair Display)'], ['mono', 'Monospace (Space Mono)']]} />
                             </div>
                         </div>
                     </div>

@@ -271,8 +271,8 @@ export const DataExplorerView: FC = () => {
                 {!isMobile && activeFilters.length > 0 && filtersPanel}
                 {isMobile && (
                     <>
-                        <Sheet open={isSchemaOpen} onOpenChange={setSchemaOpen}><SheetContent side="left" className="w-[320px] p-0 flex flex-col">{schemaPanel}</SheetContent></Sheet>
-                        <Sheet open={isFiltersOpen} onOpenChange={setFiltersOpen}><SheetContent side="right" className="w-[320px] p-0 flex flex-col">{filtersPanel}</SheetContent></Sheet>
+                        <Sheet open={isSchemaOpen} onOpenChange={setSchemaOpen}><SheetContent side="left" label="Fields" className="w-[320px] p-0 flex flex-col">{schemaPanel}</SheetContent></Sheet>
+                        <Sheet open={isFiltersOpen} onOpenChange={setFiltersOpen}><SheetContent side="right" label="Filters" className="w-[320px] p-0 flex flex-col">{filtersPanel}</SheetContent></Sheet>
                     </>
                 )}
             </div>

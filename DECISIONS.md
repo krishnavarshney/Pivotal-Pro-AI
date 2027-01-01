@@ -76,7 +76,7 @@
 - `SelectField` is a plain list up to 12 options, and a list with a search box above that. A file with 60 columns needs the search.
 - Something that runs a command is a menu, something with fields or several buttons in a row is a popover.
 - A question before something is lost has the role `alertdialog`, starts on the safe button, and a click beside it does not answer it.
-- Menus are not modal, so a click outside closes one and reaches what was clicked.
+- Outside a dialog menus are not modal, so a click beside one closes it and reaches what was clicked.
 - Every open layer is counted in `hooks/useLayer.ts`. Page shortcuts stay quiet under one, and a message waits behind it.
 - Messages keep our own toast. It can wait, be undone, and be used over a dialog, which is why the others were not taken.
 - File fields and the system's color picker stay the browser's. There is no better one.

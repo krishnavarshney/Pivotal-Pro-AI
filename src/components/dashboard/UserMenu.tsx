@@ -12,7 +12,7 @@ export const UserMenu: FC = () => {
     if (!user) return null;
 
     return (
-        <DropdownMenu modal={false}>
+        <DropdownMenu>
             <DropdownMenuTrigger aria-label={`Open user menu for ${user.name}`} className="rounded-full transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                 <Avatar initials={user.initials} />
             </DropdownMenuTrigger>

@@ -1,11 +1,13 @@
 import * as React from "react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
-import { Circle } from "lucide-react"
+import { Check, Circle } from "lucide-react"
 
 import { cn, popupMotion } from "./utils"
+import { useIsInDialog } from "./Dialog"
 import { useRadixLayer } from "../../hooks/useLayer"
 
-const DropdownMenu = DropdownMenuPrimitive.Root
+/** A click outside closes it and reaches what was clicked. Not in a dialog, which stops everything outside it from scrolling. */
+const DropdownMenu = (props: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>) => <DropdownMenuPrimitive.Root modal={useIsInDialog()} {...props} />
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
 
@@ -26,7 +28,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       collisionPadding={8}
-      className={cn("z-50 flex min-w-[8rem] flex-col gap-1 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md origin-[--radix-dropdown-menu-content-transform-origin]", popupMotion, className)}
+      className={cn("z-50 flex max-h-[--radix-dropdown-menu-content-available-height] min-w-[8rem] flex-col gap-1 overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md origin-[--radix-dropdown-menu-content-transform-origin]", popupMotion, className)}
       // A dialog that an item opened has the focus already
       onCloseAutoFocus={event => {
         onCloseAutoFocus?.(event)
@@ -84,13 +86,31 @@ const DropdownMenuRadioItem = React.forwardRef<
 ))
 DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName
 
+const DropdownMenuCheckboxItem = React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>
+>(({ className, children, ...props }, ref) => (
+  <DropdownMenuPrimitive.CheckboxItem
+    ref={ref}
+    className={cn(
+      "relative flex cursor-pointer select-none items-center rounded-md no-hover:min-h-10 py-2 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      className
+    )}
+    {...props}
+  >
+    <DropdownMenuPrimitive.ItemIndicator className="absolute left-2"><Check size={16} /></DropdownMenuPrimitive.ItemIndicator>
+    {children}
+  </DropdownMenuPrimitive.CheckboxItem>
+))
+DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displayName
+
 const DropdownMenuSeparator = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-border", className)}
+    className={cn("-mx-1 my-1 h-px flex-shrink-0 bg-border", className)}
     {...props}
   />
 ))
@@ -113,6 +133,7 @@ export {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuCheckboxItem,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuRadioGroup,

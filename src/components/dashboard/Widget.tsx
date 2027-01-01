@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../contexts/AuthProvider';
+import { useFocusBack } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -36,6 +37,8 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     const [isEditingTitle, setIsEditingTitle] = useState(false);
     const [tempTitle, setTempTitle] = useState(widget.title);
     const widgetRef = useRef<HTMLDivElement>(null);
+    const renameRef = useRef<HTMLButtonElement>(null);
+    useFocusBack(isEditingTitle, renameRef);
     
     const commentsForWidget = activePage?.comments?.filter((c: DashboardComment) => c.widgetId === widget.id) || [];
 
@@ -102,7 +105,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                             <h2 className="font-semibold text-foreground text-sm truncate">
                                 {widget.title}
                             </h2>
-                            {!isVisitor && <button type="button" aria-label={`Rename ${widget.title}`} className={cn('flex-shrink-0 rounded p-0.5 text-muted-foreground', isTouch ? 'sr-only' : 'opacity-0 focus-visible:opacity-100 group-hover/title:opacity-100')}><Pencil size={14} /></button>}
+                            {!isVisitor && <button ref={renameRef} type="button" aria-label={`Rename ${widget.title}`} className={cn('flex-shrink-0 rounded p-0.5 text-muted-foreground', isTouch ? 'sr-only' : 'opacity-0 focus-visible:opacity-100 group-hover/title:opacity-100')}><Pencil size={14} /></button>}
                         </div>
                     )}
                 </div>

@@ -39,7 +39,7 @@ export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: 
                         key={c}
                         type="button"
                         onClick={() => handleSwatchClick(c)}
-                        className="w-6 h-6 rounded-full border border-border flex items-center justify-center"
+                        className="w-6 h-6 no-hover:h-10 no-hover:w-10 rounded-full border border-border flex items-center justify-center"
                         style={{ backgroundColor: c }}
                         title={c}
                     >
@@ -48,7 +48,7 @@ export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: 
                 ))}
             </div>
              <div className="flex items-center gap-2">
-                <div className="relative w-6 h-6">
+                <div className="relative w-6 h-6 no-hover:h-10 no-hover:w-10">
                     <div 
                         className="w-full h-full rounded-full border border-border cursor-pointer" 
                         style={{ backgroundColor: color || 'transparent' }}

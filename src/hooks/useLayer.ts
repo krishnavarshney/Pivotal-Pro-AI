@@ -50,7 +50,7 @@ export const useRadixLayer = (isOpen: boolean) => useEscape(isOpen, () => {});
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Keeps the Tab key inside something that lies over the page. */
-export const holdTab = (element: HTMLElement, event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'preventDefault'>) => {
+const holdTab = (element: HTMLElement, event: KeyboardEvent) => {
     if (event.key !== 'Tab') return;
     const items = Array.from(element.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(item => item.getClientRects().length > 0);
     if (items.length === 0) return;
@@ -74,6 +74,15 @@ export const returnFocus = (before: HTMLElement | null, element: HTMLElement | n
     // A button that was drawn anew is another element with the same id. One that is gone leaves the page itself.
     const back = before?.isConnected && before !== document.body ? before : before?.id ? document.getElementById(before.id) : null;
     (back ?? document.querySelector('main'))?.focus({ preventScroll: true });
+};
+
+/** Gives the focus to a button after a text was edited in its place, unless a click took it elsewhere. */
+export const useFocusBack = (isEditing: boolean, button: RefObject<HTMLElement | null>) => {
+    const wasEditing = useRef(false);
+    useEffect(() => {
+        if (wasEditing.current && !isEditing && document.activeElement === document.body) button.current?.focus({ preventScroll: true });
+        wasEditing.current = isEditing;
+    }, [isEditing, button]);
 };
 
 /** Moves focus into a dialog, keeps Tab inside it, and gives focus back afterwards. */

@@ -1,7 +1,7 @@
 import { FC, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useDeferredValue, useMemo } from 'react';
 import * as _ from 'lodash-es';
 import { v4 as newId } from 'uuid';
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, Filter, FilterX, Home, MessageSquarePlus, Palette, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Filter, FilterX, Home, MessageSquarePlus, Palette, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
@@ -223,7 +223,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
             { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) }]),
         ];
-        openContextMenu(event.clientX, event.clientY, items);
+        openContextMenu(event, items, `Options for ${shown}`);
     });
 
     const handleHeaderContextMenu = useStableCallback((e: ReactMouseEvent) => {
@@ -233,17 +233,17 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
         const totals = { ...widget.subtotalSettings };
         const toggle = (label: string, key: keyof typeof totals, disabled = false): ContextMenuItem => ({
             label, disabled,
-            icon: totals[key] ? <Check size={16} /> : <div className="w-4" />,
+            isChecked: Boolean(totals[key]),
             onClick: () => saveWidget({ ...widget, subtotalSettings: { ...totals, [key]: !totals[key] } }),
         });
-        openContextMenu(e.clientX, e.clientY, [
+        openContextMenu(e, [
             { label: 'Expand all', icon: <ZoomIn size={16} />, onClick: expandAllRows, disabled: expandable.length === 0 },
             { label: 'Collapse all', icon: <ZoomOut size={16} />, onClick: () => collapseAllRows(expandable), disabled: expandable.length === 0 },
             { label: '---', onClick: () => {} },
             toggle('Row subtotals', 'rows'),
             toggle('Column totals', 'columns', (widget.shelves.columns || []).length === 0),
             toggle('Grand totals', 'grandTotal'),
-        ]);
+        ], 'Options for the table');
     });
 
     const handleSort = useStableCallback((sort: NonNullable<WidgetState['sort']>[number]) => saveWidget({ ...widget, sort: [sort] }));

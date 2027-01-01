@@ -11,7 +11,7 @@ const sides = {
     right: 'inset-y-0 right-0 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
 };
 
-export const SheetContent: FC<{ children: ReactNode; label?: string; className?: string; side?: keyof typeof sides }> = ({ children, label, className, side = 'right' }) => (
+export const SheetContent: FC<{ children: ReactNode; label?: string; className?: string; side?: keyof typeof sides; hideCloseButton?: boolean }> = ({ children, label, className, side = 'right', hideCloseButton = false }) => (
     <>
         <DialogOverlay />
         <SheetPrimitive.Portal>
@@ -22,7 +22,7 @@ export const SheetContent: FC<{ children: ReactNode; label?: string; className?:
                 <InDialogContext.Provider value>
                     {label && <SheetPrimitive.Title asChild><span className="sr-only">{label}</span></SheetPrimitive.Title>}
                     {children}
-                    <DialogClose />
+                    {!hideCloseButton && <DialogClose />}
                 </InDialogContext.Provider>
             </SheetPrimitive.Content>
         </SheetPrimitive.Portal>

@@ -227,7 +227,7 @@ const StudioSidebar: React.FC<{
 
 const FieldRow: React.FC<{field: Field, onContextMenu: (e: React.MouseEvent) => void}> = ({ field, onContextMenu }) => {
     return (
-        <button onClick={onContextMenu} onContextMenu={onContextMenu} aria-label={`Actions for ${field.simpleName}`} className="w-full text-left flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm">
+        <button onClick={onContextMenu} onContextMenu={onContextMenu} aria-label={`Actions for ${field.simpleName}`} className="w-full text-left flex items-center gap-2 p-2 no-hover:min-h-10 rounded-md hover:bg-accent text-sm">
             <FieldTypeIcon type={field.type} />
             <span className="font-medium text-foreground truncate flex-1">{field.simpleName}</span>
             <MoreVertical size={16} className="text-muted-foreground flex-shrink-0" />
@@ -266,7 +266,7 @@ const DataGrid: React.FC<{
                                                 <span>{field.simpleName}</span>
                                                 {sort?.key === field.name && (sort.order === 'asc' ? <ArrowUpAZ size={16} className="text-primary"/> : <ArrowDownAZ size={16} className="text-primary"/>)}
                                             </button>
-                                            <button onClick={(e) => onColumnMenu(e, field)} className="rounded p-1 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 no-hover:opacity-100" aria-label={`Options for ${field.simpleName} column`}><MoreVertical size={16} /></button>
+                                            <button onClick={(e) => onColumnMenu(e, field)} className="tap rounded p-1 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 no-hover:opacity-100" aria-label={`Options for ${field.simpleName} column`}><MoreVertical size={16} /></button>
                                         </div>
                                     </TableHead>
                                 ))}
@@ -391,7 +391,7 @@ export const DataStudioView: React.FC = () => {
             { label: '---', onClick: ()=>{}},
             { label: 'Filter rows...', icon: <ListFilter/>, onClick: () => openFilterRows(field.name) },
             { label: 'Remove rows where it is empty', icon: <Trash/>, onClick: () => addTransformation(activeSource.id, TransformationType.HANDLE_NULLS, { fieldName: field.name, strategy: 'remove_row' }) });
-        openContextMenu(e.clientX, e.clientY, items);
+        openContextMenu(e, items, `Options for ${field.simpleName}`);
     };
 
 
@@ -423,7 +423,7 @@ export const DataStudioView: React.FC = () => {
             <div className="flex-grow grid grid-cols-1 lg:grid-cols-[420px_1fr] min-h-0">
                 {isMobile ? (
                     <Sheet open={isSidebarOpen} onOpenChange={setSidebarOpen}>
-                        <SheetContent side="left" className="w-[420px] max-w-[95vw] p-0 flex flex-col">{sidebar}</SheetContent>
+                        <SheetContent side="left" label="Steps and fields" className="w-[420px] max-w-[95vw] p-0 flex flex-col">{sidebar}</SheetContent>
                     </Sheet>
                 ) : sidebar}
                 <DataGrid

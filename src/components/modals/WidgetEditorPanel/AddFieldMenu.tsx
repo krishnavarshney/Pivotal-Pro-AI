@@ -11,6 +11,8 @@ export const AddFieldMenu: FC<{ fields: Field[]; onPick: (field: Field) => void;
         <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
         <DropdownMenuContent
             align="start"
+            // The button keeps an id of its own, which Radix does not know
+            aria-labelledby={(children.props as { id?: string }).id}
             // The menu gives the focus back a moment after it closes, and would take it from a dialog that opens before that
             onCloseAutoFocus={() => setTimeout(() => { if (picked.current) onPick(picked.current); picked.current = null; })}
             className="max-h-[min(20rem,var(--radix-dropdown-menu-content-available-height))] w-64 overflow-y-auto">
