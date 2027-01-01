@@ -5,8 +5,8 @@ import { cn } from '../ui/utils';
 interface Usage { limit: number; parts: Record<'data' | 'pages' | 'stories' | 'settings', number> }
 
 const PARTS = [
-    { id: 'data', label: 'Data', color: 'var(--primary)' },
-    { id: 'pages', label: 'Pages', color: 'color-mix(in oklab, var(--primary) 50%, var(--card))' },
+    { id: 'data', label: 'Data', color: 'var(--primary-text)' },
+    { id: 'pages', label: 'Pages', color: 'color-mix(in oklab, var(--primary-text) 50%, var(--card))' },
     { id: 'stories', label: 'Stories', color: 'color-mix(in oklab, var(--foreground) 60%, var(--card))' },
     { id: 'settings', label: 'Settings', color: 'color-mix(in oklab, var(--foreground) 30%, var(--card))' },
 ] as const;

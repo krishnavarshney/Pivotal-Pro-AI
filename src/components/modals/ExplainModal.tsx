@@ -38,7 +38,7 @@ export const ExplainModal: FC<{ request: ExplainRequest; onClose: () => void }> 
     const renderSteps = () => {
         if (!result || !periods || !value) return null;
         const rise = widget.kpiSettings?.riseIs ?? (isRiseGood(value.simpleName) ? 'good' : 'bad');
-        const colour = (change: number) => (rise === 'neutral' ? 'bg-primary' : (change > 0) === (rise === 'good') ? 'bg-green-600' : 'bg-red-600');
+        const colour = (change: number) => (rise === 'neutral' ? 'bg-primary-mark' : (change > 0) === (rise === 'good') ? 'bg-green-600' : 'bg-red-600');
         let reached = result.from;
         const placed = result.steps.map(step => { const start = reached; reached += step.change; return { ...step, start, end: reached }; });
         const levels = [result.from, result.to, ...placed.map(({ end }) => end)];

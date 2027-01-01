@@ -62,7 +62,7 @@ export const DataHeader: FC = () => {
                             <Icon size={16} aria-hidden className={cn('max-sm:hidden', isCurrent && 'text-primary')} />
                             {label}
                             {count > 0 && <span aria-hidden className={cn('min-w-5 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums max-sm:hidden', isCurrent ? 'bg-primary/10 text-primary' : 'bg-secondary')}>{count}</span>}
-                            {isCurrent && <motion.span layoutId="data-tab" aria-hidden transition={{ type: 'spring', visualDuration: 0.25, bounce: 0 }} className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-primary" />}
+                            {isCurrent && <motion.span layoutId="data-tab" aria-hidden transition={{ type: 'spring', visualDuration: 0.25, bounce: 0 }} className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-primary-mark" />}
                         </button>
                     );
                 })}

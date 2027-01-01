@@ -2,6 +2,6 @@
 .bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
 .bar { flex: 1 1 0; min-width: 0; border-radius: 3px 3px 1px 1px; background: color-mix(in oklab, var(--foreground) 14%, transparent); }
 /* The lit copy lies on top and is shown between the handles, so a bar in which a handle stands is cut there */
-.lit .bar { background: var(--primary); }
+.lit .bar { background: var(--primary-text); }
 .lit { transition: clip-path var(--duration-fast) var(--ease-standard); }
 .isDragging .lit { transition: none; }

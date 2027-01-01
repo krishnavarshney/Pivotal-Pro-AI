@@ -29,3 +29,10 @@ it('knows a day by its number, and squares by their group', () => {
     expect([...opacities(first.data), ...opacities(second.data)]).toEqual([0.3, 1]);
     expect(fadeOthers([{ isOneItem: true, data: [[0]] }, { isOneItem: true, data: [[1]] }], 1).map(one => one.itemStyle.opacity)).toEqual([0.3, 1]);
 });
+
+it('gives a faded tile and the tiles inside it the text of the page', () => {
+    const tile = (name: string) => ({ name, itemStyle: { color: '#2450e6' }, label: { color: '#ffffff' }, children: [{ name: 'inner', label: { color: '#ffffff' } }] });
+    const [map] = fadeOthers([{ type: 'treemap', fadedText: '#334155', data: [tile('A'), tile('B')] }], 0);
+    expect(map.data[0]).toEqual(tile('A'));
+    expect(map.data[1]).toMatchObject({ itemStyle: { color: '#2450e64d' }, label: { color: '#334155' }, children: [{ label: { color: '#334155' } }] });
+});

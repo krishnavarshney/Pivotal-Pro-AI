@@ -19,7 +19,7 @@ export const UploadProgressModal: FC<{ progress: UploadProgress | null; onClose?
                 </div>
                 {!isError && (
                     <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                        <div className="h-full bg-primary rounded-full transition-[width] duration-300" style={{ width: `${progress.progress}%` }} />
+                        <div className="h-full bg-primary-mark rounded-full transition-[width] duration-300" style={{ width: `${progress.progress}%` }} />
                     </div>
                 )}
                 <p className="text-sm text-muted-foreground">{progress.message}</p>

@@ -45,7 +45,7 @@ const NotificationItem: FC<{ notification: ToastNotification }> = ({ notificatio
             )}
         >
             {!notification.read && (
-                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0" />
+                <div className="w-2 h-2 rounded-full bg-primary-mark mt-2 flex-shrink-0" />
             )}
             <div className={cn("p-2 rounded-lg flex-shrink-0", config.bg, notification.read && "ml-2")}>
                 <Icon size={16} className={config.color} />

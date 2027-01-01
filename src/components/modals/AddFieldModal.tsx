@@ -304,10 +304,10 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                 <div className="flex flex-col overflow-hidden">
                     <div className="flex-shrink-0 border-b border-border flex">
                         <button onClick={() => setActiveTab('fields')} className={`flex-1 text-center py-3 px-4 text-sm font-semibold transition-all relative ${activeTab === 'fields' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
-                            Fields {activeTab === 'fields' && <motion.div layoutId="calc-field-tab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
+                            Fields {activeTab === 'fields' && <motion.div layoutId="calc-field-tab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-mark" />}
                         </button>
                         <button onClick={() => setActiveTab('functions')} className={`flex-1 text-center py-3 px-4 text-sm font-semibold transition-all relative ${activeTab === 'functions' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
-                            Functions {activeTab === 'functions' && <motion.div layoutId="calc-field-tab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
+                            Functions {activeTab === 'functions' && <motion.div layoutId="calc-field-tab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-mark" />}
                         </button>
                     </div>
                     <div className="flex-grow flex flex-col min-h-0">

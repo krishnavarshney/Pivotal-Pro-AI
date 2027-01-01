@@ -177,7 +177,7 @@ const StudioSidebar: React.FC<{
     const tabButton = (tabId: 'fields' | 'steps', children: React.ReactNode) => (
         <button onClick={() => setActiveTab(tabId)} className={`flex-1 flex justify-center items-center gap-2 p-3 font-semibold text-sm transition-colors relative ${activeTab === tabId ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
             {children}
-            {activeTab === tabId && <MotionDiv className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" layoutId="studio-tab-underline" />}
+            {activeTab === tabId && <MotionDiv className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-mark" layoutId="studio-tab-underline" />}
         </button>
     );
 

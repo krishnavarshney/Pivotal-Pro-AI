@@ -15,7 +15,7 @@ export const MiniBars: FC<{ bars: MiniBar[]; label: string; ends?: [string, stri
         <div className="flex flex-1 min-h-0" onPointerLeave={() => setPointed(-1)}>
             {bars.map((bar, index) => (
                 <div key={index} onPointerEnter={() => setPointed(index)} className={cn('flex flex-1 items-end px-px', !isBare && index === pointed && 'bg-accent')}>
-                    <div className="w-full rounded-t-sm bg-primary" style={{ height: `${(bar.value / (highest.value || 1)) * 100}%`, minHeight: bar.value > 0 ? 2 : 0 }} />
+                    <div className="w-full rounded-t-sm bg-primary-mark" style={{ height: `${(bar.value / (highest.value || 1)) * 100}%`, minHeight: bar.value > 0 ? 2 : 0 }} />
                 </div>
             ))}
         </div>
@@ -42,7 +42,7 @@ export const MiniBarList: FC<{ bars: MiniBar[]; label: string }> = ({ bars, labe
             {bars.map(({ name, value }) => (
                 <li key={name} className="grid grid-cols-[6rem_1fr_auto] items-center gap-2">
                     <span className="truncate text-muted-foreground" title={name}>{name}</span>
-                    <span className="h-2.5 rounded-r-sm bg-primary" style={{ width: `${(value / highest) * 100}%` }} />
+                    <span className="h-2.5 rounded-r-sm bg-primary-mark" style={{ width: `${(value / highest) * 100}%` }} />
                     <span className="tabular-nums font-medium">{value.toLocaleString()}</span>
                 </li>
             ))}

@@ -29,7 +29,7 @@ export const DashboardModeSwitcher: FC = () => {
                     <Button variant={dashboardMode === 'view' ? 'outline' : 'default'} onClick={() => setIsOpen(true)} className="h-9 gap-1.5 px-2.5" aria-label="Change page mode" aria-description={activeMode.short}>
                         <span className="relative">
                             {activeMode.icon}
-                            {isSpecialModeActive && <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
+                            {isSpecialModeActive && <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-primary-mark ring-2 ring-background" />}
                         </span>
                         <span className="max-lg:hidden">{activeMode.short}</span> <ChevronDown size={14} className="max-sm:hidden" />
                     </Button>

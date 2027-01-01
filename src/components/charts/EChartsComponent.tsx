@@ -12,7 +12,7 @@ import { isHorizontalBar } from '../../utils/chartShelves';
 import { fadeOthers } from '../../utils/chartSelection';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { canHaveColours, canHaveNotes, placeNotes, seriesKey } from '../../utils/markUp';
-import { chartSurface } from '../../utils/theme';
+import { chartSurface, textOn } from '../../utils/theme';
 import { ChartType, ProcessedData, ThemeConfig, WidgetState } from '../../utils/types';
 import { drawExtra, EXTRA_CHARTS } from './extraCharts';
 
@@ -39,6 +39,11 @@ const SHORT_NUMBER = new Intl.NumberFormat(undefined, { notation: 'compact', max
 /** A canvas cannot read CSS variables, so these repeat the light and dark theme. */
 const LIGHT = { text: '#334155', muted: '#4a5568', line: '#e2e8f0', panel: '#ffffff' };
 const DARK = { text: '#eef1f7', muted: '#a5afc0', line: 'rgba(140, 152, 180, 0.25)', panel: '#1a202c' };
+
+/** A label inside a mark. The edge of the letters has the mark's colour, for a mark that is smaller than its label. */
+const labelOn = (color: string) => ({ color: textOn(color), textBorderColor: color, textBorderWidth: 3 });
+/** Each tile with a label that reads on it. Inner tiles have the colour of the one around them. */
+const labelTile = (tile: any, color: string): any => ({ ...tile, label: { color: textOn(color) }, ...(tile.children && { children: tile.children.map((inner: any) => labelTile(inner, color)) }) });
 
 // Labels come from uploaded files, and tooltips are HTML
 const safe = (value: unknown) => echarts.format.encodeHTML(String(value ?? ''));
@@ -141,6 +146,7 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
     const withColour = (item: object, key: string, usual?: string) => (colours[key] ?? usual ? { ...item, itemStyle: { color: colours[key] ?? usual } } : item);
     const named = (values: any[]) => labels.map((name, i) => withColour({ name: String(name), value: values[i] }, String(data.labels[i]), colourOf(String(data.labels[i]))));
     const isSplit = Boolean(shelves.columns?.length);
+    const barColour = (index: number) => (canHaveColours(widget) && (colours[seriesKey(datasets[index].label)] || (isSplit && colourOf(datasets[index].label)))) || base.color[index % base.color.length];
     const series = datasets.map((ds, index) => {
         const format = formatFor(index);
         const common = { name: ds.label, emphasis: { focus: 'series' }, ...(isStacked && { stack: 'total' }), label: { show: showLabels, color: theme.text, formatter: (p: any) => format(p.value) } };
@@ -150,7 +156,7 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
         switch (chartType) {
             case ChartType.LINE: return line;
             case ChartType.AREA: return { ...line, areaStyle: { opacity: 0.3 }, ...(isStacked && { data: ds.data.map((v: any) => v ?? 0) }) };
-            case ChartType.DUAL_AXIS: return index < (shelves.values || []).length ? { ...common, stack: undefined, type: 'bar', data: ds.data } : { ...line, stack: undefined, yAxisIndex: 1 };
+            case ChartType.DUAL_AXIS: return index < (shelves.values || []).length ? { ...common, stack: undefined, type: 'bar', label: { ...common.label, ...labelOn(barColour(index)) }, data: ds.data } : { ...line, stack: undefined, yAxisIndex: 1 };
             case ChartType.SCATTER:
             case ChartType.BUBBLE:
                 return {
@@ -158,11 +164,11 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
                     symbolSize: chartType === ChartType.BUBBLE ? (value: number[]) => 5 + 35 * Math.sqrt(Math.max(0, value[2]) / largest) : 8,
                 };
             case ChartType.PIE: return { name: ds.label, type: 'pie', radius: ['40%', '70%'], label: { show: showLabels, color: theme.text }, data: named(ds.data) };
-            case ChartType.FUNNEL: return { name: ds.label, type: 'funnel', left: '10%', width: '80%', top: 10, bottom: 40, max: largest, label: { position: 'inside', color: '#fff', textBorderColor: 'rgba(0,0,0,0.45)', textBorderWidth: 2, formatter: (p: any) => `${p.name}: ${format(p.value)}` }, data: named(ds.data) };
+            case ChartType.FUNNEL: return { name: ds.label, type: 'funnel', left: '10%', width: '80%', top: 10, bottom: 40, max: largest, label: { position: 'inside', formatter: (p: any) => `${p.name}: ${format(p.value)}` }, data: named(ds.data).map((item: any) => ({ ...item, label: labelOn(item.itemStyle.color) })) };
             case ChartType.TREEMAP: return { name: ds.label, type: 'treemap', roam: false, label: { formatter: '{b}' }, itemStyle: { borderColor: theme.panel, gapWidth: 1 }, left: 12, right: 12, top: 4, fadedText: theme.text,
                 // One level has nothing to open, and so no way back to show
-                ...(shelves.rows.length + (shelves.columns?.length ?? 0) > 1 ? { upperLabel: { show: true, height: 20 }, bottom: 32 } : { nodeClick: false, breadcrumb: { show: false }, bottom: 12 }),
-                data: ds.data.map((tile: any) => ({ ...tile, itemStyle: { color: colourOf(tile.name) } })),
+                ...(shelves.rows.length + (shelves.columns?.length ?? 0) > 1 ? { upperLabel: { show: true, height: 20, color: theme.text }, bottom: 32 } : { nodeClick: false, breadcrumb: { show: false }, bottom: 12 }),
+                data: ds.data.map((tile: any) => ({ ...labelTile(tile, colourOf(tile.name)), itemStyle: { color: colourOf(tile.name) } })),
             };
             case ChartType.BOXPLOT: return { name: ds.label, type: 'boxplot', data: ds.data.map((d: any) => (d ? [d.min, d.q1, d.median, d.q3, d.max] : [])) };
             case ChartType.GAUGE: {
@@ -176,7 +182,7 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
                     axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, pointer: { show: false },
                 };
             }
-            default: return { ...common, type: 'bar', data: datasets.length > 1 ? ds.data : ds.data.map((value: any, i: number) => (colours[String(data.labels[i])] ? withColour({ value }, String(data.labels[i])) : value)), barMaxWidth: 60 };
+            default: return { ...common, type: 'bar', label: { ...common.label, ...labelOn(barColour(index)) }, data: datasets.length > 1 ? ds.data : ds.data.map((value: any, i: number) => { const own = colours[String(data.labels[i])]; return own ? { value, itemStyle: { color: own }, ...(showLabels && { label: labelOn(own) }) } : value; }), barMaxWidth: 60 };
         }
     }).map((one, index) => (canHaveColours(widget) ? withColour(one, seriesKey(datasets[index].label), isSplit && chartType !== ChartType.PIE && chartType !== ChartType.FUNNEL ? colourOf(datasets[index].label) : undefined) : one));
 

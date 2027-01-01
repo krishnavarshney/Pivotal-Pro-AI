@@ -167,7 +167,7 @@ const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: Relation
                 <span className="truncate">{field.simpleName}</span>
             </div>
             <div className="w-5 h-5 flex items-center justify-center">
-                <div className={`w-2.5 h-2.5 rounded-full ring-4 ring-transparent transition-all ${color ? 'bg-white/50 hover:bg-white' : 'bg-muted-foreground hover:bg-primary hover:ring-primary/20'}`} />
+                <div className={`w-2.5 h-2.5 rounded-full ring-4 ring-transparent transition-all ${color ? 'bg-white/50 hover:bg-white' : 'bg-muted-foreground hover:bg-primary-mark hover:ring-primary/20'}`} />
             </div>
         </div>
     );

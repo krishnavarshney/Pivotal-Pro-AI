@@ -96,7 +96,7 @@ export const Slider = <T extends SliderValue>({ label, value, min, max, step = 1
             onMouseDown={event => event.preventDefault()} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
         >
             <div ref={line} className="relative h-1.5 w-full rounded-full bg-foreground/15">
-                <div className={cn('absolute inset-y-0 rounded-full bg-primary', glide && 'transition-[left,right]', glide)} style={{ left: `${from}%`, right: `${100 - percent(values[values.length - 1])}%` }} />
+                <div className={cn('absolute inset-y-0 rounded-full bg-primary-mark', glide && 'transition-[left,right]', glide)} style={{ left: `${from}%`, right: `${100 - percent(values[values.length - 1])}%` }} />
                 {values.map((item, handle) => (
                     <div
                         key={handle} role="slider" data-handle={handle} tabIndex={disabled ? -1 : 0}

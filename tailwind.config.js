@@ -50,6 +50,8 @@ export default {
           foreground: color('--card-foreground'),
         },
       },
+      // For a filled shape without words on it, such as a bar or a dot: bg-primary-mark
+      backgroundColor: { 'primary-mark': color('--primary-text') },
       textColor: drawn,
       borderColor: drawn,
       ringColor: drawn,

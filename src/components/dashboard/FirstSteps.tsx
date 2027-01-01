@@ -10,7 +10,7 @@ import { cn } from '../ui/utils';
 const Ring: FC<{ share: number }> = ({ share }) => (
     <svg viewBox="0 0 24 24" width={20} height={20} fill="none" strokeWidth={3} aria-hidden="true" className="flex-shrink-0 -rotate-90">
         <circle cx="12" cy="12" r="10" stroke="color-mix(in oklab, var(--foreground) 16%, transparent)" />
-        <circle cx="12" cy="12" r="10" stroke="var(--primary)" strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - share} opacity={share ? 1 : 0} className="transition-[stroke-dashoffset] duration-500 ease-out" />
+        <circle cx="12" cy="12" r="10" stroke="var(--primary-text)" strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - share} opacity={share ? 1 : 0} className="transition-[stroke-dashoffset] duration-500 ease-out" />
     </svg>
 );
 

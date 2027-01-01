@@ -91,7 +91,7 @@ export const WhatIfAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; wid
                                     {_.orderBy(result.sensitivityAnalysis.filter(s => s.impact !== 0), [s => Math.abs(s.impact)], ['desc']).map(s => (
                                         <div key={s.variable} className="text-sm">
                                             <div className="flex justify-between"><span>{s.variable}</span><span className="tabular-nums">{signed(s.impact, { decimalPlaces: 2 })}</span></div>
-                                            <div className="h-1.5 mt-1 bg-secondary rounded-full"><div className={cn('h-full rounded-full', s.impact > 0 ? 'bg-primary' : 'bg-destructive')} style={{ width: `${(Math.abs(s.impact) / largest) * 100}%` }} /></div>
+                                            <div className="h-1.5 mt-1 bg-secondary rounded-full"><div className={cn('h-full rounded-full', s.impact > 0 ? 'bg-primary-mark' : 'bg-destructive')} style={{ width: `${(Math.abs(s.impact) / largest) * 100}%` }} /></div>
                                         </div>
                                     ))}
                                 </div>

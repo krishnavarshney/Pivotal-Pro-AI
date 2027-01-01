@@ -222,7 +222,7 @@ const StoryPresenter: FC<{ story: Story; onClose: () => void }> = ({ story, onCl
                 </div>
                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-border/20">
                     <motion.div
-                        className="h-1 bg-primary"
+                        className="h-1 bg-primary-mark"
                         animate={{ width: `${((currentPageIndex + 1) / story.pages.length) * 100}%` }}
                         transition={{ duration: 0.5, ease: 'easeInOut' }}
                     />
