@@ -164,7 +164,11 @@ export const buildOption = (widget: WidgetState, data: ChartProps['data'], theme
                     symbolSize: chartType === ChartType.BUBBLE ? (value: number[]) => 5 + 35 * Math.sqrt(Math.max(0, value[2]) / largest) : 8,
                 };
             case ChartType.PIE: return { name: ds.label, type: 'pie', radius: ['40%', '70%'], label: { show: showLabels, color: theme.text }, data: named(ds.data) };
-            case ChartType.FUNNEL: return { name: ds.label, type: 'funnel', left: '10%', width: '80%', top: 10, bottom: 40, max: largest, label: { position: 'inside', formatter: (p: any) => `${p.name}: ${format(p.value)}` }, data: named(ds.data).map((item: any) => ({ ...item, label: labelOn(item.itemStyle.color) })) };
+            case ChartType.FUNNEL: return { name: ds.label, type: 'funnel', left: '10%', width: '80%', top: 10, bottom: 40, max: largest, label: { position: 'inside', formatter: (p: any) => `${p.name}: ${format(p.value)}` }, data: named(ds.data).map((item: any) => ({
+                ...item,
+                // A narrow slice has no room for its own name
+                label: item.value < largest * 0.4 ? { position: 'right', color: theme.text } : labelOn(item.itemStyle.color),
+            })) };
             case ChartType.TREEMAP: return { name: ds.label, type: 'treemap', roam: false, label: { formatter: '{b}' }, itemStyle: { borderColor: theme.panel, gapWidth: 1 }, left: 12, right: 12, top: 4, fadedText: theme.text,
                 // One level has nothing to open, and so no way back to show
                 ...(shelves.rows.length + (shelves.columns?.length ?? 0) > 1 ? { upperLabel: { show: true, height: 20, color: theme.text }, bottom: 32 } : { nodeClick: false, breadcrumb: { show: false }, bottom: 12 }),

@@ -61,7 +61,9 @@ describe('buildOption', () => {
                 expect(contrast(tile.label.color, tile.itemStyle.color)).toBeGreaterThanOrEqual(4.5);
                 expect(tile.children[0].label).toEqual(tile.label);
             }
-            for (const slice of chart(ChartType.FUNNEL, mode, [5, 4, 3, 2, 1]).data) expect(contrast(slice.label.color, slice.itemStyle.color)).toBeGreaterThanOrEqual(4.5);
+            const funnel = chart(ChartType.FUNNEL, mode, [5, 4, 3, 2, 1]).data;
+            expect(funnel[4].label.position).toBe('right');
+            for (const slice of funnel.slice(0, 4)) expect(contrast(slice.label.color, slice.itemStyle.color)).toBeGreaterThanOrEqual(4.5);
             const bars = chart(ChartType.BAR, mode, [1, 2, 3, 4, 5], { colours: { 'series:Sum': '#0f172a', B: '#fef9c3' } });
             expect(bars.itemStyle.color).toBe('#0f172a');
             expect(bars.label.color).toBe('#ffffff');

@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, useEffect } from 'react';
 import { Link, Sheet } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
@@ -15,6 +15,8 @@ export const GOOGLE_SHEET: Connector = { id: 'rest_api', name: 'Google Sheet', c
 
 const Content: FC<{ onClose: () => void }> = ({ onClose }) => {
     const { openDataSourceConnectionModal, importInputRef, addDataSourceFromFile } = useDashboard();
+    // The next window, so that the page does not show in between
+    useEffect(() => { void import('./DataSourceConnectionModal'); }, []);
     const isGuest = useAuth().user?.kind === 'guest';
     useFileTarget({ label: 'Drop to add it as data', isDialog: true, onFile: file => { onClose(); void addDataSourceFromFile(file); } });
     return (

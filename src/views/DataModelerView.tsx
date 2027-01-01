@@ -148,6 +148,8 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
 
 /** As tall as its fields, up to ten of them */
 const nodeHeight = (source?: DataSource) => 46 + Math.min(10, source ? source.fields.dimensions.length + source.fields.measures.length : 10) * 41;
+/** Side by side, and two of them fit next to the open join on a laptop */
+const nodeAt = (index: number, source?: DataSource) => ({ x: 24 + index * 264, y: 50, width: 220, height: nodeHeight(source) });
 
 const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string; }) => void; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; color?: string; }> = ({ source, field, onDrop, fieldRefs, color }) => {
     const [, drag] = useDrag(() => ({ type: DND_ITEM_TYPE.RELATIONSHIP_FIELD, item: { sourceId: source.id, sourceName: source.name, fieldName: field.simpleName } as RelationshipFieldDragItem }), [source.id, source.name, field.simpleName]);
@@ -186,7 +188,7 @@ export const DataModelerView: FC = () => {
         if(Object.keys(dataModelerLayout).length === 0 && sources.size > 0) {
             const initialLayout: typeof dataModelerLayout = {};
             Array.from(sources.keys()).slice(0,2).forEach((id, i) => {
-                initialLayout[id] = { x: 50 + i * 280, y: 50, width: 220, height: nodeHeight(sources.get(id)) };
+                initialLayout[id] = nodeAt(i, sources.get(id));
             });
             setDataModelerLayout(initialLayout);
         }
@@ -194,7 +196,7 @@ export const DataModelerView: FC = () => {
 
     const handleAddSourceToCanvas = (id: string) => {
         if (!dataModelerLayout[id]) {
-            setDataModelerLayout(p => ({ ...p, [id]: { x: 50 + Object.keys(p).length * 280, y: 50, width: 220, height: nodeHeight(sources.get(id)) } }));
+            setDataModelerLayout(p => ({ ...p, [id]: nodeAt(Object.keys(p).length, sources.get(id)) }));
         }
     };
 

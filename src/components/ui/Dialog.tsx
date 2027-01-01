@@ -36,7 +36,8 @@ export const useDialogContentProps = () => {
         onCloseAutoFocus: (event: Event) => { event.preventDefault(); returnFocus(before.current, ref.current); },
         // Radix hears the key before anything inside. What closes a list of its own says so.
         onEscapeKeyDown: (event: Event) => { if (document.activeElement?.hasAttribute('data-keeps-escape')) event.preventDefault(); },
-        onInteractOutside: (event: Event) => { if ((event.target as Element).closest('[role=status]')) event.preventDefault(); },
+        // The page below cannot be clicked while this is open. A click there is on a message, or on the button that opens it again while it still goes away.
+        onInteractOutside: (event: Event) => { if ((event.target as Element).closest('#root, [role=status]')) event.preventDefault(); },
     };
 };
 

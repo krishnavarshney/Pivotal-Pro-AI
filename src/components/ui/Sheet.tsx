@@ -15,9 +15,10 @@ export const SheetContent: FC<{ children: ReactNode; label?: string; className?:
     <>
         <DialogOverlay />
         <SheetPrimitive.Portal>
+            {/* Gone before the overlay is. The other way round, one that opens again at once would lie below it. */}
             <SheetPrimitive.Content
                 {...useDialogContentProps()}
-                className={cn('fixed z-50 flex h-full flex-col border-border bg-card text-card-foreground shadow-lg ease-out focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300', sides[side], className)}
+                className={cn('fixed z-50 flex h-full flex-col border-border bg-card text-card-foreground shadow-lg ease-out focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=open]:duration-300', sides[side], className)}
             >
                 <InDialogContext.Provider value>
                     {label && <SheetPrimitive.Title asChild><span className="sr-only">{label}</span></SheetPrimitive.Title>}
