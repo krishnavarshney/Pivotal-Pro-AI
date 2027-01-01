@@ -22,11 +22,11 @@ export const Popover: React.FC<{
     const MotionDiv = motion.div;
     useEscape(isOpen, onClose);
 
-    React.useLayoutEffect(() => {
+    React.useEffect(() => {
         const button = triggerRef.current?.querySelector('button');
         button?.setAttribute('aria-expanded', String(isOpen));
         if (!isOpen) return;
-        // Before a dialog that was opened from in here remembers where the focus was
+        // Before a dialog that was opened from in here remembers where the focus was. Not in a layout effect: React puts the focus back after those.
         return () => { if (popoverContentRef.current?.contains(document.activeElement)) button?.focus({ preventScroll: true }); };
     }, [isOpen]);
 

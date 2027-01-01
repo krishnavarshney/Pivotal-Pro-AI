@@ -13,9 +13,7 @@ import { Relationship, DataSource, Field, DND_ITEM_TYPE, RelationshipFieldDragIt
 import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
 import { cn } from '../components/ui/utils';
-import { DataTools } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
-import { HelpIcon } from '../components/ui/HelpIcon';
 
 const JOIN_COLORS = ['#1d4ed8', '#c2410c', '#0e7490', '#be123c', '#15803d', '#a16207', '#475569'];
 
@@ -276,13 +274,10 @@ export const DataModelerView: FC = () => {
     
     return (
         <div className="h-full flex flex-col bg-secondary/30">
-            <DataTools>
-                 {!isMobile && <HelpIcon helpText="Join two sources in the panel, or drag a field of one onto the matching field of the other. Click a line to change or remove a join." />}
-            </DataTools>
             {/* The canvas needs a mouse, so a phone gets the form as the whole screen */}
             {isMobile ? <JoinPanel {...joinPanel} className="flex-1" /> : <div className="flex-grow flex min-h-0">
                 <ModelerSidebar allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />
-                <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
+                <div ref={canvasRef} data-help="canvas" className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
                             <div className="rounded-lg bg-card"><EmptyState icon={<Share2 size={28} />} title="No sources on the canvas">Add two sources from the Sources list to see how they fit together.</EmptyState></div>

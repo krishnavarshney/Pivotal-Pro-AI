@@ -12,7 +12,6 @@ import { Widget } from '../components/dashboard/Widget';
 import { FloatingActionButton } from '../components/dashboard/FloatingActionButton';
 import { BulkActionsBar } from '../components/dashboard/BulkActionsBar';
 import { Checkbox } from '../components/ui/Checkbox';
-import { HelpOverlay } from '../components/help/HelpOverlay';
 import { CommentOverlay } from '../components/comments/CommentOverlay';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -73,7 +72,6 @@ export const DashboardView: React.FC = () => {
 
     return (
         <div className="h-full w-full flex flex-col relative">
-            <HelpOverlay />
             <CommentOverlay />
 
             <div className="flex-grow flex flex-col min-w-0 min-h-0">

@@ -28,7 +28,7 @@ const Finding: FC<{ insight: Insight; source?: string; canChart: boolean; onDism
     const isSaved = insight.status === InsightStatus.SAVED;
     const hasPicture = canChart && insight.widget !== undefined;
     return (
-        <li className={cn('grid gap-x-8 gap-y-4 py-7', hasPicture && 'md:grid-cols-[minmax(0,1fr)_320px]')}>
+        <li data-help="finding" className={cn('grid gap-x-8 gap-y-4 py-7', hasPicture && 'md:grid-cols-[minmax(0,1fr)_320px]')}>
             <div className="flex min-w-0 flex-col">
                 <h3 className="flex items-start gap-2.5 break-words font-display text-xl font-bold leading-snug text-foreground"><Icon size={20} className="mt-1 flex-shrink-0 text-primary" aria-hidden /> {insight.title}</h3>
                 <p className="mt-2 max-w-prose break-words text-sm leading-relaxed text-muted-foreground">{insight.description}</p>

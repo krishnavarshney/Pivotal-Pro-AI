@@ -63,7 +63,7 @@ export const WidgetMenu: FC<{
     return (
         <DropdownMenu modal={false} onOpenChange={open => { if (open) setLevel('main'); onOpenChange(open); }}>
             <DropdownMenuTrigger asChild>
-                <button ref={trigger} onClick={e => e.stopPropagation()} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Open widget menu"><MoreVertical /></button>
+                <button ref={trigger} data-help="widget-menu" onClick={e => e.stopPropagation()} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Open widget menu"><MoreVertical /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"

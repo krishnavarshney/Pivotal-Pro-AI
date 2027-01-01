@@ -47,7 +47,7 @@ const SourceRow: FC<{ source: DataSource }> = ({ source }) => {
             <div className="flex flex-wrap items-center gap-2">
                 {source.type === 'api' && <Button variant="outline" size="sm" aria-label={`Refresh ${source.name}`} disabled={isRefreshing} onClick={() => { setIsRefreshing(true); setLoaded(0); void refreshApiDataSource(source, { onProgress: setLoaded }).finally(() => setIsRefreshing(false)); }}><RefreshCw size={14} className={cn(isRefreshing && 'animate-spin')} /> {isRefreshing ? (loaded ? `${loaded.toLocaleString()} rows...` : 'Refreshing...') : 'Refresh'}</Button>}
                 <UpdateSourceButton source={source} />
-                <Button variant="outline" size="sm" aria-label={`Summary of ${source.name}`} onClick={() => setView('summary', { sourceId: source.id })}>Summary</Button>
+                <Button data-help="summary" variant="outline" size="sm" aria-label={`Summary of ${source.name}`} onClick={() => setView('summary', { sourceId: source.id })}>Summary</Button>
                 <Button variant="outline" size="sm" onClick={() => setView('studio', { sourceId: source.id })} aria-label={`Clean ${source.name}`}>Clean</Button>
                 <Button
                     variant="ghost" size="icon" aria-label={`Delete ${source.name}`}
@@ -68,7 +68,7 @@ export const DataSourcesView: FC = () => {
     return (
         <div className="h-full flex flex-col bg-background">
             <DataTools>
-                <Button onClick={openAddDataSourceModal}><Plus size={16} /> Add data</Button>
+                <Button data-help="add-data" onClick={openAddDataSourceModal}><Plus size={16} /> Add data</Button>
             </DataTools>
             <div className="flex-grow p-6 overflow-y-auto">
                 <div className="max-w-4xl mx-auto space-y-6">

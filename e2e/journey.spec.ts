@@ -1317,3 +1317,73 @@ test('pointing at a field in the editor shows what is in it, and the card goes a
     await expect(page.getByText('No empty cells')).toHaveCount(0);
     expect(problems).toEqual([]);
 });
+
+test('help goes past the parts of a screen one by one, on every screen, and gives the focus back', async ({ page }) => {
+    await signUp(page);
+    await upload(page, csv('visits.csv', 'Day,Region,Sales\n2024-01-05,East,10\n2024-02-05,East,30\n2024-03-30,West,5\n2024-03-30,North,90\n'));
+    await page.getByRole('button', { name: 'Create this page' }).click();
+    const help = page.getByRole('dialog');
+    const mark = page.locator('[data-help-mark]');
+    /** Walks to the end and says what was explained. The card never lies over the part it is about. */
+    const walk = async () => {
+        const titles: string[] = [];
+        const count = Number((await help.getByText(/^1 of \d+$/).innerText()).split(' ').pop());
+        for (let step = 1; step <= count; step++) {
+            await expect(help.getByText(`${step} of ${count}`)).toBeVisible();
+            titles.push(await help.getByRole('heading').innerText());
+            const [a, b] = [(await help.boundingBox())!, (await mark.boundingBox())!];
+            expect(a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height, titles.at(-1)).toBe(false);
+            if (step < count) await page.keyboard.press('ArrowRight');
+        }
+        await page.keyboard.press('Escape');
+        await expect(help).toHaveCount(0);
+        return titles;
+    };
+
+    await test.step('from the page mode menu, with the buttons and the arrow keys', async () => {
+        const mode = page.getByRole('button', { name: 'Change page mode' });
+        await mode.click();
+        await page.getByText('Help mode').click();
+        await expect(page.getByRole('dialog', { name: 'Page filters' })).toBeFocused();
+        await help.getByRole('button', { name: 'Next' }).click();
+        await expect(help.getByRole('heading')).toHaveText('Filter with a click');
+        await page.keyboard.press('ArrowLeft');
+        await expect(help.getByRole('heading')).toHaveText('Page filters');
+        await expect(help.getByRole('button', { name: 'Back' })).toHaveCount(0);
+        await expect(help.getByRole('button', { name: 'Next' })).toBeFocused();
+        expect(await walk()).toEqual(['Page filters', 'Filter with a click', 'Another chart', 'Widget menu', 'Why did it change?', 'Change the page', 'Saved views',
+            'Share and export', 'Search', 'Undo', 'Data', 'Find what changed', 'Predict', 'Stories', 'Help']);
+        await expect(mode).toBeFocused();
+    });
+
+    await test.step('from the sidebar on the other screens', async () => {
+        const button = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Help' });
+        for (const [screen, first] of [['All pages', 'All pages'], ['Data', 'Add data'], ['Clean', 'Source'], ['Join', 'Joins'], ['Browse', 'Dataset'], ['Find what changed', 'Dataset'], ['Predict', 'Make a prediction'], ['Stories', 'New story']]) {
+            await open(page, screen);
+            await expect(page.getByRole('main').getByText('Loading...')).toHaveCount(0);
+            await button.click();
+            await expect(help.getByRole('heading')).toHaveText(first);
+            await walk();
+            await expect(button).toBeFocused();
+        }
+    });
+
+    await test.step('from the search, and on a phone', async () => {
+        await page.keyboard.press('Control+k');
+        await page.getByPlaceholder('Type a command or search...').fill('each part of this screen');
+        await page.keyboard.press('Enter');
+        await expect(help.getByRole('heading')).toHaveText('New story');
+        await page.keyboard.press('Escape');
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        const menu = page.getByRole('button', { name: 'Open sidebar' });
+        await menu.click();
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'visits', exact: true }).click();
+        await menu.click();
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Help' }).click();
+        const titles = await walk();
+        expect(titles.at(-1)).toBe('Menu');
+        expect(titles).not.toContain('Undo');
+        await expect(menu).toBeFocused();
+    });
+});

@@ -49,6 +49,7 @@ export const DataHeader: FC = () => {
                     return (
                         <button
                             key={view}
+                            data-help={label}
                             onClick={() => setView(view)}
                             disabled={!hasData && !isCurrent}
                             aria-current={isCurrent ? 'page' : undefined}

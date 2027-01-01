@@ -25,7 +25,7 @@ export const FileDropLayer: FC = () => {
 
 /** The place to choose a file. The drop itself works in the whole window. */
 export const FileChoice: FC<{ onClick: () => void }> = ({ onClick }) => (
-    <button onClick={onClick} className="group flex w-full items-center gap-2 rounded-xl border border-dashed border-muted-foreground/50 bg-card p-4 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:border-primary">
+    <button data-help="choose-file" onClick={onClick} className="group flex w-full items-center gap-2 rounded-xl border border-dashed border-muted-foreground/50 bg-card p-4 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:border-primary">
         <DropSheets />
         <span>
             <span className="block font-medium"><span className="hidden [@media(hover:hover)]:inline">Drop a file here, or choose one</span><span className="[@media(hover:hover)]:hidden">Choose a file</span></span>

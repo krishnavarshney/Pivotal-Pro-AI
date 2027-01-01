@@ -9,7 +9,6 @@ import { inputClasses, labelClasses } from '../../ui/utils';
 import { ChartTypeSelector } from '../../ui/ChartTypeSelector';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
 import { Shelf } from '../../ui/Shelf';
-import { HelpIcon } from '../../ui/HelpIcon';
 import { ColorPicker } from '../../ui/ColorPicker';
 import { COLOR_PALETTES, paletteLabel } from '../../../utils/constants';
 import { AGGREGATIONS, isCounting } from '../../../utils/dataProcessing/aggregation';
@@ -519,12 +518,7 @@ export const ConfigurationPanel: React.FC = () => {
                             <ToggleSwitch label="Striped rows" enabled={localWidget.tableSettings?.striped !== false} onChange={val => handleTableSettingsUpdate({ striped: val })} />
                             <ToggleSwitch label="Show grid lines" enabled={localWidget.tableSettings?.showGrid !== false} onChange={val => handleTableSettingsUpdate({ showGrid: val })} />
                             <ToggleSwitch 
-                                label={
-                                    <div className="flex items-center gap-2">
-                                        Group columns by number
-                                        <HelpIcon helpText="On: each number gets its own block of columns. Off: each category does." />
-                                    </div>
-                                }
+                                label={<>Group columns by number<span className="mt-1.5 block font-normal leading-snug text-muted-foreground">On: each number gets its own block of columns. Off: each category does.</span></>}
                                 enabled={localWidget.tableSettings?.pivotMeasureLayout === 'vertical'} 
                                 onChange={val => handleTableSettingsUpdate({ pivotMeasureLayout: val ? 'vertical' : 'horizontal' })} 
                             />
@@ -583,12 +577,7 @@ export const ConfigurationPanel: React.FC = () => {
                     <>
                         <h3 className="text-base font-semibold text-foreground pt-4 border-t border-border">Chart settings</h3>
                         <ToggleSwitch 
-                            label={
-                                <div className="flex items-center gap-2">
-                                    Stack series
-                                    <HelpIcon helpText="When enabled, series are stacked on top of each other. Useful for part-to-whole analysis." />
-                                </div>
-                            }
+                            label={<>Stack series<span className="mt-1.5 block font-normal leading-snug text-muted-foreground">One on top of the other, to see the total.</span></>}
                             enabled={localWidget.isStacked ?? localWidget.chartType === ChartType.AREA}
                             onChange={val => handleUpdate({ isStacked: val })}
                         />

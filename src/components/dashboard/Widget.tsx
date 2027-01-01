@@ -119,7 +119,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                                     isOpen={isChartTypePopoverOpen}
                                     onClose={() => setChartTypePopoverOpen(false)}
                                     trigger={
-                                        <button onClick={(e) => { e.stopPropagation(); setChartTypePopoverOpen(true); }} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1" aria-label="Change chart type">
+                                        <button data-help="chart-type" onClick={(e) => { e.stopPropagation(); setChartTypePopoverOpen(true); }} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1" aria-label="Change chart type">
                                             <ChartIcon type={widget.chartType} />
                                             <ChevronDown size={12} />
                                         </button>

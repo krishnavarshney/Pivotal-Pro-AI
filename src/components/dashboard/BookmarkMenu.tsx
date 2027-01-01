@@ -22,7 +22,7 @@ export const BookmarkMenu: FC = () => {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             trigger={
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open views menu" className="h-9 w-9">
+                <Button data-help="views" variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open views menu" className="h-9 w-9">
                     <Bookmark size={16} />
                 </Button>
             }

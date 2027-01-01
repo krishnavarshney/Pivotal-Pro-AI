@@ -2,6 +2,7 @@ import { ComponentType, FC, lazy, Suspense, useEffect, useRef } from 'react';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { DATA_VIEWS, DataHeader } from '../components/common/DataHeader';
 import { AppSidebar } from '../components/dashboard/Sidebar';
+import { HelpOverlay } from '../components/help/HelpOverlay';
 import { CurrentView } from '../utils/types';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthProvider';
@@ -80,6 +81,7 @@ export const MainView: FC = () => {
                     <ErrorBoundary><Suspense fallback={<Spinner />}><View /></Suspense></ErrorBoundary>
                 </div>
             </main>
+            {user?.kind !== 'visitor' && <HelpOverlay />}
         </div>
     );
 };

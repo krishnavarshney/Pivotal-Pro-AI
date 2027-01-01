@@ -31,7 +31,7 @@ export const GlobalFilterShelf: FC = () => {
         <div className="px-4 sm:px-6 pt-2">
             <div className="flex items-center gap-x-4 flex-wrap">
                 <div className="flex items-center gap-2 flex-shrink-0">
-                     <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
+                     <Button data-help="page-filters" variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={openPageFiltersModal} title="Add or edit filters that affect all widgets on this page.">
                         <Filter size={14} /> Page filters
                     </Button>
                 </div>

@@ -40,7 +40,7 @@ export const ActionsPopover: FC = () => {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             trigger={
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open page actions menu" className="h-9 w-9">
+                <Button data-help="actions" variant="ghost" size="icon" onClick={() => setIsOpen(true)} aria-label="Open page actions menu" className="h-9 w-9">
                     <MoreVertical size={16} />
                 </Button>
             }

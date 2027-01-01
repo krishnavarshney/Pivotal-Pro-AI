@@ -123,7 +123,7 @@ export const UpdateSourceButton: FC<{ source: DataSource }> = ({ source }) => {
     const [isOpen, setIsOpen] = useState(false);
     if (source.type === 'api') return null;
     return <>
-        <Button variant="outline" size="sm" aria-label={`Update ${source.name}`} onClick={() => setIsOpen(true)}>Update file</Button>
+        <Button data-help="update-file" variant="outline" size="sm" aria-label={`Update ${source.name}`} onClick={() => setIsOpen(true)}>Update file</Button>
         {isOpen && <UpdateDialog source={source} onClose={() => setIsOpen(false)} />}
     </>;
 };

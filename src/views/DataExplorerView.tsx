@@ -254,7 +254,7 @@ export const DataExplorerView: FC = () => {
             <DataTools>
                 <DatasetSelector />
                 <SearchField className="min-w-32 max-w-md flex-1" placeholder="Search all rows" value={searchTerm} onChange={setSearchTerm} />
-                {!isMobile && activeFilters.length === 0 && <Button variant="outline" onClick={addFilter}><Filter size={16} /> Add filter</Button>}
+                {!isMobile && activeFilters.length === 0 && <Button data-help="add-filter" variant="outline" onClick={addFilter}><Filter size={16} /> Add filter</Button>}
                 {isMobile && (
                     <>
                         <Button variant="outline" size="icon" onClick={() => setSchemaOpen(true)} aria-label="Fields"><List size={16} /></Button>
