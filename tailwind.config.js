@@ -1,6 +1,9 @@
 // The themes in src/styles.css use hsl and oklch, so opacity (bg-primary/10) is mixed in instead of set as a channel
 const color = name => `color-mix(in srgb, var(${name}) calc(<alpha-value> * 100%), transparent)`;
 
+// text-primary, border-primary and the like must be seen on the page. bg-primary keeps the chosen color as it is.
+const drawn = { primary: { DEFAULT: color('--primary-text') } };
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './index.tsx', './src/**/*.{ts,tsx}'],
@@ -47,6 +50,11 @@ export default {
           foreground: color('--card-foreground'),
         },
       },
+      textColor: drawn,
+      borderColor: drawn,
+      ringColor: drawn,
+      fill: drawn,
+      stroke: drawn,
       borderRadius: {
         xl: `calc(var(--radius) + 4px)`,
         lg: `var(--radius)`,

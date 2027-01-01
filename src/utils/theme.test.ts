@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { chartSurface, contrast, customThemeVars, isCardUnused, resolveTheme } from './theme';
+import { BASE, channels, chartSurface, contrast, customThemeVars, isCardUnused, mix, resolveTheme } from './theme';
 
 describe('resolveTheme', () => {
     it('moves a deleted theme to Pivotal Pro and keeps light or dark', () => {
@@ -52,10 +53,68 @@ describe('customThemeVars', () => {
         expect(v['--input']).toBeDefined();
     });
 
-    it('keeps a chosen accent and gives it readable text', () => {
-        const v = customThemeVars({ background: '#0f172a', accent: '#eab308' });
-        expect(v['--accent']).toBe('#eab308');
-        expect(v['--accent-foreground']).toBe('#000000');
+    const AWKWARD = ['#000000', '#0a0a14', '#1e1b4b', '#7c3aed', '#808080', '#ef4444', '#eab308', '#fef9c3', '#fafafa', '#ffffff'];
+    const PAGES = [{}, { background: '#ffffff' }, { background: '#101014', foreground: '#ffffff' }, { card: '#334155' }];
+
+    /** The colours on screen: what the theme sets, and Pivotal Pro's own for the rest */
+    const seen = (custom: Parameters<typeof customThemeVars>[0], mode: 'light' | 'dark') => {
+        const v = customThemeVars(custom, mode);
+        const base = BASE[mode];
+        return {
+            v,
+            page: v['--background'] || base.page, card: v['--card'] || base.card, popover: v['--popover'] || base.popover, muted: v['--muted'] || base.muted,
+            text: v['--foreground'] || base.text, mutedText: v['--muted-foreground'] || base.mutedText, danger: v['--destructive'] || base.danger,
+        };
+    };
+
+    it.each(['light', 'dark'] as const)('keeps words and icons in any primary colour readable in %s mode', mode => {
+        for (const page of PAGES) for (const primary of AWKWARD) for (const accent of [undefined, ...AWKWARD]) {
+            const s = seen({ ...page, primary, accent }, mode);
+            // Buttons keep the colour that was picked
+            expect(s.v['--primary']).toBe(primary);
+            expect(contrast(s.v['--primary-foreground'], primary)).toBeGreaterThanOrEqual(4.5);
+            const open = [s.page, s.card, s.popover];
+            const washes = open.map(under => mix(primary, under, 0.1));
+            for (const under of [...open, s.muted, s.v['--accent'] || s.muted, ...washes]) {
+                expect(contrast(s.v['--primary-text'], under), JSON.stringify({ page, primary, accent, under })).toBeGreaterThanOrEqual(4.5);
+            }
+            expect(s.v['--ring']).toBe(s.v['--primary-text']);
+        }
+    });
+
+    it('leaves a primary colour that already reads as it is', () => {
+        expect(customThemeVars({ primary: '#0f766e' }, 'light')['--primary-text']).toBe('#0f766e');
+        expect(customThemeVars({ primary: '#a5b4fc' }, 'dark')['--primary-text']).toBe('#a5b4fc');
+    });
+
+    it.each(['light', 'dark'] as const)('keeps the hover surface quiet under any accent in %s mode', mode => {
+        for (const page of PAGES) for (const accent of AWKWARD) {
+            const s = seen({ ...page, accent }, mode);
+            const hover = s.v['--accent'];
+            const about = JSON.stringify({ page, accent, hover });
+            // Near the card, not a block of colour
+            expect(contrast(hover, s.card), about).toBeLessThan(2);
+            for (const text of [s.text, s.mutedText, s.danger]) expect(contrast(text, hover), about).toBeGreaterThanOrEqual(4.5);
+        }
+        // The chosen colour still shows
+        const warmth = (hex: string) => channels(hex)[0] - channels(hex)[2];
+        expect(warmth(customThemeVars({ accent: '#eab308' }, mode)['--accent'])).toBeGreaterThan(warmth(BASE[mode].muted) + 10);
+    });
+
+    it('knows the colours styles.css gives Pivotal Pro', () => {
+        const css = readFileSync('src/styles.css', 'utf8');
+        const names = { page: 'background', card: 'card', popover: 'popover', muted: 'muted', text: 'foreground', mutedText: 'muted-foreground', primary: 'primary', danger: 'destructive' };
+        for (const mode of ['light', 'dark'] as const) {
+            const block = css.split(mode === 'dark' ? '\nbody.dark[data-theme="pivotal-pro"] {' : '\nbody[data-theme="pivotal-pro"] {')[1].split('\n}')[0];
+            for (const [key, name] of Object.entries(names)) {
+                const [h, s, l] = block.match(new RegExp(`--${name}-values: ([^;]+);`))![1].split(' ').map(parseFloat);
+                const rgb = [0, 8, 4].map(n => {
+                    const k = (n + h / 30) % 12;
+                    return 255 * (l / 100 - s / 100 * Math.min(l / 100, 1 - l / 100) * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+                });
+                channels(BASE[mode][key as keyof typeof names]).forEach((v, i) => expect(Math.abs(v - rgb[i]), `${mode} ${name}`).toBeLessThan(2));
+            }
+        }
     });
 });
 
