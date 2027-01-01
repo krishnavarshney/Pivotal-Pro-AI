@@ -5,7 +5,7 @@ import * as aiService from '../../../services/aiService';
 import { AiChatMessage } from '../../../utils/types';
 import { Sparkle, RefreshCw } from 'lucide-react';
 import { cn } from '../../ui/utils';
-import { inputClasses } from '../../ui/utils';
+import { Input } from '../../ui/Input';
 
 export const AiPromptBar: React.FC = () => {
     const { 
@@ -49,12 +49,12 @@ export const AiPromptBar: React.FC = () => {
             <div className={cn("absolute left-3 top-1/2 -translate-y-1/2 transition-colors text-muted-foreground group-focus-within:text-primary", isGenerating && "animate-spin")}>
                 {isGenerating ? <RefreshCw size={18} /> : <Sparkle size={18} />}
             </div>
-            <input
+            <Input
                 type="text"
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 placeholder="Build with AI... (e.g., 'Show total profit by product category')"
-                className={cn(inputClasses, "pl-10 h-11 w-full")}
+                className="pl-10 h-11 w-full"
                 disabled={isGenerating}
             />
         </form>

@@ -1,102 +1,36 @@
-import { useContext, useRef, createContext, FC, MouseEvent, ReactNode } from 'react';
-import ReactDOM from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { X } from 'lucide-react';
+import { FC, ReactNode } from 'react';
+import { Dialog as SheetPrimitive } from 'radix-ui';
 import { cn } from './utils';
-import { useEscape, useFocusTrap } from '../../hooks/useLayer';
+import { Dialog, DialogClose, DialogOverlay, InDialogContext, useDialogContentProps } from './Dialog';
 
-const SheetContext = createContext({
-    open: false,
-    onOpenChange: (_open: boolean) => {}
-});
+/** A dialog that comes in from a side. */
+export const Sheet = Dialog;
 
-export const Sheet: FC<{ open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }> = ({ open, onOpenChange, children }) => {
-    useEscape(open, () => onOpenChange(false));
-
-    if (typeof document === 'undefined') return null;
-
-    return ReactDOM.createPortal(
-        <SheetContext.Provider value={{ open, onOpenChange }}>
-            <AnimatePresence>
-                {open && children}
-            </AnimatePresence>
-        </SheetContext.Provider>,
-        document.body
-    );
+const sides = {
+    left: 'inset-y-0 left-0 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+    right: 'inset-y-0 right-0 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
 };
 
-export const SheetOverlay: FC = () => {
-    const { onOpenChange } = useContext(SheetContext);
-    const MotionDiv = motion.div as any;
-    return <MotionDiv className="fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--ink)_58%,transparent)]" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:0.3}} onClick={() => onOpenChange(false)} />;
-};
-
-const sheetVariants = {
-    left: {
-        initial: { x: "-100%" },
-        animate: { x: 0 },
-        exit: { x: "-100%" },
-        className: "inset-y-0 left-0 border-r"
-    },
-    right: {
-        initial: { x: "100%" },
-        animate: { x: 0 },
-        exit: { x: "100%" },
-        className: "inset-y-0 right-0 border-l"
-    },
-    top: {
-        initial: { y: "-100%" },
-        animate: { y: 0 },
-        exit: { y: "-100%" },
-        className: "inset-x-0 top-0 border-b h-auto"
-    },
-    bottom: {
-        initial: { y: "100%" },
-        animate: { y: 0 },
-        exit: { y: "100%" },
-        className: "inset-x-0 bottom-0 border-t h-auto"
-    },
-};
-
-
-export const SheetContent: FC<{ children: ReactNode; className?: string; side?: 'top' | 'bottom' | 'left' | 'right' }> = ({ children, className, side = 'right' }) => {
-    const { onOpenChange } = useContext(SheetContext);
-    const variants = sheetVariants[side];
-    const contentRef = useRef<HTMLDivElement>(null);
-    useFocusTrap(contentRef);
-    const MotionDiv = motion.div as any;
-
-    return (
-        <>
-            <SheetOverlay />
-             <MotionDiv
-                ref={contentRef}
-                tabIndex={-1}
-                role="dialog"
-                aria-modal="true"
-                initial={variants.initial}
-                animate={variants.animate}
-                exit={variants.exit}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className={cn(
-                    "focus:outline-none fixed z-50 flex h-full flex-col bg-card border border-border text-card-foreground shadow-lg",
-                    variants.className,
-                    className
-                )}
-                onClick={(e: MouseEvent) => e.stopPropagation()}
-             >
-                {children}
-                 <button onClick={() => onOpenChange(false)} className="absolute right-4 top-4 rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none p-1 no-hover:right-2 no-hover:top-2 no-hover:p-3 z-10">
-                    <X className="h-4 w-4" />
-                    <span className="sr-only">Close</span>
-                </button>
-            </MotionDiv>
-        </>
-    );
-};
+export const SheetContent: FC<{ children: ReactNode; label?: string; className?: string; side?: keyof typeof sides }> = ({ children, label, className, side = 'right' }) => (
+    <>
+        <DialogOverlay />
+        <SheetPrimitive.Portal>
+            <SheetPrimitive.Content
+                {...useDialogContentProps()}
+                className={cn('fixed z-50 flex h-full flex-col border-border bg-card text-card-foreground shadow-lg ease-out focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300', sides[side], className)}
+            >
+                <InDialogContext.Provider value>
+                    {label && <SheetPrimitive.Title asChild><span className="sr-only">{label}</span></SheetPrimitive.Title>}
+                    {children}
+                    <DialogClose />
+                </InDialogContext.Provider>
+            </SheetPrimitive.Content>
+        </SheetPrimitive.Portal>
+    </>
+);
 export const SheetHeader: FC<{ children: ReactNode; className?: string }> = ({ children, className }) => (
     <div className={cn("flex flex-col space-y-2 text-center sm:text-left p-6", className)}>{children}</div>
 );
 export const SheetTitle: FC<{ children: ReactNode; className?: string }> = ({ children, className }) => (
-     <h2 className={cn("text-lg font-semibold text-foreground", className)}>{children}</h2>
+    <SheetPrimitive.Title className={cn("text-lg font-semibold text-foreground", className)}>{children}</SheetPrimitive.Title>
 );

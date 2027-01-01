@@ -5,6 +5,7 @@ import { formatCompact } from '../../utils/dataProcessing/formatting';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { DashboardContextProps, DashboardPage, FieldType, ThemeConfig, WidgetState } from '../../utils/types';
 import { showCell, toGrid } from '../../utils/widgetGrid';
+import { Card } from '../ui/Card';
 
 type Picture = { image: string } | { number: string } | { table: { text: string; isNumber: boolean }[][] } | { words: string };
 interface Drawn { rows: unknown; filters: unknown; theme: ThemeConfig; picture: Picture }
@@ -106,10 +107,10 @@ export const PagePreview: FC<{ page: DashboardPage }> = ({ page }) => {
                         if (!place || place.y * ROW * scale > (box.current?.clientHeight ?? 0)) return null;
                         const [width, height] = [place.w * column - GAP, place.h * ROW - GAP];
                         return (
-                            <div key={widget.id} className="absolute flex flex-col overflow-hidden rounded-xl border border-border bg-card" style={{ left: GAP + place.x * column, top: GAP + place.y * ROW, width, height }}>
+                            <Card key={widget.id} className="absolute flex flex-col overflow-hidden" style={{ left: GAP + place.x * column, top: GAP + place.y * ROW, width, height }}>
                                 <p className="flex-shrink-0 truncate px-5 py-3 text-lg font-semibold">{widget.title}</p>
                                 <div className="min-h-0 flex-1"><WidgetPreview widget={widget} page={page} isSeen={isSeen} width={width} height={height - 54} /></div>
-                            </div>
+                            </Card>
                         );
                     })}
                 </div>

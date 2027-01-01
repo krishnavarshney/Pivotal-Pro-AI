@@ -4,12 +4,12 @@ import { useState, useRef, useEffect, FC, KeyboardEvent } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { textareaClasses } from '../ui/utils';
 import { ChatBubble } from '../ui/ChatBubble';
 // FIX: Changed 'PaperPlaneTilt' import from 'lucide-react' to 'phosphor-react'.
 import { Send as PaperPlaneTilt, Sparkle, Trash2, X, Brain } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WidgetState, AiChatMessage } from '../../utils/types';
+import { Textarea } from '../ui/Input';
 
 export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { aiChatHistory, sendAiChatMessage, clearAiChatHistory, openConfirmationModal, chatContext, setChatContext, widgets } = useDashboard();
@@ -125,13 +125,13 @@ export const ChatModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpe
                         </div>
                     )}
                     <div className="relative group">
-                        <textarea
+                        <Textarea
                             ref={textareaRef}
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={handleKeyDown}
                             placeholder={widgetInContext ? `Ask about "${widgetInContext.title}"...` : "Ask AI anything about your data..."}
-                            className={`${textareaClasses} pr-12 min-h-[50px] max-h-[200px] resize-none py-3 border-border/60 focus:border-primary/50 focus:ring-primary/20 bg-background`}
+                            className="pr-12 min-h-[50px] max-h-[200px] resize-none py-3 border-border/60 focus:border-primary/50 focus:ring-primary/20 bg-background"
                             rows={1}
                         />
                         <Button aria-label="Send"

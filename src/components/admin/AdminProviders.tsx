@@ -9,7 +9,8 @@ import { Section } from '../common/Section';
 import { Button } from '../ui/Button';
 import { Label } from '../ui/Label';
 import { ToggleSwitch } from '../ui/ToggleSwitch';
-import { cn, inputClasses } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 const EMPTY = { name: '', type: 'gemini' as AIProviderType, apiKey: '', models: '' };
 
@@ -33,7 +34,6 @@ export const AdminProviders: FC = () => {
             setAvailable([]);
         });
     };
-    const field = cn(inputClasses, 'mt-1');
 
     return (
         <div className="space-y-6">
@@ -62,23 +62,23 @@ export const AdminProviders: FC = () => {
                 <form onSubmit={add} className="space-y-4 max-w-md">
                     <div>
                         <Label htmlFor="provider-type">Provider</Label>
-                        <select id="provider-type" value={form.type} onChange={e => { setForm({ ...form, type: e.target.value as AIProviderType, models: '' }); setAvailable([]); }} className={field}>
-                            <option value="gemini">Google Gemini</option>
-                            <option value="openai">OpenAI</option>
-                            <option value="anthropic">Anthropic</option>
-                        </select>
+                        <SelectField
+                            id="provider-type" value={form.type} className="mt-1"
+                            options={[['gemini', 'Google Gemini'], ['openai', 'OpenAI'], ['anthropic', 'Anthropic']]}
+                            onChange={type => { setForm({ ...form, type, models: '' }); setAvailable([]); }}
+                        />
                     </div>
                     <div>
                         <Label htmlFor="provider-name">Name</Label>
-                        <input id="provider-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required maxLength={100} className={field} />
+                        <Input id="provider-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required maxLength={100} className="mt-1" />
                     </div>
                     <div>
                         <Label htmlFor="provider-key">API key</Label>
-                        <input id="provider-key" type="password" value={form.apiKey} onChange={e => setForm({ ...form, apiKey: e.target.value })} required autoComplete="off" className={field} />
+                        <Input id="provider-key" type="password" value={form.apiKey} onChange={e => setForm({ ...form, apiKey: e.target.value })} required autoComplete="off" className="mt-1" />
                     </div>
                     <div>
                         <Label htmlFor="provider-models">Models people may use, separated by commas</Label>
-                        <input id="provider-models" list="provider-model-list" value={form.models} onChange={e => setForm({ ...form, models: e.target.value })} required className={field} />
+                        <Input id="provider-models" list="provider-model-list" value={form.models} onChange={e => setForm({ ...form, models: e.target.value })} required className="mt-1" />
                         <datalist id="provider-model-list">{available.map(id => <option key={id} value={id} />)}</datalist>
                         <Button
                             type="button" variant="link" size="sm" className="px-0" disabled={!form.apiKey}

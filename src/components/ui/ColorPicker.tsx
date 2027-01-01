@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, FC, ChangeEvent } from 'react';
 import { Check } from 'lucide-react';
 import { textOn } from '../../utils/theme';
-import { inputClasses } from './utils';
+import { Input } from './Input';
 
 export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: string) => void; }> = ({ label, color, onChange }) => {
     const colors = ['#ffffff', '#0f172a', '#e2e8f0', '#334155', '#ef4444', '#f97316', '#eab308', '#22c55e', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899'];
@@ -63,12 +63,12 @@ export const ColorPicker: FC<{ label: string; color?: string; onChange: (color: 
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     />
                 </div>
-                <input
+                <Input
                     type="text"
                     aria-label={`${label} as a code`}
                     value={inputValue}
                     onChange={handleInputChange}
-                    className={`${inputClasses} w-24 p-1 text-sm h-8`}
+                    className="w-24 p-1 text-sm h-8"
                     placeholder="#RRGGBB"
                 />
             </div>

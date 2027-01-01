@@ -6,6 +6,7 @@ import { notificationService } from '../../services/notificationService';
 import { Section } from '../common/Section';
 import { MiniBars } from '../ui/MiniBars';
 import { ToggleSwitch } from '../ui/ToggleSwitch';
+import { Card } from '../ui/Card';
 
 const Usage: FC<{ title: string; dataKey: 'newUsers' | 'tokens'; days: adminService.UsageDay[] }> = ({ title, dataKey, days }) => (
     <Section title={title} description="Last 30 days">
@@ -29,10 +30,10 @@ export const AdminOverview: FC = () => {
         <div className="space-y-6">
             <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {stats.map(([label, value]) => (
-                    <div key={label} className="bg-card border border-border rounded-xl p-4">
+                    <Card key={label} className="p-4">
                         <dt className="text-sm text-muted-foreground">{label}</dt>
                         <dd className="text-2xl font-semibold tabular-nums mt-1">{value}</dd>
-                    </div>
+                    </Card>
                 ))}
             </dl>
             <Section title="Sign-ups" description="Turn this off to stop new people from creating an account.">

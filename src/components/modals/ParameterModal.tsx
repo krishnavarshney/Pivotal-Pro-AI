@@ -4,9 +4,11 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { Parameter } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { cn, inputClasses } from '../ui/utils';
+import { cn } from '../ui/utils';
 import { Plus, Trash2, Pencil } from 'lucide-react';
 import { notificationService } from '../../services/notificationService';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { parameters, addParameter, removeParameter, updateParameter, openInputModal } = useDashboard();
@@ -58,11 +60,11 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                                     <span className="font-semibold text-sm">{p.name}</span>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                    <input
+                                    <Input
                                         key={String(p.currentValue)} type={p.type === 'number' ? 'number' : 'text'} aria-label={`Value of ${p.name}`} defaultValue={String(p.currentValue)}
                                         onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                                         onBlur={e => updateParameter(p.id, { currentValue: p.type === 'number' ? Number(e.target.value) : e.target.value })}
-                                        className={`${inputClasses} h-8 w-32`}
+                                        className="h-8 w-32"
                                     />
                                     <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Rename ${p.name}`} onClick={() => handleEditName(p)}><Pencil size={16} /></Button>
                                     <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={`Delete ${p.name}`} onClick={() => removeParameter(p.id)}><Trash2 size={16} /></Button>
@@ -72,13 +74,10 @@ export const ParameterModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ 
                     </div>
                      <div className={cn('space-y-3', parameters.length > 0 && 'border-t border-border pt-4')}>
                         <h4 className="text-sm font-medium">New parameter</h4>
-                        <input type="text" placeholder="Name" aria-label="Parameter name" value={newName} onChange={e => setNewName(e.target.value)} className={inputClasses}/>
+                        <Input type="text" placeholder="Name" aria-label="Parameter name" value={newName} onChange={e => setNewName(e.target.value)}/>
                         <div className="flex gap-2">
-                            <select aria-label="Type" value={newType} onChange={e => setNewType(e.target.value as any)} className={inputClasses}>
-                                <option value="string">Text</option>
-                                <option value="number">Number</option>
-                            </select>
-                             <input type={newType} placeholder="Value" aria-label="Value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)} className={inputClasses}/>
+                            <SelectField aria-label="Type" value={newType} onChange={setNewType} options={[['string', 'Text'], ['number', 'Number']]} />
+                             <Input type={newType} placeholder="Value" aria-label="Value" value={String(newDefaultValue)} onChange={e => setNewDefaultValue(e.target.value)}/>
                         </div>
                         <Button onClick={handleAdd} disabled={!newName.trim()} className="w-full"><Plus size={16} /> Add parameter</Button>
                     </div>

@@ -9,6 +9,7 @@ import { pickFile } from '../utils/download';
 import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/DropdownMenu';
+import { Card } from '../components/ui/Card';
 
 const DashboardCard: FC<{ page: DashboardPage }> = ({ page }) => {
     const { setActivePageId, setView, removePage, duplicatePage, openInputModal, updatePage, openConfirmationModal } = useDashboard();
@@ -36,7 +37,7 @@ const DashboardCard: FC<{ page: DashboardPage }> = ({ page }) => {
     };
 
     return (
-        <div className="group relative bg-card rounded-xl border border-border transition-[border-color,box-shadow] duration-200 hover:border-primary/60 hover:shadow-md flex flex-col">
+        <Card className="group relative transition-[border-color,box-shadow] duration-200 hover:border-primary/60 hover:shadow-md flex flex-col">
             <div className="absolute top-2 right-2 z-10">
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -59,7 +60,7 @@ const DashboardCard: FC<{ page: DashboardPage }> = ({ page }) => {
                     <span className="flex-shrink-0 text-sm text-muted-foreground">{page.widgets.length} widget{page.widgets.length !== 1 && 's'}</span>
                 </span>
             </button>
-        </div>
+        </Card>
     );
 };
 

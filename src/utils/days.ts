@@ -22,23 +22,6 @@ export const countDays = (from: string, to: string): number => Math.round((toDat
 export const formatDay = (day: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string => new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(toDate(day));
 export const formatRange = (from: string, to: string): string => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(toDate(from), toDate(to));
 
-/** The first and the last day of a month from its Monday on, as whole weeks. Days of other months are null. */
-export const weeksOf = (month: string): (string | null)[][] => {
-    const first = `${month}-01`;
-    const start = addDays(first, -((toDate(first).getUTCDay() + 6) % 7));
-    const weeks: (string | null)[][] = [];
-    for (let monday = start; monday.slice(0, 7) <= month; monday = addDays(monday, 7)) {
-        weeks.push(Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map(day => (day.startsWith(month) ? day : null)));
-    }
-    return weeks;
-};
-
-export const monthsBetween = (first: string, last: string): string[] => {
-    const months: string[] = [];
-    for (let month = `${first.slice(0, 7)}-01`; month <= last; month = addMonths(month, 1)) months.push(month.slice(0, 7));
-    return months;
-};
-
 /** Ranges worth one click. They count from the last day in the data, because a file from last year has nothing in "the last 7 days" of today. */
 export const rangePresets = (first: string, last: string): { label: string; from: string; to: string }[] => {
     const year = Number(last.slice(0, 4));

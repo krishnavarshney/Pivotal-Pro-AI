@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import * as XLSX from '@e965/xlsx';
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import JSZip from 'jszip';
 
 test.setTimeout(45_000);
@@ -26,6 +26,7 @@ const upload = async (page: Page, file: ReturnType<typeof csv>) => {
     await expect(page.getByText(`${file.name} is ready`)).toBeVisible();
 };
 const open = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first().click();
+const choose = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true }).click();
 const openSettings = async (page: Page) => {
     await page.getByRole('button', { name: /^Open user menu/ }).click();
     await page.getByText('Settings', { exact: true }).click();
@@ -35,6 +36,10 @@ const addTable = async (page: Page, fields: string[]) => {
     for (const field of fields) await editor.getByLabel(`Select ${field}`, { exact: true }).click();
     await editor.getByRole('button', { name: 'Table', exact: true }).click();
     await editor.getByRole('button', { name: 'Save widget' }).click();
+};
+const pick = async (field: Locator, option: string) => {
+    await field.click();
+    await field.page().getByRole('option', { name: option, exact: true }).click();
 };
 /** As the server answers the person who is signed in. */
 const sourcesOf = (page: Page, workspaceId: string): Promise<string[]> =>
@@ -180,11 +185,11 @@ test('Escape closes one layer at a time and never drops unsaved work', async ({ 
     await page.getByRole('button', { name: 'Use this' }).first().click();
     await page.getByText('New widget').click();
     const editor = page.getByRole('dialog', { name: 'New widget' });
-    const question = page.getByRole('dialog', { name: 'Discard this widget?' });
+    const question = page.getByRole('alertdialog', { name: 'Discard this widget?' });
     await editor.getByLabel('Select Day', { exact: true }).click();
     await editor.getByLabel('Select Sales', { exact: true }).click();
     await expect(editor.getByRole('figure')).toHaveAccessibleName(/12 points/);
-    await editor.getByLabel('Group Day by').selectOption('quarter');
+    await pick(editor.getByLabel('Group Day by'), 'Quarter');
     await expect(editor.getByRole('figure')).toHaveAccessibleName(/4 points/);
 
     await editor.getByRole('button', { name: 'All charts' }).click();
@@ -223,7 +228,7 @@ test('work is never lost: comments, deleted widgets, views and stories', async (
 
     await test.step('a comment asks before it is dropped, and leaves no empty pin', async () => {
         const comment = page.getByRole('dialog', { name: 'Comment' });
-        const question = page.getByRole('dialog', { name: 'Discard your comment?' });
+        const question = page.getByRole('alertdialog', { name: 'Discard your comment?' });
         const pins = page.getByRole('button', { name: /^Comment by/ });
         const spot = page.locator('.cursor-crosshair').first();
         await page.getByRole('button', { name: 'Change page mode' }).click();
@@ -264,7 +269,7 @@ test('work is never lost: comments, deleted widgets, views and stories', async (
         await dialog.getByText('Filter by category or date').click();
         await dialog.getByText('Region', { exact: true }).click();
         await dialog.getByText('Dropdown', { exact: true }).click();
-        await page.getByLabel('Region', { exact: true }).selectOption('East');
+        await pick(page.getByLabel('Region', { exact: true }), 'East');
         await total(page, '40');
         await page.getByRole('button', { name: 'Open views menu' }).click();
         await page.getByText('Save this view').click();
@@ -293,7 +298,7 @@ test('work is never lost: comments, deleted widgets, views and stories', async (
         await expect(page.getByPlaceholder('Annotation or content...')).toHaveValue('East sells most');
 
         await page.getByRole('button', { name: 'Back', exact: true }).click();
-        await page.getByRole('dialog', { name: 'Discard your changes?' }).getByRole('button', { name: 'Keep editing' }).click();
+        await page.getByRole('alertdialog', { name: 'Discard your changes?' }).getByRole('button', { name: 'Keep editing' }).click();
         await page.unroute('**/stories');
         await page.getByRole('button', { name: 'Save & close' }).click();
         await expect(page.getByRole('heading', { name: 'Untitled story' })).toBeVisible();
@@ -308,11 +313,11 @@ test('work is never lost: comments, deleted widgets, views and stories', async (
         await expect(grid).toHaveCount(0);
         await page.getByRole('button', { name: 'Open sidebar' }).click();
         await page.getByRole('button', { name: 'Menu for New page 1' }).click();
-        await page.getByRole('button', { name: 'Rename' }).click();
+        await page.getByRole('menuitem', { name: 'Rename' }).click();
         await page.keyboard.type('A mistake');
         await page.getByRole('button', { name: 'Cancel' }).click();
         await page.getByRole('button', { name: 'Menu for New page 1' }).click();
-        await page.getByRole('button', { name: 'Rename' }).click();
+        await page.getByRole('menuitem', { name: 'Rename' }).click();
         await page.keyboard.type('Renamed');
         await page.keyboard.press('Enter');
         await expect(page.getByRole('button', { name: 'Renamed', exact: true })).toBeVisible();
@@ -352,7 +357,7 @@ test('clean messy columns, scroll through them, and refuse a name that is taken'
     await page.locator('table').locator('..').evaluate(element => { element.scrollTop = 0; });
     await step('Price', 'Filter rows...');
     const dialog = page.getByRole('dialog', { name: 'Filter rows' });
-    await dialog.getByLabel('Condition').selectOption('<');
+    await pick(dialog.getByLabel('Condition'), '<');
     await dialog.getByLabel('Value', { exact: true }).fill('0');
     await expect(dialog.getByRole('status')).toHaveText('No rows go. All 1,501 stay.');
     await dialog.getByLabel('Value', { exact: true }).fill('5000');
@@ -401,7 +406,7 @@ test.describe('on a phone', () => {
 
         await page.getByRole('button', { name: 'Open views menu' }).click();
         await page.getByRole('button', { name: 'Save this view' }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+        await page.getByRole('dialog', { name: 'Save this view' }).getByRole('button', { name: 'Save' }).click();
         await expect(message('View "View 1" saved.')).toBeVisible();
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Change page mode' }).click();
@@ -411,7 +416,7 @@ test.describe('on a phone', () => {
         await page.keyboard.press('Escape');
 
         await page.getByRole('button', { name: 'Open page actions menu' }).click();
-        await page.getByRole('button', { name: 'Save page as template' }).click();
+        await choose(page, 'Save page as template');
         const dialog = page.getByRole('dialog', { name: 'Save page as template' });
         await dialog.getByRole('button', { name: 'Save template' }).click();
         const box = (await message('Enter a template name.').boundingBox())!;
@@ -442,7 +447,7 @@ test.describe('on a phone', () => {
         await step('Preview');
         await expect(editor.getByRole('figure')).toHaveAccessibleName(/Sales by Region/);
         await editor.getByRole('button', { name: 'Close', exact: true }).click();
-        await page.getByRole('dialog', { name: 'Discard this widget?' }).getByRole('button', { name: 'Keep editing' }).click();
+        await page.getByRole('alertdialog', { name: 'Discard this widget?' }).getByRole('button', { name: 'Keep editing' }).click();
         await editor.getByRole('button', { name: 'Save widget' }).click();
 
         await expect(editor).toHaveCount(0);
@@ -494,7 +499,7 @@ test('a renamed field keeps its widgets and its join, and losing a field is aske
     await total(page, '2040');
 
     await openClean();
-    const question = page.getByRole('dialog', { name: 'Change your data?' });
+    const question = page.getByRole('alertdialog', { name: 'Change your data?' });
     await fieldMenu('Revenue', 'Delete');
     await expect(question).toContainText('1 widget will stop working');
     await question.getByRole('button', { name: 'Cancel' }).click();
@@ -566,7 +571,7 @@ test('an older Excel CSV keeps its letters, and says how they were read', async 
 test('signing out asks first when the last changes cannot be saved', async ({ page }) => {
     const signOut = async () => {
         await page.getByRole('button', { name: /My workspace Asha/ }).click();
-        await open(page, 'Sign out');
+        await choose(page, 'Sign out');
     };
     await signUp(page);
     await upload(page, ORDERS);
@@ -620,7 +625,7 @@ test('a file can be dropped anywhere, and never opens in the tab', async ({ page
     await expect(page.getByRole('dialog')).toContainText('new.csv');
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Delete sales.csv' }).click();
-    const question = page.getByRole('dialog', { name: 'Delete sales.csv?' });
+    const question = page.getByRole('alertdialog', { name: 'Delete sales.csv?' });
     await expect(question).toBeVisible();
     const saves: string[] = [];
     page.on('request', request => { if (request.method() === 'POST') saves.push(request.url()); });
@@ -641,7 +646,7 @@ test('a newer file updates the source, the page stays, and the update can be und
     await open(page, 'Data');
     await page.getByLabel('Update visits.csv').click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Add rows' }).first().click();
+    await dialog.getByRole('radio', { name: 'Add rows' }).click();
     // The last row of the old file is in the new one too, and must not count twice
     await dialog.getByLabel('File with the new rows').setInputFiles(csv('visits-april.csv', 'Region,Day,Sales\nWest,2024-03-05,20\nNorth,2024-04-05,40\n'));
     await expect(dialog.getByText('Rows after')).toBeVisible();
@@ -658,7 +663,7 @@ test('a newer file updates the source, the page stays, and the update can be und
     // An update that was a mistake
     await open(page, 'Data');
     await page.getByLabel('Update visits.csv').click();
-    await dialog.getByRole('button', { name: 'Add rows' }).first().click();
+    await dialog.getByRole('radio', { name: 'Add rows' }).click();
     await dialog.getByLabel('File with the new rows').setInputFiles(csv('wrong.csv', 'Region,Day,Sales\nNorth,2024-05-05,900\n'));
     await dialog.getByRole('button', { name: 'Add rows' }).last().click();
     await expect(page.getByText(/^5 rows/)).toBeVisible();
@@ -689,7 +694,7 @@ test('clean with suggestions, then take the page to Excel and a story to PowerPo
     };
     await chooseInMenu('Focus');
     const focus = page.getByRole('dialog');
-    await focus.getByRole('button', { name: 'Export' }).click();
+    await focus.getByRole('tab', { name: 'Export' }).click();
     const [excel] = await Promise.all([page.waitForEvent('download'), focus.getByRole('button', { name: 'Export data to Excel' }).click()]);
     const sheet = XLSX.read(readFileSync(await excel.path())).Sheets['1 Sales by City'];
     const table = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 });
@@ -775,7 +780,7 @@ test('a connected address refreshes, asks before a column goes missing, and can 
 
     answer = { json: rows.map(({ amount, ...row }) => ({ ...row, sum: amount })) };
     await refresh();
-    const question = page.getByRole('dialog', { name: 'Refresh Orders?' });
+    const question = page.getByRole('alertdialog', { name: 'Refresh Orders?' });
     await expect(question).toContainText('Not in the answer any more: amount.');
     await question.getByRole('button', { name: 'Cancel' }).click();
     await seePage('100');
@@ -803,7 +808,7 @@ test('a connected address refreshes, asks before a column goes missing, and can 
     // Rows older than a day are fetched when the app opens, without leaving the page
     await open(page, 'Data');
     const saved = page.waitForResponse(response => response.request().method() === 'PATCH' && response.ok());
-    await page.getByLabel('When to refresh Orders').selectOption('Every day');
+    await pick(page.getByLabel('When to refresh Orders'), 'Every day');
     await saved;
     answer = { json: { result: { items: [...rows, { ...rows[0], amount: 900 }] } } };
     await page.route(/\/api\/data-sources\?/, async route => {
@@ -844,17 +849,19 @@ test('a date and a number filter show the data they filter', async ({ page }) =>
     });
 
     await test.step('two days are picked with the keyboard', async () => {
+        // Opened while it still fades out, it is the same calendar and remembers its last day
+        await expect(page.getByRole('grid')).toBeHidden();
         await page.getByRole('button', { name: /^Day: Feb 23/ }).click();
-        const day = (name: string) => page.getByRole('gridcell', { name });
-        await expect(day('Thursday, February 29, 2024')).toBeFocused();
+        const day = (name: string) => page.getByRole('button', { name });
+        await expect(day('Friday, February 23, 2024')).toBeFocused();
         await page.keyboard.press('PageUp');
-        await expect(day('Monday, January 29, 2024')).toBeFocused();
+        await expect(day('Tuesday, January 23, 2024')).toBeFocused();
         await page.keyboard.press('Enter');
         await page.keyboard.press('ArrowRight');
-        await expect(day('Tuesday, January 30, 2024')).toBeFocused();
+        await expect(day('Wednesday, January 24, 2024')).toBeFocused();
         await page.keyboard.press('Enter');
-        await card('59'); // 29 and 30
-        await page.getByRole('button', { name: /^Day: Jan 29/ }).click();
+        await card('47'); // 23 and 24
+        await page.getByRole('button', { name: /^Day: Jan 23/ }).click();
         await page.getByRole('button', { name: 'All dates' }).click();
         await card('1,830');
     });
@@ -898,8 +905,9 @@ test('the first steps tick when they happen, and storage shows what fills it', a
     await steps.getByRole('button', { name: /^Filter the page/ }).click();
     const filters = page.getByRole('dialog', { name: 'Page filters' });
     await filters.getByText('Region', { exact: true }).click();
-    await expect(steps).toContainText('2 of 4');
-    await filters.getByLabel('Condition').selectOption('=');
+    // A dialog hides what lies under it from screen readers
+    await expect(page.getByRole('region', { name: 'First steps', includeHidden: true })).toContainText('2 of 4');
+    await pick(filters.getByLabel('Condition'), '=');
     await filters.getByLabel('Value').fill('East');
     await filters.getByRole('button', { name: 'Apply filters' }).click();
     await expect(steps).toContainText('3 of 4');
@@ -976,8 +984,8 @@ test('the trial keeps its work in the browser, and an account takes all of it ov
     await upload(page, MANAGERS);
     await open(page, 'Join');
     const joins = page.getByRole('complementary', { name: 'Joins' });
-    await joins.getByLabel('First source').selectOption('orders.csv');
-    await joins.getByLabel('Second source').selectOption('managers.csv');
+    await pick(joins.getByLabel('First source'), 'orders.csv');
+    await pick(joins.getByLabel('Second source'), 'managers.csv');
     await joins.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(joins.getByRole('heading', { name: 'Join details' })).toBeVisible();
     await open(page, 'New page');
@@ -1026,7 +1034,7 @@ test('a shared page opens without an account, holds only its columns, and ends w
     await addTable(page, ['Region', 'Sales']);
     await total(page, '60');
     await page.getByRole('button', { name: 'Open page actions menu' }).click();
-    await page.getByRole('button', { name: 'Share page' }).click();
+    await page.getByRole('menuitem', { name: 'Share page' }).click();
     const dialog = page.getByRole('dialog', { name: 'Share this page' });
     await expect(dialog).toContainText('Region, Sales');
     await expect(dialog).not.toContainText('Salary');
@@ -1066,7 +1074,7 @@ test('a new password signs out other devices, and a site without email says who 
     await expect(other.getByText('Start with some data')).toBeVisible();
 
     await page.getByRole('button', { name: 'Settings' }).or(page.getByRole('button', { name: /My workspace/ })).first().click();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Sign out other devices' }).click();
     await expect(page.getByText('Your other devices are signed out.')).toBeVisible();
     await other.reload();
@@ -1185,7 +1193,7 @@ test('a backup brings everything into another account, and views go from page to
     const viewsFile = await saveFile(() => page.getByRole('button', { name: 'Export', exact: true }).click());
 
     await page.getByRole('button', { name: 'Open page actions menu' }).click();
-    const pageFile = await saveFile(() => page.getByRole('button', { name: 'Export page to a file' }).click());
+    const pageFile = await saveFile(() => page.getByRole('menuitem', { name: 'Export page to a file' }).click());
 
     await openSettings(page);
     await page.getByRole('button', { name: 'Backup', exact: true }).click();
@@ -1193,7 +1201,7 @@ test('a backup brings everything into another account, and views go from page to
 
     await test.step('the same account gets it beside what is there', async () => {
         await choose(page, 'Choose a file', backup.path);
-        const question = page.getByRole('dialog', { name: 'Put this backup back?' });
+        const question = page.getByRole('alertdialog', { name: 'Put this backup back?' });
         await expect(question).toContainText('1 page, 1 source with 4 rows, and 0 stories');
         const saved = page.waitForResponse(r => r.url().endsWith('/api/widgets') && r.request().method() === 'POST' && r.ok());
         await question.getByRole('button', { name: 'Put it back' }).click();
@@ -1281,7 +1289,7 @@ test('a chart takes notes, colours, an order and a new title without the editor,
     await days.getByRole('button', { name: 'Open widget menu' }).click();
     await page.getByRole('menuitem', { name: 'Notes and colors' }).click();
     const dialog = page.getByRole('dialog', { name: 'Notes and colors' });
-    await dialog.getByLabel('Where').selectOption('Feb 5, 2024');
+    await pick(dialog.getByLabel('Where'), 'Feb 5, 2024');
     await dialog.getByLabel('What happened').fill('Price increase');
     await dialog.getByRole('button', { name: 'Add note' }).click();
     await expect(dialog.getByRole('listitem')).toHaveText('Feb 5, 2024 Price increase');
@@ -1296,7 +1304,7 @@ test('a chart takes notes, colours, an order and a new title without the editor,
     const bars = (await regions.locator('canvas').boundingBox())!;
     await page.mouse.click(bars.x + bars.width * 0.4, bars.y + bars.height * 0.5, { button: 'right' });
     await page.getByText('Change the color').click();
-    await expect(dialog.getByLabel('What to color').locator('option:checked')).toHaveText('East');
+    await expect(dialog.getByLabel('What to color')).toHaveText('East');
     await dialog.getByRole('button', { name: 'Color 3' }).click();
     await expect(dialog.getByRole('button', { name: 'Color 3' })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
@@ -1431,7 +1439,7 @@ for (const who of ['a guest', 'an account']) test(`Predict answers ${who} at onc
     const main = page.getByRole('main');
     await expect(page.getByRole('radio', { name: 'What comes next?' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Which of two outcomes?' })).toBeEnabled();
-    await expect(page.getByLabel('Which number?')).toHaveValue(/Sales$/);
+    await expect(page.getByLabel('Which number?')).toHaveText(/Sales$/);
     await expect(main.getByRole('heading', { name: /Sales is likely to be about .* in Jan 2025/ })).toBeVisible();
     await page.getByRole('button', { name: 'Save answer' }).click();
     await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();

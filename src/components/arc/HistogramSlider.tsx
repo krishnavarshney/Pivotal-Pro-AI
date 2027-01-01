@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from 'react';
-import { Slider } from './Slider';
+import { Slider } from '../ui/Slider';
 import { NumberRange, placeOf, valueAt } from '../../utils/numberRange';
 import './arc.css';
 import styles from './HistogramSlider.module.css';

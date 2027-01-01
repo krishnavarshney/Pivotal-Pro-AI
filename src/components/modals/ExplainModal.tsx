@@ -8,7 +8,9 @@ import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { isRiseGood } from '../../utils/dataProcessing/trend';
 import { selectRows } from '../../utils/dataProcessing/widgetProcessor';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { cn, inputClasses } from '../ui/utils';
+import { cn } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Breadcrumb } from '../ui/Breadcrumb';
 
 const ROW = 'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-2 py-1.5 text-left text-sm sm:grid-cols-[9rem_minmax(0,1fr)_7rem]';
 
@@ -84,9 +86,11 @@ export const ExplainModal: FC<{ request: ExplainRequest; onClose: () => void }> 
     const unfinished = periods ? [periods.from, periods.to].filter(period => periods.partial.has(period)) : [];
     const pickPeriod = (label: string, key: 'from' | 'to') => (
         <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-sm text-muted-foreground">{label}
-            <select value={periods![key]} onChange={event => setChosen({ from: periods!.from, to: periods!.to, [key]: event.target.value })} className={inputClasses}>
-                {periods!.all.map(period => <option key={period} value={period} disabled={key === 'from' ? period >= periods!.to : period <= periods!.from}>{formatPeriod(period)}{periods!.partial.has(period) ? ' (not complete)' : ''}</option>)}
-            </select>
+            <SelectField
+                                            value={periods![key]}
+                                            options={periods!.all.map(period => [period, `${formatPeriod(period)}${periods!.partial.has(period) ? ' (not complete)' : ''}`, key === 'from' ? period >= periods!.to : period <= periods!.from])}
+                                            onChange={period => setChosen({ from: periods!.from, to: periods!.to, [key]: period })}
+                                        />
         </label>
     );
 
@@ -105,26 +109,22 @@ export const ExplainModal: FC<{ request: ExplainRequest; onClose: () => void }> 
                         <div className="flex flex-wrap gap-3">
                             {values.length > 1 && (
                                 <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-sm text-muted-foreground">Number
-                                    <select value={valueIndex} onChange={event => { setValueIndex(Number(event.target.value)); goTo([]); }} className={inputClasses}>{values.map((pill, i) => <option key={pill.id} value={i}>{pill.simpleName}</option>)}</select>
+                                    <SelectField value={valueIndex} options={values.map((pill, i) => [i, pill.simpleName])} onChange={i => { setValueIndex(i); goTo([]); }} />
                                 </label>
                             )}
                             {pickPeriod('From', 'from')}
                             {pickPeriod('To', 'to')}
                             {result.splitBy && (
                                 <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-sm text-muted-foreground">Split by
-                                    <select value={result.splitBy} onChange={event => setSplitBy(event.target.value)} className={inputClasses}>{result.fields.map(({ name, label }) => <option key={name} value={name}>{label}</option>)}</select>
+                                    <SelectField value={result.splitBy} options={result.fields.map(({ name, label }) => [name, label])} onChange={setSplitBy} />
                                 </label>
                             )}
                         </div>
                         {path.length > 0 && (
-                            <nav aria-label="Opened steps" className="flex flex-wrap items-center gap-1 text-sm">
-                                <button className="rounded px-1 text-primary hover:underline" onClick={() => goTo([])}>All</button>
-                                {path.map((step, i) => (
-                                    <span key={step.name} className="flex min-w-0 items-center gap-1"><ChevronRight aria-hidden size={14} className="text-muted-foreground" />
-                                        <button aria-current={i === path.length - 1 ? 'step' : undefined} className="truncate rounded px-1 text-primary hover:underline" onClick={() => goTo(path.slice(0, i + 1))}>{step.label}: {step.value === null ? '(empty)' : String(step.value)}</button>
-                                    </span>
-                                ))}
-                            </nav>
+                            <Breadcrumb label="Opened steps" steps={[
+                                { name: 'All', onClick: () => goTo([]) },
+                                ...path.map((step, i) => ({ name: `${step.label}: ${step.value === null ? '(empty)' : String(step.value)}`, onClick: () => goTo(path.slice(0, i + 1)) })),
+                            ]} />
                         )}
                         <p role="status" className="text-sm font-medium">{describeExplanation(result, path.length > 0 ? `${value.simpleName} of ${path.map(step => step.value ?? '(empty)').join(', ')}` : value.simpleName, periods, format)}</p>
                         {renderSteps()}

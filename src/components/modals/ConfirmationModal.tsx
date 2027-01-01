@@ -2,6 +2,7 @@
 import { useState, FC } from 'react';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
+import { Spinner } from '../ui/Spinner';
 
 export const ConfirmationModal: FC<{ isOpen: boolean; onClose: () => void; title: string; message: string; onConfirm: () => void | Promise<void>; confirmLabel?: string; cancelLabel?: string; onCancel?: () => void; }> = ({ isOpen, onClose, title, message, onConfirm, confirmLabel = title.split(' ')[0], cancelLabel = 'Cancel', onCancel }) => {
     const [isConfirming, setIsConfirming] = useState(false);
@@ -29,7 +30,7 @@ export const ConfirmationModal: FC<{ isOpen: boolean; onClose: () => void; title
     return (
         <Dialog open={isOpen} onOpenChange={cancel}>
             <DialogOverlay />
-            <DialogContent className="max-w-md">
+            <DialogContent isAlert className="max-w-md">
                 <DialogHeader className="text-left">
                     <DialogTitle>
                         {title}
@@ -39,9 +40,9 @@ export const ConfirmationModal: FC<{ isOpen: boolean; onClose: () => void; title
                     <p className="text-sm leading-relaxed text-muted-foreground">{message}</p>
                 </div>
                 <DialogFooter>
-                    <Button variant="outline" onClick={cancel} disabled={isConfirming}>{cancelLabel}</Button>
+                    <Button data-autofocus variant="outline" onClick={cancel} disabled={isConfirming}>{cancelLabel}</Button>
                     <Button variant="destructive" onClick={handleConfirm} disabled={isConfirming}>
-                        {isConfirming && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2" />}
+                        {isConfirming && <Spinner />}
                         {confirmLabel}
                     </Button>
                 </DialogFooter>

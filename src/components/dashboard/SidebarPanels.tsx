@@ -3,13 +3,12 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { DashboardPage } from '../../utils/types';
 import { MoreVertical, FileText, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '../ui/utils';
-import { Popover } from '../ui/Popover';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/DropdownMenu';
 import { useSidebar } from '../ui/sidebar';
 import { InlineEdit } from '../ui/InlineEdit';
 
 export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> = ({ page, onNavigate }) => {
     const { activePageId, setActivePageId, currentView, setView, removePage, openConfirmationModal, renamePage } = useDashboard();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const { isCollapsed } = useSidebar();
     const isActive = page.id === activePageId && currentView === 'dashboard';
@@ -19,11 +18,6 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
         setActivePageId(page.id);
         setView('dashboard');
         onNavigate?.();
-    };
-
-    const handleRename = () => {
-        setIsEditing(true);
-        setIsMenuOpen(false);
     };
 
     const handleRemove = () => {
@@ -74,21 +68,13 @@ export const PageMenuItem: FC<{ page: DashboardPage; onNavigate?: () => void }> 
             </button>
             {!isCollapsed && (
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex">
-                    <Popover
-                        isOpen={isMenuOpen}
-                        onClose={() => setIsMenuOpen(false)}
-                        trigger={<button onClick={() => setIsMenuOpen(true)} aria-label={`Menu for ${page.name}`} className="block p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 text-muted-foreground hover:text-foreground"><MoreVertical size={16} /></button>}
-                        placement="right"
-                        align="start"
-                        contentClassName="w-40 p-1"
-                    >
-                        {({ close }) => (
-                            <div className="flex flex-col gap-1">
-                                <button onClick={() => { handleRename(); close(); }} className="w-full text-left p-2 rounded text-sm hover:bg-accent flex items-center gap-2"><Pencil size={14}/>Rename</button>
-                                <button onClick={() => { handleRemove(); close(); }} className="w-full text-left p-2 rounded text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2"><Trash2 size={14} />Delete</button>
-                            </div>
-                        )}
-                    </Popover>
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger aria-label={`Menu for ${page.name}`} className="block p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 no-hover:opacity-100 text-muted-foreground hover:text-foreground"><MoreVertical size={16} /></DropdownMenuTrigger>
+                        <DropdownMenuContent side="right" align="start" className="w-40">
+                            <DropdownMenuItem onSelect={() => setIsEditing(true)}><Pencil size={14} /> Rename</DropdownMenuItem>
+                            <DropdownMenuItem variant="destructive" onSelect={handleRemove}><Trash2 size={14} /> Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             )}
         </div>

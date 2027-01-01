@@ -6,7 +6,7 @@ import { FieldType, Template } from '../../utils/types';
 import { countCharts, suggestMappings } from '../../utils/templates';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { inputClasses } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
 
 export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; template: Template | null; onBack?: () => void }> = ({ isOpen, onClose, template, onBack }) => {
     const { blendedFields, datasets, createPageFromTemplate } = useDashboard();
@@ -44,10 +44,10 @@ export const FieldMappingModal: FC<{ isOpen: boolean; onClose: () => void; templ
                                 <span className="block text-xs text-muted-foreground">{description}</span>
                             </label>
                             <div>
-                                <select id={`map-${id}`} value={mappings.get(id) || ''} onChange={e => change(id, e.target.value)} className={inputClasses} aria-describedby={mappings.has(id) ? undefined : `map-${id}-empty`}>
-                                    <option value="">Empty</option>
-                                    {fields.filter(field => (field.type === FieldType.MEASURE) === (type === FieldType.MEASURE)).map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
-                                </select>
+                                <SelectField
+                                id={`map-${id}`} value={mappings.get(id) ?? ''} onChange={name => change(id, name)} aria-describedby={mappings.has(id) ? undefined : `map-${id}-empty`}
+                                options={[['', 'Empty'], ...fields.filter(field => (field.type === FieldType.MEASURE) === (type === FieldType.MEASURE)).map(f => [f.name, f.simpleName] as const)]}
+                            />
                                 {!mappings.has(id) && <p id={`map-${id}-empty`} className="mt-1 text-xs font-medium">Still empty. Its charts are left out.</p>}
                             </div>
                         </div>

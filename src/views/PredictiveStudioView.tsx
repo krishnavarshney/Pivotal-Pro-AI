@@ -1,23 +1,26 @@
 import { FC, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import * as _ from 'lodash-es';
-import { ChevronRight, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useDashboard } from '../contexts/DashboardProvider';
 import { notificationService } from '../services/notificationService';
 import { Field, FieldType, PredictiveModelResult, PredictiveModelType, ChartType, WidgetState } from '../utils/types';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { DatasetSelector } from '../components/dashboard/DatasetSelector';
 import { Button } from '../components/ui/Button';
-import { cn, inputClasses } from '../components/ui/utils';
+import { cn } from '../components/ui/utils';
 import { FormattedInsight } from '../components/ui/FormattedInsight';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
 import { runPredictiveModel } from '../utils/dataProcessing/models';
 import { formatPeriod } from '../utils/dataProcessing/periods';
 import { about, describeAnswer, describeEffects, estimate, pickFields, pickNumber, QUESTIONS } from '../utils/predictions';
 import { EChartsComponent } from '../components/charts/EChartsComponent';
-import { Slider } from '../components/arc/Slider';
+import { Slider } from '../components/ui/Slider';
 import { EmptyState } from '../components/arc/EmptyState';
 import { TextShimmer } from '../components/arc/TextShimmer';
 import { Checkbox } from '../components/ui/Checkbox';
+import { SelectField } from '../components/ui/SelectField';
+import { Collapsible } from '../components/ui/Collapsible';
+import { RadioGroup, RadioGroupItem } from '../components/ui/RadioGroup';
 
 const ORDER = [PredictiveModelType.TIME_SERIES_FORECASTING, PredictiveModelType.LINEAR_REGRESSION, PredictiveModelType.LOGISTIC_REGRESSION];
 const isDate = (field: Field) => field.type === FieldType.DATETIME;
@@ -187,7 +190,6 @@ const Details: FC<{ model: PredictiveModelResult }> = ({ model }) => {
 
 const Answer: FC<{ model: PredictiveModelResult; action: ReactNode }> = ({ model, action }) => {
     const { answer, verdict } = describeAnswer(model);
-    const [isOpen, setIsOpen] = useState(false);
     return (
         <div className="space-y-8">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
@@ -199,12 +201,7 @@ const Answer: FC<{ model: PredictiveModelResult; action: ReactNode }> = ({ model
             </div>
             {model.forecast ? <Forecast model={model} /> : <Effects model={model} />}
             {model.summary.modelType === PredictiveModelType.LINEAR_REGRESSION && <Simulator model={model} />}
-            <details className="group border-t border-border" onToggle={event => setIsOpen(event.currentTarget.open)}>
-                <summary className={cn(heading, 'flex cursor-pointer list-none items-center gap-2 py-3 [&::-webkit-details-marker]:hidden')}>
-                    <ChevronRight size={16} aria-hidden className="text-muted-foreground group-open:rotate-90" /> How this was worked out
-                </summary>
-                {isOpen && <Details model={model} />}
-            </details>
+            <Collapsible title="How this was worked out"><Details model={model} /></Collapsible>
         </div>
     );
 };
@@ -319,37 +316,33 @@ export const PredictiveStudioView: FC = () => {
                     {question && target && (
                         <form aria-label="Question" onSubmit={event => event.preventDefault()} className={cn('space-y-5 border-border p-4 max-lg:border-b sm:p-6 lg:border-r', predictiveModels.length === 0 && 'lg:row-span-2')}>
                             <fieldset>
-                                <legend className={heading}>What do you want to know?</legend>
-                                <div className="mt-2 divide-y divide-border overflow-hidden rounded-lg border border-border">
+                                <legend id="question-legend" className={heading}>What do you want to know?</legend>
+                                <RadioGroup aria-labelledby="question-legend" value={question} onValueChange={type => ask(() => { setPickedQuestion(type as PredictiveModelType); setPickedFields(null); })} className="mt-2 gap-0 divide-y divide-border overflow-hidden rounded-lg border border-border">
                                     {ORDER.map(type => {
                                         const { title, about: description, needs, method } = QUESTIONS[type];
                                         return (
                                             <label key={type} className={cn('flex items-start gap-3 px-3 py-2.5', !isPossible[type] ? 'cursor-not-allowed' : 'cursor-pointer', question === type ? 'bg-primary/10' : isPossible[type] && 'hover:bg-accent')}>
-                                                <input type="radio" name="question" checked={question === type} disabled={!isPossible[type]} onChange={() => ask(() => { setPickedQuestion(type); setPickedFields(null); })} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-primary" />
+                                                <RadioGroupItem value={type} aria-labelledby={`question-${type}`} disabled={!isPossible[type]} className="mt-0.5" />
                                                 <span className="min-w-0 text-xs text-muted-foreground">
-                                                    <span className={cn('block text-sm font-medium', isPossible[type] && 'text-foreground')}>{title}</span>
+                                                    <span id={`question-${type}`} className={cn('block text-sm font-medium', isPossible[type] && 'text-foreground')}>{title}</span>
                                                     {isPossible[type] ? description : `${needs} This data has none.`}
                                                     <span className="block">{method}</span>
                                                 </span>
                                             </label>
                                         );
                                     })}
-                                </div>
+                                </RadioGroup>
                             </fieldset>
 
                             <label className="block">
                                 <span className={heading}>{isOutcome ? 'Which outcome?' : 'Which number?'}</span>
-                                <select value={target.name} onChange={e => ask(() => { setPickedTarget(e.target.value); setPickedFields(null); })} className={cn(inputClasses, 'mt-2')}>
-                                    {targets.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
-                                </select>
+                                <SelectField value={target.name} options={targets.map(f => [f.name, f.simpleName])} onChange={name => ask(() => { setPickedTarget(name); setPickedFields(null); })} className="mt-2" />
                             </label>
 
                             {isForecast && choices.length > 1 && (
                                 <label className="block">
                                     <span className={heading}>By which date?</span>
-                                    <select value={chosen[0]?.name} onChange={e => ask(() => setPickedFields([e.target.value]))} className={cn(inputClasses, 'mt-2')}>
-                                        {choices.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
-                                    </select>
+                                    <SelectField value={chosen[0]?.name ?? ''} options={choices.map(f => [f.name, f.simpleName])} onChange={name => ask(() => setPickedFields([name]))} className="mt-2" />
                                 </label>
                             )}
                             {!isForecast && choices.length > 0 && (
@@ -357,7 +350,7 @@ export const PredictiveStudioView: FC = () => {
                                     <legend className={heading}>Judging by</legend>
                                     <div className="mt-2 max-h-64 overflow-y-auto rounded-lg border border-border p-1.5 text-sm">
                                         {choices.map(field => (
-                                            <label key={field.name} className="flex cursor-pointer items-center gap-2.5 rounded p-1.5 hover:bg-accent">
+                                            <label key={field.name} className="flex cursor-pointer items-center gap-2.5 rounded p-1.5 no-hover:min-h-10 hover:bg-accent">
                                                 <Checkbox checked={chosen.includes(field)} onCheckedChange={() => toggle(field)} />
                                                 <span className="min-w-0 break-words">{field.simpleName}</span>
                                             </label>

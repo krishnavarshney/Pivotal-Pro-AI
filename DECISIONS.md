@@ -64,7 +64,7 @@
 
 **From Arc we take parts, not the library.** [Arc](https://uiarc.dev) is MIT and its notice lies next to the code in `src/components/arc/`. Its colour names clash with ours, so they are translated inside `.arc` and nowhere else. Its file dropzone is 30 KB of source for lists of many files, we load one, so only its sheets of paper came along. Its password field came without the strength meter: that calls "Password123!" strong and lists rules our server does not have. `motion` replaced `framer-motion`, it is the same library at the same version under its new name.
 
-**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and has handles of its own (see below). The date picker lost its growing panel. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
+**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and uses the slider of the whole app. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
 
 **ECharts draws every chart.** ApexCharts and Recharts were a choice in the settings. They drew 7 of the 18 chart types, did not know goals, and every feature had to be built and checked three times. Saved charts do not store the choice, so they all keep working. The small bars beside a field and in the admin overview are plain HTML (`ui/MiniBars.tsx`), so they do not load a chart library.
 
@@ -72,7 +72,16 @@
 
 **The JSON tree, the storage meter and the first steps are ours, after Arc's.** Their three parts are 100 KB of source with a second icon set. The tree only looks at what is open, so a large answer costs nothing. The meter counts exactly like the limit does and is on the Data screen, next to the sizes and the delete buttons. The steps tick from what is in the account, not by hand, and are remembered on the device.
 
-**One segmented control, slider, search field and empty state for the whole app, after Arc's.** Nine rows of buttons, nine search boxes and about twenty "No ..." texts were written by hand, each a little different. The slider replaced `rc-slider`: one file without a rolling number or a bubble, because each slider already has its value next to it. When a finger turns out to scroll the page, the slider goes back to where it was. Switch and checkbox stay browser elements with Arc's look, its versions need two more packages. Native selects stay, they are better on a phone. All 139 free parts have a verdict in `docs/plans/2026-12-31-arc-components.md`. Arc's skill is installed with `npx shadcn@latest add https://uiarc.dev/r/arc-skill.json` (it is not on GitHub, so `skills-lock.json` cannot name it). Its rule to import `foundation.css` does not hold here, for the reason above.
+**The controls are shadcn/ui's.** Its parts are files in `src/components/ui/`, written for our colours, on top of Radix, cmdk (search lists) and react-day-picker (calendar). They replaced our own dialog, menus, popovers, slider, calendar, checkbox, switch and the browser's select, because Radix already solves what we solved by hand: focus, arrow keys, Escape, screen readers and the edge of the screen. A few things differ from the originals, on purpose:
+- `SelectField` is a plain list up to 12 options, and a list with a search box above that. A file with 60 columns needs the search.
+- Something that runs a command is a menu, something with fields or several buttons in a row is a popover.
+- A question before something is lost has the role `alertdialog`, starts on the safe button, and a click beside it does not answer it.
+- Menus are not modal, so a click outside closes one and reaches what was clicked.
+- Every open layer is counted in `hooks/useLayer.ts`. Page shortcuts stay quiet under one, and a message waits behind it.
+- Messages keep our own toast. It can wait, be undone, and be used over a dialog, which is why the others were not taken.
+- File fields and the system's color picker stay the browser's. There is no better one.
+
+**One search field and empty state for the whole app, after Arc's.** Nine search boxes and about twenty "No ..." texts were written by hand, each a little different. All 139 free parts have a verdict in `docs/plans/2026-12-31-arc-components.md`. Arc's skill is installed with `npx shadcn@latest add https://uiarc.dev/r/arc-skill.json` (it is not on GitHub, so `skills-lock.json` cannot name it). Its rule to import `foundation.css` does not hold here, for the reason above.
 
 **"Last 30 days" counts from the last day in the data.** Counted from today, a file from last year would show an empty page.
 

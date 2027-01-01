@@ -7,6 +7,7 @@ import { RULE_KINDS, TONES } from '../../../utils/tableRules';
 import { Button } from '../../ui/Button';
 import { cn, inputClasses } from '../../ui/utils';
 import { NumberInput } from './GoalSettings';
+import { SelectField } from '../../ui/SelectField';
 
 export const ColourRules: FC<{ widget: WidgetState; onChange: (rules: ColourRule[]) => void }> = ({ widget, onChange }) => {
     const rules = widget.colourRules ?? [];
@@ -23,20 +24,16 @@ export const ColourRules: FC<{ widget: WidgetState; onChange: (rules: ColourRule
                     return (
                         <div key={rule.id} role="group" aria-label={`Rule ${i + 1}`} className="space-y-2 rounded-lg border border-border p-3">
                             <div className="flex gap-2">
-                                <select aria-label="Field" value={rule.field} onChange={event => update(rule.id, { field: event.target.value })} className={inputClasses}>
-                                    {!fields.some(({ key }) => key === rule.field) && <option value={rule.field}>No longer in this table</option>}
-                                    {fields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-                                </select>
+                                <SelectField aria-label="Field" value={rule.field} onChange={field => update(rule.id, { field })} options={[
+                            ...(fields.some(({ key }) => key === rule.field) ? [] : [[rule.field, 'No longer in this table'] as const]),
+                            ...fields.map(({ key, label }) => [key, label] as const),
+                        ]} />
                                 <Button variant="ghost" size="icon" aria-label={`Remove rule ${i + 1}`} className="flex-shrink-0" onClick={() => onChange(rules.filter(({ id }) => id !== rule.id))}><X size={16} /></Button>
                             </div>
                             <div className="flex gap-2">
-                                <select aria-label="Condition" value={rule.kind} onChange={event => update(rule.id, { kind: event.target.value as ColourRule['kind'] })} className={inputClasses}>
-                                    {RULE_KINDS.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
-                                </select>
+                                <SelectField aria-label="Condition" value={rule.kind} onChange={kind => update(rule.id, { kind })} options={RULE_KINDS.map(({ kind, label }) => [kind, label])} />
                                 {hasValue && <NumberInput label="Limit" value={Number.isFinite(rule.value) ? rule.value : undefined} onChange={value => update(rule.id, { value: value ?? NaN })} className={cn(inputClasses, 'w-24 flex-shrink-0')} />}
-                                <select aria-label="Color" value={rule.tone} onChange={event => update(rule.id, { tone: event.target.value as RuleTone })} className={cn(inputClasses, 'w-28 flex-shrink-0')}>
-                                    {Object.entries(TONES).map(([tone, { label, mark }]) => <option key={tone} value={tone}>{rule.kind === 'scale' ? label : `${mark} ${label}`}</option>)}
-                                </select>
+                                <SelectField aria-label="Color" value={rule.tone} onChange={tone => update(rule.id, { tone })} className="w-28 flex-shrink-0" options={Object.entries(TONES).map(([tone, { label, mark }]) => [tone as RuleTone, rule.kind === 'scale' ? label : `${mark} ${label}`])} />
                             </div>
                         </div>
                     );

@@ -1,16 +1,17 @@
-import { useMemo, useState, ReactNode, FC } from 'react';
+import { useMemo, ReactNode, FC } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Plus, Database, Home, BookOpen, Settings, MessageSquare, BrainCircuit, Lightbulb, ChevronsUpDown, LogOut, ShieldCheck, BarChart3, CircleHelp } from 'lucide-react';
+import { Plus, Database, Home, BookOpen, Settings, MessageSquare, BrainCircuit, Lightbulb, ChevronsUpDown, LogOut, ShieldCheck, BarChart3, CircleHelp, Moon, Sun } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Tooltip } from '../ui/Tooltip';
-import { Popover } from '../ui/Popover';
+import { Avatar } from '../ui/Avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/DropdownMenu';
 import { cn } from '../ui/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sidebar, SidebarHeader, SidebarContent, SidebarCollapseButton, useSidebar, SidebarFooter } from '../ui/sidebar.tsx';
 import { FirstSteps } from './FirstSteps';
 import { PageMenuItem } from './SidebarPanels';
 import { DATA_VIEWS } from '../common/DataHeader';
-import { ThemeSwitcher } from './ThemeSwitcher';
+import { revealTheme } from '../../utils/viewTransition';
 import { CurrentView } from '../../utils/types';
 import { useAuth } from '../../contexts/AuthProvider';
 
@@ -19,9 +20,8 @@ const MotionSpan = motion.span;
 
 const WorkspaceSwitcher: FC = () => {
     const { user } = useAuth();
-    const { workspaces, activePage, setView, signOut } = useDashboard();
+    const { workspaces, activePage, setView, signOut, themeConfig, toggleThemeMode } = useDashboard();
     const { isCollapsed, setMobileOpen } = useSidebar();
-    const [isOpen, setIsOpen] = useState(false);
 
     const activeWorkspace = useMemo(() => {
         return workspaces.find(ws => ws.pages.some(p => p.id === activePage?.id)) ?? workspaces[0];
@@ -30,44 +30,40 @@ const WorkspaceSwitcher: FC = () => {
     if (isCollapsed) {
         return (
             <div className="w-full">
-                <Tooltip content={user?.name || 'Profile'} placement="right" align="center">
-                    <div className="w-10 h-10 mx-auto bg-secondary rounded-lg flex items-center justify-center font-bold text-secondary-foreground">
-                        {user?.initials || 'P'}
-                    </div>
+                <Tooltip content={user?.name || 'Profile'} placement="right">
+                    <div className="flex justify-center"><Avatar initials={user?.initials || 'P'} className="h-10 w-10 rounded-lg bg-secondary text-secondary-foreground" /></div>
                 </Tooltip>
             </div>
         );
     }
     
     return (
-        <Popover isOpen={isOpen} onClose={() => setIsOpen(false)} trigger={
-            <button
-                onClick={() => setIsOpen(true)}
-                className="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-accent text-left"
-            >
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger className="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-accent text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-primary"><BarChart3 size={22} aria-hidden /></span>
-                <div className="flex-grow truncate">
-                    <p className="font-semibold text-sm text-foreground truncate">{activeWorkspace?.name || 'My workspace'}</p>
-                    <p className="text-xs text-muted-foreground truncate">{user?.name || '...'}</p>
-                </div>
+                <span className="flex-grow truncate">
+                    <span className="block font-semibold text-sm text-foreground truncate">{activeWorkspace?.name || 'My workspace'}</span>
+                    <span className="block text-xs text-muted-foreground truncate">{user?.name || '...'}</span>
+                </span>
                 <ChevronsUpDown size={16} className="text-muted-foreground flex-shrink-0" />
-            </button>
-        } contentClassName="w-[260px] p-2">
-            {({ close }) => (
-                <div className="space-y-1">
-                    <div className="p-2 border-b border-border mb-1">
-                        <p className="text-sm font-semibold">{user?.name}</p>
-                        {user?.email && <p className="text-xs text-muted-foreground">{user.email}</p>}
-                    </div>
-                    <button onClick={() => { setView('settings'); close(); setMobileOpen(false); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><Settings size={16} /> Settings</button>
-                    <div className="p-2">
-                        <ThemeSwitcher />
-                    </div>
-                    <div className="h-px bg-border my-1" />
-                    <button onClick={() => { void signOut(); close(); }} className="w-full text-left flex items-center gap-2 p-2 rounded text-sm hover:bg-accent"><LogOut size={16} /> {user?.kind === 'guest' ? 'Leave the trial' : 'Sign out'}</button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-[260px]">
+                <div className="px-2 py-1">
+                    <p className="truncate text-sm font-semibold">{user?.name}</p>
+                    {user?.email && <p className="truncate text-xs text-muted-foreground">{user.email}</p>}
                 </div>
-            )}
-        </Popover>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => { setView('settings'); setMobileOpen(false); }}><Settings size={16} /> Settings</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup aria-label="Theme" value={themeConfig.mode} onValueChange={() => void revealTheme(toggleThemeMode)}>
+                    {/* It stays open, to see both */}
+                    <DropdownMenuRadioItem value="light" onSelect={event => event.preventDefault()} className="gap-2"><Sun size={16} /> Light mode</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="dark" onSelect={event => event.preventDefault()} className="gap-2"><Moon size={16} /> Dark mode</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => void signOut()}><LogOut size={16} /> {user?.kind === 'guest' ? 'Leave the trial' : 'Sign out'}</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 };
 
@@ -108,7 +104,7 @@ const NavItem: FC<{ icon: ReactNode; label: string; isActive?: boolean; disabled
     );
 
     if (isCollapsed) {
-        return <Tooltip content={label} placement="right" align="center">{content}</Tooltip>;
+        return <Tooltip content={label} placement="right">{content}</Tooltip>;
     }
 
     return content;

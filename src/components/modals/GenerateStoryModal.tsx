@@ -4,9 +4,10 @@ import React, { useState } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { StoryTone } from '../../utils/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay, DialogFooter } from '../ui/Dialog';
-import { SegmentedControl } from '../arc/SegmentedControl';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { Button } from '../ui/Button';
-import { cn, inputClasses } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { workspaces, generateStoryFromPage } = useDashboard();
@@ -38,28 +39,23 @@ export const GenerateStoryModal: React.FC<{ isOpen: boolean; onClose: () => void
                 <div className="p-6 space-y-4">
                     <div>
                         <label className="text-sm font-medium">Story title</label>
-                        <input
+                        <Input
                             type="text"
                             value={title}
                             onChange={e => setTitle(e.target.value)}
-                            className={cn(inputClasses, "mt-1")}
+                            className="mt-1"
                         />
                     </div>
                     <div>
                         <label className="text-sm font-medium">Page</label>
-                        <select
-                            value={selectedPageId}
-                            onChange={e => {
-                                setSelectedPageId(e.target.value);
-                                const page = allPages.find(p => p.id === e.target.value);
+                        <SelectField
+                            value={selectedPageId} options={allPages.map(page => [page.id, page.name])} className="mt-1"
+                            onChange={id => {
+                                setSelectedPageId(id);
+                                const page = allPages.find(p => p.id === id);
                                 if (page) setTitle(`${page.name} - AI story`);
                             }}
-                            className={cn(inputClasses, "mt-1")}
-                        >
-                            {allPages.map(page => (
-                                <option key={page.id} value={page.id}>{page.name}</option>
-                            ))}
-                        </select>
+                        />
                     </div>
                     <div>
                         <span className="text-sm font-medium">Narrative tone</span>

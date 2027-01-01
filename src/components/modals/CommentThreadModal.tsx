@@ -7,8 +7,8 @@ import { useAuth } from '../../contexts/AuthProvider';
 import { useEscape, useFocusTrap } from '../../hooks/useLayer';
 import { DashboardComment } from '../../utils/types';
 import { Button } from '../ui/Button';
-import { textareaClasses } from '../ui/utils';
 import { Send, Trash2, X } from 'lucide-react';
+import { Textarea } from '../ui/Input';
 
 export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment }) => {
     const { updateComment, deleteComment, closeComment, commentDraft } = useDashboard();
@@ -79,7 +79,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment 
                 )}
                 <footer className="p-3 border-t border-border">
                     <div className="relative">
-                        <textarea
+                        <Textarea
                             ref={inputRef}
                             value={newMessage}
                             onChange={(e) => changeText(e.target.value)}
@@ -92,7 +92,7 @@ export const CommentThreadModal: FC<{ comment: DashboardComment }> = ({ comment 
                             aria-label={isNewThread ? 'Your comment' : 'Your reply'}
                             placeholder={isNewThread ? 'Add your comment...' : 'Reply...'}
                             rows={2}
-                            className={`${textareaClasses} pr-12`}
+                            className="pr-12"
                         />
                         <Button size="icon" aria-label="Send" className="absolute right-2 bottom-2 h-8 w-8" onClick={handleSend} disabled={!newMessage.trim()}>
                             <Send size={16} />

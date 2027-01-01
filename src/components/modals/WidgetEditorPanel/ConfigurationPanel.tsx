@@ -2,10 +2,10 @@ import { v4 as newId } from 'uuid';
 import React, { useEffect, useRef } from 'react';
 import { useDragLayer } from 'react-dnd';
 import * as _ from 'lodash-es';
-import { ChevronRight, Columns, List, Hash, Filter, Check, Copy, MousePointerClick, Plus, Type } from 'lucide-react';
+import { Columns, List, Hash, Filter, Check, Copy, MousePointerClick, Plus, Type } from 'lucide-react';
 import { useDashboard } from '../../../contexts/DashboardProvider';
 import { DateGrain, WidgetState, TableSettings, FieldDragItem, Pill, FieldType, AggregationType, ChartType, ContextMenuItem, SectionSettings, ChartSettings, Calculation, DND_ITEM_TYPE } from '../../../utils/types';
-import { inputClasses, labelClasses } from '../../ui/utils';
+import { labelClasses } from '../../ui/utils';
 import { ChartTypeSelector } from '../../ui/ChartTypeSelector';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
 import { Shelf } from '../../ui/Shelf';
@@ -20,10 +20,12 @@ import { EmptyState } from '../../arc/EmptyState';
 import { Button } from '../../ui/Button';
 import { hasFields, needsNumbers, suggestCharts, switchChartType } from '../../../utils/chartShelves';
 import { generateTitle } from '../../../utils/dataProcessing/widgetProcessor';
-import { SegmentedControl } from '../../arc/SegmentedControl';
-import { Slider } from '../../arc/Slider';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/Select';
+import { SegmentedControl } from '../../ui/SegmentedControl';
+import { Slider } from '../../ui/Slider';
 import { Label } from '../../ui/Label';
+import { SelectField } from '../../ui/SelectField';
+import { Collapsible } from '../../ui/Collapsible';
+import { Input } from '../../ui/Input';
 
 const VALUE_SHELVES: (keyof WidgetState['shelves'])[] = ['values', 'values2', 'bubbleSize'];
 /** A name cannot be added up, but it can be counted: how many customers bought something. */
@@ -58,9 +60,7 @@ const SectionSettingsPanel: React.FC = () => {
                 <div className="space-y-4">
                     <div>
                         <label className={labelClasses}>Font family</label>
-                        <select aria-label="Font family" value={settings.fontFamily || 'var(--font-display)'} onChange={e => handleSettingsChange({ fontFamily: e.target.value })} className={`${inputClasses} mt-1`}>
-                            {fontFamilies.map(f => <option key={f} value={f}>{f.replace(/var\(--font-|\)/g, '').split(',')[0]}</option>)}
-                        </select>
+                        <SelectField aria-label="Font family" value={settings.fontFamily || 'var(--font-display)'} onChange={fontFamily => handleSettingsChange({ fontFamily })} options={fontFamilies.map(f => [f, f.replace(/var\(--font-|\)/g, '').split(',')[0]])} className="mt-1" />
                     </div>
                     <div>
                         <label className={labelClasses}>Font size ({settings.fontSize || 18}px)</label>
@@ -98,13 +98,7 @@ const SectionSettingsPanel: React.FC = () => {
                     </div>
                     <div>
                         <label className={labelClasses}>Shadow</label>
-                        <select aria-label="Shadow" value={settings.shadow || 'none'} onChange={e => handleSettingsChange({ shadow: e.target.value as any })} className={`${inputClasses} mt-1`}>
-                            <option value="none">None</option>
-                            <option value="sm">Small</option>
-                            <option value="md">Medium</option>
-                            <option value="lg">Large</option>
-                            <option value="xl">Extra large</option>
-                        </select>
+                        <SelectField aria-label="Shadow" value={settings.shadow || 'none'} onChange={shadow => handleSettingsChange({ shadow })} options={[['none', 'None'], ['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large'], ['xl', 'Extra large']]} className="mt-1" />
                     </div>
                 </div>
             </div>
@@ -114,12 +108,7 @@ const SectionSettingsPanel: React.FC = () => {
 
 /** Closed until somebody wants it. Most widgets never do. */
 const More: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-    <details className="group border-t border-border">
-        <summary className="flex cursor-pointer list-none items-center gap-2 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            <ChevronRight size={16} aria-hidden className="text-muted-foreground transition-transform group-open:rotate-90" />{title}
-        </summary>
-        <div className="space-y-4 pb-5 pt-1">{children}</div>
-    </details>
+    <Collapsible title={title}><div className="space-y-4 pb-5 pt-1">{children}</div></Collapsible>
 );
 
 export const ConfigurationPanel: React.FC = () => {
@@ -185,7 +174,7 @@ export const ConfigurationPanel: React.FC = () => {
             <div className="h-full flex flex-col p-4 gap-4">
                 <div className="flex-shrink-0">
                     <label className="text-sm font-medium text-muted-foreground mb-1">Section title</label>
-                    <input aria-label="Section title" type="text" value={localWidget.title} onChange={e => handleUpdate({ title: e.target.value })} className={`${inputClasses} text-base font-semibold`} />
+                    <Input aria-label="Section title" type="text" value={localWidget.title} onChange={e => handleUpdate({ title: e.target.value })} className="text-base font-semibold" />
                 </div>
                  <div className="flex-grow overflow-y-auto -mr-4 pr-4">
                     <SectionSettingsPanel />
@@ -216,7 +205,7 @@ export const ConfigurationPanel: React.FC = () => {
         };
         
         // Not a hook: this branch is skipped for other widgets, and the number of hooks must not change
-        const displayOptions = !targetField ? []
+        const displayOptions: NonNullable<WidgetState['controlSettings']>['display'][] = !targetField ? []
             : targetField.type === FieldType.MEASURE ? ['range']
             : targetField.type === FieldType.DATETIME ? ['datepicker']
             : ['list', 'dropdown', 'tabs'];
@@ -225,33 +214,12 @@ export const ConfigurationPanel: React.FC = () => {
             <div className="p-4 space-y-4">
                 <div>
                     <Label>Field to filter</Label>
-                    <Select value={targetField?.name ?? ''} onValueChange={handleFieldChange}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a field..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {allFields.map(f => (
-                                <SelectItem key={f.name} value={f.name}>{f.simpleName}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <SelectField aria-label="Field to filter" value={targetField?.name ?? ''} placeholder="Choose a field" options={allFields.map(f => [f.name, f.simpleName])} onChange={handleFieldChange} />
                 </div>
                 {targetField && (
                     <div>
                         <Label>Display as</Label>
-                        <Select
-                            value={localWidget.controlSettings?.display || ''}
-                            onValueChange={(val) => handleUpdate(w => ({...w, controlSettings: { display: val as any }}))}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select display type..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {displayOptions.map(opt => (
-                                    <SelectItem key={opt} value={opt}>{_.capitalize(opt)}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <SelectField aria-label="Display as" value={localWidget.controlSettings?.display ?? displayOptions[0]} options={displayOptions.map(opt => [opt, _.capitalize(opt)] as const)} onChange={display => handleUpdate(w => ({ ...w, controlSettings: { display } }))} />
                     </div>
                 )}
             </div>
@@ -433,14 +401,11 @@ export const ConfigurationPanel: React.FC = () => {
                 {(shelf.id === 'rows' || shelf.id === 'columns') && !isBubbleOrScatter && (pillsIn(shelf.id)).map((pill, index) => pill.type === FieldType.DATETIME && localWidget.chartType !== ChartType.CALENDAR && (
                                                             <label key={pill.id} className="mt-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
                                                                 <span className="truncate">Group {pill.simpleName} by</span>
-                                                                <select
-                                                                    value={pill.dateGrain === 'exact' ? '' : pill.dateGrain ?? ''}
-                                                                    onChange={e => handlePillUpdate(shelf.id as 'rows' | 'columns', index, { dateGrain: (e.target.value || undefined) as DateGrain | undefined })}
-                                                                    className="h-9 w-36 flex-shrink-0 rounded-lg border border-input bg-background px-2 text-sm text-foreground"
-                                                                >
-                                                                    <option value="">{localWidget.displayMode === 'table' ? 'Every date' : 'Automatic'}</option>
-                                                                    {DATE_GRAINS.map(grain => <option key={grain} value={grain}>{_.capitalize(grain)}</option>)}
-                                                                </select>
+                                                                <SelectField
+                                                        value={pill.dateGrain === 'exact' ? '' : pill.dateGrain ?? ''} className="h-9 w-36 flex-shrink-0 py-1"
+                                                        options={[['', localWidget.displayMode === 'table' ? 'Every date' : 'Automatic'], ...DATE_GRAINS.map(grain => [grain, _.capitalize(grain)] as const)]}
+                                                        onChange={grain => handlePillUpdate(shelf.id as 'rows' | 'columns', index, { dateGrain: grain || undefined })}
+                                                    />
                                                             </label>
                                                         ))}
             </div>
@@ -452,7 +417,7 @@ export const ConfigurationPanel: React.FC = () => {
             <div className="space-y-5 pb-5">
                 <div>
                     <Label htmlFor="widget-title">Title</Label>
-                    <input id="widget-title" type="text" value={localWidget.title} onChange={e => handleUpdate({ title: e.target.value })} className={`${inputClasses} mt-1 text-base font-semibold`} />
+                    <Input id="widget-title" type="text" value={localWidget.title} onChange={e => handleUpdate({ title: e.target.value })} className="mt-1 text-base font-semibold" />
                 </div>
                 <ChartTypeSelector chartType={localWidget.chartType} suggestions={suggestions} onChartTypeChange={type => { followed.current = null; handleUpdate(w => switchChartType(w, type)); }} />
                 {shelvesConfig.filter(shelf => !emptyShelves.includes(shelf)).map(renderShelf)}
@@ -471,9 +436,7 @@ export const ConfigurationPanel: React.FC = () => {
             <More title="Look">
                 <div>
                     <label className="text-sm font-medium text-muted-foreground">Color palette</label>
-                    <select aria-label="Color palette" value={localWidget.colorPalette} onChange={e => handleUpdate({ colorPalette: e.target.value })} className={`${inputClasses} mt-1`}>
-                        {Object.keys(COLOR_PALETTES).map(name => <option key={name} value={name}>{paletteLabel(name)}</option>)}
-                    </select>
+                    <SelectField aria-label="Color palette" value={localWidget.colorPalette ?? ''} onChange={colorPalette => handleUpdate({ colorPalette })} options={Object.keys(COLOR_PALETTES).map(name => [name, paletteLabel(name)])} className="mt-1" />
                 </div>
                 {localWidget.displayMode === 'chart' && (
                     <>
@@ -488,16 +451,7 @@ export const ConfigurationPanel: React.FC = () => {
                         {localWidget.chartSettings?.showLegend !== false && (
                             <div>
                                 <label className={labelClasses}>Legend position</label>
-                                <select aria-label="Legend position" 
-                                    value={localWidget.chartSettings?.legendPosition || 'bottom'} 
-                                    onChange={e => handleChartSettingsUpdate({ legendPosition: e.target.value as any })} 
-                                    className={`${inputClasses} mt-1`}
-                                >
-                                    <option value="top">Top</option>
-                                    <option value="bottom">Bottom</option>
-                                    <option value="left">Left</option>
-                                    <option value="right">Right</option>
-                                </select>
+                                <SelectField aria-label="Legend position" value={localWidget.chartSettings?.legendPosition || 'bottom'} onChange={legendPosition => handleChartSettingsUpdate({ legendPosition })} options={[['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']]} className="mt-1" />
                             </div>
                         )}
                     </>
@@ -508,12 +462,7 @@ export const ConfigurationPanel: React.FC = () => {
                         <div className="space-y-4">
                             <div>
                                 <label className={labelClasses}>Table theme</label>
-                                <select aria-label="Table theme" value={localWidget.tableSettings?.theme || 'default'} onChange={e => handleTableSettingsUpdate({ theme: e.target.value as any })} className={`${inputClasses} mt-1`}>
-                                    <option value="default">Default</option>
-                                    <option value="minimal">Minimal</option>
-                                    <option value="modern">Modern</option>
-                                    <option value="bold-header">Bold header</option>
-                                </select>
+                                <SelectField aria-label="Table theme" value={localWidget.tableSettings?.theme || 'default'} onChange={theme => handleTableSettingsUpdate({ theme })} options={[['default', 'Default'], ['minimal', 'Minimal'], ['modern', 'Modern'], ['bold-header', 'Bold header']]} className="mt-1" />
                             </div>
                             <ToggleSwitch label="Striped rows" enabled={localWidget.tableSettings?.striped !== false} onChange={val => handleTableSettingsUpdate({ striped: val })} />
                             <ToggleSwitch label="Show grid lines" enabled={localWidget.tableSettings?.showGrid !== false} onChange={val => handleTableSettingsUpdate({ showGrid: val })} />
@@ -535,11 +484,7 @@ export const ConfigurationPanel: React.FC = () => {
                             </div>
                             <div>
                                 <label className={labelClasses}>Grid style</label>
-                                 <select aria-label="Grid style" value={localWidget.tableSettings?.gridStyle || 'solid'} onChange={e => handleTableSettingsUpdate({ gridStyle: e.target.value as any })} className={`${inputClasses} mt-1`}>
-                                    <option value="solid">Solid</option>
-                                    <option value="dashed">Dashed</option>
-                                    <option value="dotted">Dotted</option>
-                                </select>
+                                 <SelectField aria-label="Grid style" value={localWidget.tableSettings?.gridStyle || 'solid'} onChange={gridStyle => handleTableSettingsUpdate({ gridStyle })} options={[['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']]} className="mt-1" />
                             </div>
                          </div>
                         <ColourRules widget={localWidget} onChange={colourRules => handleUpdate({ colourRules })} />
@@ -553,20 +498,11 @@ export const ConfigurationPanel: React.FC = () => {
                     <>
                         <label className={`${labelClasses} block`}>
                             Compare over
-                            <select value={localWidget.kpiSettings?.dateField ?? ''} onChange={e => handleKpiSettings({ dateField: e.target.value || undefined })} className={`${inputClasses} mt-1`}>
-                                <option value="">Automatic</option>
-                                <option value="none">None</option>
-                                {dateFields.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
-                            </select>
+                            <SelectField value={localWidget.kpiSettings?.dateField ?? ''} onChange={name => handleKpiSettings({ dateField: name || undefined })} options={[['', 'Automatic'], ['none', 'None'], ...dateFields.map(f => [f.name, f.simpleName] as const)]} className="mt-1" />
                         </label>
                         <label className={`${labelClasses} block`}>
                             A rise is
-                            <select value={localWidget.kpiSettings?.riseIs ?? ''} onChange={e => handleKpiSettings({ riseIs: (e.target.value || undefined) as NonNullable<WidgetState['kpiSettings']>['riseIs'] })} className={`${inputClasses} mt-1`}>
-                                <option value="">Automatic</option>
-                                <option value="good">Good</option>
-                                <option value="bad">Bad</option>
-                                <option value="neutral">Neutral</option>
-                            </select>
+                            <SelectField value={localWidget.kpiSettings?.riseIs ?? ''} onChange={riseIs => handleKpiSettings({ riseIs: riseIs || undefined })} options={[['', 'Automatic'], ['good', 'Good'], ['bad', 'Bad'], ['neutral', 'Neutral']]} className="mt-1" />
                         </label>
                     </>
                 )}

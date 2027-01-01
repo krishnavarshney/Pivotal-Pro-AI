@@ -2,12 +2,11 @@ import { FC, FormEvent, useState } from 'react';
 import { Section } from '../../components/common/Section';
 import { Button } from '../../components/ui/Button';
 import { Label } from '../../components/ui/Label';
-import { cn, inputClasses } from '../../components/ui/utils';
 import { useAuth } from '../../contexts/AuthProvider';
 import * as authService from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
+import { Input } from '../../components/ui/Input';
 
-const field = cn(inputClasses, 'mt-1');
 
 export const ProfileSettings: FC = () => {
     const { user, revalidate } = useAuth();
@@ -35,11 +34,11 @@ export const ProfileSettings: FC = () => {
                 <form className="space-y-4 max-w-md" onSubmit={submit(async () => { await authService.updateName(name.trim()); await revalidate(); }, 'Name saved.')}>
                     <div>
                         <Label htmlFor="name">Name</Label>
-                        <input id="name" value={name} onChange={e => setName(e.target.value)} required maxLength={100} autoComplete="name" className={field} />
+                        <Input id="name" value={name} onChange={e => setName(e.target.value)} required maxLength={100} autoComplete="name" className="mt-1" />
                     </div>
                     <div>
                         <Label htmlFor="email">Email</Label>
-                        <input id="email" value={user?.email || ''} disabled className={field} />
+                        <Input id="email" value={user?.email || ''} disabled className="mt-1" />
                     </div>
                     <Button type="submit" disabled={isBusy || !name.trim() || name.trim() === user?.name}>Save</Button>
                 </form>
@@ -55,11 +54,11 @@ export const ProfileSettings: FC = () => {
                 >
                     <div>
                         <Label htmlFor="current-password">Current password</Label>
-                        <input id="current-password" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} required autoComplete="current-password" className={field} />
+                        <Input id="current-password" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} required autoComplete="current-password" className="mt-1" />
                     </div>
                     <div>
                         <Label htmlFor="new-password">New password, at least 8 characters</Label>
-                        <input id="new-password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={8} maxLength={72} autoComplete="new-password" className={field} />
+                        <Input id="new-password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={8} maxLength={72} autoComplete="new-password" className="mt-1" />
                     </div>
                     <Button type="submit" disabled={isBusy}>Change password</Button>
                 </form>

@@ -5,6 +5,7 @@ import { useDashboard } from '../../contexts/DashboardProvider';
 import { usePreference } from '../../hooks/usePreference';
 import { useSidebar } from '../ui/sidebar';
 import { cn } from '../ui/utils';
+import { Card } from '../ui/Card';
 
 /** After the idea of Arc's onboarding checklist. */
 const Ring: FC<{ share: number }> = ({ share }) => (
@@ -56,7 +57,7 @@ export const FirstSteps: FC = () => {
     const isOpen = choice ?? page === undefined;
     const next = steps.find(step => !reached.includes(step.id));
     return (
-        <section aria-label="First steps" className="mb-3 rounded-xl border border-border bg-card">
+        <Card role="region" aria-label="First steps" className="mb-3">
             <div className="flex items-center p-1">
                 {/* Closed, the line is the next step itself and not a riddle about what opens */}
                 <button type="button" onClick={() => { if (isOpen || !next) return setIsOpen(!isOpen); setMobileOpen(false); next.go(); }} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-medium hover:bg-accent">
@@ -81,6 +82,6 @@ export const FirstSteps: FC = () => {
                     })}
                 </ol>
             )}
-        </section>
+        </Card>
     );
 };

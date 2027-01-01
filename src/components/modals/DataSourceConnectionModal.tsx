@@ -9,12 +9,14 @@ import { GOOGLE_SHEET } from './AddDataSourceModal';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
 import { Label } from '../ui/Label';
-import { cn, inputClasses } from '../ui/utils';
+import { cn } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 const ConnectionField: FC<{ id: string; label: string; type?: string; placeholder?: string; value: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void }> = ({ id, label, type = 'text', placeholder, value, onChange }) => (
     <div>
         <Label htmlFor={id}>{label}</Label>
-        <input id={id} name={id} type={type} placeholder={placeholder} value={value} onChange={onChange} autoComplete="off" required className={cn(inputClasses, 'mt-1')} />
+        <Input id={id} name={id} type={type} placeholder={placeholder} value={value} onChange={onChange} autoComplete="off" required className="mt-1" />
     </div>
 );
 
@@ -40,10 +42,11 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
     if (!isOpen || !connector) return null;
     const isSheetForm = connector.name === GOOGLE_SHEET.name;
 
-    const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setDetails({ ...details, [e.target.name]: e.target.value });
+    const change = (next: Partial<ConnectionDetails>) => {
+        setDetails({ ...details, ...next });
         setResult(null);
     };
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => change({ [e.target.name]: e.target.value });
 
     // A link to a sheet works in both forms
     const sheet = toSheetAddress(details.baseUrl ?? '');
@@ -90,11 +93,11 @@ export const DataSourceConnectionModal: FC<{ isOpen: boolean; onClose: () => voi
                         <ConnectionField id="baseUrl" label={isSheetForm ? 'Link to the sheet' : 'Address'} type="url" placeholder={isSheetForm ? 'https://docs.google.com/spreadsheets/d/...' : 'https://api.example.com/v1/orders'} value={details.baseUrl || ''} onChange={handleChange} />
                         {!isSheetForm && <><div>
                             <Label htmlFor="authMethod">Sign-in</Label>
-                            <select id="authMethod" name="authMethod" value={details.authMethod} onChange={handleChange} className={cn(inputClasses, 'mt-1')}>
-                                <option value="none">None</option>
-                                <option value="api_key">API key in a header</option>
-                                <option value="bearer">Bearer token</option>
-                            </select>
+                            <SelectField
+                                id="authMethod" value={details.authMethod ?? 'none'} className="mt-1"
+                                options={[['none', 'None'], ['api_key', 'API key in a header'], ['bearer', 'Bearer token']]}
+                                onChange={authMethod => change({ authMethod })}
+                            />
                         </div>
                         {details.authMethod === 'api_key' && (
                             <ConnectionField id="apiHeader" label="Header name" placeholder="X-API-Key" value={details.apiHeader || ''} onChange={handleChange} />

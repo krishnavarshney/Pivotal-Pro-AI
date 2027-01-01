@@ -7,9 +7,8 @@ import { formatValue } from '../../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 import { MiniBarList, MiniBars } from './MiniBars';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ErrorBoundary } from '../common/ErrorBoundary';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from './HoverCard';
+import { HoverCard } from './HoverCard';
 
 /** What is in a field: how it is spread, the main figures, the empty cells. `isBare` leaves out the name, where it stands above already. */
 export const FieldInfo: FC<{ field: Field; isBare?: boolean }> = ({ field, isBare }) => {
@@ -78,12 +77,5 @@ export const FieldInfo: FC<{ field: Field; isBare?: boolean }> = ({ field, isBar
 
 /** The statistics are worked out when the card opens, not for every field in the list. It opens beside the row, so the list stays readable. */
 export const FieldInfoPopover: FC<{ field: Field; children: ReactNode; isDragging?: boolean }> = ({ field, children, isDragging = false }) => {
-    // On a touch screen a tap on the row would open it over the list
-    const isTouch = useMediaQuery('(hover: none)');
-    return (
-        <HoverCard openDelay={350}>
-            <HoverCardTrigger disabled={isDragging || isTouch}>{children}</HoverCardTrigger>
-            <HoverCardContent className="w-auto p-4" align="start" offset={12}><ErrorBoundary><FieldInfo field={field} /></ErrorBoundary></HoverCardContent>
-        </HoverCard>
-    );
+    return <HoverCard isDisabled={isDragging} content={<ErrorBoundary><FieldInfo field={field} /></ErrorBoundary>}>{children}</HoverCard>;
 };

@@ -6,11 +6,11 @@ import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
-import { inputClasses, cn } from '../ui/utils';
+import { cn } from '../ui/utils';
 import { Tooltip } from '../ui/Tooltip';
 import { Checkbox } from '../ui/Checkbox';
 import { SearchField } from '../arc/SearchField';
-import { SegmentedControl } from '../arc/SegmentedControl';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { Badge } from '../ui/Badge';
 import { evaluateFormula, FORMULA_FUNCTION_DEFINITIONS } from '../../utils/dataProcessing/formulaEngine';
 import * as aiService from '../../services/aiService';
@@ -18,6 +18,10 @@ import { TransformationType, Field, CreateCategoricalPayload, CategoricalRule, F
 import { motion, AnimatePresence } from 'motion/react';
 import { useDrag, useDrop } from 'react-dnd';
 import { notificationService } from '../../services/notificationService';
+import { SelectField } from '../ui/SelectField';
+import { Spinner } from '../ui/Spinner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs';
+import { Input } from '../ui/Input';
 
 // --- SUB-COMPONENTS for Formula View ---
 
@@ -85,7 +89,6 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
     const [formula, setFormula] = useState('');
     const [aiPrompt, setAiPrompt] = useState('');
     const [isGenerating, setIsGenerating] = useState(false);
-    const [activeTab, setActiveTab] = useState<'fields' | 'functions'>('fields');
     const [validation, setValidation] = useState<{ isValid: boolean, message: string }>({ isValid: true, message: '' });
     const [functionSearch, setFunctionSearch] = useState('');
     const [openCategories, setOpenCategories] = useState<string[]>([]);
@@ -275,7 +278,7 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
         <div className="flex flex-col h-full">
             <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr,320px] min-h-0">
                 <div className="flex flex-col p-4 md:p-6 gap-4 border-b md:border-b-0 md:border-r border-border">
-                    <input type="text" placeholder="New field name" aria-label="Field name" value={fieldName} onChange={e => setFieldName(e.target.value)} className={inputClasses}/>
+                    <Input type="text" placeholder="New field name" aria-label="Field name" value={fieldName} onChange={e => setFieldName(e.target.value)}/>
                     <div className="h-full flex flex-col relative border border-input rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-ring">
                         <textarea ref={textareaRef} aria-label="Formula" value={formula} onChange={e => { setFormula(e.target.value); updateSuggestions(); }} onScroll={handleTextareaScroll} placeholder="e.g., [Sales] - [Profit]" className="absolute inset-0 w-full h-full p-3 font-mono text-sm tracking-wider bg-transparent text-transparent caret-foreground resize-none leading-relaxed focus:outline-none z-10" spellCheck="false" onKeyDown={handleKeyDown} onBlur={() => setTimeout(() => setSuggestionPos(null), 150)} onClick={updateSuggestions} />
                         <div ref={highlightRef} className="absolute inset-0 w-full h-full overflow-auto bg-background pointer-events-none">
@@ -295,47 +298,34 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                         <div className="flex-shrink-0 space-y-2">
                             <div className="flex items-center gap-2"><Sparkle className="text-primary"/><label className="text-sm font-semibold">Generate with AI</label></div>
                             <div className="flex items-center gap-2">
-                                <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} placeholder="e.g., Profit Ratio" className={`${inputClasses} flex-grow`} onKeyDown={e => e.key === 'Enter' && handleGenerateFormula()}/>
-                                <Button onClick={handleGenerateFormula} disabled={isGenerating}>{isGenerating ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div> : 'Generate'}</Button>
+                                <Input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} placeholder="e.g., Profit Ratio" className="flex-grow" onKeyDown={e => e.key === 'Enter' && handleGenerateFormula()}/>
+                                <Button onClick={handleGenerateFormula} disabled={isGenerating}>{isGenerating ? <Spinner /> : 'Generate'}</Button>
                             </div>
                         </div>
                     )}
                 </div>
-                <div className="flex flex-col overflow-hidden">
-                    <div className="flex-shrink-0 border-b border-border flex">
-                        <button onClick={() => setActiveTab('fields')} className={`flex-1 text-center py-3 px-4 text-sm font-semibold transition-all relative ${activeTab === 'fields' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
-                            Fields {activeTab === 'fields' && <motion.div layoutId="calc-field-tab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-mark" />}
-                        </button>
-                        <button onClick={() => setActiveTab('functions')} className={`flex-1 text-center py-3 px-4 text-sm font-semibold transition-all relative ${activeTab === 'functions' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
-                            Functions {activeTab === 'functions' && <motion.div layoutId="calc-field-tab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-mark" />}
-                        </button>
-                    </div>
-                    <div className="flex-grow flex flex-col min-h-0">
-                        <AnimatePresence mode="wait">
-                            <motion.div key={activeTab} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="flex-grow flex flex-col min-h-0">
-                            {activeTab === 'fields' && (
-                                <div className="p-2 overflow-y-auto">
+                <Tabs defaultValue="fields" className="flex flex-col overflow-hidden">
+                    <TabsList aria-label="What to insert"><TabsTrigger value="fields">Fields</TabsTrigger><TabsTrigger value="functions">Functions</TabsTrigger></TabsList>
+                    <TabsContent value="fields" className="min-h-0 flex-grow overflow-y-auto p-2">
                                     {allFields.map(f => (
                                         <Tooltip key={f.name} content={`Insert [${f.simpleName}]`}>
-                                            <button onClick={() => insertText(`[${f.simpleName}]`)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-left text-sm">
+                                            <button onClick={() => insertText(`[${f.simpleName}]`)} className="w-full flex items-center gap-2 p-2 no-hover:min-h-10 rounded-md hover:bg-accent text-left text-sm">
                                                 <FieldTypeIcon type={f.type} />
                                                 <span className="font-semibold">{f.simpleName}</span>
                                             </button>
                                         </Tooltip>
                                     ))}
                                     {parameters.map(p => (
-                                        <button key={p.id} onClick={() => insertText(`[${p.name}]`)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-left text-sm">
+                                        <button key={p.id} onClick={() => insertText(`[${p.name}]`)} className="w-full flex items-center gap-2 p-2 no-hover:min-h-10 rounded-md hover:bg-accent text-left text-sm">
                                             <SlidersHorizontal size={16} className="text-muted-foreground" />
                                             <span className="font-semibold">{p.name}</span>
                                             <span className="text-xs text-muted-foreground">Parameter, now {String(p.currentValue)}</span>
                                         </button>
                                     ))}
-                                </div>
-                            )}
-                            {activeTab === 'functions' && (
-                                <>
+                    </TabsContent>
+                    <TabsContent value="functions" className="flex min-h-0 flex-grow flex-col">
                                     <div className="p-2 border-b border-border flex-shrink-0">
-                                        <input type="text" placeholder="Search functions..." value={functionSearch} onChange={e => setFunctionSearch(e.target.value)} className={cn(inputClasses, 'h-9')} />
+                                        <Input type="text" placeholder="Search functions..." value={functionSearch} onChange={e => setFunctionSearch(e.target.value)} className="h-9" />
                                     </div>
                                     <div className="p-2 overflow-y-auto">
                                         {Object.entries(groupedFunctions).map(([category, funcs]) => {
@@ -361,12 +351,8 @@ const FormulaStep: FC<{ onBack: () => void; onSave: (fieldName: string, formula:
                                             );
                                         })}
                                     </div>
-                                </>
-                            )}
-                            </motion.div>
-                        </AnimatePresence>
-                    </div>
-                </div>
+                    </TabsContent>
+                </Tabs>
             </div>
             <DialogFooter className="flex-shrink-0 max-sm:grid max-sm:grid-cols-2">
                 <Button variant="outline" onClick={onBack}><ArrowLeft/> Back</Button>
@@ -502,7 +488,7 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
     return (
         <div className="flex flex-col h-full">
             <div className="p-4 md:p-6 border-b border-border flex-shrink-0 space-y-4">
-                <input type="text" placeholder="New field name" aria-label="Field name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} className={inputClasses} />
+                <Input type="text" placeholder="New field name" aria-label="Field name" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} />
                  <SegmentedControl isWide label="How to group" value={activeTab} onChange={setActiveTab} options={[{ value: 'mapping', label: 'By value' }, { value: 'rules', label: 'By rules' }]} />
             </div>
             <div className="flex-grow min-h-0 overflow-hidden">
@@ -513,15 +499,12 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                             <div className="flex-shrink-0 grid grid-cols-1 md:grid-cols-2 gap-4 items-end mb-4">
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground block mb-1">Source field</label>
-                                    <select value={selectedField?.name || ''} onChange={e => setSelectedField(sourceFields.find(f => f.name === e.target.value) || null)} className={inputClasses}>
-                                        <option value="" disabled>Select source field...</option>
-                                        {sourceFields.filter(f => f.type === FieldType.DIMENSION).map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
-                                    </select>
+                                    <SelectField value={selectedField?.name ?? ''} placeholder="Choose a field" options={sourceFields.filter(f => f.type === FieldType.DIMENSION).map(f => [f.name, f.simpleName])} onChange={name => setSelectedField(sourceFields.find(f => f.name === name) ?? null)} />
                                 </div>
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground block mb-1">New group</label>
                                     <div className="flex items-center gap-2">
-                                        <input type="text" placeholder="New group name..." value={newGroupName} onChange={e => setNewGroupName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddNewGroup()} className={`${inputClasses} w-full`} />
+                                        <Input type="text" placeholder="New group name..." value={newGroupName} onChange={e => setNewGroupName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddNewGroup()} className="w-full" />
                                         <Button onClick={handleAddNewGroup} size="icon" className="h-10 w-10 flex-shrink-0"><Plus/></Button>
                                     </div>
                                 </div>
@@ -548,15 +531,15 @@ const GroupingStep: FC<{ onBack: () => void; onSave: (fieldName: string, payload
                              <div className="space-y-3">
                                 {rules.map(rule => (
                                     <div key={rule.id} className="grid grid-cols-1 md:grid-cols-[1fr,1fr,1fr,auto] gap-3 items-center p-3 bg-secondary rounded-lg border">
-                                        <select value={rule.sourceField} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, sourceField: e.target.value} : r))} className={inputClasses}>{sourceFields.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}</select>
-                                        <select value={rule.condition} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, condition: e.target.value as any} : r))} className={inputClasses}>{conditionOptions.map(c => <option key={c} value={c}>{c}</option>)}</select>
-                                        <input type="text" placeholder={[FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF].includes(rule.condition) ? 'Values, with commas between' : 'Value'} value={rule.value} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, value: e.target.value} : r))} className={inputClasses} />
-                                        <div className="flex items-center gap-3"><span className="font-semibold text-sm text-muted-foreground">THEN</span><input type="text" placeholder="Output" value={rule.output} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, output: e.target.value} : r))} className={inputClasses} /><Button variant="ghost" size="icon" onClick={() => setRules(rules.filter(r => r.id !== rule.id))}><Trash size={16} /></Button></div>
+                                        <SelectField aria-label="Field" value={rule.sourceField} options={sourceFields.map(f => [f.name, f.simpleName])} onChange={sourceField => setRules(rules.map(r => r.id === rule.id ? {...r, sourceField} : r))} />
+                                        <SelectField aria-label="Condition" value={rule.condition} options={conditionOptions.map(c => [c, c])} onChange={condition => setRules(rules.map(r => r.id === rule.id ? {...r, condition} : r))} />
+                                        <Input type="text" placeholder={[FilterCondition.IS_ONE_OF, FilterCondition.IS_NOT_ONE_OF].includes(rule.condition) ? 'Values, with commas between' : 'Value'} value={rule.value} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, value: e.target.value} : r))} />
+                                        <div className="flex items-center gap-3"><span className="font-semibold text-sm text-muted-foreground">THEN</span><Input type="text" placeholder="Output" value={rule.output} onChange={e => setRules(rules.map(r => r.id === rule.id ? {...r, output: e.target.value} : r))} /><Button variant="ghost" size="icon" onClick={() => setRules(rules.filter(r => r.id !== rule.id))}><Trash size={16} /></Button></div>
                                     </div>
                                 ))}
                             </div>
                             <Button variant="outline" onClick={() => setRules([...rules, {id: newId(), sourceField: sourceFields[0]?.name || '', condition: FilterCondition.EQUALS, value: '', output: ''}])}><Plus size={16}/> Add rule</Button>
-                            <div className="pt-4 border-t border-border"><label className="text-sm font-medium">Default value</label><input type="text" placeholder="Value if no rules match (optional)" value={defaultValue} onChange={e => setDefaultValue(e.target.value)} className={`${inputClasses} mt-1`} /></div>
+                            <div className="pt-4 border-t border-border"><label className="text-sm font-medium">Default value</label><Input type="text" placeholder="Value if no rules match (optional)" value={defaultValue} onChange={e => setDefaultValue(e.target.value)} className="mt-1" /></div>
                         </div>
                     )}
                 </MotionDiv>

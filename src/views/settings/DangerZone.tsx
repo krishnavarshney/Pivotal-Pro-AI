@@ -1,10 +1,10 @@
 import { FC, useState } from 'react';
 import { Section } from '../../components/common/Section';
 import { Button } from '../../components/ui/Button';
-import { inputClasses } from '../../components/ui/utils';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { notificationService } from '../../services/notificationService';
+import { Input } from '../../components/ui/Input';
 
 export const DangerZone: FC = () => {
     const { user, deleteAccount } = useAuth();
@@ -38,7 +38,7 @@ export const DangerZone: FC = () => {
             <Section title="Delete my account" description="Removes the account and everything stored with it, right away. It cannot be undone.">
                 <label htmlFor="confirm-email" className="text-sm">Type <strong>{user?.email}</strong> to confirm.</label>
                 <div className="flex flex-col sm:flex-row gap-2 mt-2">
-                    <input id="confirm-email" value={email} onChange={e => setEmail(e.target.value)} className={inputClasses} autoComplete="off" />
+                    <Input id="confirm-email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="off" />
                     <Button variant="destructive" onClick={handleDelete} disabled={isDeleting || email.trim().toLowerCase() !== user?.email.toLowerCase()}>
                         {isDeleting ? 'Deleting...' : 'Delete my account'}
                     </Button>

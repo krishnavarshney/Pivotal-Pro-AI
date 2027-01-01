@@ -43,6 +43,10 @@ export const useEscape = (isOpen: boolean, onClose: () => void) => {
     }, [isOpen]);
 };
 
+/** Counts something that Radix opens and closes as a layer, so that page shortcuts stay quiet and messages know what lies over them.
+ *  Radix closes it on Escape itself and marks the key as handled. */
+export const useRadixLayer = (isOpen: boolean) => useEscape(isOpen, () => {});
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Keeps the Tab key inside something that lies over the page. */
@@ -54,6 +58,22 @@ export const holdTab = (element: HTMLElement, event: Pick<KeyboardEvent, 'key' |
     if (document.activeElement !== edge && !(event.shiftKey && document.activeElement === element)) return;
     event.preventDefault();
     (event.shiftKey ? items[items.length - 1] : items[0]).focus();
+};
+
+/** The focused element, or the button that opened the menu it is in: the menu is gone when the focus comes back. */
+export const focusToKeep = () => {
+    const at = document.activeElement as HTMLElement | null;
+    const menu = at?.closest<HTMLElement>('[data-opener], [role=menu][aria-labelledby]');
+    return (menu && document.getElementById(menu.dataset.opener ?? menu.getAttribute('aria-labelledby')!)) ?? at;
+};
+
+/** Gives the focus back to where it was before a dialog opened. */
+export const returnFocus = (before: HTMLElement | null, element: HTMLElement | null) => {
+    // Something else may have taken the focus already, such as the next dialog
+    if (document.activeElement && document.activeElement !== document.body && !element?.contains(document.activeElement)) return;
+    // A button that was drawn anew is another element with the same id. One that is gone leaves the page itself.
+    const back = before?.isConnected && before !== document.body ? before : before?.id ? document.getElementById(before.id) : null;
+    (back ?? document.querySelector('main'))?.focus({ preventScroll: true });
 };
 
 /** Moves focus into a dialog, keeps Tab inside it, and gives focus back afterwards. */
@@ -68,11 +88,7 @@ export const useFocusTrap = (ref: RefObject<HTMLElement | null>) => {
         element.addEventListener('keydown', handleTab);
         return () => {
             element.removeEventListener('keydown', handleTab);
-            // Something else may have taken the focus already, such as the next dialog
-            if (document.activeElement && document.activeElement !== document.body && !element.contains(document.activeElement)) return;
-            // A button that was drawn anew is another element with the same id. One that is gone leaves the page itself.
-            const back = before?.isConnected && before !== document.body ? before : before?.id ? document.getElementById(before.id) : null;
-            (back ?? document.querySelector('main'))?.focus({ preventScroll: true });
+            returnFocus(before, element);
         };
     }, [ref]);
 };
