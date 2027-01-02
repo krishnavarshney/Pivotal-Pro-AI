@@ -1,5 +1,4 @@
 import { FC, useMemo, useState } from 'react';
-import { Rows3 } from 'lucide-react';
 import { applyTransformsToData } from '../../utils/dataProcessing/transformations';
 import { formatPeriod } from '../../utils/dataProcessing/periods';
 import { isBlank } from '../../utils/importData';
@@ -9,7 +8,8 @@ import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
 import { ToggleSwitch } from '../ui/ToggleSwitch';
-import { inputClasses } from '../ui/utils';
+import { Input } from '../ui/Input';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '../ui/Table';
 
 export type UnpivotRequest = Pick<FilterRowsRequest, 'availableFields' | 'rows'> & { onConfirm: (payload: UnpivotPayload) => void };
 
@@ -67,34 +67,34 @@ export const UnpivotModal: FC<UnpivotRequest & { onClose: () => void }> = ({ ava
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%]" className="max-h-[90vh]">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Rows3 size={20} /> Columns into rows</DialogTitle>
+                    <DialogTitle>Columns into rows</DialogTitle>
                     <DialogDescription>For tables with one column per month or year. Charts can then show them over time.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 overflow-y-auto p-4 md:p-6">
                     <div role="group" aria-label="Columns to turn" className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-2">
                         {names.map(name => (
-                            <label key={name} className="flex cursor-pointer items-center gap-2 rounded p-1.5 text-sm hover:bg-accent">
+                            <label key={name} className="flex cursor-pointer items-center gap-2 rounded p-1.5 text-sm no-hover:min-h-10 hover:bg-accent">
                                 <Checkbox checked={columns.includes(name)} onCheckedChange={() => setColumns(names.filter(other => columns.includes(other) !== (other === name)))} />
                                 <span className="truncate">{name}</span>
                             </label>
                         ))}
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="space-y-1 text-sm font-medium"><span>Column for the names</span><input value={nameField} onChange={e => setNameField(e.target.value)} className={inputClasses} /></label>
-                        <label className="space-y-1 text-sm font-medium"><span>Column for the values</span><input value={valueField} onChange={e => setValueField(e.target.value)} className={inputClasses} /></label>
-                        {needsYear && <label className="space-y-1 text-sm font-medium"><span>These months are in the year</span><input inputMode="numeric" value={typedYear} onChange={e => setTypedYear(e.target.value)} className={inputClasses} /></label>}
+                        <label className="space-y-1 text-sm font-medium"><span>Column for the names</span><Input value={nameField} onChange={e => setNameField(e.target.value)} /></label>
+                        <label className="space-y-1 text-sm font-medium"><span>Column for the values</span><Input value={valueField} onChange={e => setValueField(e.target.value)} /></label>
+                        {needsYear && <label className="space-y-1 text-sm font-medium"><span>These months are in the year</span><Input inputMode="numeric" value={typedYear} onChange={e => setTypedYear(e.target.value)} /></label>}
                     </div>
                     {example.length > 0 && !problem && (
-                        <table className="w-full text-left text-sm">
-                            <caption className="mb-1 text-left font-medium">The first row becomes</caption>
-                            <thead><tr>{[left[0], nameField, valueField].filter(Boolean).map(name => <th key={name} scope="col" className="border-b border-border py-1 pr-4 font-normal text-muted-foreground">{name}</th>)}</tr></thead>
-                            <tbody>{example.map(row => (
-                                <tr key={row.name}>
-                                    {left[0] && <td className="max-w-40 truncate py-1 pr-4">{String(row[left[0]] ?? '–')}</td>}
-                                    <td className="py-1 pr-4">{arePeriods ? formatPeriod(row.name) : row.name}</td><td className="py-1 tabular-nums">{String(row.value ?? '–')}</td>
-                                </tr>
-                            ))}</tbody>
-                        </table>
+                        <Table className="w-full text-left text-sm">
+                            <TableCaption className="mb-1 mt-0 caption-top text-left font-medium">The first row becomes</TableCaption>
+                            <TableHeader><TableRow>{[left[0], nameField, valueField].filter(Boolean).map(name => <TableHead key={name} scope="col" className="h-auto py-1 pl-0 pr-4 font-normal text-muted-foreground">{name}</TableHead>)}</TableRow></TableHeader>
+                            <TableBody>{example.map(row => (
+                                <TableRow key={row.name}>
+                                    {left[0] && <TableCell className="max-w-40 truncate py-1 pl-0 pr-4">{String(row[left[0]] ?? '–')}</TableCell>}
+                                    <TableCell className="py-1 pl-0 pr-4">{arePeriods ? formatPeriod(row.name) : row.name}</TableCell><TableCell className="px-0 py-1 tabular-nums">{String(row.value ?? '–')}</TableCell>
+                                </TableRow>
+                            ))}</TableBody>
+                        </Table>
                     )}
                     <ToggleSwitch label="Keep empty cells as rows" enabled={keepEmpty} onChange={setKeepEmpty} />
                     {columns.length > 1 && repeated.length > 0 && <p className="text-sm">{repeated.map(field => field.simpleName).slice(0, 3).join(', ')}{repeated.length > 3 ? ' and more' : ''} will be repeated in every new row, so adding {repeated.length === 1 ? 'it' : 'them'} up counts {repeated.length === 1 ? 'it' : 'them'} {columns.length} times.</p>}

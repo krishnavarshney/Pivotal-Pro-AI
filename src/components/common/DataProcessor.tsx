@@ -1,7 +1,7 @@
-import { FC, Fragment, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useDeferredValue, useMemo } from 'react';
+import { FC, lazy, MouseEvent as ReactMouseEvent, Suspense, useEffect, useDeferredValue, useMemo } from 'react';
 import * as _ from 'lodash-es';
 import { v4 as newId } from 'uuid';
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronRight, Filter, FilterX, Home, MessageSquarePlus, Palette, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Filter, FilterX, Home, MessageSquarePlus, Palette, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { useStableCallback } from '../../hooks/useStableCallback';
@@ -19,6 +19,7 @@ import { WidgetTable } from './WidgetTable';
 import { KpiCard } from './KpiCard';
 import { getPalette } from '../../utils/chartColors';
 import { chartSurface, mix, textOn } from '../../utils/theme';
+import { Breadcrumb } from '../ui/Breadcrumb';
 
 // The library is large, so it loads with the first chart
 const Chart = lazy(() => import('../charts/EChartsComponent').then(m => ({ default: m.EChartsComponent })));
@@ -85,22 +86,16 @@ const DrilldownBreadcrumb: FC<{ widget: WidgetState; onDrillUp: (level: number) 
     if (drillPath.length === 0) return null;
 
     return (
-        <div className="flex items-center gap-1 text-sm text-muted-foreground py-2 px-4 flex-shrink-0">
-            <button onClick={() => onDrillUp(-1)} className="p-1.5 rounded-md hover:bg-accent text-primary" title="Back to all groups">
-                <Home size={14} />
-            </button>
-            {drillPath.map((level, i) => {
-                const name = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])].find(p => p.name === level.fieldName)?.simpleName || level.fieldName;
-                return (
-                    <Fragment key={i}>
-                        <ChevronRight size={12} />
-                        <button onClick={() => onDrillUp(i)} className="px-2 py-1 rounded-md hover:bg-accent text-primary" title={`Back to ${name}`}>
-                            {name}: <span className="font-semibold text-foreground">{formatPeriod(level.value)}</span>
-                        </button>
-                    </Fragment>
-                );
-            })}
-        </div>
+        <Breadcrumb
+            label="Opened groups" className="flex-shrink-0 px-4 py-2"
+            steps={[
+                { name: <><Home size={14} aria-hidden /><span className="sr-only">All groups</span></>, title: 'Back to all groups', onClick: () => onDrillUp(-1) },
+                ...drillPath.map((level, i) => {
+                    const name = [...(widget.shelves.rows || []), ...(widget.shelves.columns || [])].find(p => p.name === level.fieldName)?.simpleName || level.fieldName;
+                    return { name: `${name}: ${formatPeriod(level.value)}`, title: `Back to ${name}`, onClick: () => onDrillUp(i) };
+                }),
+            ]}
+        />
     );
 }
 
@@ -219,7 +214,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             ...(isVisitor ? [] : [
             ...(isOnPage && (canHaveNotes(widget) || colourKey) ? [{ label: '---', onClick: () => {} }] : []),
             ...(isOnPage && canHaveNotes(widget) ? [{ label: `Add a note to "${shown}"`, icon: <MessageSquarePlus size={16} />, onClick: () => markUp(colourKey) }] : []),
-            ...(isOnPage && colourKey ? [{ label: 'Change the colour', icon: <Palette size={16} />, onClick: () => markUp(colourKey) }] : []),
+            ...(isOnPage && colourKey ? [{ label: 'Change the color', icon: <Palette size={16} />, onClick: () => markUp(colourKey) }] : []),
             ...(canSort ? [
                 { label: 'Largest first', icon: <ArrowDownWideNarrow size={16} />, onClick: () => sortBy(data.datasets[0].label, 'desc') },
                 { label: 'Smallest first', icon: <ArrowUpNarrowWide size={16} />, onClick: () => sortBy(data.datasets[0].label, 'asc') },
@@ -228,7 +223,7 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
             { label: `Keep only "${shown}"`, icon: <Filter size={16} />, onClick: () => addFilter(FilterCondition.IS_ONE_OF) },
             { label: `Exclude "${shown}"`, icon: <FilterX size={16} />, onClick: () => addFilter(FilterCondition.IS_NOT_ONE_OF) }]),
         ];
-        openContextMenu(event.clientX, event.clientY, items);
+        openContextMenu(event, items, `Options for ${shown}`);
     });
 
     const handleHeaderContextMenu = useStableCallback((e: ReactMouseEvent) => {
@@ -238,17 +233,17 @@ const CalculatedWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
         const totals = { ...widget.subtotalSettings };
         const toggle = (label: string, key: keyof typeof totals, disabled = false): ContextMenuItem => ({
             label, disabled,
-            icon: totals[key] ? <Check size={16} /> : <div className="w-4" />,
+            isChecked: Boolean(totals[key]),
             onClick: () => saveWidget({ ...widget, subtotalSettings: { ...totals, [key]: !totals[key] } }),
         });
-        openContextMenu(e.clientX, e.clientY, [
+        openContextMenu(e, [
             { label: 'Expand all', icon: <ZoomIn size={16} />, onClick: expandAllRows, disabled: expandable.length === 0 },
             { label: 'Collapse all', icon: <ZoomOut size={16} />, onClick: () => collapseAllRows(expandable), disabled: expandable.length === 0 },
             { label: '---', onClick: () => {} },
             toggle('Row subtotals', 'rows'),
             toggle('Column totals', 'columns', (widget.shelves.columns || []).length === 0),
             toggle('Grand totals', 'grandTotal'),
-        ]);
+        ], 'Options for the table');
     });
 
     const handleSort = useStableCallback((sort: NonNullable<WidgetState['sort']>[number]) => saveWidget({ ...widget, sort: [sort] }));

@@ -13,9 +13,7 @@ import { Relationship, DataSource, Field, DND_ITEM_TYPE, RelationshipFieldDragIt
 import { EmptyState } from '../components/arc/EmptyState';
 import { Button } from '../components/ui/Button';
 import { cn } from '../components/ui/utils';
-import { DataHeader } from '../components/common/DataHeader';
 import { useSidebar } from '../components/ui/sidebar.tsx';
-import { HelpIcon } from '../components/ui/HelpIcon';
 
 const JOIN_COLORS = ['#1d4ed8', '#c2410c', '#0e7490', '#be123c', '#15803d', '#a16207', '#475569'];
 
@@ -148,6 +146,11 @@ const DataSourceNode: FC<{ source: DataSource; onRemove: (id: string) => void; o
     );
 };
 
+/** As tall as its fields, up to ten of them */
+const nodeHeight = (source?: DataSource) => 46 + Math.min(10, source ? source.fields.dimensions.length + source.fields.measures.length : 10) * 41;
+/** Side by side, and two of them fit next to the open join on a laptop */
+const nodeAt = (index: number, source?: DataSource) => ({ x: 24 + index * 264, y: 50, width: 220, height: nodeHeight(source) });
+
 const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: RelationshipFieldDragItem, target: { sourceId: string; fieldName: string; }) => void; fieldRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>; color?: string; }> = ({ source, field, onDrop, fieldRefs, color }) => {
     const [, drag] = useDrag(() => ({ type: DND_ITEM_TYPE.RELATIONSHIP_FIELD, item: { sourceId: source.id, sourceName: source.name, fieldName: field.simpleName } as RelationshipFieldDragItem }), [source.id, source.name, field.simpleName]);
     const [{ isOver }, drop] = useDrop(() => ({ accept: DND_ITEM_TYPE.RELATIONSHIP_FIELD, drop: (item: RelationshipFieldDragItem) => onDrop(item, { sourceId: source.id, fieldName: field.simpleName }), collect: monitor => ({ isOver: !!monitor.isOver() }) }), [source.id, field.simpleName, onDrop]);
@@ -164,7 +167,7 @@ const FieldRow: FC<{ source: DataSource; field: Field; onDrop: (source: Relation
                 <span className="truncate">{field.simpleName}</span>
             </div>
             <div className="w-5 h-5 flex items-center justify-center">
-                <div className={`w-2.5 h-2.5 rounded-full ring-4 ring-transparent transition-all ${color ? 'bg-white/50 hover:bg-white' : 'bg-muted-foreground hover:bg-primary hover:ring-primary/20'}`} />
+                <div className={`w-2.5 h-2.5 rounded-full ring-4 ring-transparent transition-all ${color ? 'bg-white/50 hover:bg-white' : 'bg-muted-foreground hover:bg-primary-mark hover:ring-primary/20'}`} />
             </div>
         </div>
     );
@@ -185,7 +188,7 @@ export const DataModelerView: FC = () => {
         if(Object.keys(dataModelerLayout).length === 0 && sources.size > 0) {
             const initialLayout: typeof dataModelerLayout = {};
             Array.from(sources.keys()).slice(0,2).forEach((id, i) => {
-                initialLayout[id] = { x: 50 + i * 280, y: 50, width: 220, height: 400 };
+                initialLayout[id] = nodeAt(i, sources.get(id));
             });
             setDataModelerLayout(initialLayout);
         }
@@ -193,7 +196,7 @@ export const DataModelerView: FC = () => {
 
     const handleAddSourceToCanvas = (id: string) => {
         if (!dataModelerLayout[id]) {
-            setDataModelerLayout(p => ({ ...p, [id]: { x: 50 + Object.keys(p).length * 280, y: 50, width: 220, height: 400 } }));
+            setDataModelerLayout(p => ({ ...p, [id]: nodeAt(Object.keys(p).length, sources.get(id)) }));
         }
     };
 
@@ -273,13 +276,10 @@ export const DataModelerView: FC = () => {
     
     return (
         <div className="h-full flex flex-col bg-secondary/30">
-            <DataHeader>
-                 {!isMobile && <HelpIcon helpText="Join two sources in the panel, or drag a field of one onto the matching field of the other. Click a line to change or remove a join." />}
-            </DataHeader>
             {/* The canvas needs a mouse, so a phone gets the form as the whole screen */}
             {isMobile ? <JoinPanel {...joinPanel} className="flex-1" /> : <div className="flex-grow flex min-h-0">
                 <ModelerSidebar allSources={Array.from(sources.values())} canvasSourceIds={canvasSourceIds} onAddSource={handleAddSourceToCanvas} />
-                <div ref={canvasRef} className="flex-grow relative overflow-auto bg-grid">
+                <div ref={canvasRef} data-help="canvas" className="flex-grow relative overflow-auto bg-grid">
                     {canvasSources.length === 0 ? (
                         <div className="w-full h-full flex items-center justify-center">
                             <div className="rounded-lg bg-card"><EmptyState icon={<Share2 size={28} />} title="No sources on the canvas">Add two sources from the Sources list to see how they fit together.</EmptyState></div>

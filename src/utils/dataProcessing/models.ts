@@ -1,19 +1,30 @@
 import * as _ from 'lodash-es';
 import { v4 as newId } from 'uuid';
 import { Field, FieldType, ModelCoefficient, PredictiveModelResult, PredictiveModelType, WhatIfResult } from '../types';
+import { toGroupValue } from './aggregation';
 import { formatValue } from './formatting';
+import { toTime } from './periods';
 
 type Row = Record<string, any>;
 
-/** Enough for stable coefficients. More rows only make the page slower. */
-const MAX_ROWS = 50_000;
+/** Enough for stable coefficients. Predict answers on every change, and more rows would freeze the page. */
+const MAX_ROWS = 20_000;
 /** Points kept for the plots, because results are saved with the workspace. */
 const MAX_PLOT_POINTS = 300;
 const MAX_CATEGORIES = 8;
 const MIN_ROWS = 10;
-const INTERCEPT = '(Intercept)';
+export const INTERCEPT = '(Intercept)';
+/** Saved with every model, and read back by these names. */
+export const ERROR = 'Mean absolute error';
+export const ERROR_OF_AVERAGE = 'Mean absolute error of the average';
+export const ACCURACY = 'Accuracy';
+export const ACCURACY_OF_GUESS = 'Accuracy of always guessing the most common value';
 
-const sample = <T>(items: T[], max: number): T[] => (items.length <= max ? items : Array.from({ length: max }, (_v, i) => items[Math.floor((i * items.length) / max)]));
+/** From 0 to 1, and the same each time, so the same data gives the same answer. */
+const scatter = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+
+/** One from each stretch, at no fixed distance. Every tenth row of a table that repeats after ten holds only one of its groups. */
+const sample = <T>(items: T[], max: number): T[] => (items.length <= max ? items : Array.from({ length: max }, (_v, i) => items[Math.floor(((i + scatter(i)) * items.length) / max)]));
 
 const isNumber = (value: any): value is number => typeof value === 'number' && Number.isFinite(value);
 
@@ -155,27 +166,21 @@ const rSquared = (actual: number[], predicted: number[]) => {
     return total === 0 ? 0 : 1 - _.sum(actual.map((value, i) => (value - predicted[i]) ** 2)) / total;
 };
 
-const errorMetrics = (actual: number[], predicted: number[]) => {
-    const r2 = rSquared(actual, predicted);
+/** `average` is that of the rows the model was fitted on, so the comparison is fair. */
+const errorMetrics = (actual: number[], predicted: number[], average: number) => {
     const errors = actual.map((value, i) => value - predicted[i]);
-    return {
-        r2,
-        metrics: [
-            { name: 'R²', value: r2, interpretation: 'How much of the variation the model explains, on rows it was not trained on. 1 is perfect. 0 or less is no better than always guessing the average.' },
-            { name: 'Mean absolute error', value: _.mean(errors.map(Math.abs)), interpretation: 'How far off a prediction is on average, in the unit of the target.' },
-            { name: 'RMSE', value: Math.sqrt(_.mean(errors.map(e => e * e))), interpretation: 'Like the mean absolute error, but large misses count more.' },
-        ],
-    };
+    return [
+        { name: 'R²', value: rSquared(actual, predicted), interpretation: 'How much of the differences it explains. 1 is perfect. 0 or less is no better than always guessing the average.' },
+        { name: ERROR, value: _.mean(errors.map(Math.abs)), interpretation: 'How far off an estimate is on average.' },
+        { name: ERROR_OF_AVERAGE, value: _.mean(actual.map(value => Math.abs(value - average))), interpretation: 'How far off you would be if you guessed the average every time.' },
+        { name: 'RMSE', value: Math.sqrt(_.mean(errors.map(e => e * e))), interpretation: 'Like the mean absolute error, but large misses count more.' },
+    ];
 };
-
-const strongest = (model: Fit) => _.orderBy(model.importance, ['importance'], ['desc']).slice(0, 3).map(item => `**${item.feature}**`).join(', ');
 
 const toFormula = (coefficients: ModelCoefficient[]) =>
     coefficients.map(({ feature, coefficient }, i) =>
         i === 0 ? formatValue(coefficient, { decimalPlaces: 2 })
             : `${coefficient < 0 ? '-' : '+'} ${formatValue(Math.abs(coefficient), { decimalPlaces: 4 })} * [${feature}]`).join(' ');
-
-const quality = (r2: number) => (r2 >= 0.7 ? 'a good fit' : r2 >= 0.3 ? 'a rough guide, not a precise forecast' : 'too weak to rely on. Try other features');
 
 export const runPredictiveModel = (type: PredictiveModelType, target: Field, features: Field[], rows: Row[]): PredictiveModelResult => {
     if (type === PredictiveModelType.TIME_SERIES_FORECASTING) {
@@ -186,10 +191,10 @@ export const runPredictiveModel = (type: PredictiveModelType, target: Field, fea
     const isLogistic = type === PredictiveModelType.LOGISTIC_REGRESSION;
     const used = sample(rows.filter(row => row[target.name] !== null && row[target.name] !== undefined), MAX_ROWS);
     const columns = buildColumns(used, features);
-    if (columns.length === 0) throw new Error('These features have only one value, so they cannot explain anything.');
+    if (columns.length === 0) throw new Error('These fields have only one value, so they cannot explain anything.');
 
     const outcomes = isLogistic ? _.uniq(used.map(row => String(row[target.name]))).sort() : [];
-    if (isLogistic && outcomes.length !== 2) throw new Error('This model needs a target with exactly two values.');
+    if (isLogistic && outcomes.length !== 2) throw new Error('This needs a field with exactly two values.');
     const readTarget = (row: Row): number | null => (isLogistic ? outcomes.indexOf(String(row[target.name])) : isNumber(row[target.name]) ? row[target.name] : null);
 
     const x: number[][] = [];
@@ -203,29 +208,22 @@ export const runPredictiveModel = (type: PredictiveModelType, target: Field, fea
     }
     if (y.length < Math.max(MIN_ROWS, columns.length + 2)) throw new Error(`Only ${y.length} rows have a value for every field you chose. That is too few.`);
 
-    // Every fifth row is held back, so the score says how the model does on new data
+    // One of every five rows is held back, so the score says how the model does on new data
     const canHoldOut = y.length >= 30;
-    const pick = <T>(items: T[], isTest: boolean) => (canHoldOut ? items.filter((_v, i) => (i % 5 === 4) === isTest) : items);
+    const pick = <T>(items: T[], isTest: boolean) => (canHoldOut ? items.filter((_v, i) => (i % 5 === Math.floor(scatter(Math.floor(i / 5)) * 5)) === isTest) : items);
     const model = fit(pick(x, false), pick(y, false), columns.map(c => c.label), isLogistic);
     const actual = pick(y, true);
     const predicted = pick(x, true).map(model.predict);
 
     let performanceMetrics;
-    let verdict: string;
     if (isLogistic) {
-        const accuracy = _.mean(actual.map((value, i) => Number((predicted[i] >= 0.5 ? 1 : 0) === value)));
         const positives = _.mean(actual);
-        const baseline = Math.max(positives, 1 - positives);
         performanceMetrics = [
-            { name: 'Accuracy', value: accuracy, interpretation: 'Share of rows it got right, on rows it was not trained on.' },
-            { name: 'Accuracy of always guessing the most common value', value: baseline, interpretation: 'The model is only useful if it beats this.' },
+            { name: ACCURACY, value: _.mean(actual.map((value, i) => Number((predicted[i] >= 0.5 ? 1 : 0) === value))), interpretation: 'The share of rows it got right.' },
+            { name: ACCURACY_OF_GUESS, value: Math.max(positives, 1 - positives), interpretation: 'It is only useful if it beats this.' },
         ];
-        verdict = `It predicts whether **${target.simpleName}** is **${outcomes[1]}** (rather than ${outcomes[0]}) and is right ${formatValue(accuracy * 100, { decimalPlaces: 0, suffix: '%' })} of the time. ` +
-            (accuracy > baseline + 0.02 ? `Always guessing the most common value would be right ${formatValue(baseline * 100, { decimalPlaces: 0, suffix: '%' })} of the time.` : 'That is no better than always guessing the most common value, so do not rely on it.');
     } else {
-        const { r2, metrics } = errorMetrics(actual, predicted);
-        performanceMetrics = metrics;
-        verdict = `The model explains ${formatValue(Math.max(r2, 0) * 100, { decimalPlaces: 0, suffix: '%' })} of the variation in **${target.simpleName}**. That is ${quality(r2)}.`;
+        performanceMetrics = errorMetrics(actual, predicted, _.mean(pick(y, false)));
     }
 
     const points = sample(actual.map((value, i) => ({ actual: value, predicted: predicted[i] })), MAX_PLOT_POINTS);
@@ -236,7 +234,8 @@ export const runPredictiveModel = (type: PredictiveModelType, target: Field, fea
             targetVariable: target.simpleName,
             featureVariables: features.map(f => f.simpleName),
             modelType: type,
-            aiSummary: `${verdict}\n\nStrongest influences: ${strongest(model)}. This shows what moves together, not what causes what.\n\nBased on ${y.length.toLocaleString()} rows.`,
+            aiSummary: `Based on ${y.length.toLocaleString()}${rows.length > MAX_ROWS ? ` of ${rows.length.toLocaleString()}` : ''} rows. ${canHoldOut ? 'One in five was kept apart to test it.' : 'That is too few to keep some apart for a test, so new rows will be further off.'} This shows what moves together, not what causes what.`,
+            ...(isLogistic && { outcomes: outcomes as [string, string] }),
             formula: isLogistic ? `log-odds(${outcomes[1]}) = ${toFormula(model.coefficients)}` : toFormula(model.coefficients),
         },
         performanceMetrics,
@@ -249,21 +248,36 @@ export const runPredictiveModel = (type: PredictiveModelType, target: Field, fea
 
 /** Total per day or month, fitted with a straight trend and, given two years of data, a pattern per month. */
 const runForecast = (target: Field, dateField: Field, rows: Row[]): PredictiveModelResult => {
-    const points = rows.flatMap(row => {
-        const date = row[dateField.name] == null ? null : new Date(row[dateField.name]);
-        return date && !Number.isNaN(date.getTime()) && isNumber(row[target.name]) ? [{ date, value: row[target.name] as number }] : [];
-    });
-    if (points.length === 0) throw new Error('No row has both a date and a value.');
-    const times = points.map(p => p.date.getTime());
-    const isMonthly = (_.max(times)! - _.min(times)!) / 86_400_000 > 120;
-    // Local dates, because that is how the charts show them
-    const indexOf = (date: Date) => (isMonthly ? date.getFullYear() * 12 + date.getMonth() : Math.round(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime() / 86_400_000));
+    // Many rows share a date, and reading one is slow
+    const known = new Map<unknown, number>();
+    const dayOf = (value: unknown): number => {
+        let day = known.get(value);
+        if (day === undefined) {
+            // Dates are stored as text. Read as a moment, the first of a month falls in the month before for anyone west of London.
+            const date = toGroupValue(value);
+            const time = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date) ? toTime(date.slice(0, 10)) : date == null ? NaN : new Date(date).getTime();
+            known.set(value, (day = Math.floor(time / 86_400_000)));
+        }
+        return day;
+    };
+    const days = new Map<number, number>();
+    for (const row of rows) {
+        const value = row[target.name];
+        const day = dayOf(row[dateField.name]);
+        if (!Number.isNaN(day) && isNumber(value)) days.set(day, (days.get(day) || 0) + value);
+    }
+    if (days.size === 0) throw new Error('No row has both a date and a value.');
+    const isMonthly = _.max([...days.keys()])! - _.min([...days.keys()])! > 120;
+    const indexOf = (day: number) => {
+        const date = new Date(day * 86_400_000);
+        return isMonthly ? date.getUTCFullYear() * 12 + date.getUTCMonth() : day;
+    };
     const labelOf = (index: number) => {
         if (isMonthly) return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
         return new Date(index * 86_400_000).toISOString().slice(0, 10);
     };
     const totals = new Map<number, number>();
-    for (const { date, value } of points) totals.set(indexOf(date), (totals.get(indexOf(date)) || 0) + value);
+    for (const [day, value] of days) totals.set(indexOf(day), (totals.get(indexOf(day)) || 0) + value);
     const first = _.min([...totals.keys()])!;
     const last = _.max([...totals.keys()])!;
     // A period without rows had no sales, it is not unknown
@@ -278,7 +292,7 @@ const runForecast = (target: Field, dateField: Field, rows: Row[]): PredictiveMo
     const testSize = Math.max(1, Math.round(series.length / 5));
     const trial = train(series.slice(0, -testSize));
     const test = series.slice(-testSize);
-    const { metrics } = errorMetrics(test.map(p => p.value), test.map(p => trial.predict(encode(p.index))));
+    const metrics = errorMetrics(test.map(p => p.value), test.map(p => trial.predict(encode(p.index))), _.meanBy(series.slice(0, -testSize), p => p.value));
     const meanError = metrics[1].value;
 
     const model = train(series);

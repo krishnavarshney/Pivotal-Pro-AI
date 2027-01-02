@@ -1,7 +1,8 @@
 import { ComponentType, FC, lazy, Suspense, useEffect, useRef } from 'react';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
-import { DATA_VIEWS } from '../components/common/DataHeader';
+import { DATA_VIEWS, DataHeader } from '../components/common/DataHeader';
 import { AppSidebar } from '../components/dashboard/Sidebar';
+import { HelpOverlay } from '../components/help/HelpOverlay';
 import { CurrentView } from '../utils/types';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthProvider';
@@ -74,11 +75,13 @@ export const MainView: FC = () => {
             {user?.kind !== 'visitor' && <AppSidebar />}
             {/* A screen reader says where a click led */}
             <p role="status" className="sr-only">{name}</p>
-            <main ref={main} tabIndex={-1} aria-label={name} className="outline-none flex-1 min-w-0 relative overflow-hidden">
-                <div key={`${currentView}-${activePage?.id || 'no-page'}`} className="absolute inset-0">
+            <main ref={main} tabIndex={-1} aria-label={name} className="flex min-w-0 flex-1 flex-col overflow-hidden outline-none">
+                {DATA_VIEWS.includes(currentView) && <DataHeader />}
+                <div key={`${currentView}-${activePage?.id || 'no-page'}`} className="relative min-h-0 flex-1">
                     <ErrorBoundary><Suspense fallback={<Spinner />}><View /></Suspense></ErrorBoundary>
                 </div>
             </main>
+            {user?.kind !== 'visitor' && <HelpOverlay />}
         </div>
     );
 };

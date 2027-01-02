@@ -4,11 +4,12 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../contexts/AuthProvider';
+import { useFocusBack } from '../../hooks/useLayer';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { WidgetState, ChartType, DashboardComment } from '../../utils/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cn } from '../ui/utils';
-import { SegmentedControl } from '../arc/SegmentedControl';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { ChartIcon } from '../ui/chartIcons';
 import { Popover } from '../ui/Popover';
 import { DataProcessor } from '../common/DataProcessor';
@@ -36,6 +37,8 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
     const [isEditingTitle, setIsEditingTitle] = useState(false);
     const [tempTitle, setTempTitle] = useState(widget.title);
     const widgetRef = useRef<HTMLDivElement>(null);
+    const renameRef = useRef<HTMLButtonElement>(null);
+    useFocusBack(isEditingTitle, renameRef);
     
     const commentsForWidget = activePage?.comments?.filter((c: DashboardComment) => c.widgetId === widget.id) || [];
 
@@ -102,7 +105,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                             <h2 className="font-semibold text-foreground text-sm truncate">
                                 {widget.title}
                             </h2>
-                            {!isVisitor && <button type="button" aria-label={`Rename ${widget.title}`} className={cn('flex-shrink-0 rounded p-0.5 text-muted-foreground', isTouch ? 'sr-only' : 'opacity-0 focus-visible:opacity-100 group-hover/title:opacity-100')}><Pencil size={14} /></button>}
+                            {!isVisitor && <button ref={renameRef} type="button" aria-label={`Rename ${widget.title}`} className={cn('flex-shrink-0 rounded p-0.5 text-muted-foreground', isTouch ? 'sr-only' : 'opacity-0 focus-visible:opacity-100 group-hover/title:opacity-100')}><Pencil size={14} /></button>}
                         </div>
                     )}
                 </div>
@@ -119,7 +122,7 @@ export const Widget: FC<{ widget: WidgetState }> = React.memo(({ widget }) => {
                                     isOpen={isChartTypePopoverOpen}
                                     onClose={() => setChartTypePopoverOpen(false)}
                                     trigger={
-                                        <button onClick={(e) => { e.stopPropagation(); setChartTypePopoverOpen(true); }} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1" aria-label="Change chart type">
+                                        <button data-help="chart-type" onClick={(e) => { e.stopPropagation(); setChartTypePopoverOpen(true); }} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1" aria-label="Change chart type">
                                             <ChartIcon type={widget.chartType} />
                                             <ChevronDown size={12} />
                                         </button>

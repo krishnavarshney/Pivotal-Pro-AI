@@ -1,11 +1,10 @@
 import { notificationService } from '../../services/notificationService';
 
 import { useState, useEffect, FC } from 'react';
-import { Columns } from 'lucide-react';
 import { Field } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
-import { inputClasses } from '../ui/utils';
+import { Input } from '../ui/Input';
 
 export const SplitColumnModal: FC<{ isOpen: boolean; onClose: () => void; field: Field | null; onConfirm: (payload: any) => void; }> = ({ isOpen, onClose, field, onConfirm }) => {
     const [delimiter, setDelimiter] = useState('');
@@ -31,16 +30,16 @@ export const SplitColumnModal: FC<{ isOpen: boolean; onClose: () => void; field:
             <DialogOverlay />
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Columns size={20}/> Split column: {field.simpleName}</DialogTitle>
+                    <DialogTitle>Split column: {field.simpleName}</DialogTitle>
                     <DialogDescription>Split this column into multiple new columns based on a delimiter.</DialogDescription>
                 </DialogHeader>
                 <div className="p-6 space-y-4">
-                    <input type="text" placeholder="Delimiter (e.g., ',', '-', ' ')" value={delimiter} onChange={e => setDelimiter(e.target.value)} className={inputClasses} />
-                    <input type="number" min="2" placeholder="Number of new columns" value={numCols} onChange={e => setNumCols(parseInt(e.target.value) || 2)} className={inputClasses} />
+                    <Input type="text" placeholder="Delimiter (e.g., ',', '-', ' ')" value={delimiter} onChange={e => setDelimiter(e.target.value)} />
+                    <Input type="number" min="2" placeholder="Number of new columns" value={numCols} onChange={e => setNumCols(parseInt(e.target.value) || 2)} />
                     <div className="space-y-2">
                         <label className="text-sm font-medium">New column names</label>
                         {newColumnNames.map((name, i) => (
-                             <input key={i} type="text" value={name} onChange={e => setNewColumnNames(names => names.map((n, idx) => idx === i ? e.target.value : n))} className={inputClasses} />
+                             <Input key={i} type="text" value={name} onChange={e => setNewColumnNames(names => names.map((n, idx) => idx === i ? e.target.value : n))} />
                         ))}
                     </div>
                 </div>

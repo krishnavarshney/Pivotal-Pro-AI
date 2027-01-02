@@ -1,12 +1,13 @@
 import { FC, useEffect, useState } from 'react';
 import { api } from '../../services/http';
 import { cn } from '../ui/utils';
+import { Card } from '../ui/Card';
 
 interface Usage { limit: number; parts: Record<'data' | 'pages' | 'stories' | 'settings', number> }
 
 const PARTS = [
-    { id: 'data', label: 'Data', color: 'var(--primary)' },
-    { id: 'pages', label: 'Pages', color: 'color-mix(in oklab, var(--primary) 50%, var(--card))' },
+    { id: 'data', label: 'Data', color: 'var(--primary-text)' },
+    { id: 'pages', label: 'Pages', color: 'color-mix(in oklab, var(--primary-text) 50%, var(--card))' },
     { id: 'stories', label: 'Stories', color: 'color-mix(in oklab, var(--foreground) 60%, var(--card))' },
     { id: 'settings', label: 'Settings', color: 'color-mix(in oklab, var(--foreground) 30%, var(--card))' },
 ] as const;
@@ -33,7 +34,7 @@ export const StorageMeter: FC<{ version: unknown }> = ({ version }) => {
     const text = `${format(used)} of ${format(usage.limit)} used`;
     const isTight = share >= ALMOST;
     return (
-        <section aria-label="Storage" className="rounded-xl border border-border bg-card p-4">
+        <Card role="region" aria-label="Storage" className="p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <h3 className="font-medium">Storage</h3>
                 <p className={cn('text-sm tabular-nums', isTight ? 'font-medium text-destructive' : 'text-muted-foreground')}>{text}</p>
@@ -47,6 +48,6 @@ export const StorageMeter: FC<{ version: unknown }> = ({ version }) => {
                 ))}
             </ul>
             {isTight && <p className="mt-3 text-sm">{share >= 1 ? 'It is full, so nothing larger can be saved.' : 'It is almost full.'} Delete a source you no longer need, or leave out columns the next time you add a file.</p>}
-        </section>
+        </Card>
     );
 };

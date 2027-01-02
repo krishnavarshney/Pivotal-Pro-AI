@@ -8,7 +8,7 @@ import { CopyField } from '../common/CopyField';
 import { Section } from '../common/Section';
 import { Button } from '../ui/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/Table';
-import { inputClasses } from '../ui/utils';
+import { Input } from '../ui/Input';
 
 const PAGE_SIZE = 20;
 
@@ -39,7 +39,7 @@ export const AdminUsers: FC = () => {
     return (
         <Section
             title="Users"
-            action={<input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Search name or email" aria-label="Search users" className={`${inputClasses} max-w-xs`} />}
+            action={<Input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Search name or email" aria-label="Search users" className="max-w-xs" />}
         >
             {error && <p className="text-sm text-destructive">{error}</p>}
             {resetLink && <div className="mb-4" role="status"><CopyField key={resetLink.url} label={`Link for ${resetLink.name}, works once within 24 hours`} value={resetLink.url} /></div>}

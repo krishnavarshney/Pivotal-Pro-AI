@@ -45,7 +45,7 @@ const App: FC = () => {
         if (isVisitor) return;
         const handler = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement;
-            const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
+            const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable || target.role === 'combobox'; // On a closed list, letters jump to an option
 
             // A shortcut under an open dialog would act behind it, and Shift+N would replace unsaved work
             if (isInput || hasOpenLayer()) return;

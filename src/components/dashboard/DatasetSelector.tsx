@@ -1,58 +1,47 @@
-import { FC, useState } from 'react';
-import { Check, ChevronDown, Database, Layers } from 'lucide-react';
+import { FC } from 'react';
+import { ChevronDown, Database, Layers } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { Popover } from '../ui/Popover';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuText, DropdownMenuTrigger } from '../ui/DropdownMenu';
+import { cn } from '../ui/utils';
+
+interface Choice { id: string; name: string; detail: string; isJoined?: boolean }
+
+/** The button that says which data a screen shows, and changes it. Looks and works the same on every screen. */
+export const SourcePicker: FC<{ label: string; choices: Choice[]; value: string; onChange: (id: string) => void }> = ({ label, choices, value, onChange }) => {
+    const chosen = choices.find(({ id }) => id === value);
+    if (!chosen) return null;
+    const Icon = chosen.isJoined ? Layers : Database;
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                aria-label={`${label}: ${chosen.name}`}
+                className="flex h-10 w-full max-w-[280px] max-sm:max-w-64 items-center gap-2 rounded-lg border border-border bg-card px-3 transition-colors hover:border-input hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <Icon size={16} className={cn('flex-shrink-0', chosen.isJoined ? 'text-primary' : 'text-muted-foreground')} />
+                <span className="flex-1 truncate text-left text-sm font-medium text-foreground">{chosen.name}</span>
+                <ChevronDown size={14} className="flex-shrink-0 text-muted-foreground" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-80 w-[300px] overflow-y-auto">
+                <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+                    {choices.map(({ id, name, detail }) => <DropdownMenuRadioItem key={id} value={id}><DropdownMenuText title={name}>{detail}</DropdownMenuText></DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+};
 
 /** Chooses which data the field lists show. Joined sources appear as one entry. */
 export const DatasetSelector: FC = () => {
     const { datasets, activeDataset, setActiveDataset } = useDashboard();
-    const [open, setOpen] = useState(false);
     if (!activeDataset) return null;
-
-    const iconOf = (dataset: typeof activeDataset) => {
-        const Icon = dataset.sources.length > 1 ? Layers : Database;
-        return <Icon size={16} className={dataset.sources.length > 1 ? 'text-primary flex-shrink-0' : 'text-muted-foreground flex-shrink-0'} />;
-    };
-
     return (
-        <Popover
-            isOpen={open}
-            onClose={() => setOpen(false)}
-            trigger={
-                <button
-                    onClick={() => setOpen(!open)}
-                    aria-label={`Dataset: ${activeDataset.name}`}
-                    className="flex items-center gap-2 h-9 px-3 rounded-lg hover:bg-accent transition-colors max-w-[280px]"
-                >
-                    {iconOf(activeDataset)}
-                    <span className="text-sm font-medium text-foreground truncate flex-1 text-left">{activeDataset.name}</span>
-                    <ChevronDown size={14} className="text-muted-foreground flex-shrink-0" />
-                </button>
-            }
-            contentClassName="w-[300px] p-2"
-            align="start"
-        >
-            <div className="space-y-1">
-                {datasets.map(dataset => (
-                    <button
-                        key={dataset.id}
-                        onClick={() => {
-                            setActiveDataset(dataset.id);
-                            setOpen(false);
-                        }}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-secondary transition-colors text-left"
-                    >
-                        {iconOf(dataset)}
-                        <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium text-foreground truncate" title={dataset.name}>{dataset.name}</div>
-                            <div className="text-xs text-muted-foreground">
-                                {dataset.sources.length > 1 ? `${dataset.sources.length} joined sources` : `${(dataset.sources[0].data?.length || 0).toLocaleString()} rows`}
-                            </div>
-                        </div>
-                        {dataset.id === activeDataset.id && <Check size={16} className="text-primary flex-shrink-0" />}
-                    </button>
-                ))}
-            </div>
-        </Popover>
+        <SourcePicker
+            label="Dataset" value={activeDataset.id} onChange={setActiveDataset}
+            choices={datasets.map(({ id, name, sources }) => ({
+                id, name, isJoined: sources.length > 1,
+                detail: sources.length > 1 ? `${sources.length} joined sources` : `${(sources[0].data?.length || 0).toLocaleString()} rows`,
+            }))}
+        />
     );
 };

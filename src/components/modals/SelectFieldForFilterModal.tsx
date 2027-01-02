@@ -6,7 +6,6 @@ import { Field, Pill, AggregationType, FieldType } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { SearchField } from '../arc/SearchField';
 import { Button } from '../ui/Button';
-import { Filter } from 'lucide-react';
 import { MiniBars } from '../ui/MiniBars';
 import { calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 
@@ -57,7 +56,7 @@ export const SelectFieldForFilterModal: FC<{ isOpen: boolean; onClose: () => voi
             <DialogOverlay />
             <DialogContent containerClassName="max-w-md w-[95%]" className="max-h-[70vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Filter size={20} /> Select a field to filter</DialogTitle>
+                    <DialogTitle>Select a field to filter</DialogTitle>
                 </DialogHeader>
                 <div className="p-4 border-b border-border flex-shrink-0">
                     <SearchField placeholder="Search fields..." value={searchTerm} onChange={setSearchTerm} />

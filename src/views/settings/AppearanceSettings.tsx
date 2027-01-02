@@ -6,12 +6,13 @@ import { getPalette } from '../../utils/chartColors';
 import { THEME_DEFINITIONS } from '../../utils/constants';
 import { isCardUnused } from '../../utils/theme';
 import { CheckCircle, Sun, Moon, Palette, Pencil as PencilSimple } from 'lucide-react';
-import { cn, inputClasses } from '../../components/ui/utils';
+import { cn } from '../../components/ui/utils';
 import { ColorPicker } from '../../components/ui/ColorPicker';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../../components/ui/Sheet';
-import { Slider } from '../../components/arc/Slider';
-import { SegmentedControl } from '../../components/arc/SegmentedControl';
+import { Slider } from '../../components/ui/Slider';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { revealTheme } from '../../utils/viewTransition';
+import { SelectField } from '../../components/ui/SelectField';
 
 const ThemeOptionCard: React.FC<{ name: string; isSelected: boolean; onClick: () => void; children: React.ReactNode; }> = ({ name, isSelected, onClick, children }) => (
     <button
@@ -84,7 +85,7 @@ export const AppearanceSettings: React.FC = () => {
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Accent color</label><ColorPicker label="Accent color" color={themeConfig.custom?.accent} onChange={c => handleCustomThemeChange('accent', c)} /></div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Background color</label><ColorPicker label="Background color" color={themeConfig.custom?.background} onChange={c => handleCustomThemeChange('background', c)} /></div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Card background</label><ColorPicker label="Card background" color={themeConfig.custom?.card} onChange={c => handleCustomThemeChange('card', c)} />
-                                {isCardUnused(themeConfig.custom) && <p role="status" className="text-sm text-muted-foreground mt-2">Not used: the text colour cannot be read on this card.</p>}
+                                {isCardUnused(themeConfig.custom) && <p role="status" className="text-sm text-muted-foreground mt-2">Not used: the text color cannot be read on this card.</p>}
                             </div>
                             <div><label className="block text-sm font-medium text-muted-foreground mb-2">Foreground color</label><ColorPicker label="Foreground color" color={themeConfig.custom?.foreground} onChange={c => handleCustomThemeChange('foreground', c)} /></div>
                         </div>
@@ -95,11 +96,7 @@ export const AppearanceSettings: React.FC = () => {
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-muted-foreground mb-2">Font style</label>
-                                <select value={themeConfig.custom?.font || 'sans'} onChange={e => handleCustomThemeChange('font', e.target.value as any)} className={inputClasses}>
-                                    <option value="sans">Sans serif (Inter)</option>
-                                    <option value="serif">Serif (Playfair Display)</option>
-                                    <option value="mono">Monospace (Space Mono)</option>
-                                </select>
+                                <SelectField aria-label="Font style" value={themeConfig.custom?.font || 'sans'} onChange={font => handleCustomThemeChange('font', font)} options={[['sans', 'Sans serif (Inter)'], ['serif', 'Serif (Playfair Display)'], ['mono', 'Monospace (Space Mono)']]} />
                             </div>
                         </div>
                     </div>

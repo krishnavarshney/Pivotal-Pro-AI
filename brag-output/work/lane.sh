@@ -1,2 +1,2 @@
 # lane.sh signinN clip clip ...
-S=$1; shift; for c in "$@"; do STATE=$S.json timeout 170 node tour.cjs $c; done
+S=$1; shift; for c in "$@"; do STATE=$S.json timeout 600 node tour.cjs $c; done

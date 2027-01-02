@@ -12,7 +12,7 @@ export const useThemeOnPage = (themeConfig: ThemeConfig) => {
         body.classList.toggle('dark', chartSurface(themeConfig).mode === 'dark');
         const isCustom = themeConfig.name === 'custom';
         body.dataset.theme = isCustom ? 'pivotal-pro' : themeConfig.name;
-        const vars = isCustom ? customThemeVars(themeConfig.custom) : {};
+        const vars = isCustom ? customThemeVars(themeConfig.custom, themeConfig.mode) : {};
         Object.entries(vars).forEach(([name, value]) => body.style.setProperty(name, value));
         return () => Object.keys(vars).forEach(name => body.style.removeProperty(name));
     }, [themeConfig]);

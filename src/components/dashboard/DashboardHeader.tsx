@@ -38,10 +38,10 @@ const OwnHeader: FC = () => {
     const { isMobile } = useSidebar();
     
     return (
-        <div className="flex-shrink-0 flex items-center justify-between h-[65px] gap-3 px-4 sm:px-6 border-b border-border/50">
+        <div className="flex-shrink-0 flex items-center justify-between h-16 gap-3 border-b border-border px-4 sm:px-6">
             {/* Left: Page Name + Dataset Selector */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
-                {isMobile && <SidebarTrigger className="flex-shrink-0 -ml-2" />}
+                {isMobile && <SidebarTrigger className="flex-shrink-0" />}
                 <EditablePageName />
                 <div className="hidden lg:block flex-shrink-0">
                     <DatasetSelector />
@@ -51,6 +51,7 @@ const OwnHeader: FC = () => {
             {/* Center: Command Palette */}
             <div className="hidden md:flex flex-shrink-0">
                 <button 
+                    data-help="search"
                     onClick={openCommandPalette}
                     className="h-9 px-3 flex items-center gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -61,10 +62,10 @@ const OwnHeader: FC = () => {
             </div>
             
             {/* Right: Action Buttons */}
-            <div className="flex items-center justify-end gap-1 flex-shrink-0">
+            <div className="flex items-center justify-end gap-1 max-sm:gap-0 flex-shrink-0">
                  <div className="hidden lg:flex items-center gap-1 mr-3">
                     <Tooltip content="Undo">
-                        <Button variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-9 w-9">
+                        <Button data-help="undo" variant="ghost" size="icon" onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-9 w-9">
                             <Undo2 size={16}/>
                         </Button>
                     </Tooltip>

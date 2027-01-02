@@ -47,7 +47,7 @@ export const Shelf: FC<{
                     {icon}
                     {title}
                 </h3>
-                {helpText && <HelpIcon helpText={helpText} />}
+                {helpText && <HelpIcon about={title} helpText={helpText} />}
                 <span className="ml-auto">{action}</span>
             </div>
             <div

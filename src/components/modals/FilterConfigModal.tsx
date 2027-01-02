@@ -36,7 +36,7 @@ export const FilterConfigModal: FC<{ isOpen: boolean; onClose: () => void; pill:
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         {onBack && (
-                            <Button variant="ghost" size="icon" className="h-8 w-8 -ml-2 mr-2" onClick={onBack}>
+                            <Button variant="ghost" size="icon" aria-label="Back" className="h-8 w-8 -ml-2 mr-2" onClick={onBack}>
                                 <ArrowLeft size={16} />
                             </Button>
                         )}

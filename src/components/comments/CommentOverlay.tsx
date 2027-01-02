@@ -11,8 +11,7 @@ export const CommentOverlay: React.FC = () => {
         addComment, 
         activeComment,
         openComment,
-        setDashboardMode
-    } = useDashboard();
+        setDashboardMode, isHelpModeActive } = useDashboard();
 
     if (dashboardMode !== 'comment' || !activePage) return null;
 
@@ -54,16 +53,16 @@ export const CommentOverlay: React.FC = () => {
                 </motion.button>
             ))}
 
-            {/* Exit Button */}
-            <button
+            {/* The help layer has its own way out in the same place */}
+            {!isHelpModeActive && <button
                 onClick={(e) => {
                     e.stopPropagation();
                     setDashboardMode('view');
                 }}
-                className="absolute top-6 right-6 px-4 py-2 bg-foreground hover:bg-foreground/90 rounded-full text-background font-medium text-sm transition-colors z-50 shadow-lg flex items-center gap-2 pointer-events-auto"
+                className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 bg-foreground hover:bg-foreground/90 rounded-full text-background font-medium text-sm transition-colors z-50 shadow-lg flex items-center gap-2 pointer-events-auto"
             >
                 <X size={16} /> Exit comment mode
-            </button>
+            </button>}
         </div>
     );
 };

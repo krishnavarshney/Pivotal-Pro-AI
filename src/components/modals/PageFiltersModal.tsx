@@ -9,7 +9,7 @@ import { SearchField } from '../arc/SearchField';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/Dialog';
 import { firstCondition, FilterInput } from './FilterInput';
-import { Filter as Funnel, X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
+import { X, ChevronDown as CaretDown, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 const FilterCard: React.FC<{
@@ -25,14 +25,15 @@ const FilterCard: React.FC<{
 
     return (
         <div className="bg-card rounded-lg border border-border">
-            <header className="flex items-center p-3 cursor-pointer" onClick={() => setExpanded(!isExpanded)}>
+            <div className="flex items-center">
+                {/* A new one takes the focus, because the button that made it is gone */}
+                <button type="button" autoFocus={isExpanded} aria-expanded={isExpanded} onClick={() => setExpanded(!isExpanded)} className="flex min-h-11 min-w-0 flex-grow items-center rounded-lg p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <span className="flex-grow font-semibold text-sm text-foreground truncate pr-2">{getFieldLabel(pill)}</span>
                 <span className="text-xs text-muted-foreground truncate hidden sm:block">{summary}</span>
-                <div className="flex items-center pl-2">
-                    <button onClick={(e) => { e.stopPropagation(); onRemove(); }} className="p-1.5 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>
-                    <CaretDown size={16} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                </div>
-            </header>
+                <CaretDown aria-hidden size={16} className={`ml-2 flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                </button>
+                <button type="button" onClick={onRemove} aria-label={`Remove filter on ${pill.simpleName}`} className="mr-2 p-1.5 no-hover:mr-0 no-hover:p-3 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><X size={14}/></button>
+            </div>
             <AnimatePresence initial={false}>
                 {isExpanded && (
                     <MotionSection
@@ -105,7 +106,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%] max-w-4xl" className="h-[80vh] flex flex-col p-0">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Funnel size={20} /> Page filters</DialogTitle>
+                    <DialogTitle>Page filters</DialogTitle>
                 </DialogHeader>
 
                 <div className="flex-grow flex flex-col md:flex-row gap-6 p-6 min-h-0 overflow-y-auto">
@@ -115,7 +116,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                         <SearchField placeholder="Search fields..." value={searchTerm} onChange={setSearchTerm} className="mb-2 flex-shrink-0" />
                         <div className="space-y-1 flex-grow overflow-y-auto">
                             {availableFields.map(field => (
-                                <button key={field.name} onClick={() => handleAddField(field)} className="w-full flex items-center gap-2 p-2 rounded-md hover:bg-accent text-sm text-left">
+                                <button key={field.name} onClick={() => handleAddField(field)} className="w-full flex items-center gap-2 p-2 no-hover:min-h-10 rounded-md hover:bg-accent text-sm text-left">
                                     <FieldTypeIcon type={field.type} />
                                     <span className="font-medium">{field.simpleName}</span>
                                 </button>
@@ -138,7 +139,7 @@ export const PageFiltersModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                                 ))
                             ) : (
                                 <div className="flex items-center justify-center h-full text-muted-foreground text-sm p-4">
-                                    <p>Click a field on the left to add a filter.</p>
+                                    <p>Pick a field to filter by.</p>
                                 </div>
                             )}
                         </div>

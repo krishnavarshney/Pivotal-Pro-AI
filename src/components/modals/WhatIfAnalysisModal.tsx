@@ -1,12 +1,13 @@
 import { FC, useEffect, useMemo, useState } from 'react';
 import * as _ from 'lodash-es';
-import { Slider } from '../arc/Slider';
+import { Slider } from '../ui/Slider';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { simulateWhatIf } from '../../utils/dataProcessing/models';
 import { FieldType } from '../../utils/types';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { cn, inputClasses, labelClasses } from '../ui/utils';
+import { cn, labelClasses } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
 
 const signed = (value: number, options = {}) => `${value > 0 ? '+' : ''}${formatValue(value, { decimalPlaces: 1, ...options })}`;
 
@@ -57,9 +58,7 @@ export const WhatIfAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; wid
                         <div className="p-6 space-y-6">
                             <div>
                                 <label htmlFor="whatif-target" className={labelClasses}>Result to predict</label>
-                                <select id="whatif-target" value={targetField!.name} onChange={e => { setTarget(e.target.value); setMultipliers({}); }} className={cn(inputClasses, 'mt-1')}>
-                                    {measures.map(f => <option key={f.name} value={f.name}>{f.simpleName}</option>)}
-                                </select>
+                                <SelectField id="whatif-target" value={targetField!.name} options={measures.map(f => [f.name, f.simpleName])} onChange={name => { setTarget(name); setMultipliers({}); }} className="mt-1" />
                             </div>
                             {drivers.map(field => {
                                 const percent = Math.round(((multipliers[field.name] ?? 1) - 1) * 100);
@@ -91,7 +90,7 @@ export const WhatIfAnalysisModal: FC<{ isOpen: boolean; onClose: () => void; wid
                                     {_.orderBy(result.sensitivityAnalysis.filter(s => s.impact !== 0), [s => Math.abs(s.impact)], ['desc']).map(s => (
                                         <div key={s.variable} className="text-sm">
                                             <div className="flex justify-between"><span>{s.variable}</span><span className="tabular-nums">{signed(s.impact, { decimalPlaces: 2 })}</span></div>
-                                            <div className="h-1.5 mt-1 bg-secondary rounded-full"><div className={cn('h-full rounded-full', s.impact > 0 ? 'bg-primary' : 'bg-destructive')} style={{ width: `${(Math.abs(s.impact) / largest) * 100}%` }} /></div>
+                                            <div className="h-1.5 mt-1 bg-secondary rounded-full"><div className={cn('h-full rounded-full', s.impact > 0 ? 'bg-primary-mark' : 'bg-destructive')} style={{ width: `${(Math.abs(s.impact) / largest) * 100}%` }} /></div>
                                         </div>
                                     ))}
                                 </div>

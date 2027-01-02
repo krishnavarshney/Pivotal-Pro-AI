@@ -1,5 +1,5 @@
 import { FC, ReactNode } from 'react';
-import { Archive, Palette, Bot, BarChart, Settings, AlertTriangle, User } from 'lucide-react';
+import { Archive, Palette, Bot, BarChart, AlertTriangle, User } from 'lucide-react';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { cn } from '../components/ui/utils';
 import { useAuth } from '../contexts/AuthProvider';
@@ -47,10 +47,10 @@ export const SettingsView: FC = () => {
 
     return (
         <div className="h-full bg-secondary/30 flex flex-col">
-            <ViewHeader icon={<Settings size={24} />} title="Settings" />
+            <ViewHeader title="Settings" />
             <div className="flex-grow flex flex-col md:flex-row min-h-0">
-                <aside className="w-full md:w-64 flex-shrink-0 bg-background/50 border-b md:border-b-0 md:border-r border-border p-4">
-                    <nav className="flex flex-row md:flex-col gap-1">
+                <aside className="w-full md:w-64 flex-shrink-0 bg-background border-b md:border-b-0 md:border-r border-border p-2 md:p-4">
+                    <nav className="flex gap-1 overflow-x-auto md:flex-col">
                         {tabs.map(tab => (
                             <button
                                 key={tab.id}
@@ -58,14 +58,14 @@ export const SettingsView: FC = () => {
                                 aria-label={tab.label}
                                 onClick={() => setView('settings', { tab: tab.id })}
                                 className={cn(
-                                    'w-full flex items-center justify-center md:justify-start gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors',
+                                    'flex flex-shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-colors [&>svg]:h-[18px] [&>svg]:w-[18px]',
                                     activeTab === tab.id
-                                        ? 'bg-primary/10 text-primary'
+                                        ? 'bg-accent text-foreground [&>svg]:text-primary'
                                         : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                                 )}
                             >
                                 {tab.icon}
-                                <span className="hidden md:inline">{tab.label}</span>
+                                {tab.label}
                             </button>
                         ))}
                     </nav>

@@ -1,14 +1,17 @@
 import { useMemo, FC, ReactNode } from 'react';
 import { Field, FieldType } from '../../utils/types';
-import { FIELD_TYPE_NAMES } from '../../utils/constants';
+import { FIELD_TYPE_NAMES } from '../../utils/describeStep';
+import { cn } from './utils';
 import { FieldTypeIcon } from './FieldTypeIcon';
 import { formatValue } from '../../utils/dataProcessing/formatting';
 import { calculateNumericStats, calculateDimensionStats, createHistogramData } from '../../utils/dataProcessing/statistics';
 import { MiniBarList, MiniBars } from './MiniBars';
 import { useDashboard } from '../../contexts/DashboardProvider';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from './HoverCard';
+import { ErrorBoundary } from '../common/ErrorBoundary';
+import { HoverCard } from './HoverCard';
 
-const FieldInfo: FC<{ field: Field }> = ({ field }) => {
+/** What is in a field: how it is spread, the main figures, the empty cells. `isBare` leaves out the name, where it stands above already. */
+export const FieldInfo: FC<{ field: Field; isBare?: boolean }> = ({ field, isBare }) => {
     const { getRowsFor } = useDashboard();
     const rows = getRowsFor(field.name);
     const columnData = useMemo(() => rows.map(row => row[field.name]), [rows, field.name]);
@@ -34,58 +37,45 @@ const FieldInfo: FC<{ field: Field }> = ({ field }) => {
         return null;
     }
 
-    const completeness = stats.count / Math.max(1, stats.count + stats.missing);
-    
+    const all = stats.count + stats.missing;
+    const facts: [string, string][] = field.type === FieldType.MEASURE && 'mean' in stats
+        ? [['Lowest', formatValue((stats as any).min)], ['Average', formatValue((stats as any).mean)], ['Highest', formatValue((stats as any).max)]]
+        : [['Different values', formatValue((stats as any).unique)], ['Filled in', formatValue(stats.count)]];
+
     return (
-        <div className="text-popover-foreground space-y-3 w-80">
-            <div className="border-b border-border pb-3">
-                <div className="flex items-center gap-2">
-                    <FieldTypeIcon type={field.type} size={18} />
-                    <p className="font-bold text-base truncate" title={field.name}>{field.simpleName}</p>
+        <div className={cn('max-w-full text-popover-foreground', !isBare && 'w-72')}>
+            {!isBare && <div className="flex items-start gap-2.5">
+                <span className="mt-0.5"><FieldTypeIcon type={field.type} size={18} /></span>
+                <div className="min-w-0">
+                    <p className="truncate font-display text-base font-bold leading-tight" title={field.name}>{field.simpleName}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{FIELD_TYPE_NAMES[field.type]} in {field.name.split('.')[0]}</p>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1 ml-7">{FIELD_TYPE_NAMES[field.type]} &middot; {field.name.split('.')[0]}</p>
-            </div>
+            </div>}
 
-            <div className="space-y-4 text-sm">
-                <div>
-                    <div className="flex justify-between items-center mb-1">
-                        <span className="font-medium text-muted-foreground">Completeness</span>
-                        <span className="font-semibold">{formatValue(completeness * 100, { suffix: '%', decimalPlaces: 1 })}</span>
-                    </div>
-                    <div className="w-full bg-secondary rounded-full h-2">
-                        <div className="bg-primary h-2 rounded-full transition-all duration-500" style={{ width: `${completeness * 100}%` }}></div>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-medium">
-                    <div className="text-muted-foreground">Total values</div><div className="text-right font-semibold">{formatValue(stats.count)}</div>
-                    <div className="text-muted-foreground">Unique values</div><div className="text-right font-semibold">{formatValue((stats as any).unique)}</div>
-                    <div className="text-muted-foreground">Missing</div><div className="text-right font-semibold">{formatValue(stats.missing)}</div>
-                    {field.type === FieldType.MEASURE && stats && 'mean' in stats && (
-                        <>
-                            <div className="text-muted-foreground">Mean</div><div className="text-right font-semibold">{formatValue((stats as any).mean)}</div>
-                            <div className="text-muted-foreground">Min / max</div>
-                            <div className="text-right font-semibold">{formatValue((stats as any).min)} / {formatValue((stats as any).max)}</div>
-                        </>
-                    )}
-                </div>
-            </div>
-
-             {chartData && (chartData.length > 0) && (
-                <div className="pt-3 border-t border-border">
+            {chartData && chartData.length > 0 && (
+                <div className={cn(!isBare && 'mt-4')}>
                     {field.type === FieldType.MEASURE
-                        ? <MiniBars className="h-28" label="How the values are spread" ends={[formatValue((stats as any).min), formatValue((stats as any).max)]} bars={chartData} />
+                        ? <MiniBars className="h-24" label="How the values are spread" unit="rows" ends={[formatValue((stats as any).min), formatValue((stats as any).max)]} bars={chartData} />
                         : <MiniBarList label="Most frequent values" bars={chartData} />}
                 </div>
             )}
+
+            <dl className="mt-4 flex gap-6 border-t border-border pt-3">
+                {facts.map(([name, value]) => (
+                    <div key={name} className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">{name}</dt>
+                        <dd className="truncate text-sm font-semibold tabular-nums">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p className="mt-2 text-xs text-muted-foreground">
+                {stats.missing === 0 ? 'No empty cells' : `${stats.missing.toLocaleString()} of ${all.toLocaleString()} cells are empty (${formatValue((stats.missing / all) * 100, { suffix: '%', decimalPlaces: 1 })})`}
+            </p>
         </div>
     );
 };
 
-/** The statistics are worked out when the card opens, not for every field in the list. */
-export const FieldInfoPopover: FC<{ field: Field; children: ReactNode; isDragging?: boolean }> = ({ field, children, isDragging = false }) => (
-    <HoverCard>
-        <HoverCardTrigger disabled={isDragging} asChild>{children}</HoverCardTrigger>
-        <HoverCardContent className="w-auto p-4"><FieldInfo field={field} /></HoverCardContent>
-    </HoverCard>
-);
+/** The statistics are worked out when the card opens, not for every field in the list. It opens beside the row, so the list stays readable. */
+export const FieldInfoPopover: FC<{ field: Field; children: ReactNode; isDragging?: boolean }> = ({ field, children, isDragging = false }) => {
+    return <HoverCard isDisabled={isDragging} content={<ErrorBoundary><FieldInfo field={field} /></ErrorBoundary>}>{children}</HoverCard>;
+};

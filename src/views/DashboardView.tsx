@@ -12,7 +12,6 @@ import { Widget } from '../components/dashboard/Widget';
 import { FloatingActionButton } from '../components/dashboard/FloatingActionButton';
 import { BulkActionsBar } from '../components/dashboard/BulkActionsBar';
 import { Checkbox } from '../components/ui/Checkbox';
-import { HelpOverlay } from '../components/help/HelpOverlay';
 import { CommentOverlay } from '../components/comments/CommentOverlay';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -73,11 +72,11 @@ export const DashboardView: React.FC = () => {
 
     return (
         <div className="h-full w-full flex flex-col relative">
-            <HelpOverlay />
             <CommentOverlay />
 
             <div className="flex-grow flex flex-col min-w-0 min-h-0">
-                <div id="dashboard-header" className="flex-shrink-0">
+                {/* Above the layer that takes the clicks for comments, so that the mode can still be changed */}
+                <div id="dashboard-header" className={cn('flex-shrink-0', dashboardMode === 'comment' && 'relative z-[41]')}>
                     <DashboardHeader />
                     <GlobalFilterShelf />
                 </div>
@@ -111,7 +110,7 @@ export const DashboardView: React.FC = () => {
                                              <Checkbox
                                                  checked={isSelected}
                                                  onCheckedChange={() => toggleWidgetSelection(widget.id)}
-                                                 className="h-5 w-5 rounded-[5px] bg-background"
+                                                 className="tap h-5 w-5 rounded-[5px] bg-background"
                                                  aria-label={`Select widget ${widget.title}`}
                                              />
                                          </div>

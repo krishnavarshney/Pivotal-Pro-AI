@@ -1,12 +1,15 @@
 import { FC, useState, useRef, useEffect } from 'react';
 import { Edit2, Check, X } from 'lucide-react';
 import { useDashboard } from '../../contexts/DashboardProvider';
+import { useFocusBack } from '../../hooks/useLayer';
 
 export const EditablePageName: FC = () => {
     const { activePage, updatePage } = useDashboard();
     const [isEditing, setIsEditing] = useState(false);
     const [value, setValue] = useState(activePage?.name || 'Page');
     const inputRef = useRef<HTMLInputElement>(null);
+    const editRef = useRef<HTMLButtonElement>(null);
+    useFocusBack(isEditing, editRef);
 
     useEffect(() => {
         setValue(activePage?.name || 'Page');
@@ -40,7 +43,7 @@ export const EditablePageName: FC = () => {
     };
 
     if (!activePage) {
-        return <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground">Page</h1>;
+        return <h1 className="text-xl font-bold lg:text-[1.375rem] font-display text-foreground">Page</h1>;
     }
 
     return (
@@ -50,11 +53,12 @@ export const EditablePageName: FC = () => {
                     <input
                         ref={inputRef}
                         type="text"
+                        aria-label="Page name"
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
                         onKeyDown={handleKeyDown}
                         onBlur={handleSave}
-                        className="text-xl lg:text-2xl font-bold font-display text-foreground bg-transparent border-b-2 border-primary focus:outline-none min-w-[200px] max-w-[400px]"
+                        className="text-xl font-bold lg:text-[1.375rem] font-display text-foreground bg-transparent border-b-2 border-primary focus:outline-none min-w-[200px] max-w-[400px]"
                     />
                     <button
                         onClick={handleSave}
@@ -73,10 +77,11 @@ export const EditablePageName: FC = () => {
                 </>
             ) : (
                 <>
-                    <h1 className="text-xl lg:text-2xl font-bold font-display text-foreground truncate max-w-[400px]">
+                    <h1 className="text-xl font-bold lg:text-[1.375rem] font-display text-foreground truncate max-w-[400px]">
                         {activePage.name}
                     </h1>
                     <button
+                        ref={editRef}
                         onClick={() => setIsEditing(true)}
                         className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 no-hover:opacity-100 max-sm:hidden hover:bg-secondary rounded transition-all"
                         aria-label="Edit page name"

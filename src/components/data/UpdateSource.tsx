@@ -9,8 +9,10 @@ import { useFileTarget } from '../../hooks/useFileDrop';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { SegmentedControl } from '../arc/SegmentedControl';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { DATA_FILES } from './FileDrop';
+import { RadioGroup, RadioGroupItem } from '../ui/RadioGroup';
+import { Alert } from '../ui/Alert';
 
 const MODES: [UpdateMode, string][] = [['replace', 'Replace all rows'], ['append', 'Add rows']];
 
@@ -92,11 +94,9 @@ const UpdateDialog: FC<{ source: DataSource; onClose: () => void }> = ({ source,
                     {plan?.unclearDate && (
                         <fieldset className="space-y-2 text-sm">
                             <legend className="font-medium">How should {plan.unclearDate.example} in {plan.unclearDate.field} be read?</legend>
-                            <div className="flex gap-4">
-                                {([[true, 'Day first'], [false, 'Month first']] as const).map(([value, label]) => (
-                                    <label key={label} className="flex items-center gap-2"><input type="radio" name="day-first" checked={dayFirst === value} onChange={() => setDayFirst(value)} className="accent-primary" /> {label}</label>
-                                ))}
-                            </div>
+                            <RadioGroup aria-label="Order of day and month" value={String(dayFirst)} onValueChange={value => setDayFirst(value === 'true')} className="flex gap-4">
+                                {[['true', 'Day first'], ['false', 'Month first']].map(([value, label]) => <label key={value} className="flex items-center gap-2"><RadioGroupItem value={value} /> {label}</label>)}
+                            </RadioGroup>
                         </fieldset>
                     )}
                     {plan && !plan.problem && plan.repeated > 0 && (
@@ -107,7 +107,7 @@ const UpdateDialog: FC<{ source: DataSource; onClose: () => void }> = ({ source,
                     )}
                     {warnings.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
                     {plan && !plan.problem && plan.added.length > 0 && <p className="text-sm text-muted-foreground">New {plan.added.length === 1 ? 'column' : 'columns'}: {plan.added.join(', ')}.</p>}
-                    {(plan?.problem || error) && <p role="alert" className="text-sm text-destructive">{plan?.problem ?? error}</p>}
+                    {(plan?.problem || error) && <Alert>{plan?.problem ?? error}</Alert>}
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose} disabled={busy === 'saving'}>Cancel</Button>
@@ -123,7 +123,7 @@ export const UpdateSourceButton: FC<{ source: DataSource }> = ({ source }) => {
     const [isOpen, setIsOpen] = useState(false);
     if (source.type === 'api') return null;
     return <>
-        <Button variant="outline" size="sm" aria-label={`Update ${source.name}`} onClick={() => setIsOpen(true)}>Update file</Button>
+        <Button data-help="update-file" variant="outline" size="sm" aria-label={`Update ${source.name}`} onClick={() => setIsOpen(true)}>Update file</Button>
         {isOpen && <UpdateDialog source={source} onClose={() => setIsOpen(false)} />}
     </>;
 };

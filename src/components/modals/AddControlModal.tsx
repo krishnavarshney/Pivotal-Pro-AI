@@ -1,23 +1,14 @@
-import { useState, FC, ReactNode } from 'react';
+import { useState, FC } from 'react';
 import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { ChartType, FieldType, WidgetState, Field, SectionSettings } from '../../utils/types';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle } from '../ui/Dialog';
 import { Button } from '../ui/Button';
-import { inputClasses } from '../ui/utils';
-import { SlidersHorizontal, List, ChevronDown as CaretDown, Hash, Type as TextT, PanelTop as Tabs, ArrowLeft, Layout as LayoutIcon } from 'lucide-react';
+import { FieldTypeIcon } from '../ui/FieldTypeIcon';
+import { Choice, choiceListClasses } from '../ui/Choice';
+import { List, ChevronDown as CaretDown, Hash, Type as TextT, PanelTop as Tabs, ArrowLeft, Layout as LayoutIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-
-const ControlCard: FC<{ icon: ReactNode; title: string; description: string; onClick: () => void; disabled?: boolean; }> = ({ icon, title, description, onClick, disabled = false }) => (
-    <button onClick={onClick} disabled={disabled} className="w-full p-4 flex items-center gap-4 bg-secondary rounded-xl text-left hover:bg-accent border border-border hover:border-primary/50 transition-all disabled:opacity-50 disabled:pointer-events-none">
-        <div className="w-12 h-12 bg-background rounded-lg flex items-center justify-center text-primary">{icon}</div>
-        <div>
-            <p className="font-semibold text-foreground">{title}</p>
-            <p className="text-xs text-muted-foreground">{description}</p>
-        </div>
-    </button>
-);
-
+import { Input } from '../ui/Input';
 
 export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { blendedFields, parameters, saveWidget, dashboardDefaults } = useDashboard();
@@ -83,23 +74,23 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
     const hasDatetimes = blendedFields.dimensions.some(f => f.type === FieldType.DATETIME);
 
     const renderTypeStep = () => (
-        <div className="space-y-4">
-            <ControlCard 
-                icon={<TextT size={24} />} 
+        <div className={choiceListClasses}>
+            <Choice 
+                icon={<TextT size={22} />} 
                 title="Filter by category or date" 
                 description="Create a filter from a text, category, or date field."
                 onClick={() => { setControlType('dimension'); setStep('field'); }}
-                disabled={!hasDimensions && !hasDatetimes}
+                isDisabled={!hasDimensions && !hasDatetimes}
             />
-            <ControlCard 
-                icon={<Hash size={24} />} 
+            <Choice 
+                icon={<Hash size={22} />} 
                 title="Filter by number" 
                 description="Pick a range on a slider that shows where the values are."
                 onClick={() => { setControlType('measure'); setStep('field'); }}
-                disabled={!hasMeasures}
+                isDisabled={!hasMeasures}
             />
-            <ControlCard
-                icon={<LayoutIcon size={24} />}
+            <Choice
+                icon={<LayoutIcon size={22} />}
                 title="Section header"
                 description="Add a title bar to group the widgets on your page."
                 onClick={handleCreateSectionHeader}
@@ -116,8 +107,8 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
 
         return (
             <div>
-                <input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className={`${inputClasses} mb-4`} />
-                <div className="space-y-2">
+                <Input type="text" placeholder="Search fields..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="mb-4" />
+                <div className="space-y-0.5">
                     {filteredFields.map(field => (
                         <button key={field.name} onClick={() => {
                             setSelectedField(field);
@@ -128,8 +119,8 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
                             } else {
                                 setStep('display');
                             }
-                        }} className="w-full p-2 flex items-center gap-2 hover:bg-accent rounded-lg text-left">
-                            {field.type === FieldType.MEASURE ? <Hash /> : <TextT />}
+                        }} className="w-full p-2 no-hover:min-h-10 flex items-center gap-3 hover:bg-accent rounded-lg text-left text-sm font-medium">
+                            <FieldTypeIcon type={field.type} size={16} />
                             {field.simpleName}
                         </button>
                     ))}
@@ -139,10 +130,10 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
     };
 
     const renderDisplayOptions = () => (
-        <div className="space-y-4">
-            <ControlCard icon={<List size={24} />} title="List" description="Checkbox list of all values." onClick={() => handleCreateControl('field', selectedField!.name, 'list')} />
-            <ControlCard icon={<CaretDown size={24} />} title="Dropdown" description="Compact dropdown menu for selection." onClick={() => handleCreateControl('field', selectedField!.name, 'dropdown')} />
-            <ControlCard icon={<Tabs size={24} />} title="Tabs" description="Interactive tab buttons for filtering." onClick={() => handleCreateControl('field', selectedField!.name, 'tabs')} />
+        <div className={choiceListClasses}>
+            <Choice icon={<List size={22} />} title="List" description="Checkbox list of all values." onClick={() => handleCreateControl('field', selectedField!.name, 'list')} />
+            <Choice icon={<CaretDown size={22} />} title="Dropdown" description="Compact dropdown menu for selection." onClick={() => handleCreateControl('field', selectedField!.name, 'dropdown')} />
+            <Choice icon={<Tabs size={22} />} title="Tabs" description="Interactive tab buttons for filtering." onClick={() => handleCreateControl('field', selectedField!.name, 'tabs')} />
         </div>
     );
 
@@ -156,8 +147,8 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
     };
     
     const getTitle = () => {
-        if (step === 'field') return `Select a ${controlType}`;
-        if (step === 'display') return `Choose display for "${selectedField?.simpleName}"`;
+        if (step === 'field') return 'Pick a field';
+        if (step === 'display') return `How to show ${selectedField?.simpleName}`;
         return 'Add a control';
     }
 
@@ -170,14 +161,14 @@ export const AddControlModal: FC<{ isOpen: boolean; onClose: () => void; }> = ({
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                          {step !== 'type' && (
-                             <Button variant="ghost" size="icon" className="h-8 w-8 mr-2" onClick={() => setStep(step === 'display' ? 'field' : 'type')}>
+                             <Button variant="ghost" size="icon" className="h-8 w-8 -ml-2" aria-label="Back" onClick={() => setStep(step === 'display' ? 'field' : 'type')}>
                                 <ArrowLeft size={16} />
                             </Button>
                          )}
-                        <SlidersHorizontal size={20} /> {getTitle()}
+                        {getTitle()}
                     </DialogTitle>
                 </DialogHeader>
-                <div className="p-6 max-h-[60vh] overflow-y-auto min-h-[200px]">
+                <div className="p-4 md:p-6 max-h-[60vh] overflow-y-auto min-h-[200px]">
                     <AnimatePresence mode="wait">
                         <MotionDiv
                             key={step}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, countDays, dayExtent, monthsBetween, rangePresets, weeksOf } from './days';
+import { addDays, addMonths, countDays, dayExtent, rangePresets } from './days';
 
 describe('days', () => {
     it('steps over months, leap days and clock changes', () => {
@@ -8,15 +8,6 @@ describe('days', () => {
         expect(addMonths('2025-03-31', -1)).toBe('2025-02-28');
         expect(addMonths('2025-01-15', -1)).toBe('2024-12-15');
         expect(countDays('2025-01-01', '2025-12-31')).toBe(365);
-        expect(monthsBetween('2024-11-30', '2025-02-01')).toEqual(['2024-11', '2024-12', '2025-01', '2025-02']);
-    });
-
-    it('lays a month out from Monday', () => {
-        const weeks = weeksOf('2025-06'); // starts on a Sunday, ends on a Monday
-        expect(weeks).toHaveLength(6);
-        expect(weeks[0]).toEqual([null, null, null, null, null, null, '2025-06-01']);
-        expect(weeks[5][0]).toBe('2025-06-30');
-        expect(weeks.flat().filter(Boolean)).toHaveLength(30);
     });
 
     it('counts presets from the last day in the data and leaves out what is longer than it', () => {

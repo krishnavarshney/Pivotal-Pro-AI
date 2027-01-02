@@ -35,23 +35,15 @@ const SelectableFieldRow: FC<{ field: Field }> = ({ field }) => {
 
     
     return (
-        <div className={cn(
-            "flex items-center gap-2 bg-card border border-border rounded-lg p-2 transition-colors",
-            isChecked && "bg-primary/10 border-primary/50",
-            isDragging && "opacity-30"
-        )}>
-            <Checkbox 
-                checked={isChecked}
-                onCheckedChange={handleToggle}
-                aria-label={`Select ${field.simpleName}`}
-            />
-            <div ref={drag as any} className="flex-grow flex items-center gap-2 cursor-grab truncate">
-                <FieldTypeIcon type={field.type} size={14} />
-                <FieldInfoPopover field={field} isDragging={isDragging}>
-                    <span className="font-medium text-sm text-foreground truncate cursor-help">{field.simpleName}</span>
-                </FieldInfoPopover>
+        <FieldInfoPopover field={field} isDragging={isDragging}>
+            <div className={cn('flex items-center gap-2.5 rounded-lg px-2.5 transition-colors hover:bg-accent', isChecked && 'bg-primary/10 hover:bg-primary/15', isDragging && 'opacity-30')}>
+                <Checkbox checked={isChecked} onCheckedChange={handleToggle} aria-label={`Select ${field.simpleName}`} />
+                <div ref={drag as any} onClick={handleToggle} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 active:cursor-grabbing">
+                    <FieldTypeIcon type={field.type} size={14} />
+                    <span className="truncate text-sm font-medium text-foreground">{field.simpleName}</span>
+                </div>
             </div>
-        </div>
+        </FieldInfoPopover>
     );
 };
 
@@ -69,21 +61,21 @@ export const FieldsPanel: FC = () => {
     }, [blendedFields, fieldSearch]);
     
     return (
-        <div className="flex flex-col h-full bg-secondary/50">
-            <div className="p-4 border-b border-border">
+        <div className="flex flex-col h-full">
+            <div className="p-3">
                 <SearchField placeholder="Search fields..." value={fieldSearch} onChange={setFieldSearch} />
             </div>
-            <div className="flex-grow p-4 overflow-y-auto space-y-4">
+            <div className="flex-grow space-y-4 overflow-y-auto px-3 pb-4">
                 {filteredFields.dimensions.length > 0 && (
                     <div>
-                        <h3 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Categories</h3>
-                        <div className="space-y-2">{filteredFields.dimensions.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
+                        <h3 className="mb-1.5 px-2.5 text-xs font-medium text-muted-foreground">Categories</h3>
+                        <div className="space-y-0.5">{filteredFields.dimensions.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
                     </div>
                 )}
                  {filteredFields.measures.length > 0 && (
                     <div>
-                        <h3 className="font-semibold text-xs text-muted-foreground mb-2 px-1">Numbers</h3>
-                        <div className="space-y-2">{filteredFields.measures.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
+                        <h3 className="mb-1.5 px-2.5 text-xs font-medium text-muted-foreground">Numbers</h3>
+                        <div className="space-y-0.5">{filteredFields.measures.map(f => <SelectableFieldRow key={f.name} field={f} />)}</div>
                     </div>
                 )}
             </div>

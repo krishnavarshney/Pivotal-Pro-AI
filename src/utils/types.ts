@@ -50,6 +50,8 @@ export interface ContextMenuItem {
     icon?: ReactNode;
     onClick: () => void;
     disabled?: boolean;
+    /** For a choice that is on or off. Leave it out for an action. */
+    isChecked?: boolean;
 }
 
 
@@ -856,6 +858,8 @@ export interface ModelSummary {
     modelType: PredictiveModelType;
     aiSummary: string;
     formula: string; // e.g., "12.34 + 5.67 * [Ad Spend] - 2.1 * [Discount]"
+    /** The two values it tells apart. Its coefficients count toward the second. Models saved earlier do not have it. */
+    outcomes?: [string, string];
 }
 
 export interface PredictiveModelResult {
@@ -964,7 +968,7 @@ export interface DashboardContextProps extends DataContextProps {
     insights: Insight[];
     themeConfig: ThemeConfig;
     dashboardDefaults: DashboardDefaults;
-    contextMenu: { x: number; y: number; items: ContextMenuItem[] } | null;
+    contextMenu: { x: number; y: number; items: ContextMenuItem[]; label: string } | null;
     currentView: CurrentView;
     studioSourceId: string | null;
     settingsTab: SettingsTab;
@@ -1011,7 +1015,8 @@ export interface DashboardContextProps extends DataContextProps {
     toggleThemeMode: () => void;
     setThemeName: (name: string) => void;
     setDashboardDefaults: Dispatch<SetStateAction<DashboardDefaults>>;
-    openContextMenu: (x: number, y: number, items: ContextMenuItem[]) => void;
+    /** Opens where the mouse was, or below the button when the keyboard asked for it. */
+    openContextMenu: (event: { clientX: number; clientY: number; currentTarget: EventTarget | null }, items: ContextMenuItem[], label: string) => void;
     closeContextMenu: () => void;
     setView: (view: CurrentView, options?: any) => void;
     removeToast: (id: string) => void;
@@ -1068,7 +1073,9 @@ export interface DashboardContextProps extends DataContextProps {
     createPageFromTemplate: (template: Template, mappings: Map<string, string>) => void;
     createTemplateFromPage: (page: DashboardPage, templateDetails: Omit<Template, 'id' | 'page' | 'requiredFields'>) => void;
     handleGenerateAiDashboard: () => Promise<void>;
-    addPredictiveModel: (model: PredictiveModelResult) => void;
+    /** `index` puts a deleted one back in its place. */
+    addPredictiveModel: (model: PredictiveModelResult, index?: number) => void;
+    deletePredictiveModel: (id: string) => void;
     openWidgetEditorModal: (widgetId?: string | null) => void;
     openEditorWith: (widget: WidgetState) => void;
     openWidgetEditorForNewWidget: (chartType?: ChartType) => void;

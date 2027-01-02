@@ -9,7 +9,9 @@ import { canHaveNotes, findColourParts, findPlace } from '../../utils/markUp';
 import { FieldType, MarkUpRequest } from '../../utils/types';
 import { Button } from '../ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogOverlay, DialogTitle } from '../ui/Dialog';
-import { cn, inputClasses } from '../ui/utils';
+import { cn } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
 
 const MAX_LENGTH = 200;
 
@@ -59,7 +61,7 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%]" className="max-h-[90vh]">
                 <DialogHeader>
-                    <DialogTitle>Notes and colours</DialogTitle>
+                    <DialogTitle>Notes and colors</DialogTitle>
                     <DialogDescription>{widget?.title}</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-6 overflow-y-auto p-4 md:p-6">
@@ -80,13 +82,13 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
                                 )}
                                 <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
                                     <label className="space-y-1 text-sm"><span>Where</span>
-                                        <select value={chosenLabel} onChange={e => setLabel(e.target.value)} className={inputClasses}>
-                                            {!data.labels.some(name => String(name) === chosenLabel) && <option value={chosenLabel}>{show(chosenLabel)}</option>}
-                                            {data.labels.map((name, i) => i !== data.restIndex && <option key={String(name)} value={String(name)}>{show(name)}</option>)}
-                                        </select>
+                                        <SelectField value={chosenLabel} onChange={setLabel} options={[
+                                            ...(data.labels.some(name => String(name) === chosenLabel) ? [] : [[chosenLabel, show(chosenLabel)] as const]),
+                                            ...data.labels.filter((_name, i) => i !== data.restIndex).map(name => [String(name), show(name)] as const),
+                                        ]} />
                                     </label>
                                     <label className="space-y-1 text-sm"><span>What happened</span>
-                                        <input value={text} maxLength={MAX_LENGTH} onChange={e => setText(e.target.value)} placeholder="Price increase" className={inputClasses} />
+                                        <Input value={text} maxLength={MAX_LENGTH} onChange={e => setText(e.target.value)} placeholder="Price increase" />
                                     </label>
                                 </div>
                                 <Button type="submit" size="sm" disabled={!text.trim()}>{editedId ? 'Save note' : 'Add note'}</Button>
@@ -94,17 +96,15 @@ export const MarkUpModal: FC<{ request: MarkUpRequest; onClose: () => void }> = 
                         )}
                         {chosenPart && (
                             <section className="space-y-3">
-                                <h3 className="font-semibold">Colours</h3>
-                                <label className="block space-y-1 text-sm"><span>What to colour</span>
-                                    <select value={chosenPart.key} onChange={e => setPart(e.target.value)} className={inputClasses}>
-                                        {parts.map(({ key, name, isPeriod }) => <option key={key} value={key}>{show(name, Boolean(isPeriod))}</option>)}
-                                    </select>
+                                <h3 className="font-semibold">Colors</h3>
+                                <label className="block space-y-1 text-sm"><span>What to color</span>
+                                    <SelectField value={chosenPart.key} onChange={setPart} options={parts.map(({ key, name, isPeriod }) => [key, show(name, Boolean(isPeriod))])} />
                                 </label>
-                                <div role="group" aria-label="Colour" className="flex flex-wrap items-center gap-2">
+                                <div role="group" aria-label="Color" className="flex flex-wrap items-center gap-2">
                                     {getPalette(widget.colorPalette, themeConfig).map((option, i) => (
-                                        <button key={option} type="button" aria-label={`Colour ${i + 1}`} aria-pressed={colour === option} onClick={() => setColour(option)} style={{ backgroundColor: option }} className={cn('h-8 w-8 rounded-full', colour === option && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} />
+                                        <button key={option} type="button" aria-label={`Color ${i + 1}`} aria-pressed={colour === option} onClick={() => setColour(option)} style={{ backgroundColor: option }} className={cn('h-8 w-8 no-hover:h-10 no-hover:w-10 rounded-full', colour === option && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')} />
                                     ))}
-                                    <input type="color" aria-label="Another colour" value={colour ?? '#888888'} onChange={e => setColour(e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent" />
+                                    <input type="color" aria-label="Another color" value={colour ?? '#888888'} onChange={e => setColour(e.target.value)} className="h-8 w-10 no-hover:h-10 cursor-pointer rounded border border-border bg-transparent" />
                                     <Button type="button" variant="ghost" size="sm" disabled={!colour} onClick={() => setColour()}>As before</Button>
                                 </div>
                             </section>

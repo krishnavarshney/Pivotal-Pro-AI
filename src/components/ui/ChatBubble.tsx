@@ -12,6 +12,7 @@ import { Tooltip } from './Tooltip';
 import { motion } from 'motion/react';
 import { DataProcessor } from '../common/DataProcessor';
 import { widgetFromSuggestion } from '../../utils/widgetSuggestion';
+import { SelectField } from './SelectField';
 
 const ChartPreview: FC<{ suggestion: AiWidgetSuggestion }> = ({ suggestion }) => {
     const { pages, transferWidgetToPage, blendedFields, dashboardDefaults } = useDashboard();
@@ -28,20 +29,11 @@ const ChartPreview: FC<{ suggestion: AiWidgetSuggestion }> = ({ suggestion }) =>
                 <DataProcessor widget={widget} />
             </div>
             <div className="mt-2">
-                <select
-                    value=""
-                    aria-label="Add this chart to a page"
-                    onChange={(e) => transferWidgetToPage(e.target.value, suggestion)}
-                    disabled={pages.length === 0}
-                    className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    <option value="">Add to a page...</option>
-                    {pages.map((page: DashboardPage) => (
-                        <option key={page.id} value={page.id}>
-                            {page.name}
-                        </option>
-                    ))}
-                </select>
+                <SelectField
+                    value="" placeholder={pages.length === 0 ? 'No page yet' : 'Add to a page'} aria-label="Add this chart to a page"
+                    options={pages.map((page: DashboardPage) => [page.id, page.name] as const)} disabled={pages.length === 0}
+                    onChange={id => transferWidgetToPage(id, suggestion)}
+                />
             </div>
         </div>
     );

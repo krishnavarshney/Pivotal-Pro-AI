@@ -64,7 +64,7 @@
 
 **From Arc we take parts, not the library.** [Arc](https://uiarc.dev) is MIT and its notice lies next to the code in `src/components/arc/`. Its colour names clash with ours, so they are translated inside `.arc` and nowhere else. Its file dropzone is 30 KB of source for lists of many files, we load one, so only its sheets of paper came along. Its password field came without the strength meter: that calls "Password123!" strong and lists rules our server does not have. `motion` replaced `framer-motion`, it is the same library at the same version under its new name.
 
-**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and has handles of its own (see below). The date picker lost its growing panel. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
+**From Arc's filters we took the look and the idea, not the machinery.** The slider reads its bars with `Math.min(...data)`, which crashes in the browser somewhere above 100,000 rows, and brings its own drag physics. Ours counts in one pass (about 60 ms for 500,000 rows) and uses the slider of the whole app. The rolling number is 30 lines of our own, runs only when a value changes, and is plain text again after half a second.
 
 **ECharts draws every chart.** ApexCharts and Recharts were a choice in the settings. They drew 7 of the 18 chart types, did not know goals, and every feature had to be built and checked three times. Saved charts do not store the choice, so they all keep working. The small bars beside a field and in the admin overview are plain HTML (`ui/MiniBars.tsx`), so they do not load a chart library.
 
@@ -72,7 +72,16 @@
 
 **The JSON tree, the storage meter and the first steps are ours, after Arc's.** Their three parts are 100 KB of source with a second icon set. The tree only looks at what is open, so a large answer costs nothing. The meter counts exactly like the limit does and is on the Data screen, next to the sizes and the delete buttons. The steps tick from what is in the account, not by hand, and are remembered on the device.
 
-**One segmented control, slider, search field and empty state for the whole app, after Arc's.** Nine rows of buttons, nine search boxes and about twenty "No ..." texts were written by hand, each a little different. The slider replaced `rc-slider`: one file without a rolling number or a bubble, because each slider already has its value next to it. When a finger turns out to scroll the page, the slider goes back to where it was. Switch and checkbox stay browser elements with Arc's look, its versions need two more packages. Native selects stay, they are better on a phone. All 139 free parts have a verdict in `docs/plans/2026-12-31-arc-components.md`. Arc's skill is installed with `npx shadcn@latest add https://uiarc.dev/r/arc-skill.json` (it is not on GitHub, so `skills-lock.json` cannot name it). Its rule to import `foundation.css` does not hold here, for the reason above.
+**The controls are shadcn/ui's.** Its parts are files in `src/components/ui/`, written for our colours, on top of Radix, cmdk (search lists) and react-day-picker (calendar). They replaced our own dialog, menus, popovers, slider, calendar, checkbox, switch and the browser's select, because Radix already solves what we solved by hand: focus, arrow keys, Escape, screen readers and the edge of the screen. A few things differ from the originals, on purpose:
+- `SelectField` is a plain list up to 12 options, and a list with a search box above that. A file with 60 columns needs the search.
+- Something that runs a command is a menu, something with fields or several buttons in a row is a popover.
+- A question before something is lost has the role `alertdialog`, starts on the safe button, and a click beside it does not answer it.
+- Outside a dialog menus are not modal, so a click beside one closes it and reaches what was clicked.
+- Every open layer is counted in `hooks/useLayer.ts`. Page shortcuts stay quiet under one, and a message waits behind it.
+- Messages keep our own toast. It can wait, be undone, and be used over a dialog, which is why the others were not taken.
+- File fields and the system's color picker stay the browser's. There is no better one.
+
+**One search field and empty state for the whole app, after Arc's.** Nine search boxes and about twenty "No ..." texts were written by hand, each a little different. All 139 free parts have a verdict in `docs/plans/2026-12-31-arc-components.md`. Arc's skill is installed with `npx shadcn@latest add https://uiarc.dev/r/arc-skill.json` (it is not on GitHub, so `skills-lock.json` cannot name it). Its rule to import `foundation.css` does not hold here, for the reason above.
 
 **"Last 30 days" counts from the last day in the data.** Counted from today, a file from last year would show an empty page.
 
@@ -113,3 +122,18 @@
 **The sign-in page does not wait for the app.** It loads about 125 KB compressed instead of 340, and the rest arrives while somebody types. Opening a page directly needs as much as before, about 345 KB, plus the chart engine. `lodash-es` replaced `lodash`, so only the functions in use are sent.
 
 **The chart engine is connected by hand.** `echarts-for-react` lost a change of size that came while a chart was starting, which left charts at a third of their width on a phone, and failed when a chart closed before it was ready. Thirty lines replaced it.
+
+
+**The sidebar is the frame, and it is dark in every theme.** The sign-in page had a look of its own and the app behind it had none. `.ink` in `styles.css` sets the same colour names again for everything inside the frame, so no part of the sidebar knows that it is dark. The mark for "you are here" is the only bright colour in it.
+
+**The four Data tabs are one bar that stays.** Each screen used to draw its own, so the focus was lost on every click and the line could not move. Now the bar lives in `MainView`, and a screen hands over its buttons with `DataTools`. The source is picked with the same button in the same place on Clean and Browse. The numbers on the tabs count sources, cleaning steps and joins.
+
+**A card about a field opens beside the list, after a pause.** Over the list it hid the names somebody was reading. On a touch screen it does not open, because a tap ticks the field. A popup that fails says so and can be closed: one error in a card once took the whole app down.
+
+**Predict answers at once, and keeps only what you save.** The screen used to ask for a model first and stay empty until a run, and every run was saved for good. Now it starts with a plain question and fields taken from the data, and the answer follows each change. The sentence on top says how far off it usually is next to guessing the average. Method names and the formula are under "How this was worked out". The stored model types keep their old names, because saved answers hold them.
+
+**Help is read, not hunted for.** Four dots on a dimmed page explained four things. Now "Help" in the sidebar goes through the screen you are on, one part at a time, and leaves out what is not there. The texts are in `helpSteps.ts`. A new or renamed part of a screen needs a look at them, because they promise what it does.
+
+**A chosen color fills, a readable one writes.** People can pick any primary color, also nearly black in dark mode. Buttons keep it as it is. Words, icons, lines and bars use `--primary-text`, which moves toward the text color until it reads. So `text-primary` is safe everywhere, and a bar without words on it is `bg-primary-mark`. The accent only tints the row that is pointed at.
+
+**On a phone, what came last lies on top.** A message used to cover the menu that was just opened. Now the menu covers the message, and the message waits with its time stopped, so "Undo" is still there when the menu closes.

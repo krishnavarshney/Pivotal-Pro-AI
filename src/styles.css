@@ -15,7 +15,36 @@ body {
   --destructive-foreground: hsl(0 0% 100%);
   --input: var(--border);
   --ring: var(--primary);
+  /* Words, icons and outlines in the primary color. A custom theme changes it where the chosen color cannot be read. */
+  --primary-text: var(--primary);
   --highlight: var(--primary);
+  /* The frame around the work: the theme's own colour, close to black */
+  --ink: color-mix(in oklab, var(--primary) 20%, #070a14);
+  /* The one bright colour in the frame: where you are */
+  --ink-mark: #fff;
+}
+body.dark { --ink: color-mix(in srgb, var(--background) 62%, #000); }
+
+/* Everything inside is drawn for the dark frame, in every theme. Popups open on the page, so they keep the page's colours. */
+.ink {
+  --background: var(--ink);
+  --foreground: #eef1fb;
+  --card: color-mix(in srgb, #fff 7%, var(--ink));
+  --card-foreground: var(--foreground);
+  --muted-foreground: color-mix(in srgb, #fff 66%, var(--ink));
+  --secondary: color-mix(in srgb, #fff 11%, var(--ink));
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --accent: color-mix(in srgb, #fff 11%, var(--ink));
+  --accent-foreground: var(--foreground);
+  --border: color-mix(in srgb, #fff 13%, var(--ink));
+  --input: var(--border);
+  --primary: var(--ink-mark);
+  --primary-text: var(--primary);
+  --primary-foreground: #12131a;
+  --ring: #fff;
+  background: var(--ink);
+  color: var(--foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -52,9 +81,10 @@ body[data-theme="pivotal-pro"] {
   --ring-values: 226 80% 52%; --ring: hsl(var(--ring-values));
   /* The other side of the colour wheel. For a mark, never for text. */
   --highlight: #ea580c;
+  --ink-mark: #ff9250;
   --radius: 0.75rem;
   --font-sans: 'Inter', sans-serif;
-  --font-display: 'Manrope', sans-serif;
+  --font-display: 'Archivo', 'Inter', sans-serif;
   --font-mono: 'Roboto Mono', monospace;
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.06);
@@ -153,6 +183,7 @@ body[data-theme="executive"] {
   --foreground-values: 20 14% 15%; --foreground: hsl(var(--foreground-values));
   --card-values: 38 43% 99%; --card: hsl(var(--card-values));
   --popover-values: 38 43% 99%; --popover: hsl(var(--popover-values));
+  --ink-mark: #f6cf7d;
   --primary-values: 217 38% 35%; --primary: hsl(var(--primary-values));
   --primary-foreground-values: 30 60% 95%; --primary-foreground: hsl(var(--primary-foreground-values));
   --secondary-values: 40 10% 94%; --secondary: hsl(var(--secondary-values));
@@ -254,6 +285,16 @@ html, body {
 .rich-text ol { list-style: decimal; padding-left: 1.6em; }
 .rich-text pre, .rich-text code { font-family: ui-monospace, monospace; font-size: 0.9em; }
 
+/* A border without a colour takes the theme's line, not the text's or Tailwind's grey */
+*, ::before, ::after { border-color: var(--border); }
+
+/* Titles and headline numbers. A little wider than normal, like the sign-in page. Fonts without widths ignore it. */
+.font-display { font-stretch: 110%; letter-spacing: -0.015em; }
+
+/* Whatever has no ring of its own still shows where the keyboard is */
+:where(button, a, [role=button], [role=tab], summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--primary) 26%, transparent); }
+
 /* Sign-in page. Archivo can change its width, which the headlines use as they arrive. */
 @font-face { font-family: 'Archivo'; src: url('./assets/fonts/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 .auth-headline { font-family: 'Archivo', sans-serif; font-weight: 800; font-size: clamp(1.9rem, 5.4vw, 5.75rem); line-height: 0.98; letter-spacing: -0.025em; }
@@ -286,3 +327,9 @@ html, body {
 @keyframes rolling-up { from { transform: translateY(0); } to { transform: translateY(calc(var(--steps) / (var(--steps) + 1) * -100%)); } }
 @keyframes rolling-down { from { transform: translateY(calc(var(--steps) / (var(--steps) + 1) * -100%)); } to { transform: translateY(0); } }
 
+
+/* A small button that a finger can still hit: what reacts is larger than what shows */
+@media (hover: none) {
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+}

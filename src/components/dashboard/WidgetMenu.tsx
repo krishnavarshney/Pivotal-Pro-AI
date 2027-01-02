@@ -42,32 +42,32 @@ export const WidgetMenu: FC<{
     };
 
     const item = (label: string, icon: ReactNode, action: () => void, ref?: (node: HTMLDivElement | null) => void) => (
-        <DropdownMenuItem key={label} ref={ref} onSelect={() => { chosen.current = action; }} onKeyDown={level === 'main' ? undefined : arrow('ArrowLeft', 'main')} className="gap-2 p-2 cursor-pointer">
+        <DropdownMenuItem key={label} variant={label === 'Delete' ? 'destructive' : undefined} ref={ref} onSelect={() => { chosen.current = action; }} onKeyDown={level === 'main' ? undefined : arrow('ArrowLeft', 'main')}>
             {icon} {label}
         </DropdownMenuItem>
     );
 
     const back = <>
-        <DropdownMenuItem key="back" onSelect={changeLevel('main')} onKeyDown={arrow('ArrowLeft', 'main')} className="gap-2 p-2 cursor-pointer">
+        <DropdownMenuItem key="back" onSelect={changeLevel('main')} onKeyDown={arrow('ArrowLeft', 'main')}>
             <ChevronLeft size={16} /> Back
         </DropdownMenuItem>
         <DropdownMenuSeparator />
     </>;
 
     const opener = (next: Level, label: string, icon: ReactNode) => (
-        <DropdownMenuItem key={next} ref={focusAs(next)} onSelect={changeLevel(next)} onKeyDown={arrow('ArrowRight', next)} aria-haspopup="menu" className="gap-2 p-2 cursor-pointer">
+        <DropdownMenuItem key={next} ref={focusAs(next)} onSelect={changeLevel(next)} onKeyDown={arrow('ArrowRight', next)} aria-haspopup="menu">
             {icon} {label} <ChevronRight size={16} className="ml-auto" />
         </DropdownMenuItem>
     );
 
     return (
-        <DropdownMenu modal={false} onOpenChange={open => { if (open) setLevel('main'); onOpenChange(open); }}>
+        <DropdownMenu onOpenChange={open => { if (open) setLevel('main'); onOpenChange(open); }}>
             <DropdownMenuTrigger asChild>
-                <button ref={trigger} onClick={e => e.stopPropagation()} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Open widget menu"><MoreVertical /></button>
+                <button ref={trigger} data-help="widget-menu" onClick={e => e.stopPropagation()} className="tap p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Open widget menu"><MoreVertical /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
-                className="w-52 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
+                className="w-52"
                 // A click in the menu must not count as a click on the widget, which places a comment
                 onClick={e => e.stopPropagation()}
                 // Run the choice after focus is back on the button, so that a dialog returns it there when closed
@@ -84,7 +84,7 @@ export const WidgetMenu: FC<{
                     {back}
                     <DropdownMenuRadioGroup value={widget.chartType}>
                         {CHART_TYPES.map(type => (
-                            <DropdownMenuRadioItem key={type} value={type} ref={type === widget.chartType ? focusAs('first') : undefined} onSelect={() => { chosen.current = () => onChartTypeChange?.(type); }} onKeyDown={arrow('ArrowLeft', 'main')} className="py-2 cursor-pointer">
+                            <DropdownMenuRadioItem key={type} value={type} ref={type === widget.chartType ? focusAs('first') : undefined} onSelect={() => { chosen.current = () => onChartTypeChange?.(type); }} onKeyDown={arrow('ArrowLeft', 'main')}>
                                 {type}
                             </DropdownMenuRadioItem>
                         ))}
@@ -105,7 +105,7 @@ export const WidgetMenu: FC<{
                     {item('Edit', <Pencil size={16} />, () => openWidgetEditorModal(widget.id))}
                     {item('Focus', <Search size={16} />, () => setFocusedWidgetId(widget.id))}
                     {item('Duplicate', <Copy size={16} />, () => duplicateWidget(widget.id))}
-                    {canHaveColours(widget) && item(canHaveNotes(widget) ? 'Notes and colours' : 'Colours', <Palette size={16} />, () => setMarkUpRequest({ widgetId: widget.id }))}
+                    {canHaveColours(widget) && item(canHaveNotes(widget) ? 'Notes and colors' : 'Colors', <Palette size={16} />, () => setMarkUpRequest({ widgetId: widget.id }))}
                     {onChartTypeChange && opener('chartType', 'Chart type', <PieChart size={16} />)}
                     {opener('analyze', 'Analyze', <BarChart3 size={16} />)}
                     {item('Add to story', <BookOpen size={16} />, () => handleWidgetAddToStory(widget.id))}

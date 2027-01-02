@@ -8,12 +8,14 @@ import { formatValue } from '../../utils/dataProcessing/formatting';
 import { dayExtent, formatRange } from '../../utils/days';
 import { readNumberRange } from '../../utils/numberRange';
 import { HistogramSlider } from '../arc/HistogramSlider';
-import { RangeCalendar } from '../arc/RangeCalendar';
+import { DateRange } from '../ui/DateRange';
 import { Button } from '../ui/Button';
 import { SearchField } from '../arc/SearchField';
 import { Checkbox } from '../ui/Checkbox';
 import { Popover } from '../ui/Popover';
-import { cn, inputClasses } from '../ui/utils';
+import { SelectField } from '../ui/SelectField';
+import { Input } from '../ui/Input';
+import { Toggle } from '../ui/Toggle';
 
 /** Longer lists get a search box, and never draw more rows than this. */
 const MAX_OPTIONS = 200;
@@ -61,7 +63,7 @@ const DateControl: FC<ControlProps> = ({ field, values, onChange }) => {
     const input = (label: string, day: string, set: (day: string) => [string, string]) => (
         <label className="min-w-0 flex-1 text-xs text-muted-foreground">
             {label}
-            <input type="date" value={day} min={extent[0]} max={extent[1]} className={cn(inputClasses, 'mt-1 h-9 px-2')} onChange={event => {
+            <Input type="date" value={day} min={extent[0]} max={extent[1]} className="mt-1 h-9 px-2" onChange={event => {
                 const next = set(event.target.value);
                 // While a year is typed it reads 0002, 0020, 0202
                 if (event.target.value >= '1000' && next[0] <= next[1]) change(next);
@@ -79,11 +81,11 @@ const DateControl: FC<ControlProps> = ({ field, values, onChange }) => {
                 )}
             >
                 <div role="dialog" aria-label={field.simpleName} className="space-y-3">
-                    <RangeCalendar extent={extent} value={value} onChange={next => { change(next); close(); }} />
-                    <div className="flex gap-2 border-t border-border pt-3">
+                    <div className="flex gap-2">
                         {input('From', from, day => [day, to])}
                         {input('To', to, day => [from, day])}
                     </div>
+                    <DateRange extent={extent} value={value} onChange={next => { change(next); close(); }} />
                 </div>
             </Popover>
         </div>
@@ -97,9 +99,7 @@ const ListControl: FC<ControlProps & { display: NonNullable<WidgetState['control
 
     if (display === 'tabs') {
         const tab = (label: string, isOn: boolean, next: any[]) => (
-            <button key={label} aria-pressed={isOn} onClick={() => change(next)} className={cn('px-3 py-1.5 rounded-md text-sm font-medium', isOn ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground hover:bg-accent')}>
-                {label}
-            </button>
+            <Toggle key={label} pressed={isOn} onPressedChange={() => change(next)} className="bg-secondary font-medium">{label}</Toggle>
         );
         return (
             <div role="group" aria-label={field.simpleName} className="p-3 h-full overflow-y-auto flex flex-wrap content-start gap-2">
@@ -111,15 +111,12 @@ const ListControl: FC<ControlProps & { display: NonNullable<WidgetState['control
     if (display === 'dropdown') {
         return (
             <div className="p-3">
-                <select
+                <SelectField
                     aria-label={field.simpleName}
-                    className={inputClasses}
-                    value={values.length > 0 ? options.indexOf(values[0]) : ''}
-                    onChange={e => change(e.target.value === '' ? [] : [options[Number(e.target.value)]])}
-                >
-                    <option value="">All</option>
-                    {options.map((option, i) => <option key={i} value={i}>{String(option)}</option>)}
-                </select>
+                    value={values.length > 0 ? options.indexOf(values[0]) : ALL}
+                    options={[[ALL, 'All'], ...options.map((option, i) => [i, String(option)] as const)]}
+                    onChange={i => change(i === ALL ? [] : [options[i]])}
+                />
             </div>
         );
     }
@@ -131,7 +128,7 @@ const ListControl: FC<ControlProps & { display: NonNullable<WidgetState['control
             )}
             <div className="overflow-y-auto flex-1 min-h-0">
                 {matching.slice(0, MAX_OPTIONS).map(option => (
-                    <label key={String(option)} className="flex items-center gap-2 p-1.5 rounded hover:bg-accent cursor-pointer">
+                    <label key={String(option)} className="flex items-center gap-2 p-1.5 rounded no-hover:min-h-10 hover:bg-accent cursor-pointer">
                         <Checkbox checked={values.includes(option)} onCheckedChange={checked => change(checked ? [...values, option] : values.filter(v => v !== option))} />
                         <span className="text-sm">{String(option)}</span>
                     </label>
@@ -141,6 +138,9 @@ const ListControl: FC<ControlProps & { display: NonNullable<WidgetState['control
         </div>
     );
 };
+
+// Before the first value, which has the position 0
+const ALL = -1;
 
 export const FilterControlWidget: FC<{ widget: WidgetState }> = ({ widget }) => {
     const { datasets, controlFilters, setControlFilter, openWidgetEditorModal } = useDashboard();

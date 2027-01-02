@@ -1,9 +1,11 @@
 import { FC, useEffect, useRef, useState } from 'react';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { showValues } from '../../utils/dataProcessing/calculations';
+import { formatCompact } from '../../utils/dataProcessing/formatting';
 import { processWidgetData } from '../../utils/dataProcessing/widgetProcessor';
 import { DashboardContextProps, DashboardPage, FieldType, ThemeConfig, WidgetState } from '../../utils/types';
 import { showCell, toGrid } from '../../utils/widgetGrid';
+import { Card } from '../ui/Card';
 
 type Picture = { image: string } | { number: string } | { table: { text: string; isNumber: boolean }[][] } | { words: string };
 interface Drawn { rows: unknown; filters: unknown; theme: ThemeConfig; picture: Picture }
@@ -21,14 +23,14 @@ const drawn = new WeakMap<WidgetState, Drawn>();
 let line: Promise<unknown> = Promise.resolve();
 const pause = () => new Promise<void>(resolve => (window.requestIdleCallback ? window.requestIdleCallback(() => resolve(), { timeout: 500 }) : setTimeout(resolve, 50)));
 
-const draw = async (widget: WidgetState, page: DashboardPage, { getWidgetDataset, parameters, themeConfig }: DashboardContextProps, width: number, height: number): Promise<Picture> => {
+const draw = async (widget: WidgetState, page: Pick<DashboardPage, 'globalFilters'>, { getWidgetDataset, parameters, themeConfig }: DashboardContextProps, width: number, height: number): Promise<Picture> => {
     if (widget.displayMode === 'section' || widget.displayMode === 'control') return { words: widget.title };
     const { rows, dataset, missing } = getWidgetDataset(widget);
     if (missing.length > 0 || rows.length === 0 || rows.length > MANY_ROWS) return { words: widget.title };
     const dates = dataset?.fields.dimensions.filter(field => field.type === FieldType.DATETIME).map(field => field.name);
     const data = processWidgetData(rows, widget, page.globalFilters ?? [], null, parameters, {}, dates);
     const shown = showValues(widget);
-    if (data.type === 'kpi') return { number: data.primaryValue.formatted };
+    if (data.type === 'kpi') return { number: formatCompact(data.primaryValue.value, widget.shelves.values?.[0]?.formatting, widget.shelves.values?.[0]?.aggregation) };
     if (data.type === 'chart' || data.type === 'sankey') return { image: (await import('../charts/EChartsComponent')).drawPreview(shown, data, themeConfig, width, height) };
     const grid = toGrid(data, shown);
     if (!grid) return { words: widget.title };
@@ -41,7 +43,8 @@ const draw = async (widget: WidgetState, page: DashboardPage, { getWidgetDataset
     };
 };
 
-const WidgetPreview: FC<{ widget: WidgetState; page: DashboardPage; isSeen: boolean; width: number; height: number }> = ({ widget, page, isSeen, width, height }) => {
+/** One widget drawn once, without tooltips or clicks. */
+export const WidgetPreview: FC<{ widget: WidgetState; page: Pick<DashboardPage, 'globalFilters'>; isSeen: boolean; width: number; height: number }> = ({ widget, page, isSeen, width, height }) => {
     const dashboard = useDashboard();
     const { rows } = dashboard.getWidgetDataset(widget);
     const { themeConfig } = dashboard;
@@ -68,7 +71,7 @@ const WidgetPreview: FC<{ widget: WidgetState; page: DashboardPage; isSeen: bool
     const picture = isFresh ? known.picture : undefined;
     if (!picture) return null;
     if ('image' in picture) return <img src={picture.image} alt="" className="h-full w-full" />;
-    if ('number' in picture) return <p className="truncate px-5 text-5xl font-semibold tracking-tight">{picture.number}</p>;
+    if ('number' in picture) return <p className="truncate px-5 font-display text-6xl font-bold">{picture.number}</p>;
     if ('words' in picture) return null;
     return (
         <table className="w-full text-left text-lg"><tbody>
@@ -104,10 +107,10 @@ export const PagePreview: FC<{ page: DashboardPage }> = ({ page }) => {
                         if (!place || place.y * ROW * scale > (box.current?.clientHeight ?? 0)) return null;
                         const [width, height] = [place.w * column - GAP, place.h * ROW - GAP];
                         return (
-                            <div key={widget.id} className="absolute flex flex-col overflow-hidden rounded-xl border border-border bg-card" style={{ left: GAP + place.x * column, top: GAP + place.y * ROW, width, height }}>
+                            <Card key={widget.id} className="absolute flex flex-col overflow-hidden" style={{ left: GAP + place.x * column, top: GAP + place.y * ROW, width, height }}>
                                 <p className="flex-shrink-0 truncate px-5 py-3 text-lg font-semibold">{widget.title}</p>
                                 <div className="min-h-0 flex-1"><WidgetPreview widget={widget} page={page} isSeen={isSeen} width={width} height={height - 54} /></div>
-                            </div>
+                            </Card>
                         );
                     })}
                 </div>

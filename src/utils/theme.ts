@@ -36,15 +36,40 @@ const FONTS = { sans: "'Inter', sans-serif", serif: "'Playfair Display', serif",
 const BRAND = ['#2450e6', '#6b93ff'];
 const DANGER = ['#b81e1e', '#f87171'];
 
+/** Pivotal Pro's own surfaces and text, as in styles.css. What a custom theme leaves unset stays like this. */
+export const BASE = {
+    light: { page: '#fafbfd', card: '#ffffff', popover: '#ffffff', muted: '#eff2f8', text: '#0d1326', mutedText: '#585f74', primary: BRAND[0], danger: DANGER[0] },
+    dark: { page: '#0c0f18', card: '#151923', popover: '#191e2a', muted: '#242a38', text: '#eef1f6', mutedText: '#a3acbd', primary: BRAND[1], danger: DANGER[1] },
+};
+
+/** The chosen colour, moved toward the text colour only as far as it takes to read on every surface */
+const readable = (color: string, text: string, surfaces: string[]) => {
+    for (let share = 0; share < 1; share += 0.02) {
+        const shade = mix(text, color, share);
+        if (surfaces.every(s => contrast(shade, s) >= 4.5)) return shade;
+    }
+    return text;
+};
+
+/** A hover surface with a hint of the chosen accent. Whatever stands on a row must still read when it is pointed at. */
+const hoverSurface = (accent: string, muted: string, texts: string[]) => {
+    for (let share = 0.16; share > 0; share -= 0.02) {
+        const shade = mix(accent, muted, share);
+        if (texts.every(t => contrast(t, shade) >= 4.5)) return shade;
+    }
+    return muted;
+};
+
 /** A chosen card colour is not used when the text cannot be read on it. Settings says so beside the picker. */
 export const isCardUnused = ({ background, card, foreground }: CustomThemeConfig = {}) =>
     Boolean(card) && contrast(foreground || textOn(background || card!), card!) < 4.5;
 
 /** The CSS variables a custom theme sets on top of Pivotal Pro */
-export const customThemeVars = (custom: CustomThemeConfig = {}) => {
+export const customThemeVars = (custom: CustomThemeConfig = {}, mode: ThemeConfig['mode'] = 'light') => {
     const { primary, accent, background, foreground, radius, font } = custom;
     const card = isCardUnused(custom) ? undefined : custom.card;
     const vars: Record<string, string> = {};
+    let base = BASE[mode];
     const set = (value: string | undefined, ...names: string[]) => value && names.forEach(name => { vars[name] = value; });
 
     // One chosen surface or text colour means none of the base theme's can stay, or they clash with it
@@ -68,12 +93,27 @@ export const customThemeVars = (custom: CustomThemeConfig = {}) => {
         const danger = DANGER.find(c => contrast(c, page) >= 4.5 && contrast(c, surface) >= 4.5) || text;
         set(danger, '--destructive');
         set(textOn(danger), '--destructive-foreground');
+
+        const brand = BRAND.find(c => contrast(c, page) >= 4.5 && contrast(c, surface) >= 4.5) || text;
+        base = { page, card: surface, popover: surface, muted: vars['--muted'], text, mutedText: vars['--muted-foreground'], primary: brand, danger };
     }
-    const button = primary || (page && (BRAND.find(c => contrast(c, page) >= 4.5 && contrast(c, vars['--card']) >= 4.5) || vars['--foreground']));
-    set(button, '--primary', '--ring', '--highlight');
-    set(button && textOn(button), '--primary-foreground');
-    set(accent, '--accent');
-    set(accent && textOn(accent), '--accent-foreground');
+    const button = primary || base.primary;
+    const hover = accent ? hoverSurface(accent, base.muted, [base.text, base.mutedText, base.danger]) : base.muted;
+    set(accent && hover, '--accent');
+    if (page || primary || accent) {
+        // Buttons are filled with the chosen colour as it is. Words, icons and outlines in it must also read on the page,
+        // on a card, on a row pointed at, and on a light wash of the colour itself.
+        const open = [base.page, base.card, base.popover];
+        const washes = open.map(s => mix(button, s, 0.1));
+        const drawn = readable(button, base.text, [...open, base.muted, hover, ...washes]);
+        set(drawn, '--primary-text', '--ring');
+        if (page || primary) {
+            set(button, '--primary');
+            set(textOn(button), '--primary-foreground');
+            set(drawn, '--highlight');
+            set('#ffffff', '--ink-mark');
+        }
+    }
     if (radius !== undefined) vars['--radius'] = `${radius}rem`;
     set(font && FONTS[font], '--font-sans', '--font-display');
     return vars;
@@ -81,7 +121,7 @@ export const customThemeVars = (custom: CustomThemeConfig = {}) => {
 
 /** Charts draw on a canvas, so a custom theme hands them the colours of the card they sit on. */
 export const chartSurface = ({ name, mode, custom }: ThemeConfig) => {
-    const vars = name === 'custom' ? customThemeVars(custom) : {};
+    const vars = name === 'custom' ? customThemeVars(custom, mode) : {};
     const panel = vars['--card'];
     if (!panel) return { mode };
     const text = vars['--card-foreground'];

@@ -15,9 +15,11 @@ const Sparkline: FC<{ points: Trend['points'] }> = ({ points }) => {
     const at = ({ i, value }: (typeof known)[number]) => `${(i / (points.length - 1)) * 100},${range ? 22 - ((value - min) / range) * 20 : 12}`;
     // An unknown period breaks the line
     const line = known.map((point, n) => `${n > 0 && known[n - 1].i === point.i - 1 ? 'L' : 'M'}${at(point)}`).join('');
+    const isWhole = known.length === points.length;
     return (
         <svg aria-hidden viewBox="0 0 100 24" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
-            className="hidden [@container(min-height:80px)]:block mt-1 h-5 min-h-0 w-full max-w-[12rem] mx-auto overflow-visible text-primary">
+            className="hidden [@container(min-height:80px)]:block mt-auto h-[30%] max-h-20 min-h-0 w-full overflow-visible text-primary">
+            {isWhole && <path d={`${line}V24H0Z`} fill="currentColor" stroke="none" opacity={0.1} />}
             <path d={line} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             {/* A line of no length stays a round dot when the drawing is stretched */}
             <path stroke="var(--highlight)" d={`M${at(known[known.length - 1])}h0`} strokeWidth={6} vectorEffect="non-scaling-stroke" />
@@ -55,16 +57,16 @@ export const KpiCard: FC<{ data: Extract<ProcessedData, { type: 'kpi' }>; widget
         const title = `${period}: ${format(current.value)}. ${formatPeriod(previous.period)}: ${format(previous.value)}.`;
         return onExplain && difference !== 0
             // The click must not count as one on the widget, which places a comment
-            ? <button className={`${style} mx-auto cursor-pointer rounded px-1 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`} title={`${title} Click to see what is behind it.`} onClick={event => { event.stopPropagation(); onExplain(); }}>{line}<span className="sr-only">. Explain the change</span></button>
+            ? <button className={`${style} self-start text-left cursor-pointer rounded underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`} title={`${title} Click to see what is behind it.`} onClick={event => { event.stopPropagation(); onExplain(); }}>{line}<span className="sr-only">. Explain the change</span></button>
             : <p className={style} title={title}>{line}</p>;
     };
 
     return (
-        <div className="h-full overflow-hidden flex items-center justify-center py-1 [container-type:size]">
-            <div className="flex flex-col max-h-full text-center px-2 w-full">
+        <div className="h-full overflow-hidden [container-type:size]">
+            <div className="flex h-full w-full flex-col px-3 pb-3">
                 {/* Sized from the widget and the length of the number, so it always fits */}
-                <p title={primaryValue.formatted} className={`font-semibold tracking-tight tabular-nums leading-tight ${(primaryValue.value ?? 0) < 0 ? 'text-destructive [--rolling-color:var(--destructive)]' : 'text-foreground'}`}
-                    style={{ fontSize: `clamp(1rem, min(${150 / Math.max(5, compact.length)}cqw, 36cqh), 4rem)` }}>
+                <p title={primaryValue.formatted} className={`font-display font-bold tabular-nums leading-[1.15] ${(primaryValue.value ?? 0) < 0 ? 'text-destructive [--rolling-color:var(--destructive)]' : 'text-foreground'}`}
+                    style={{ fontSize: `clamp(1rem, min(${135 / Math.max(5, compact.length)}cqw, 38cqh), 4rem)` }}>
                     <span aria-hidden><RollingNumber text={compact} value={primaryValue.value} /></span><span className="sr-only">{primaryValue.formatted}</span>
                 </p>
                 {trend && renderChange(trend)}

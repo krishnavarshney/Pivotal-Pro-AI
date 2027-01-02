@@ -14,8 +14,9 @@ export const fadeOthers = (series: any[], selected: number): any[] => {
             // The days of a calendar are spread over its years
             const index = item?.index ?? place;
             const full = _.isPlainObject(item) ? item : { value: item };
-            // A tile has no opacity of its own, and white text needs the full colour behind it
-            if (one.type === 'treemap') return index === selected ? full : { ...full, itemStyle: { ...full.itemStyle, color: `${full.itemStyle.color}4d` }, label: { color: one.fadedText } };
+            // A tile has no opacity of its own, and its label was chosen for the full colour. So were those of the tiles inside it.
+            const quiet = (tile: any): any => ({ ...tile, label: { color: one.fadedText }, ...(tile.children && { children: tile.children.map(quiet) }) });
+            if (one.type === 'treemap') return index === selected ? full : { ...quiet(full), itemStyle: { ...full.itemStyle, color: `${full.itemStyle.color}4d` } };
             return { ...full, itemStyle: { ...full.itemStyle, opacity: index === selected ? 1 : FADED } };
         });
         return { ...one, data };

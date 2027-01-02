@@ -20,11 +20,6 @@ export const COLOR_PALETTES: Record<string, { colors: string[] }> = {
 /** The palette saved as "Pivotal Pro" has always been the default, and is the one that follows the theme. */
 export const paletteLabel = (name: string) => (name === 'Pivotal Pro' ? 'Match theme' : name);
 
-/** What the app calls each type of field. */
-export const FIELD_TYPE_NAMES: Record<FieldType, string> = {
-    [FieldType.DIMENSION]: 'Category', [FieldType.MEASURE]: 'Number', [FieldType.DATETIME]: 'Date',
-};
-
 export const THEME_DEFINITIONS = [
     { id: 'pivotal-pro', name: 'Pivotal Pro' },
     { id: 'graphite', name: 'Graphite' },

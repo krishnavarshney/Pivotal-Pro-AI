@@ -2,7 +2,7 @@ import React from 'react';
 import * as _ from 'lodash-es';
 import { useDashboard } from '../../contexts/DashboardProvider';
 import { Template, WidgetState } from '../../utils/types';
-import { Dialog, DialogOverlay, DialogContent } from '../ui/Dialog';
+import { Dialog, DialogOverlay, DialogContent, DialogTitle } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { ChartIcon } from '../ui/chartIcons';
 import { CheckCircle } from 'lucide-react';
@@ -76,7 +76,7 @@ export const TemplatePreviewModal: React.FC<{
             <DialogOverlay />
             <DialogContent containerClassName="w-[95%] max-w-5xl" className="h-[85vh] flex flex-col p-0">
                 <header className="p-4 md:p-6 border-b border-border flex-shrink-0">
-                    <h2 className="text-2xl font-bold font-display">{template.name}</h2>
+                    <DialogTitle className="text-2xl">{template.name}</DialogTitle>
                 </header>
                 <div className="flex-grow flex flex-col md:flex-row min-h-0">
                     <div className="md:w-2/3 p-4 md:p-6 bg-secondary/30 flex items-center justify-center h-80 md:h-auto flex-shrink-0">

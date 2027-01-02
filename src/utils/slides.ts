@@ -4,7 +4,7 @@ import { isHorizontalBar } from './chartShelves';
 import { formatPeriod } from './dataProcessing/periods';
 import { showValues } from './dataProcessing/calculations';
 import { toNumberFormat } from './excel';
-import { chartSurface } from './theme';
+import { chartSurface, contrast } from './theme';
 import { ChartType, ProcessedData, Story, StoryPage, ThemeConfig, WidgetState } from './types';
 import { showCell, toGrid } from './widgetGrid';
 
@@ -81,11 +81,14 @@ const addNativeChart = (slide: Slide, saved: WidgetState, data: Extract<Processe
     const inOrder = <T,>(list: T[]) => (isHorizontal ? [...list].reverse() : list);
     const format = toNumberFormat(toGrid(data, saved)!.columns[1]);
     const colours = getPalette(widget.colorPalette, theme).map(bare);
+    // PowerPoint has one colour for all the labels of a ring, so the one that reads best on its hardest slice
+    const worst = (text: string) => Math.min(...labels.map((_label, i) => contrast(`#${text}`, `#${colours[i % colours.length]}`)));
+    const onRing = worst('FFFFFF') >= worst('000000') ? 'FFFFFF' : '000000';
     slide.addChart(kind as PptxGenJS.CHART_NAME, datasets.map(({ label, data: values }) => ({ name: label, labels: inOrder(labels), values: inOrder(values as number[]) })), {
         ...box, altText: widget.title,
         chartColors: isRing ? labels.map((_label, i) => colours[i % colours.length]) : datasets.map((_dataset, i) => colours[i % colours.length]),
         showLegend: isRing || datasets.length > 1, legendPos: 'b', legendFontFace: FONT, legendFontSize: 11, legendColor: TEXT,
-        ...(isRing ? { holeSize: 57, showPercent: true, showValue: false, showLabel: false, dataLabelColor: 'FFFFFF', dataLabelFontSize: 11, dataBorder: { pt: 1, color: 'FFFFFF' } } : {
+        ...(isRing ? { holeSize: 57, showPercent: true, showValue: false, showLabel: false, dataLabelColor: onRing, dataLabelFontSize: 11, dataBorder: { pt: 1, color: 'FFFFFF' } } : {
             barDir: isHorizontal ? 'bar' : 'col', barGapWidthPct: 40, ...(kind !== 'line' && { barGrouping: isStacked ? 'stacked' : kind === 'bar' ? 'clustered' : 'standard' }),
             catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: MUTED, valAxisLabelFontFace: FONT, valAxisLabelFontSize: 11, valAxisLabelColor: MUTED,
             valAxisLabelFormatCode: format, dataLabelFormatCode: format, showValue: Boolean(widget.chartSettings?.showLabels), dataLabelFontSize: 10, dataLabelColor: TEXT,

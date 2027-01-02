@@ -50,7 +50,7 @@ export const extractTemplate = ({ name, widgets, layouts, globalFilters, bookmar
     const known = new Map(fields.map(field => [field.name, field]));
     for (const id of findFields(widgets, new Set(known.keys()))) {
         const { simpleName, type } = known.get(id)!;
-        if (!required.has(id)) required.set(id, { id, displayName: simpleName, description: 'Used in a filter, a goal or a colour rule.', required: true, type });
+        if (!required.has(id)) required.set(id, { id, displayName: simpleName, description: 'Used in a filter, a goal or a color rule.', required: true, type });
     }
     const page = { name, widgets, layouts, ...(globalFilters?.length && { globalFilters }), ...(bookmarks?.length && { bookmarks }) };
     return { page: replaceNames(page, new Map(Array.from(required.keys(), id => [id, `{{${id}}}`])), new WeakMap()), requiredFields: Array.from(required.values()) };

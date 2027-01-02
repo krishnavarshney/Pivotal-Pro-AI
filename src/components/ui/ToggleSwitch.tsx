@@ -1,27 +1,19 @@
 import { FC, ReactNode, useId } from 'react';
-import { cn, labelClasses } from './utils';
+import { Switch as SwitchPrimitive } from 'radix-ui';
+import { Label } from './Label';
 
-/** After Arc's switch, MIT, see arc/LICENSE. */
+/** A switch with its name before it, for what works at once. */
 export const ToggleSwitch: FC<{ label: ReactNode; enabled: boolean; onChange: (enabled: boolean) => void; disabled?: boolean; }> = ({ label, enabled, onChange, disabled = false }) => {
     const id = useId();
     return (
-    <div className="flex items-center justify-between gap-4">
-         <label id={id} className={cn(labelClasses, "cursor-pointer select-none", disabled ? "cursor-not-allowed opacity-50" : "")} onClick={() => !disabled && onChange(!enabled)}>{label}</label>
-        <button
-            type="button"
-            onClick={() => onChange(!enabled)}
-            className={cn('group inline-flex h-6 w-[42px] shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50', enabled ? 'bg-primary' : 'bg-muted-foreground/70')}
-            role="switch"
-            aria-labelledby={id}
-            aria-checked={enabled}
-            disabled={disabled}
-        >
-            {/* Held down, it stretches to where it will go */}
-            <span
-                aria-hidden="true"
-                className={cn('pointer-events-none block h-[18px] w-[18px] rounded-full bg-background transition-[transform,width] duration-150 ease-out group-enabled:group-active:w-[23px]', enabled && 'translate-x-[18px] group-enabled:group-active:translate-x-[13px]')}
-            />
-        </button>
-    </div>
+        <div className="flex items-center justify-between gap-4">
+            <Label htmlFor={id} className="cursor-pointer select-none">{label}</Label>
+            <SwitchPrimitive.Root
+                id={id} checked={enabled} onCheckedChange={onChange} disabled={disabled}
+                className="peer relative inline-flex h-6 w-[42px] shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-muted-foreground/70 p-[2px] transition-colors after:absolute after:-inset-2 after:content-[''] data-[state=checked]:border-primary data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
+            >
+                <SwitchPrimitive.Thumb className="pointer-events-none block h-[18px] w-[18px] rounded-full bg-background transition-transform data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-primary-foreground" />
+            </SwitchPrimitive.Root>
+        </div>
     );
 };

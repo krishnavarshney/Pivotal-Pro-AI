@@ -2,7 +2,8 @@
 import { useState, useEffect, FC } from 'react';
 import { Button } from '../ui/Button';
 import { Dialog, DialogOverlay, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/Dialog';
-import { inputClasses } from '../ui/utils';
+import { Spinner } from '../ui/Spinner';
+import { Input } from '../ui/Input';
 
 export const InputModal: FC<{ isOpen: boolean; onClose: () => void; title: string; message?: string; inputLabel: string; initialValue?: string; onConfirm: (value: string) => void | Promise<void>; inputType?: string; actionLabel?: string; }> = ({ isOpen, onClose, title, message, inputLabel, initialValue, onConfirm, inputType, actionLabel }) => {
     const [value, setValue] = useState(initialValue || '');
@@ -35,13 +36,13 @@ export const InputModal: FC<{ isOpen: boolean; onClose: () => void; title: strin
                 </DialogHeader>
                 <div className="p-6 space-y-2">
                      <label className="text-sm font-medium">{inputLabel}</label>
-                    <input type={inputType || 'text'} value={value} onChange={e => setValue(e.target.value)} className={inputClasses} autoFocus onKeyDown={(e) => e.key === 'Enter' && handleConfirm()} />
+                    <Input type={inputType || 'text'} value={value} onChange={e => setValue(e.target.value)} autoFocus onKeyDown={(e) => e.key === 'Enter' && handleConfirm()} />
                 </div>
                  <DialogFooter>
                     <Button variant="outline" onClick={onClose} disabled={isConfirming}>Cancel</Button>
                     <Button onClick={handleConfirm} disabled={isConfirming}>
-                        {isConfirming && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2" />}
-                        {actionLabel || "Confirm"}
+                        {isConfirming && <Spinner />}
+                        {actionLabel || 'Save'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

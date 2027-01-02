@@ -1,14 +1,16 @@
 import { FC, useEffect, useState } from 'react';
 import { AggregationType, ChartType, FieldType, Goal, WidgetState } from '../../../utils/types';
-import { inputClasses, labelClasses } from '../../ui/utils';
+import { labelClasses } from '../../ui/utils';
+import { SelectField } from '../../ui/SelectField';
+import { Input } from '../../ui/Input';
 
 /** Keeps what is being typed, such as "-" or "1.", which is no number yet. */
 export const NumberInput: FC<{ value: number | undefined; onChange: (value: number | undefined) => void; label: string; className?: string }> = ({ value, onChange, label, className }) => {
     const [text, setText] = useState(value === undefined ? '' : String(value));
     useEffect(() => { setText(current => (current.trim() !== '' && Number(current) === value ? current : value === undefined ? (Number.isFinite(Number(current)) && current.trim() !== '' ? '' : current) : String(value))); }, [value]);
     return (
-        <input
-            type="text" inputMode="decimal" aria-label={label} value={text} className={className ?? inputClasses}
+        <Input
+            type="text" inputMode="decimal" aria-label={label} value={text} className={className}
             onChange={event => {
                 const next = event.target.value.replace(/,/g, '');
                 setText(next);
@@ -39,11 +41,11 @@ export const GoalSettings: FC<{ widget: WidgetState; onChange: (goal: Goal | und
             <legend className={labelClasses}>Goal{first ? ` for ${first.simpleName}` : ''}</legend>
             <div className="flex gap-2 pt-1">
                 <NumberInput label={first?.aggregation === AggregationType.PERCENT_OF_TOTAL ? 'Goal in percent' : 'Goal'} value={goal?.value} onChange={value => onChange(value === undefined ? undefined : { value, per })} />
-                <select aria-label="Goal period" value={per} disabled={!goal} onChange={event => goal && onChange({ ...goal, per: event.target.value as Goal['per'] })} className={inputClasses}>
-                    {/* A goal set for another kind of chart stays visible until it is changed */}
-                    {!options.some(([value]) => value === per) && <option value={per}>{per === 'total' ? 'In total' : per === 'group' ? 'For each bar' : `Per ${per}`}</option>}
-                    {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
+                <SelectField aria-label="Goal period" value={per} disabled={!goal} onChange={next => goal && onChange({ ...goal, per: next })} options={[
+                    // A goal set for another kind of chart stays visible until it is changed
+                    ...(options.some(([value]) => value === per) ? [] : [[per, per === 'total' ? 'In total' : per === 'group' ? 'For each bar' : `Per ${per}`] as const]),
+                    ...options,
+                ]} />
             </div>
             <p className="text-xs text-muted-foreground">Leave it empty for no goal. A goal is for all data in this widget, so it is hidden while page filters are on.</p>
         </fieldset>

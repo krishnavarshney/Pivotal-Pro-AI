@@ -11,13 +11,9 @@
 }
 .sheet::before, .sheet::after { position: absolute; top: 8px; left: 7px; width: 16px; height: 2px; border-radius: 2px; background: currentColor; content: ""; opacity: .3; }
 .sheet::after { top: 13px; width: 11px; }
-.sheet[data-sheet="front"] { color: var(--primary); }
+.sheet[data-sheet="front"] { color: var(--primary-text); }
 .sheet[data-sheet="back"] { --r: -5deg; --x: -4px; --y: 1px; }
 .sheet[data-sheet="side"] { --r: 5deg; --x: 4px; --y: 1px; }
-@media (hover: hover) and (pointer: fine) {
-  :global(.group):hover .sheet[data-sheet="back"] { --r: -14deg; --x: -12px; }
-  :global(.group):hover .sheet[data-sheet="side"] { --r: 14deg; --x: 12px; }
-}
 .sheets[data-open="true"] .sheet[data-sheet="back"] { --r: -22deg; --x: -20px; --y: -2px; }
 .sheets[data-open="true"] .sheet[data-sheet="side"] { --r: 22deg; --x: 20px; --y: -2px; }
 .sheets[data-open="true"] .sheet[data-sheet="front"] { --y: -8px; }
